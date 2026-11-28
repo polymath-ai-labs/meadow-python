@@ -1,0 +1,13 @@
+from enum import StrEnum
+
+
+class SandboxFailureReasonType2Type1(StrEnum):
+    ALL_PROVIDERS_FAILED = "all_providers_failed"
+    BUILD_FAILED = "build_failed"
+    IMAGE_PULL_FAILED = "image_pull_failed"
+    INTERNAL = "internal"
+    PROVIDER_LOST = "provider_lost"
+    TIMEOUT = "timeout"
+
+    def __str__(self) -> str:
+        return str(self.value)

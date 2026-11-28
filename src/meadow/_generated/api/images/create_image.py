@@ -1,0 +1,423 @@
+from http import HTTPStatus
+from typing import Any
+
+import httpx2
+
+from ...client import AuthenticatedClient, Client
+from ...models.error import Error
+from ...models.image import Image
+from ...models.image_create import ImageCreate
+from ...types import UNSET, Response, Unset
+
+
+def _get_kwargs(
+    *,
+    body: ImageCreate,
+    wait: bool | Unset = False,
+    wait_timeout_seconds: int | Unset = 600,
+    idempotency_key: str | Unset = UNSET,
+) -> dict[str, Any]:
+    headers: dict[str, Any] = {}
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
+
+    params: dict[str, Any] = {}
+
+    params["wait"] = wait
+
+    params["wait_timeout_seconds"] = wait_timeout_seconds
+
+    params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
+
+    _kwargs: dict[str, Any] = {
+        "method": "post",
+        "url": "/v1/images",
+        "params": params,
+    }
+
+    _kwargs["json"] = body.to_dict()
+
+    headers["Content-Type"] = "application/json"
+
+    _kwargs["headers"] = headers
+    return _kwargs
+
+
+def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Error | Image:
+    if response.status_code == 200:
+        response_200 = Image.from_dict(response.json())
+
+        return response_200
+
+    if response.status_code == 202:
+        response_202 = Image.from_dict(response.json())
+
+        return response_202
+
+    if response.status_code == 400:
+        response_400 = Error.from_dict(response.json())
+
+        return response_400
+
+    if response.status_code == 401:
+        response_401 = Error.from_dict(response.json())
+
+        return response_401
+
+    if response.status_code == 403:
+        response_403 = Error.from_dict(response.json())
+
+        return response_403
+
+    if response.status_code == 404:
+        response_404 = Error.from_dict(response.json())
+
+        return response_404
+
+    if response.status_code == 409:
+        response_409 = Error.from_dict(response.json())
+
+        return response_409
+
+    if response.status_code == 413:
+        response_413 = Error.from_dict(response.json())
+
+        return response_413
+
+    if response.status_code == 422:
+        response_422 = Error.from_dict(response.json())
+
+        return response_422
+
+    if response.status_code == 429:
+        response_429 = Error.from_dict(response.json())
+
+        return response_429
+
+    if response.status_code == 500:
+        response_500 = Error.from_dict(response.json())
+
+        return response_500
+
+    response_default = Error.from_dict(response.json())
+
+    return response_default
+
+
+def _build_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Response[Error | Image]:
+    return Response(
+        status_code=HTTPStatus(response.status_code),
+        content=response.content,
+        headers=response.headers,
+        parsed=_parse_response(client=client, response=response),
+    )
+
+
+def sync_detailed(
+    *,
+    client: AuthenticatedClient | Client,
+    body: ImageCreate,
+    wait: bool | Unset = False,
+    wait_timeout_seconds: int | Unset = 600,
+    idempotency_key: str | Unset = UNSET,
+) -> Response[Error | Image]:
+    """ Build an image from a Dockerfile
+
+     Builds an image on each sandbox vendor from Dockerfile text, so that sandboxes
+    can start from it with `image_id`. The call returns at once. Each vendor's build
+    has its own status in `builds`. Poll `GET /v1/images/{image_id}`, or pass
+    `?wait=true` to hold the request until every build is `ready` or `failed`.
+
+    The same Dockerfile text and build context always give the same image `id`
+    within a project. Calling this again for an image that exists returns it with
+    200 and builds nothing, so a caller that starts the same environment many times
+    builds once. `name` is a label and is not part of the identity.
+
+    If the Dockerfile copies local files (`COPY`, `ADD`), upload them first with
+    `POST /v1/build-contexts` and pass the returned id as `build_context_id`.
+
+    Rules:
+
+    - `dockerfile` is required and at most 512 KiB.
+    - `build_on` picks the vendors to build on now. Left out, Meadow builds on every
+      vendor in the project's sandbox order that the account has a key for. A vendor
+      that is not built here builds on first use by a sandbox, which counts toward
+      that sandbox's create timeout.
+    - On a project with `routing.lock`, sending `build_on` returns 403.
+    - `rebuild: true` builds again and keeps the same `id`. The previous build's
+      vendor image is removed, unless a sandbox created from this image is still
+      `creating`, `running`, or `terminating`.
+    - Daytona does not support `registry_auth`. A build that sends it fails on
+      Daytona.
+    - A sandbox from `image_id` gets the size it asks for on both vendors. Daytona
+      fixes resources on a snapshot, so Meadow keeps one Daytona snapshot per image
+      and size, and the first sandbox of a new size waits for that snapshot to be
+      made. See `image_id` on `POST /v1/sandboxes`.
+    - Unknown fields return 400.
+
+    Scope: `sandboxes`.
+
+    ```bash
+    curl -sS -X POST "$MEADOW_BASE_URL/v1/images?wait=true" \\
+      -H "Authorization: Bearer $MEADOW_API_KEY" \\
+      -H "Content-Type: application/json" \\
+      -d '{"name":"tools-example","dockerfile":"FROM python:3.12-slim\\nRUN pip install --no-cache-dir
+    httpx==0.27.2\\n"}'
+    ```
+
+    Args:
+        wait (bool | Unset):  Default: False.
+        wait_timeout_seconds (int | Unset):  Default: 600.
+        idempotency_key (str | Unset):
+        body (ImageCreate):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Response[Error | Image]
+     """
+
+    kwargs = _get_kwargs(
+        body=body,
+        wait=wait,
+        wait_timeout_seconds=wait_timeout_seconds,
+        idempotency_key=idempotency_key,
+    )
+
+    response = client.get_httpx_client().request(
+        **kwargs,
+    )
+
+    return _build_response(client=client, response=response)
+
+
+def sync(
+    *,
+    client: AuthenticatedClient | Client,
+    body: ImageCreate,
+    wait: bool | Unset = False,
+    wait_timeout_seconds: int | Unset = 600,
+    idempotency_key: str | Unset = UNSET,
+) -> Error | Image | None:
+    """ Build an image from a Dockerfile
+
+     Builds an image on each sandbox vendor from Dockerfile text, so that sandboxes
+    can start from it with `image_id`. The call returns at once. Each vendor's build
+    has its own status in `builds`. Poll `GET /v1/images/{image_id}`, or pass
+    `?wait=true` to hold the request until every build is `ready` or `failed`.
+
+    The same Dockerfile text and build context always give the same image `id`
+    within a project. Calling this again for an image that exists returns it with
+    200 and builds nothing, so a caller that starts the same environment many times
+    builds once. `name` is a label and is not part of the identity.
+
+    If the Dockerfile copies local files (`COPY`, `ADD`), upload them first with
+    `POST /v1/build-contexts` and pass the returned id as `build_context_id`.
+
+    Rules:
+
+    - `dockerfile` is required and at most 512 KiB.
+    - `build_on` picks the vendors to build on now. Left out, Meadow builds on every
+      vendor in the project's sandbox order that the account has a key for. A vendor
+      that is not built here builds on first use by a sandbox, which counts toward
+      that sandbox's create timeout.
+    - On a project with `routing.lock`, sending `build_on` returns 403.
+    - `rebuild: true` builds again and keeps the same `id`. The previous build's
+      vendor image is removed, unless a sandbox created from this image is still
+      `creating`, `running`, or `terminating`.
+    - Daytona does not support `registry_auth`. A build that sends it fails on
+      Daytona.
+    - A sandbox from `image_id` gets the size it asks for on both vendors. Daytona
+      fixes resources on a snapshot, so Meadow keeps one Daytona snapshot per image
+      and size, and the first sandbox of a new size waits for that snapshot to be
+      made. See `image_id` on `POST /v1/sandboxes`.
+    - Unknown fields return 400.
+
+    Scope: `sandboxes`.
+
+    ```bash
+    curl -sS -X POST "$MEADOW_BASE_URL/v1/images?wait=true" \\
+      -H "Authorization: Bearer $MEADOW_API_KEY" \\
+      -H "Content-Type: application/json" \\
+      -d '{"name":"tools-example","dockerfile":"FROM python:3.12-slim\\nRUN pip install --no-cache-dir
+    httpx==0.27.2\\n"}'
+    ```
+
+    Args:
+        wait (bool | Unset):  Default: False.
+        wait_timeout_seconds (int | Unset):  Default: 600.
+        idempotency_key (str | Unset):
+        body (ImageCreate):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Error | Image
+     """
+
+    return sync_detailed(
+        client=client,
+        body=body,
+        wait=wait,
+        wait_timeout_seconds=wait_timeout_seconds,
+        idempotency_key=idempotency_key,
+    ).parsed
+
+
+async def asyncio_detailed(
+    *,
+    client: AuthenticatedClient | Client,
+    body: ImageCreate,
+    wait: bool | Unset = False,
+    wait_timeout_seconds: int | Unset = 600,
+    idempotency_key: str | Unset = UNSET,
+) -> Response[Error | Image]:
+    """ Build an image from a Dockerfile
+
+     Builds an image on each sandbox vendor from Dockerfile text, so that sandboxes
+    can start from it with `image_id`. The call returns at once. Each vendor's build
+    has its own status in `builds`. Poll `GET /v1/images/{image_id}`, or pass
+    `?wait=true` to hold the request until every build is `ready` or `failed`.
+
+    The same Dockerfile text and build context always give the same image `id`
+    within a project. Calling this again for an image that exists returns it with
+    200 and builds nothing, so a caller that starts the same environment many times
+    builds once. `name` is a label and is not part of the identity.
+
+    If the Dockerfile copies local files (`COPY`, `ADD`), upload them first with
+    `POST /v1/build-contexts` and pass the returned id as `build_context_id`.
+
+    Rules:
+
+    - `dockerfile` is required and at most 512 KiB.
+    - `build_on` picks the vendors to build on now. Left out, Meadow builds on every
+      vendor in the project's sandbox order that the account has a key for. A vendor
+      that is not built here builds on first use by a sandbox, which counts toward
+      that sandbox's create timeout.
+    - On a project with `routing.lock`, sending `build_on` returns 403.
+    - `rebuild: true` builds again and keeps the same `id`. The previous build's
+      vendor image is removed, unless a sandbox created from this image is still
+      `creating`, `running`, or `terminating`.
+    - Daytona does not support `registry_auth`. A build that sends it fails on
+      Daytona.
+    - A sandbox from `image_id` gets the size it asks for on both vendors. Daytona
+      fixes resources on a snapshot, so Meadow keeps one Daytona snapshot per image
+      and size, and the first sandbox of a new size waits for that snapshot to be
+      made. See `image_id` on `POST /v1/sandboxes`.
+    - Unknown fields return 400.
+
+    Scope: `sandboxes`.
+
+    ```bash
+    curl -sS -X POST "$MEADOW_BASE_URL/v1/images?wait=true" \\
+      -H "Authorization: Bearer $MEADOW_API_KEY" \\
+      -H "Content-Type: application/json" \\
+      -d '{"name":"tools-example","dockerfile":"FROM python:3.12-slim\\nRUN pip install --no-cache-dir
+    httpx==0.27.2\\n"}'
+    ```
+
+    Args:
+        wait (bool | Unset):  Default: False.
+        wait_timeout_seconds (int | Unset):  Default: 600.
+        idempotency_key (str | Unset):
+        body (ImageCreate):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Response[Error | Image]
+     """
+
+    kwargs = _get_kwargs(
+        body=body,
+        wait=wait,
+        wait_timeout_seconds=wait_timeout_seconds,
+        idempotency_key=idempotency_key,
+    )
+
+    response = await client.get_async_httpx_client().request(**kwargs)
+
+    return _build_response(client=client, response=response)
+
+
+async def asyncio(
+    *,
+    client: AuthenticatedClient | Client,
+    body: ImageCreate,
+    wait: bool | Unset = False,
+    wait_timeout_seconds: int | Unset = 600,
+    idempotency_key: str | Unset = UNSET,
+) -> Error | Image | None:
+    """ Build an image from a Dockerfile
+
+     Builds an image on each sandbox vendor from Dockerfile text, so that sandboxes
+    can start from it with `image_id`. The call returns at once. Each vendor's build
+    has its own status in `builds`. Poll `GET /v1/images/{image_id}`, or pass
+    `?wait=true` to hold the request until every build is `ready` or `failed`.
+
+    The same Dockerfile text and build context always give the same image `id`
+    within a project. Calling this again for an image that exists returns it with
+    200 and builds nothing, so a caller that starts the same environment many times
+    builds once. `name` is a label and is not part of the identity.
+
+    If the Dockerfile copies local files (`COPY`, `ADD`), upload them first with
+    `POST /v1/build-contexts` and pass the returned id as `build_context_id`.
+
+    Rules:
+
+    - `dockerfile` is required and at most 512 KiB.
+    - `build_on` picks the vendors to build on now. Left out, Meadow builds on every
+      vendor in the project's sandbox order that the account has a key for. A vendor
+      that is not built here builds on first use by a sandbox, which counts toward
+      that sandbox's create timeout.
+    - On a project with `routing.lock`, sending `build_on` returns 403.
+    - `rebuild: true` builds again and keeps the same `id`. The previous build's
+      vendor image is removed, unless a sandbox created from this image is still
+      `creating`, `running`, or `terminating`.
+    - Daytona does not support `registry_auth`. A build that sends it fails on
+      Daytona.
+    - A sandbox from `image_id` gets the size it asks for on both vendors. Daytona
+      fixes resources on a snapshot, so Meadow keeps one Daytona snapshot per image
+      and size, and the first sandbox of a new size waits for that snapshot to be
+      made. See `image_id` on `POST /v1/sandboxes`.
+    - Unknown fields return 400.
+
+    Scope: `sandboxes`.
+
+    ```bash
+    curl -sS -X POST "$MEADOW_BASE_URL/v1/images?wait=true" \\
+      -H "Authorization: Bearer $MEADOW_API_KEY" \\
+      -H "Content-Type: application/json" \\
+      -d '{"name":"tools-example","dockerfile":"FROM python:3.12-slim\\nRUN pip install --no-cache-dir
+    httpx==0.27.2\\n"}'
+    ```
+
+    Args:
+        wait (bool | Unset):  Default: False.
+        wait_timeout_seconds (int | Unset):  Default: 600.
+        idempotency_key (str | Unset):
+        body (ImageCreate):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Error | Image
+     """
+
+    return (
+        await asyncio_detailed(
+            client=client,
+            body=body,
+            wait=wait,
+            wait_timeout_seconds=wait_timeout_seconds,
+            idempotency_key=idempotency_key,
+        )
+    ).parsed

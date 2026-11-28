@@ -1,0 +1,35 @@
+{
+  "not_running": {
+    "error": {"type": "conflict", "code": "sandbox_not_running", "message": "sandbox is not running"},
+    "request_id": "req_000000000000000000000409"
+  },
+  "rate_limited": {
+    "error": {"type": "rate_limited", "code": "account_in_flight_limit_exceeded", "message": "too many requests open"},
+    "request_id": "req_000000000000000000000429"
+  },
+  "server_restarting": {
+    "error": {"type": "unavailable", "code": "server_restarting", "message": "the server restarted before it finished your request"},
+    "request_id": "req_000000000000000000000503"
+  },
+  "internal": {
+    "error": {"type": "internal", "code": "internal_error", "message": "internal error"},
+    "request_id": "req_000000000000000000000500"
+  },
+  "spend_limit": {
+    "error": {"type": "insufficient_quota", "code": "key_spend_limit_exceeded", "message": "the key's spend limit is used up"},
+    "request_id": "req_000000000000000000000402"
+  },
+  "no_provider_key": {
+    "error": {
+      "type": "no_provider_key",
+      "code": "no_provider_key",
+      "message": "no usable sandbox provider key stored for allowed providers",
+      "attempts": [{"provider": "daytona", "outcome": "skipped"}]
+    },
+    "request_id": "req_000000000000000000000422"
+  },
+  "bad_request": {
+    "error": {"type": "invalid_request", "code": "parameter_invalid", "param": "image", "message": "image is not a valid reference"},
+    "request_id": "req_000000000000000000000400"
+  }
+}

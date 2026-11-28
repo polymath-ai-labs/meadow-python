@@ -1,0 +1,14 @@
+event: stdout
+data: "line 1\n"
+
+: a comment line, ignored
+
+event: stderr
+data: "warn\n"
+
+event: stdout
+data: "line 2\n"
+
+event: exit
+data: {"exit_code":2,"timed_out":false}
+

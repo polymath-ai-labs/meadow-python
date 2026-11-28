@@ -1,0 +1,81 @@
+[project]
+name = "meadow-python"
+version = "0.1.0"
+description = "The Python SDK for Meadow's API: sandboxes, images, projects, keys, usage, budgets and the audit log"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+requires-python = ">=3.11"
+dependencies = [
+    "httpx2>=2.13.1,<3",
+    "attrs>=22.2.0",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://docs.usemeadow.ai"
+Repository = "https://github.com/polymath-ai-labs/meadow-python"
+Changelog = "https://github.com/polymath-ai-labs/meadow-python/blob/main/CHANGELOG.md"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=1.2",
+    "mypy>=1.18",
+    "ruff==0.17.6",
+    "pyyaml==6.0.3",
+    "types-pyyaml==6.0.12.20250915",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/meadow"]
+
+# The import name. Every import inside the package is relative, so the name
+# is this one value: change the right-hand side (for example to "usemeadow")
+# to ship the same code under another import name. The tests and docs say
+# `import meadow` and change with it.
+[tool.hatch.build.targets.wheel.sources]
+"src/meadow" = "meadow"
+
+[tool.hatch.build.targets.sdist]
+include = ["src/meadow", "README.md", "LICENSE", "THIRD_PARTY_NOTICES.md", "CHANGELOG.md", "openapi.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-m 'not contract'"
+markers = ["contract: runs against a live Meadow; needs MEADOW_API_KEY"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["src/meadow/_generated", "src/meadow/_sync_api.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+packages = ["meadow"]
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["meadow._generated.*"]
+ignore_errors = true

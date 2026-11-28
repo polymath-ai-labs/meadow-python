@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Run the README quickstart against a live Meadow. It creates one sandbox,
+# named meadow-test-sdk-python, and deletes it. Needs uv, MEADOW_API_KEY, and
+# MEADOW_CONTRACT_TEST=1 as an explicit opt-in, because it can cost money.
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+if [ "${MEADOW_CONTRACT_TEST:-}" != "1" ] || [ -z "${MEADOW_API_KEY:-}" ]; then
+  echo "scripts/contract: set MEADOW_API_KEY and MEADOW_CONTRACT_TEST=1 to run the live contract test" >&2
+  exit 2
+fi
+uv sync --frozen --quiet
+uv run --frozen pytest -m contract -s -q -o addopts=""

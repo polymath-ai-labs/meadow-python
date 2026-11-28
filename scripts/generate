@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Regenerate src/meadow/_generated from ./openapi.yaml.
+#
+# The generator is openapi-python-client, pinned below. Its output gets
+# scripts/redact_reprs.py (no secret in a model's repr) and
+# scripts/stub_client.py (no generated network client), and is formatted with
+# a pinned ruff, so the result is the same on every machine. Uses uv when it
+# is installed, else the uv Docker image, pinned by digest. Writes only under
+# src/meadow/_generated.
+set -euo pipefail
+
+OPC_VERSION="0.30.0"
+RUFF_VERSION="0.17.6"
+UV_IMAGE="ghcr.io/astral-sh/uv:0.13.6-python3.13-trixie-slim@sha256:e586c1c65b7071aec78f02c5587c76c5011159cd76b3d6f1255f40e48e850abc"
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+if [ "${1:-}" != "--inside" ] && ! command -v uv >/dev/null 2>&1; then
+  if ! command -v docker >/dev/null 2>&1; then
+    echo "scripts/generate: needs uv or docker" >&2
+    exit 2
+  fi
+  exec docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e UV_CACHE_DIR=/tmp/uv-cache \
+    -v "$ROOT:/sdk" -w /sdk "$UV_IMAGE" scripts/generate --inside
+fi
+
+work="$(mktemp -d "${TMPDIR:-/tmp}/meadow-generate.XXXXXX")"
+trap 'rm -rf "$work"' EXIT
+
+uvx --quiet --from "openapi-python-client==$OPC_VERSION" openapi-python-client generate \
+  --path openapi.yaml --config scripts/openapi-python-client.yaml --meta none \
+  --output-path "$work/_generated" >"$work/log" 2>&1 || { cat "$work/log" >&2; exit 1; }
+grep -E "^WARNING|Unable|will not be generated" "$work/log" >&2 || true
+
+python3 scripts/redact_reprs.py "$work/_generated"
+python3 scripts/stub_client.py "$work/_generated"
+
+uvx --quiet "ruff@$RUFF_VERSION" check --quiet --fix --select I,F401,UP --target-version py311 \
+  --line-length 120 "$work/_generated"
+uvx --quiet "ruff@$RUFF_VERSION" format --quiet --line-length 120 --target-version py311 "$work/_generated"
+
+rm -rf src/meadow/_generated
+mkdir -p src/meadow
+cp -R "$work/_generated" src/meadow/_generated
+echo "scripts/generate: wrote src/meadow/_generated"

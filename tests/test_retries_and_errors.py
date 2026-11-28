@@ -1,0 +1,153 @@
+from __future__ import annotations
+
+import httpx2 as httpx
+import pytest
+
+import meadow
+from meadow import _retry
+from tests.conftest import Recorder, client_for, fixture, reply
+
+SANDBOX = "sbx_0000000000000000000000a1"
+ERRORS = fixture("errors.json")
+
+
+def test_429_waits_for_retry_after_then_succeeds(no_sleep: list[float]) -> None:
+    recorder = Recorder(
+        reply(429, ERRORS["rate_limited"], {"retry-after": "2"}), reply(200, fixture("sandbox_running.json"))
+    )
+    client_for(recorder).sandboxes.get(SANDBOX)
+    assert len(recorder.requests) == 2
+    assert no_sleep == [2.0]
+
+
+def test_429_is_retried_even_for_a_command(no_sleep: list[float]) -> None:
+    ok = {"exit_code": 0, "stdout": "", "stderr": "", "timed_out": False}
+    recorder = Recorder(reply(429, ERRORS["rate_limited"], {"retry-after": "1"}), reply(200, ok))
+    client_for(recorder).sandboxes.exec(SANDBOX, "true")
+    assert len(recorder.requests) == 2
+
+
+def test_retry_after_above_the_ceiling_is_not_waited_for(no_sleep: list[float]) -> None:
+    recorder = Recorder(reply(429, ERRORS["rate_limited"], {"retry-after": "120"}))
+    with pytest.raises(meadow.RateLimitError) as caught:
+        client_for(recorder).sandboxes.get(SANDBOX)
+    assert len(recorder.requests) == 1 and no_sleep == []
+    assert caught.value.code == "account_in_flight_limit_exceeded"
+
+
+def test_a_safe_call_is_sent_at_most_three_times(no_sleep: list[float]) -> None:
+    recorder = Recorder(*(reply(500, ERRORS["internal"]) for _ in range(3)))
+    with pytest.raises(meadow.InternalServerError):
+        client_for(recorder).sandboxes.get(SANDBOX)
+    assert len(recorder.requests) == 3
+    assert len(no_sleep) == 2
+
+
+def test_max_retries_zero_sends_once(no_sleep: list[float]) -> None:
+    recorder = Recorder(reply(500, ERRORS["internal"]))
+    with pytest.raises(meadow.InternalServerError):
+        client_for(recorder, max_retries=0).sandboxes.get(SANDBOX)
+    assert len(recorder.requests) == 1
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda c: c.sandboxes.exec(SANDBOX, "make test"),
+        lambda c: c.keys.create(project_id="prj_0000000000000000000000p1", name="ci", scopes=["sandboxes"]),
+        lambda c: c.projects.create(name="evals"),
+        lambda c: c.sandboxes.write_stdin(SANDBOX, "exe_0000000000000000000000e1", "y\n"),
+        lambda c: c.keys.rotate("key_0000000000000000000000k1"),
+    ],
+    ids=["exec", "create key", "create project", "stdin", "rotate key"],
+)
+def test_an_unsafe_call_is_not_resent_after_a_5xx(call, no_sleep: list[float]) -> None:
+    recorder = Recorder(reply(502, ERRORS["internal"]))
+    with pytest.raises(meadow.InternalServerError):
+        call(client_for(recorder))
+    assert len(recorder.requests) == 1
+
+
+def test_server_says_retry_on_a_restart(no_sleep: list[float]) -> None:
+    ok = {"exit_code": 0, "stdout": "", "stderr": "", "timed_out": False}
+    restarting = reply(503, ERRORS["server_restarting"], {"x-should-retry": "true", "retry-after": "1"})
+    recorder = Recorder(restarting, reply(200, ok))
+    client_for(recorder).sandboxes.exec(SANDBOX, "true")
+    assert len(recorder.requests) == 2
+
+
+def test_x_should_retry_is_ignored_on_other_codes(no_sleep: list[float]) -> None:
+    other = {"error": {"type": "unavailable", "code": "feature_not_configured", "message": "x"}}
+    recorder = Recorder(reply(503, other, {"x-should-retry": "true"}))
+    with pytest.raises(meadow.InternalServerError):
+        client_for(recorder).sandboxes.exec(SANDBOX, "true")
+    assert len(recorder.requests) == 1
+
+
+def test_create_retries_with_the_same_idempotency_key(no_sleep: list[float]) -> None:
+    recorder = Recorder(reply(502, ERRORS["internal"]), reply(202, fixture("sandbox_running.json")))
+    client_for(recorder).sandboxes.create(image="alpine")
+    first, second = (r.headers["idempotency-key"] for r in recorder.requests)
+    assert first == second
+
+
+def test_a_connection_that_never_opened_is_retried_for_any_call(no_sleep: list[float]) -> None:
+    ok = {"exit_code": 0, "stdout": "", "stderr": "", "timed_out": False}
+    recorder = Recorder(httpx.ConnectError("refused"), reply(200, ok))
+    client_for(recorder).sandboxes.exec(SANDBOX, "true")
+    assert len(recorder.requests) == 2
+
+
+def test_a_lost_connection_is_not_retried_for_a_command(no_sleep: list[float]) -> None:
+    recorder = Recorder(httpx.ReadError("reset"))
+    with pytest.raises(meadow.APIConnectionError):
+        client_for(recorder).sandboxes.exec(SANDBOX, "true")
+    assert len(recorder.requests) == 1
+
+
+def test_a_timeout_is_retried_for_a_safe_call(no_sleep: list[float]) -> None:
+    recorder = Recorder(httpx.ReadTimeout("slow"), httpx.ReadTimeout("slow"), httpx.ReadTimeout("slow"))
+    with pytest.raises(meadow.APITimeoutError):
+        client_for(recorder).sandboxes.get(SANDBOX)
+    assert len(recorder.requests) == 3
+
+
+@pytest.mark.parametrize(
+    ("status", "body", "cls"),
+    [
+        (400, ERRORS["bad_request"], meadow.BadRequestError),
+        (402, ERRORS["spend_limit"], meadow.APIStatusError),
+        (409, ERRORS["not_running"], meadow.ConflictError),
+        (422, ERRORS["no_provider_key"], meadow.UnprocessableEntityError),
+    ],
+)
+def test_errors_carry_the_envelope(status: int, body: dict, cls: type[meadow.APIStatusError]) -> None:
+    recorder = Recorder(reply(status, body))
+    with pytest.raises(cls) as caught:
+        client_for(recorder).sandboxes.create(image="alpine")
+    err = caught.value
+    assert type(err) is cls
+    assert (err.status_code, err.type, err.code) == (status, body["error"]["type"], body["error"]["code"])
+    assert err.message == body["error"]["message"]
+    assert err.request_id == body["request_id"]
+    assert err.param == body["error"].get("param")
+    assert err.attempts == body["error"].get("attempts", [])
+
+
+def test_an_error_body_that_is_not_json() -> None:
+    recorder = Recorder(reply(504, "stream timeout", {"content-type": "text/plain"}))
+    with pytest.raises(meadow.InternalServerError) as caught:
+        client_for(recorder, max_retries=0).sandboxes.get(SANDBOX)
+    assert caught.value.message == "stream timeout"
+    assert caught.value.code is None
+
+
+def test_backoff_stays_in_the_upper_half_and_under_the_ceiling() -> None:
+    for attempt in range(20):
+        delay = _retry.backoff(attempt)
+        full = min(0.5 * 2**attempt, 60.0)
+        assert full / 2 <= delay <= full
+
+
+def test_retry_after_reads_an_http_date() -> None:
+    assert _retry.retry_after({"retry-after": "Wed, 21 Oct 2015 07:28:00 GMT"}, now=1445412480.0 - 5) == 5.0

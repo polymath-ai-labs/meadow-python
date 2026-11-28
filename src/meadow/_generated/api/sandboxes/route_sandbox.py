@@ -1,0 +1,266 @@
+from http import HTTPStatus
+from typing import Any
+
+import httpx2
+
+from ... import errors
+from ...client import AuthenticatedClient, Client
+from ...models.error import Error
+from ...models.sandbox_create import SandboxCreate
+from ...models.sandbox_route import SandboxRoute
+from ...types import Response
+
+
+def _get_kwargs(
+    *,
+    body: SandboxCreate,
+) -> dict[str, Any]:
+    headers: dict[str, Any] = {}
+
+    _kwargs: dict[str, Any] = {
+        "method": "post",
+        "url": "/v1/sandboxes/route",
+    }
+
+    _kwargs["json"] = body.to_dict()
+
+    headers["Content-Type"] = "application/json"
+
+    _kwargs["headers"] = headers
+    return _kwargs
+
+
+def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Error | SandboxRoute | None:
+    if response.status_code == 200:
+        response_200 = SandboxRoute.from_dict(response.json())
+
+        return response_200
+
+    if response.status_code == 400:
+        response_400 = Error.from_dict(response.json())
+
+        return response_400
+
+    if response.status_code == 401:
+        response_401 = Error.from_dict(response.json())
+
+        return response_401
+
+    if response.status_code == 403:
+        response_403 = Error.from_dict(response.json())
+
+        return response_403
+
+    if response.status_code == 404:
+        response_404 = Error.from_dict(response.json())
+
+        return response_404
+
+    if response.status_code == 413:
+        response_413 = Error.from_dict(response.json())
+
+        return response_413
+
+    if response.status_code == 422:
+        response_422 = Error.from_dict(response.json())
+
+        return response_422
+
+    if response.status_code == 429:
+        response_429 = Error.from_dict(response.json())
+
+        return response_429
+
+    if client.raise_on_unexpected_status:
+        raise errors.UnexpectedStatus(response.status_code, response.content)
+    else:
+        return None
+
+
+def _build_response(
+    *, client: AuthenticatedClient | Client, response: httpx2.Response
+) -> Response[Error | SandboxRoute]:
+    return Response(
+        status_code=HTTPStatus(response.status_code),
+        content=response.content,
+        headers=response.headers,
+        parsed=_parse_response(client=client, response=response),
+    )
+
+
+def sync_detailed(
+    *,
+    client: AuthenticatedClient | Client,
+    body: SandboxCreate,
+) -> Response[Error | SandboxRoute]:
+    """Show where a create would go
+
+     Takes the body of `POST /v1/sandboxes` and returns the vendors a create with
+    that body would try, in order, and why, without creating or reserving
+    anything. No vendor is called. Two answers can differ if a vendor's health
+    changes between this call and the create.
+
+    `candidates` lists the vendors the create would try, in the order it would try
+    them. A vendor the circuit breaker moved to the end has `skipped: true` and the
+    reason, as `skipped_providers` would show on the sandbox. `excluded` lists the
+    vendors of the route that a create would not try at all: no usable stored key
+    (`no_provider_key`), or the vendor cannot meet the request (`unsupported`, with
+    `detail`).
+
+    A body the create would refuse with 400, 403 or 404 gets the same answer here.
+    `cost_per_hour` is the list price of the size asked for, before the vendor
+    rounds it; on Daytona it is unknown unless `resources.disk_mb` is set, because
+    the price includes the disk.
+
+    Args:
+        body (SandboxCreate): Exactly one of `image` or `image_id` is required. Unknown fields and
+            `null` values return 400.
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Response[Error | SandboxRoute]
+    """
+
+    kwargs = _get_kwargs(
+        body=body,
+    )
+
+    response = client.get_httpx_client().request(
+        **kwargs,
+    )
+
+    return _build_response(client=client, response=response)
+
+
+def sync(
+    *,
+    client: AuthenticatedClient | Client,
+    body: SandboxCreate,
+) -> Error | SandboxRoute | None:
+    """Show where a create would go
+
+     Takes the body of `POST /v1/sandboxes` and returns the vendors a create with
+    that body would try, in order, and why, without creating or reserving
+    anything. No vendor is called. Two answers can differ if a vendor's health
+    changes between this call and the create.
+
+    `candidates` lists the vendors the create would try, in the order it would try
+    them. A vendor the circuit breaker moved to the end has `skipped: true` and the
+    reason, as `skipped_providers` would show on the sandbox. `excluded` lists the
+    vendors of the route that a create would not try at all: no usable stored key
+    (`no_provider_key`), or the vendor cannot meet the request (`unsupported`, with
+    `detail`).
+
+    A body the create would refuse with 400, 403 or 404 gets the same answer here.
+    `cost_per_hour` is the list price of the size asked for, before the vendor
+    rounds it; on Daytona it is unknown unless `resources.disk_mb` is set, because
+    the price includes the disk.
+
+    Args:
+        body (SandboxCreate): Exactly one of `image` or `image_id` is required. Unknown fields and
+            `null` values return 400.
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Error | SandboxRoute
+    """
+
+    return sync_detailed(
+        client=client,
+        body=body,
+    ).parsed
+
+
+async def asyncio_detailed(
+    *,
+    client: AuthenticatedClient | Client,
+    body: SandboxCreate,
+) -> Response[Error | SandboxRoute]:
+    """Show where a create would go
+
+     Takes the body of `POST /v1/sandboxes` and returns the vendors a create with
+    that body would try, in order, and why, without creating or reserving
+    anything. No vendor is called. Two answers can differ if a vendor's health
+    changes between this call and the create.
+
+    `candidates` lists the vendors the create would try, in the order it would try
+    them. A vendor the circuit breaker moved to the end has `skipped: true` and the
+    reason, as `skipped_providers` would show on the sandbox. `excluded` lists the
+    vendors of the route that a create would not try at all: no usable stored key
+    (`no_provider_key`), or the vendor cannot meet the request (`unsupported`, with
+    `detail`).
+
+    A body the create would refuse with 400, 403 or 404 gets the same answer here.
+    `cost_per_hour` is the list price of the size asked for, before the vendor
+    rounds it; on Daytona it is unknown unless `resources.disk_mb` is set, because
+    the price includes the disk.
+
+    Args:
+        body (SandboxCreate): Exactly one of `image` or `image_id` is required. Unknown fields and
+            `null` values return 400.
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Response[Error | SandboxRoute]
+    """
+
+    kwargs = _get_kwargs(
+        body=body,
+    )
+
+    response = await client.get_async_httpx_client().request(**kwargs)
+
+    return _build_response(client=client, response=response)
+
+
+async def asyncio(
+    *,
+    client: AuthenticatedClient | Client,
+    body: SandboxCreate,
+) -> Error | SandboxRoute | None:
+    """Show where a create would go
+
+     Takes the body of `POST /v1/sandboxes` and returns the vendors a create with
+    that body would try, in order, and why, without creating or reserving
+    anything. No vendor is called. Two answers can differ if a vendor's health
+    changes between this call and the create.
+
+    `candidates` lists the vendors the create would try, in the order it would try
+    them. A vendor the circuit breaker moved to the end has `skipped: true` and the
+    reason, as `skipped_providers` would show on the sandbox. `excluded` lists the
+    vendors of the route that a create would not try at all: no usable stored key
+    (`no_provider_key`), or the vendor cannot meet the request (`unsupported`, with
+    `detail`).
+
+    A body the create would refuse with 400, 403 or 404 gets the same answer here.
+    `cost_per_hour` is the list price of the size asked for, before the vendor
+    rounds it; on Daytona it is unknown unless `resources.disk_mb` is set, because
+    the price includes the disk.
+
+    Args:
+        body (SandboxCreate): Exactly one of `image` or `image_id` is required. Unknown fields and
+            `null` values return 400.
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Error | SandboxRoute
+    """
+
+    return (
+        await asyncio_detailed(
+            client=client,
+            body=body,
+        )
+    ).parsed

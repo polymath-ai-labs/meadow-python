@@ -1,0 +1,184 @@
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any, TypeVar, cast
+
+from attrs import define as _attrs_define
+from attrs import field as _attrs_field
+
+from ..models.sandbox_route_candidate_provider import SandboxRouteCandidateProvider
+from ..types import UNSET, Unset
+
+if TYPE_CHECKING:
+    from ..models.sandbox_provider_health import SandboxProviderHealth
+
+
+T = TypeVar("T", bound="SandboxRouteCandidate")
+
+
+@_attrs_define
+class SandboxRouteCandidate:
+    """
+    Attributes:
+        provider (SandboxRouteCandidateProvider):
+        skipped (bool): True when the circuit breaker moved this vendor to the end. It is still tried if every vendor
+            before it fails.
+        probe (bool): True when the breaker's cooldown has ended and this create would be the one that tries the vendor
+            again in its usual place.
+        create_timeout_seconds (int): How long the create would wait on this vendor before it tries the next one.
+        cost_status (str): `price_table`, `price_estimated` or `price_unknown`, as on the sandbox `cost` object.
+        health (SandboxProviderHealth): What Meadow remembers about recent sandbox creates on this provider with this
+            account's key. Present for `daytona` and `modal` only. It is a circuit breaker.
+            `closed`: the provider is tried in its usual place. `open`: it failed lately, so a
+            create with another provider in its route tries the other one first, until
+            `retry_at`. `half_open`: one create is trying it again, and that create's result
+            closes it or opens it again. A provider opens after 3 failed creates in a row
+            within 10 minutes (timeout or vendor error), for 60 seconds, or after one quota,
+            capacity or rate limit answer, for 30 seconds. A rejected key (401 or 403) does
+            not count. An order the caller or the project set moves an open provider only
+            on a hard signal: a quota or capacity answer, or the 3 failures in a row. A
+            route with one provider is never reordered. Storing the key again clears it.
+        reason (None | str | Unset): With `skipped`: the reason code that opened the breaker, as in
+            `skipped_providers[].reason`. Null otherwise.
+        cost_per_hour (float | None | Unset): The list price of the size asked for at this vendor. Null when the price
+            table has none.
+        cost_reason (None | str | Unset): Why the price is an estimate or unknown. Null with `price_table`.
+    """
+
+    provider: SandboxRouteCandidateProvider
+    skipped: bool
+    probe: bool
+    create_timeout_seconds: int
+    cost_status: str
+    health: SandboxProviderHealth
+    reason: None | str | Unset = UNSET
+    cost_per_hour: float | None | Unset = UNSET
+    cost_reason: None | str | Unset = UNSET
+    additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        provider = self.provider.value
+
+        skipped = self.skipped
+
+        probe = self.probe
+
+        create_timeout_seconds = self.create_timeout_seconds
+
+        cost_status = self.cost_status
+
+        health = self.health.to_dict()
+
+        reason: None | str | Unset
+        if isinstance(self.reason, Unset):
+            reason = UNSET
+        else:
+            reason = self.reason
+
+        cost_per_hour: float | None | Unset
+        if isinstance(self.cost_per_hour, Unset):
+            cost_per_hour = UNSET
+        else:
+            cost_per_hour = self.cost_per_hour
+
+        cost_reason: None | str | Unset
+        if isinstance(self.cost_reason, Unset):
+            cost_reason = UNSET
+        else:
+            cost_reason = self.cost_reason
+
+        field_dict: dict[str, Any] = {}
+        field_dict.update(self.additional_properties)
+        field_dict.update(
+            {
+                "provider": provider,
+                "skipped": skipped,
+                "probe": probe,
+                "create_timeout_seconds": create_timeout_seconds,
+                "cost_status": cost_status,
+                "health": health,
+            }
+        )
+        if reason is not UNSET:
+            field_dict["reason"] = reason
+        if cost_per_hour is not UNSET:
+            field_dict["cost_per_hour"] = cost_per_hour
+        if cost_reason is not UNSET:
+            field_dict["cost_reason"] = cost_reason
+
+        return field_dict
+
+    @classmethod
+    def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.sandbox_provider_health import SandboxProviderHealth  # noqa: PLC0415
+
+        d = dict(src_dict)
+        provider = SandboxRouteCandidateProvider(d.pop("provider"))
+
+        skipped = d.pop("skipped")
+
+        probe = d.pop("probe")
+
+        create_timeout_seconds = d.pop("create_timeout_seconds")
+
+        cost_status = d.pop("cost_status")
+
+        health = SandboxProviderHealth.from_dict(d.pop("health"))
+
+        def _parse_reason(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        reason = _parse_reason(d.pop("reason", UNSET))
+
+        def _parse_cost_per_hour(data: object) -> float | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(float | None | Unset, data)
+
+        cost_per_hour = _parse_cost_per_hour(d.pop("cost_per_hour", UNSET))
+
+        def _parse_cost_reason(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        cost_reason = _parse_cost_reason(d.pop("cost_reason", UNSET))
+
+        sandbox_route_candidate = cls(
+            provider=provider,
+            skipped=skipped,
+            probe=probe,
+            create_timeout_seconds=create_timeout_seconds,
+            cost_status=cost_status,
+            health=health,
+            reason=reason,
+            cost_per_hour=cost_per_hour,
+            cost_reason=cost_reason,
+        )
+
+        sandbox_route_candidate.additional_properties = d
+        return sandbox_route_candidate
+
+    @property
+    def additional_keys(self) -> list[str]:
+        return list(self.additional_properties.keys())
+
+    def __getitem__(self, key: str) -> Any:
+        return self.additional_properties[key]
+
+    def __setitem__(self, key: str, value: Any) -> None:
+        self.additional_properties[key] = value
+
+    def __delitem__(self, key: str) -> None:
+        del self.additional_properties[key]
+
+    def __contains__(self, key: str) -> bool:
+        return key in self.additional_properties
