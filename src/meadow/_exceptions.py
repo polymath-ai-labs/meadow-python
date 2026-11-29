@@ -249,12 +249,12 @@ class APIStatusError(APIError):
         return f"{type(self).__name__}({str(self)!r})"
 
     def __str__(self) -> str:
-        parts = [f"{self.status_code}"]
-        if self.code:
-            parts.append(self.code)
-        text = f"Error code: {' '.join(parts)} - {self.message}"
+        # The same text in every Meadow SDK:
+        # "{status} {code}: {message} (request_id: {id})".
+        head = f"{self.status_code} {self.code}" if self.code else f"{self.status_code}"
+        text = f"{head}: {self.message or '(no message)'}"
         if self.request_id:
-            text += f" (request_id {self.request_id})"
+            text += f" (request_id: {self.request_id})"
         return text
 
 
@@ -343,7 +343,8 @@ def status_error(response: httpx.Response, raw: bytes, secret: Secrets = None) -
         if message is None:
             message = sanitize(body, secret)
     if message is None:
-        message = f"HTTP {response.status_code}"
+        # No server message: str(err) shows "(no message)".
+        message = ""
     cls = _BY_STATUS.get(response.status_code)
     if cls is None and response.status_code >= 500:
         cls = InternalServerError

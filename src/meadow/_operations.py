@@ -503,7 +503,7 @@ def images_delete(image_id: str, *, timeout: Timeout) -> Call[Image | None]:
     return _call(delete_image._get_kwargs(image_id), _maybe(delete_image, Image), timeout=timeout)
 
 
-def images_upload_build_context(data: bytes | Any, *, timeout: Timeout) -> Call[BuildContext]:
+def images_create_build_context(data: bytes | Any, *, timeout: Timeout) -> Call[BuildContext]:
     """POST /v1/build-contexts. The generator skips this operation because its
     body is a gzip stream, so the request is written here."""
     if not isinstance(data, bytes | bytearray):
@@ -574,7 +574,7 @@ def keys_get(key_id: str, *, timeout: Timeout) -> Call[Key]:
     return _call(get_key._get_kwargs(key_id), _parser(get_key, Key), timeout=timeout)
 
 
-def keys_current(*, timeout: Timeout) -> Call[Key]:
+def keys_get_current(*, timeout: Timeout) -> Call[Key]:
     return _call(get_current_key._get_kwargs(), _parser(get_current_key, Key), timeout=timeout)
 
 

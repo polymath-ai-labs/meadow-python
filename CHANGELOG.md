@@ -25,10 +25,19 @@ The first release.
 - `images.create(..., build_on=[])` sent no `build_on`, which built on every provider. It now sends `[]`, which builds on none now.
 - An empty `idempotency_key` was replaced by a random one. It is now refused.
 - `Sandbox.wait_running(timeout=...)` could sleep and poll past its timeout and then return. No sleep or poll now runs past it.
-- `sandboxes.update_network(id, None)` raised `TypeError`. It now sends the open rule set, `{}`.
+- `sandboxes.update(id, network=None)` raised `TypeError`. It now sends the open rule set, `{}`.
 - `usage.list_requests(status=...)` raised `AttributeError`.
 - A list answer with no `data` raised `TypeError`. It is now an empty page.
 
 ### Changed
 
+- Names now match the Node and Go SDKs, in each language's casing. These changed before the first release, with no old names kept:
+  - `sandboxes.update_network(id, network)` is `sandboxes.update(id, network=...)`, after the API's `updateSandbox`.
+  - `images.upload_build_context` is `images.create_build_context`, after the API's `createBuildContext`.
+  - `keys.current` is `keys.get_current`, after the API's `getCurrentKey`.
+  - A project's budget has its own methods: `budgets.get_project(project_id)`, `budgets.put_project(project_id, ...)` and `budgets.delete_project(project_id)`. `budgets.get`, `put` and `delete` take no `project_id` and always address the account, so a `None` project id can no longer reach the account budget.
+  - `ExecEvent.text` is gone. Read `ExecEvent.data`, the API's own field name, which holds the same text for a `stdout` or `stderr` event.
+  - The text of a status error is `404 sandbox_not_found: no such sandbox (request_id: req_123)`, the same in every Meadow SDK. It was `Error code: 404 sandbox_not_found - no such sandbox (request_id req_123)`. An error with no server message has an empty `message`; it was `HTTP <status>`.
+- `client.sandboxes.wait_running(sandbox_id)` waits on a sandbox by id, as `Sandbox.wait_running()` does, and `Sandbox.exec_background` starts a background command from the handle.
+- The README quickstart asks for the smallest sandbox, 1 CPU and 1024 MB.
 - Generated types renamed for what they hold: `KeyCreateScopesItem` is `KeyScope`, `KeyCreateAllowedProvidersItem` is `KeyAllowedProvider`, `KeyCreateAllowedSandboxProvidersItem` is `KeyAllowedSandboxProvider`.

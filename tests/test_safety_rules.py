@@ -39,7 +39,7 @@ def test_exec_event_repr_shows_no_output() -> None:
     body = b'event: stdout\ndata: "secret-output\\n"\n\nevent: exit\ndata: {"exit_code":0}\n\n'
     events = list(client_for(Recorder(reply(200, body, SSE))).sandboxes.exec_stream(SANDBOX, "x"))
     assert "secret-output" not in repr(events[0])
-    assert events[0].text == "secret-output\n"
+    assert events[0].data == "secret-output\n"
 
 
 def test_every_displayed_error_field_is_sanitized() -> None:
@@ -75,7 +75,7 @@ def test_redaction_happens_before_the_cut() -> None:
 def test_a_redirect_message_names_only_the_origin() -> None:
     location = "https://user:pass@elsewhere.example:8443/path?token=abc"
     with pytest.raises(meadow.APIStatusError) as caught:
-        client_for(Recorder(reply(307, b"", {"location": location}))).keys.current()
+        client_for(Recorder(reply(307, b"", {"location": location}))).keys.get_current()
     assert "https://elsewhere.example:8443" in caught.value.message
     for leak in ("user", "pass", "/path", "token"):
         assert leak not in caught.value.message

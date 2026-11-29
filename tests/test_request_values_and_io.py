@@ -48,7 +48,7 @@ def test_a_registry_password_echoed_in_an_error_is_redacted() -> None:
 def test_an_opaque_value_in_a_transport_error_never_prints(no_sleep: list[float]) -> None:
     raised = [httpx.ReadError(f"peer sent {OPAQUE}") for _ in range(3)]
     with pytest.raises(meadow.APIConnectionError) as caught:
-        client_for(Recorder(*raised)).keys.current()
+        client_for(Recorder(*raised)).keys.get_current()
     shown = str(caught.value) + repr(caught.value) + "".join(traceback.format_exception(caught.value))
     assert OPAQUE not in shown
 
@@ -69,7 +69,7 @@ def test_a_failing_upload_source_gives_a_fixed_message() -> None:
     assert isinstance(caught.value.raw_error, OSError)  # type: ignore[attr-defined]
     assert recorder.requests == []
     with pytest.raises(meadow.MeadowError, match="could not read the upload source"):
-        client_for(Recorder()).images.upload_build_context(Broken())
+        client_for(Recorder()).images.create_build_context(Broken())
 
 
 class FailingWriter(io.RawIOBase):
@@ -121,7 +121,7 @@ def test_a_failing_close_does_not_replace_the_error() -> None:
         return httpx.Response(200, stream=CloseFails())
 
     with pytest.raises(meadow.ResponseTooLargeError):
-        client_for(Recorder(handler), max_response_bytes=100).keys.current()
+        client_for(Recorder(handler), max_response_bytes=100).keys.get_current()
 
 
 def stalling_server() -> tuple[str, threading.Event]:
@@ -160,7 +160,7 @@ def test_a_stalled_read_ends_at_the_deadline() -> None:
     try:
         started = time.monotonic()
         with pytest.raises(meadow.APITimeoutError):
-            client.keys.current(timeout=0.4)
+            client.keys.get_current(timeout=0.4)
         assert time.monotonic() - started < 0.65
     finally:
         done.set()
@@ -174,7 +174,7 @@ def test_a_stalled_read_ends_at_the_deadline_async() -> None:
         async with meadow.AsyncMeadow(api_key=API_KEY, base_url=url, timeout=10.0) as client:
             started = time.monotonic()
             with pytest.raises(meadow.APITimeoutError):
-                await client.keys.current(timeout=0.4)
+                await client.keys.get_current(timeout=0.4)
             return time.monotonic() - started
 
     try:

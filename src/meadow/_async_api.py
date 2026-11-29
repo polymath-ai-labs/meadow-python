@@ -576,6 +576,32 @@ class AsyncSandbox:
             self.id, command, cwd=cwd, env=env, user=user, timeout_seconds=timeout_seconds, timeout=timeout
         )
 
+    async def exec_background(
+        self,
+        command: str | Sequence[str],
+        *,
+        cwd: str | None = None,
+        env: Mapping[str, str] | None = None,
+        user: str | None = None,
+        timeout_seconds: int | None = None,
+        stdin: bool | None = None,
+        idempotency_key: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+    ) -> Exec:
+        """Start a command and return at once with its ``id``. Read it with
+        ``client.sandboxes.get_exec``."""
+        return await self._client.sandboxes.exec_background(
+            self.id,
+            command,
+            cwd=cwd,
+            env=env,
+            user=user,
+            timeout_seconds=timeout_seconds,
+            stdin=stdin,
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+        )
+
     def exec_stream(
         self,
         command: str | Sequence[str],
@@ -713,12 +739,29 @@ class AsyncSandboxes(_AsyncResource):
         call = ops.sandboxes_list(status=status, label=label, limit=limit, cursor=cursor, timeout=timeout)
         return _page(await self._client._run(call), fetch, lambda data: AsyncSandbox(self._client, data))
 
-    async def update_network(
-        self, sandbox_id: str, network: Mapping[str, Any] | None, *, timeout: Timeout = NOT_GIVEN
+    async def update(
+        self, sandbox_id: str, *, network: Mapping[str, Any] | None, timeout: Timeout = NOT_GIVEN
     ) -> AsyncSandbox:
-        """Replace the network rules of a running sandbox. ``None`` opens the network."""
+        """Replace the network rules of a running sandbox (``PATCH``). The
+        whole rule set is replaced. ``network=None`` opens the network."""
         call = ops.sandboxes_update(sandbox_id, network=network, timeout=timeout)
         return AsyncSandbox(self._client, await self._client._run(call))
+
+    async def wait_running(self, sandbox_id: str, *, timeout: float = 600.0, interval: float = 2.0) -> AsyncSandbox:
+        """Poll a sandbox until it runs, and return it. Raises when it ends as
+        ``failed`` or ``terminated``, or when ``timeout`` seconds pass. The
+        same as ``(await sandboxes.get(id)).wait_running()``, with ``timeout``
+        bounding the first read too."""
+        deadline = time.monotonic() + timeout
+        client_limit = self._client.timeout
+        bounded = client_limit is None or timeout < client_limit
+        try:
+            sandbox = await self.get(sandbox_id, timeout=timeout if bounded else client_limit)
+        except APITimeoutError:
+            if not bounded:
+                raise
+            raise MeadowError("the sandbox is still creating after the wait ended") from None
+        return await sandbox.wait_running(timeout=max(0.0, deadline - time.monotonic()), interval=interval)
 
     async def delete(self, sandbox_id: str, *, timeout: Timeout = NOT_GIVEN) -> AsyncSandbox | None:
         """Delete a sandbox. Returns None when it is gone (204), or the sandbox
@@ -1005,10 +1048,10 @@ class AsyncImages(_AsyncResource):
         the vendor copies are removed (202)."""
         return await self._client._run(ops.images_delete(image_id, timeout=timeout))
 
-    async def upload_build_context(self, data: bytes | Any, *, timeout: Timeout = NOT_GIVEN) -> BuildContext:
+    async def create_build_context(self, data: bytes | Any, *, timeout: Timeout = NOT_GIVEN) -> BuildContext:
         """Upload a gzipped tar of the files a Dockerfile copies. Pass the
         returned ``id`` as ``build_context_id``."""
-        return await self._client._run(ops.images_upload_build_context(data, timeout=timeout))
+        return await self._client._run(ops.images_create_build_context(data, timeout=timeout))
 
 
 class AsyncProjects(_AsyncResource):
@@ -1140,9 +1183,9 @@ class AsyncKeys(_AsyncResource):
     async def get(self, key_id: str, *, timeout: Timeout = NOT_GIVEN) -> Key:
         return await self._client._run(ops.keys_get(key_id, timeout=timeout))
 
-    async def current(self, *, timeout: Timeout = NOT_GIVEN) -> Key:
+    async def get_current(self, *, timeout: Timeout = NOT_GIVEN) -> Key:
         """The key this client authenticates with (``GET /v1/key``)."""
-        return await self._client._run(ops.keys_current(timeout=timeout))
+        return await self._client._run(ops.keys_get_current(timeout=timeout))
 
     async def update(
         self,
@@ -1307,10 +1350,12 @@ class AsyncUsage(_AsyncResource):
 
 
 class AsyncBudgets(_AsyncResource):
-    """The account's budget, or a project's with ``project_id``."""
+    """The account's budget (``get``, ``put``, ``delete``) and a project's
+    (``get_project``, ``put_project``, ``delete_project``)."""
 
-    async def get(self, *, project_id: str | None = None, timeout: Timeout = NOT_GIVEN) -> Budget:
-        return await self._client._run(ops.budgets_get(project_id, timeout=timeout))
+    async def get(self, *, timeout: Timeout = NOT_GIVEN) -> Budget:
+        """The account's budget."""
+        return await self._client._run(ops.budgets_get(None, timeout=timeout))
 
     async def put(
         self,
@@ -1320,23 +1365,64 @@ class AsyncBudgets(_AsyncResource):
         hard_limit: bool | None = None,
         alert_thresholds: Sequence[float] | None = None,
         notification_channel: Mapping[str, Any] | None = None,
-        project_id: str | None = None,
         timeout: Timeout = NOT_GIVEN,
     ) -> Budget:
-        """Set the budget. ``hard_limit=True`` stops spend when it is used up.
-        ``alert_thresholds=[]`` sends no alerts; left out, the server uses
-        ``[50, 75, 100]``."""
-        body: dict[str, Any] = {"limit_usd": limit_usd, "reset_interval": reset_interval}
-        if hard_limit is not None:
-            body["hard_limit"] = hard_limit
-        if alert_thresholds is not None:
-            body["alert_thresholds"] = list(alert_thresholds)
-        if notification_channel is not None:
-            body["notification_channel"] = dict(notification_channel)
-        return await self._client._run(ops.budgets_put(project_id, body=body, timeout=timeout))
+        """Set the account's budget. ``hard_limit=True`` stops spend when it
+        is used up. ``alert_thresholds=[]`` sends no alerts; left out, the
+        server uses ``[50, 75, 100]``."""
+        body = _budget_body(limit_usd, reset_interval, hard_limit, alert_thresholds, notification_channel)
+        return await self._client._run(ops.budgets_put(None, body=body, timeout=timeout))
 
-    async def delete(self, *, project_id: str | None = None, timeout: Timeout = NOT_GIVEN) -> None:
-        await self._client._run(ops.budgets_delete(project_id, timeout=timeout))
+    async def delete(self, *, timeout: Timeout = NOT_GIVEN) -> None:
+        """Remove the account's budget."""
+        await self._client._run(ops.budgets_delete(None, timeout=timeout))
+
+    async def get_project(self, project_id: str, *, timeout: Timeout = NOT_GIVEN) -> Budget:
+        """A project's budget."""
+        return await self._client._run(ops.budgets_get(_project(project_id), timeout=timeout))
+
+    async def put_project(
+        self,
+        project_id: str,
+        *,
+        limit_usd: float,
+        reset_interval: str,
+        hard_limit: bool | None = None,
+        alert_thresholds: Sequence[float] | None = None,
+        notification_channel: Mapping[str, Any] | None = None,
+        timeout: Timeout = NOT_GIVEN,
+    ) -> Budget:
+        """Set a project's budget. The fields are the same as ``put``."""
+        body = _budget_body(limit_usd, reset_interval, hard_limit, alert_thresholds, notification_channel)
+        return await self._client._run(ops.budgets_put(_project(project_id), body=body, timeout=timeout))
+
+    async def delete_project(self, project_id: str, *, timeout: Timeout = NOT_GIVEN) -> None:
+        """Remove a project's budget."""
+        await self._client._run(ops.budgets_delete(_project(project_id), timeout=timeout))
+
+
+def _project(project_id: str) -> str:
+    # A project id that is None must not fall through to the account budget.
+    if not isinstance(project_id, str):
+        raise TypeError("project_id must be a string")
+    return project_id
+
+
+def _budget_body(
+    limit_usd: float,
+    reset_interval: str,
+    hard_limit: bool | None,
+    alert_thresholds: Sequence[float] | None,
+    notification_channel: Mapping[str, Any] | None,
+) -> dict[str, Any]:
+    body: dict[str, Any] = {"limit_usd": limit_usd, "reset_interval": reset_interval}
+    if hard_limit is not None:
+        body["hard_limit"] = hard_limit
+    if alert_thresholds is not None:
+        body["alert_thresholds"] = list(alert_thresholds)
+    if notification_channel is not None:
+        body["notification_channel"] = dict(notification_channel)
+    return body
 
 
 class AsyncAuditLogs(_AsyncResource):

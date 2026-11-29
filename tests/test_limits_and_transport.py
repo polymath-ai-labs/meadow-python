@@ -73,20 +73,20 @@ def streamed(chunks: list[bytes], pause: float = 0.0, headers: dict[str, str] | 
 def test_a_chunked_answer_with_no_length_stops_at_the_limit() -> None:
     client = client_for(Recorder(streamed([b"x" * 1000] * 10)), max_response_bytes=4000)
     with pytest.raises(meadow.ResponseTooLargeError, match="larger than 4000 bytes"):
-        client.keys.current()
+        client.keys.get_current()
 
 
 def test_a_declared_length_smaller_than_the_body_does_not_lift_the_limit() -> None:
     body = json.dumps({"pad": "x" * 5000}).encode()
     client = client_for(Recorder(streamed([body], headers={"content-length": "10"})), max_response_bytes=1000)
     with pytest.raises(meadow.ResponseTooLargeError):
-        client.keys.current()
+        client.keys.get_current()
 
 
 def test_a_declared_length_over_the_limit_fails_before_reading() -> None:
     client = client_for(Recorder(streamed([b"{}"], headers={"content-length": "999999"})), max_response_bytes=1000)
     with pytest.raises(meadow.ResponseTooLargeError):
-        client.keys.current()
+        client.keys.get_current()
 
 
 def test_a_compressed_answer_is_counted_after_decompression() -> None:
@@ -94,7 +94,7 @@ def test_a_compressed_answer_is_counted_after_decompression() -> None:
     assert len(bomb) < 1000
     client = client_for(Recorder(streamed([bomb], headers={"content-encoding": "gzip"})), max_response_bytes=10_000)
     with pytest.raises(meadow.ResponseTooLargeError):
-        client.keys.current()
+        client.keys.get_current()
 
 
 def test_a_compressed_answer_under_the_limit_parses() -> None:
@@ -107,7 +107,7 @@ def test_a_slow_drip_ends_at_the_total_deadline() -> None:
     client = client_for(Recorder(streamed([b" "] * 50, pause=0.02)), timeout=0.2)
     started = time.monotonic()
     with pytest.raises(meadow.APITimeoutError):
-        client.keys.current()
+        client.keys.get_current()
     assert time.monotonic() - started < 0.6
 
 
@@ -142,7 +142,7 @@ def credential_error() -> httpx.ReadError:
 def test_a_transport_error_prints_no_credential(no_sleep: list[float]) -> None:
     raised = [credential_error() for _ in range(3)]
     with pytest.raises(meadow.APIConnectionError) as caught:
-        client_for(Recorder(*raised)).keys.current()
+        client_for(Recorder(*raised)).keys.get_current()
     err = caught.value
     shown = str(err) + repr(err) + "".join(traceback.format_exception(err))
     assert API_KEY not in shown
@@ -153,7 +153,7 @@ def test_a_transport_error_prints_no_credential(no_sleep: list[float]) -> None:
 def test_a_timeout_prints_no_credential(no_sleep: list[float]) -> None:
     raised = [httpx.ReadTimeout(f"Bearer {API_KEY}") for _ in range(3)]
     with pytest.raises(meadow.APITimeoutError) as caught:
-        client_for(Recorder(*raised)).keys.current()
+        client_for(Recorder(*raised)).keys.get_current()
     assert API_KEY not in "".join(traceback.format_exception(caught.value))
     assert caught.value.transport_error is raised[-1]
 
@@ -206,7 +206,7 @@ def test_side_effects_are_still_retried_after_a_429(
 )
 def test_a_redirect_message_is_sanitized_and_never_raises_a_parse_error(location: str, leak: str) -> None:
     with pytest.raises(meadow.APIStatusError) as caught:
-        client_for(Recorder(reply(302, b"", {"location": location}))).keys.current()
+        client_for(Recorder(reply(302, b"", {"location": location}))).keys.get_current()
     message = caught.value.message
     assert leak not in message
     assert len(message) <= 503
@@ -214,7 +214,7 @@ def test_a_redirect_message_is_sanitized_and_never_raises_a_parse_error(location
 
 def test_a_redirect_to_another_scheme_names_only_its_origin() -> None:
     with pytest.raises(meadow.APIStatusError) as caught:
-        client_for(Recorder(reply(301, b"", {"location": "ftp://files.example/secret/path"}))).keys.current()
+        client_for(Recorder(reply(301, b"", {"location": "ftp://files.example/secret/path"}))).keys.get_current()
     assert "ftp://files.example" in caught.value.message
     assert "secret" not in caught.value.message
 
@@ -278,7 +278,10 @@ def one_id() -> list[tuple[str, Callable[[meadow.Meadow, str], Any]]]:
     return [
         ("sandboxes.get", lambda c, a: c.sandboxes.get(a)),
         ("sandboxes.delete", lambda c, a: c.sandboxes.delete(a)),
-        ("sandboxes.update_network", lambda c, a: c.sandboxes.update_network(a, {"block_all": True})),
+        ("sandboxes.update", lambda c, a: c.sandboxes.update(a, network={"block_all": True})),
+        ("sandboxes.wait_running", lambda c, a: c.sandboxes.wait_running(a)),
+        ("budgets.get_project", lambda c, a: c.budgets.get_project(a)),
+        ("budgets.delete_project", lambda c, a: c.budgets.delete_project(a)),
         ("sandboxes.exec", lambda c, a: c.sandboxes.exec(a, "true")),
         ("sandboxes.exec_background", lambda c, a: c.sandboxes.exec_background(a, "true")),
         ("sandboxes.exec_stream", lambda c, a: list(c.sandboxes.exec_stream(a, "true"))),
@@ -365,7 +368,7 @@ def test_a_client_cannot_be_pickled_and_vars_hide_the_key() -> None:
 def test_the_key_is_still_sent() -> None:
     recorder = Recorder(reply(404, NOT_FOUND))
     with pytest.raises(meadow.NotFoundError):
-        client_for(recorder).keys.current()
+        client_for(recorder).keys.get_current()
     assert recorder.requests[0].headers["authorization"] == f"Bearer {API_KEY}"
 
 

@@ -22,7 +22,7 @@ def test_one_deadline_covers_retries_and_their_waits() -> None:
     client = client_for(recorder, timeout=0.3)
     started = time.monotonic()
     with pytest.raises(meadow.InternalServerError):
-        client.keys.current()
+        client.keys.get_current()
     elapsed = time.monotonic() - started
     assert 1 <= len(recorder.requests) <= 2
     assert elapsed < 0.35
@@ -43,7 +43,7 @@ def test_an_error_body_is_read_within_the_deadline() -> None:
     client = client_for(Recorder(handler), timeout=0.2)
     started = time.monotonic()
     with pytest.raises(meadow.APITimeoutError):
-        client.keys.current()
+        client.keys.get_current()
     assert time.monotonic() - started < 0.5
 
 
