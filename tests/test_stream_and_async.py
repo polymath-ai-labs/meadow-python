@@ -18,7 +18,7 @@ SSE = {"content-type": "text/event-stream"}
 def test_exec_stream_yields_output_then_exit() -> None:
     recorder = Recorder(reply(200, STREAM, SSE))
     events = list(client_for(recorder).sandboxes.exec_stream(SANDBOX, "make"))
-    assert [(e.event, e.text) for e in events[:3]] == [
+    assert [(e.event, e.data) for e in events[:3]] == [
         ("stdout", "line 1\n"),
         ("stderr", "warn\n"),
         ("stdout", "line 2\n"),

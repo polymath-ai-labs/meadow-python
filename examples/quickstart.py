@@ -7,6 +7,7 @@ with Meadow() as client:
     with client.sandboxes.create(
         image="python:3.12-slim",
         name="my-first-sandbox",
+        resources={"cpu": 1, "memory_mb": 1024},
         timeout_seconds=600,
         wait=True,
     ) as sandbox:
@@ -22,6 +23,6 @@ with Meadow() as client:
 
         for event in sandbox.exec_stream("for i in 1 2 3; do echo line $i; sleep 1; done"):
             if event.event == "stdout":
-                print(event.text, end="")
+                print(event.data, end="")
             elif event.event == "exit":
                 print("stream exit code", event.exit_code)

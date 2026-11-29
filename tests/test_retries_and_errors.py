@@ -151,3 +151,41 @@ def test_backoff_stays_in_the_upper_half_and_under_the_ceiling() -> None:
 
 def test_retry_after_reads_an_http_date() -> None:
     assert _retry.retry_after({"retry-after": "Wed, 21 Oct 2015 07:28:00 GMT"}, now=1445412480.0 - 5) == 5.0
+
+
+# The error text is the same in every Meadow SDK: these four cases are shared.
+ERROR_TEXT_CASES = [
+    (
+        404,
+        {
+            "error": {"type": "not_found", "code": "sandbox_not_found", "message": "no such sandbox"},
+            "request_id": "req_123",
+        },
+        None,
+        "404 sandbox_not_found: no such sandbox (request_id: req_123)",
+    ),
+    (
+        409,
+        {"error": {"type": "conflict", "message": "sandbox is not running"}},
+        "req_9",
+        "409: sandbox is not running (request_id: req_9)",
+    ),
+    (
+        500,
+        {"error": {"type": "api_error", "code": "internal_error", "message": "boom"}},
+        None,
+        "500 internal_error: boom",
+    ),
+    (502, {"error": {"type": "api_error"}}, None, "502: (no message)"),
+]
+
+
+@pytest.mark.parametrize(("status", "body", "header", "text"), ERROR_TEXT_CASES, ids=lambda v: str(v)[:12])
+def test_the_error_text_is_status_code_message_and_request_id(
+    status: int, body: dict, header: str | None, text: str
+) -> None:
+    headers = {"x-request-id": header} if header else {}
+    response = httpx.Response(status, json=body, headers=headers)
+    with pytest.raises(meadow.APIStatusError) as caught:
+        client_for(Recorder(response), max_retries=0).sandboxes.get(SANDBOX)
+    assert str(caught.value) == text

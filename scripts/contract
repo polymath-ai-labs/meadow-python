@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Run the README quickstart against a live Meadow. It creates one sandbox,
-# named meadow-test-sdk-python, and deletes it. Needs uv, MEADOW_API_KEY, and
+# Run the README quickstart, and a call or more for each group of the client,
+# against a live Meadow. It makes one sandbox at a time, of the smallest size,
+# named meadow-test-sdk-python, and deletes it, plus a project and a key that
+# it deletes (see tests/test_contract.py). Needs uv, MEADOW_API_KEY, and
 # MEADOW_CONTRACT_TEST=1 as an explicit opt-in, because it can cost money.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

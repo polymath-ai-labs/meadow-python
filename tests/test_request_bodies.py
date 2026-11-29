@@ -96,7 +96,7 @@ CASES: list[tuple[str, Callable[[Any], Any], Callable[[], Any], dict[str, Any]]]
     ),
     (
         "sandbox network None on update sends the open rule set",
-        lambda c: c.sandboxes.update_network(SANDBOX, None),
+        lambda c: c.sandboxes.update(SANDBOX, network=None),
         lambda: reply(200, fixture("sandbox_running.json")),
         {"network": {}},
     ),

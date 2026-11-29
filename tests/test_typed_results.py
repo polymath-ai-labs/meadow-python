@@ -4,6 +4,7 @@ deadline, and one version number."""
 from __future__ import annotations
 
 import inspect
+import json
 import re
 import sys
 import textwrap
@@ -34,7 +35,7 @@ KEY_BODY = {"id": "key_0000000000000000000000k1", "project_id": "prj_00000000000
 
 def test_a_model_carries_the_request_id_of_its_answer() -> None:
     recorder = Recorder(reply(200, {**KEY_BODY, "scopes": ["admin"]}, {"x-request-id": "req_00000000000000000000abcd"}))
-    key = client_for(recorder).keys.current()
+    key = client_for(recorder).keys.get_current()
     assert isinstance(key, types.Key)
     assert key._request_id == "req_00000000000000000000abcd"
 
@@ -61,8 +62,10 @@ def test_a_sandbox_handle_carries_the_request_id_of_its_last_read() -> None:
 
 
 def test_the_request_id_stays_out_of_repr_equality_and_to_dict() -> None:
-    first = client_for(Recorder(reply(200, KEY_BODY, {"x-request-id": "req_00000000000000000000aaa1"}))).keys.current()
-    second = client_for(Recorder(reply(200, KEY_BODY, {"x-request-id": "req_00000000000000000000aaa2"}))).keys.current()
+    first_reply = reply(200, KEY_BODY, {"x-request-id": "req_00000000000000000000aaa1"})
+    second_reply = reply(200, KEY_BODY, {"x-request-id": "req_00000000000000000000aaa2"})
+    first = client_for(Recorder(first_reply)).keys.get_current()
+    second = client_for(Recorder(second_reply)).keys.get_current()
     assert first == second
     assert "req_" not in repr(first)
     assert "_request_id" not in first.to_dict() and "request_id" not in first.to_dict()
@@ -70,7 +73,7 @@ def test_the_request_id_stays_out_of_repr_equality_and_to_dict() -> None:
 
 def test_the_request_id_is_sanitized_and_bounded() -> None:
     header = f"{API_KEY}\x1b[31m" + "x" * 300
-    key = client_for(Recorder(reply(200, KEY_BODY, {"x-request-id": header}))).keys.current()
+    key = client_for(Recorder(reply(200, KEY_BODY, {"x-request-id": header}))).keys.get_current()
     assert key._request_id is not None
     assert API_KEY not in key._request_id
     assert "\x1b" not in key._request_id
@@ -79,7 +82,7 @@ def test_the_request_id_is_sanitized_and_bounded() -> None:
 
 def test_a_missing_request_id_is_none() -> None:
     response = httpx.Response(200, json=KEY_BODY)
-    assert client_for(Recorder(response)).keys.current()._request_id is None
+    assert client_for(Recorder(response)).keys.get_current()._request_id is None
 
 
 def test_every_generated_model_has_the_request_id_field() -> None:
@@ -96,7 +99,7 @@ def test_every_generated_model_has_the_request_id_field() -> None:
 
 
 def test_a_read_key_names_its_scopes_for_what_they_hold() -> None:
-    key = client_for(Recorder(reply(200, {**KEY_BODY, "scopes": ["admin", "models"]}))).keys.current()
+    key = client_for(Recorder(reply(200, {**KEY_BODY, "scopes": ["admin", "models"]}))).keys.get_current()
     assert key.scopes == [types.KeyScope.ADMIN, types.KeyScope.MODELS]
     assert "KeyCreate" not in repr(key.scopes)
 
@@ -250,6 +253,50 @@ async def test_a_long_wait_keeps_the_client_timeout_per_poll(clock: Clock, make:
     sandbox = await _wait(make, recorder, timeout=600, interval=2)
     assert sandbox.status == "running"
     assert read_timeouts(recorder)[1] == pytest.approx(60)
+
+
+@pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
+async def test_the_sandboxes_resource_waits_too(clock: Clock, make: Any) -> None:
+    recorder = Recorder(creating(), creating(), reply(200, fixture("sandbox_running.json")))
+    client = make(recorder)
+    sandbox = client.sandboxes.wait_running(SANDBOX, timeout=10, interval=1)
+    if inspect.isawaitable(sandbox):
+        sandbox = await sandbox
+    assert isinstance(sandbox, Sandbox | AsyncSandbox)
+    assert sandbox.status == "running"
+    assert clock.slept == [1, 1]
+    assert [r.url.path for r in recorder.requests] == [f"/v1/sandboxes/{SANDBOX}"] * 3
+
+
+@pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
+async def test_the_resource_wait_bounds_its_first_read(clock: Clock, make: Any) -> None:
+    stall = httpx.ReadTimeout("stalled")
+    recorder = Recorder(stall, stall, stall)
+    client = make(recorder)
+    with pytest.raises(meadow.MeadowError, match="still creating after the wait ended") as caught:
+        result = client.sandboxes.wait_running(SANDBOX, timeout=5)
+        if inspect.isawaitable(result):
+            await result
+    assert not isinstance(caught.value, meadow.APITimeoutError)
+    assert read_timeouts(recorder)[0] == pytest.approx(5)
+
+
+@pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
+async def test_a_sandbox_handle_starts_a_background_command(make: Any) -> None:
+    started = {"id": "exec_0000000000000000000000e1", "object": "exec", "status": "running", "command": "sleep 5"}
+    recorder = Recorder(reply(200, fixture("sandbox_running.json")), reply(202, started))
+    client = make(recorder)
+    sandbox = client.sandboxes.get(SANDBOX)
+    if inspect.isawaitable(sandbox):
+        sandbox = await sandbox
+    exec_ = sandbox.exec_background("sleep 5", idempotency_key="bg-1")
+    if inspect.isawaitable(exec_):
+        exec_ = await exec_
+    assert exec_.id == "exec_0000000000000000000000e1"
+    sent = recorder.requests[1]
+    assert (sent.method, sent.url.path) == ("POST", f"/v1/sandboxes/{SANDBOX}/exec")
+    assert json.loads(sent.content) == {"command": "sleep 5", "background": True}
+    assert sent.headers["idempotency-key"] == "bg-1"
 
 
 # Version

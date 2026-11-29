@@ -49,10 +49,10 @@ class LineReader:
 
 @dataclass(frozen=True)
 class ExecEvent:
-    """One event of a streamed command.
+    """One event of a streamed command, with the API's field names.
 
     ``event`` is ``stdout``, ``stderr``, ``exit`` or ``error``. For ``stdout``
-    and ``stderr`` ``text`` is the chunk of output. For ``exit``,
+    and ``stderr`` ``data`` is the chunk of output, a string. For ``exit``,
     ``exit_code`` and ``timed_out`` are set.
     """
 
@@ -61,14 +61,11 @@ class ExecEvent:
 
     def __repr__(self) -> str:
         if self.event in ("stdout", "stderr"):
-            return f"ExecEvent(event={self.event!r}, text=<{len(self.text)} characters>)"
+            size = len(self.data) if isinstance(self.data, str) else 0
+            return f"ExecEvent(event={self.event!r}, data=<{size} characters>)"
         if self.event == "exit":
             return f"ExecEvent(event='exit', exit_code={self.exit_code!r}, timed_out={self.timed_out!r})"
         return f"ExecEvent(event={self.event!r})"
-
-    @property
-    def text(self) -> str:
-        return self.data if isinstance(self.data, str) else ""
 
     @property
     def exit_code(self) -> int | None:

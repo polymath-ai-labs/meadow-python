@@ -90,7 +90,7 @@ def test_build_context_is_sent_as_gzip() -> None:
         "expires_at": "2026-01-02T00:00:00Z",
     }
     recorder = Recorder(reply(201, context_body))
-    context = client_for(recorder).images.upload_build_context(b"\x1f\x8b\x08")
+    context = client_for(recorder).images.create_build_context(b"\x1f\x8b\x08")
     assert recorder.requests[0].headers["content-type"] == "application/gzip"
     assert context.id == "bctx_0000000000000000000000b1"
 
@@ -155,11 +155,37 @@ def test_budgets_address_the_account_or_a_project() -> None:
         "created_at": "2026-01-01T00:00:00Z",
         "updated_at": "2026-01-01T00:00:00Z",
     }
-    recorder = Recorder(reply(200, budget), reply(204))
+    project = "prj_0000000000000000000000p1"
+    recorder = Recorder(*(reply(200, budget) for _ in range(4)), reply(204), reply(204))
     client = client_for(recorder)
+    client.budgets.get()
     client.budgets.put(limit_usd=50, reset_interval="monthly", alert_thresholds=[0.8])
-    client.budgets.delete(project_id="prj_0000000000000000000000p1")
-    put, delete = recorder.requests
-    assert (put.method, put.url.path) == ("PUT", "/v1/budget")
-    assert json.loads(put.content) == {"limit_usd": 50, "reset_interval": "monthly", "alert_thresholds": [0.8]}
-    assert (delete.method, delete.url.path) == ("DELETE", "/v1/projects/prj_0000000000000000000000p1/budget")
+    client.budgets.get_project(project)
+    client.budgets.put_project(project, limit_usd=5, reset_interval="daily", hard_limit=True)
+    client.budgets.delete()
+    client.budgets.delete_project(project)
+    seen = [(r.method, r.url.path) for r in recorder.requests]
+    assert seen == [
+        ("GET", "/v1/budget"),
+        ("PUT", "/v1/budget"),
+        ("GET", f"/v1/projects/{project}/budget"),
+        ("PUT", f"/v1/projects/{project}/budget"),
+        ("DELETE", "/v1/budget"),
+        ("DELETE", f"/v1/projects/{project}/budget"),
+    ]
+    assert json.loads(recorder.requests[1].content) == {
+        "limit_usd": 50,
+        "reset_interval": "monthly",
+        "alert_thresholds": [0.8],
+    }
+    assert json.loads(recorder.requests[3].content) == {"limit_usd": 5, "reset_interval": "daily", "hard_limit": True}
+
+
+def test_a_project_budget_needs_a_project_id() -> None:
+    recorder = Recorder()
+    client = client_for(recorder)
+    with pytest.raises(TypeError):
+        client.budgets.delete_project(None)  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        client.budgets.get(project_id="prj_0000000000000000000000p1")  # type: ignore[call-arg]
+    assert recorder.requests == []

@@ -42,7 +42,7 @@ def test_a_redirect_is_not_followed_even_by_a_client_that_would() -> None:
     http = httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=True)
     client = meadow.Meadow(api_key=API_KEY, base_url="https://meadow.test", http_client=http)
     with pytest.raises(meadow.APIStatusError):
-        client.keys.current()
+        client.keys.get_current()
     assert hits == ["https://meadow.test/v1/key"]
 
 
@@ -146,4 +146,4 @@ def test_unit_tests_never_reach_a_live_meadow() -> None:
         capture_output=True,
         text=True,
     )
-    assert "1 skipped" in result.stdout, result.stdout
+    assert "2 skipped" in result.stdout, result.stdout

@@ -59,6 +59,7 @@ with Meadow() as client:
     with client.sandboxes.create(
         image="python:3.12-slim",
         name="my-first-sandbox",
+        resources={"cpu": 1, "memory_mb": 1024},
         timeout_seconds=600,
         wait=True,
     ) as sandbox:
@@ -74,7 +75,7 @@ with Meadow() as client:
 
         for event in sandbox.exec_stream("for i in 1 2 3; do echo line $i; sleep 1; done"):
             if event.event == "stdout":
-                print(event.text, end="")
+                print(event.data, end="")
             elif event.event == "exit":
                 print("stream exit code", event.exit_code)
 ```
@@ -91,7 +92,9 @@ line 3
 stream exit code 0
 ```
 
-Leaving the inner `with` block deletes the sandbox, also when the code inside raises. `timeout_seconds` ends it after ten minutes if your program dies first.
+Leaving the inner `with` block deletes the sandbox, also when the code inside raises. `timeout_seconds` ends it after ten minutes if your program dies first. `resources` asks for the smallest size, 1 CPU and 1024 MB; the API's default is 2 CPU and 4096 MB.
+
+A streamed command yields `meadow.ExecEvent` objects with the API's field names: `event` (`stdout`, `stderr` or `exit`), `data` (the output text of a `stdout` or `stderr` event), and `exit_code` and `timed_out` on the `exit` event.
 
 ## Async
 
@@ -161,7 +164,13 @@ Errors are the OpenAI SDK's classes, filled from Meadow's error body:
 | Other, such as 402 | `meadow.APIStatusError` |
 | No response | `meadow.APIConnectionError`, `meadow.APITimeoutError` |
 
-Each status error has `status_code`, `type`, `code`, `param`, `message`, `request_id`, `attempts` and `headers`. Branch on `status_code` and `code`. Quote `request_id` when you report a problem.
+Each status error has `status_code`, `type`, `code`, `param`, `message`, `request_id`, `attempts` and `headers`. Branch on `status_code` and `code`. Quote `request_id` when you report a problem. `err.message` is the server's message alone. `str(err)` is the status, the error code, the message and the request id, the same text the Node and Go SDKs give:
+
+```text
+404 sandbox_not_found: no such sandbox (request_id: req_123)
+```
+
+With no error code the text is `409: sandbox is not running (request_id: req_9)`, with no request id the parenthesis is left out, and with no message it reads `(no message)`.
 
 ```python
 import meadow
@@ -178,16 +187,34 @@ A streamed command that ends with an `error` event, or without an `exit` event, 
 
 | Group | Methods |
 | --- | --- |
-| `client.sandboxes` | `create`, `get`, `list`, `update_network`, `delete`, `exec`, `exec_background`, `exec_stream`, `get_exec`, `kill_exec`, `write_stdin`, `upload_file`, `download_file`, `download_file_to`, `get_port`, `create_ssh_access` |
-| `client.images` | `create`, `list`, `get`, `delete`, `upload_build_context` |
+| `client.sandboxes` | `create`, `get`, `list`, `update`, `delete`, `wait_running`, `exec`, `exec_background`, `exec_stream`, `get_exec`, `kill_exec`, `write_stdin`, `upload_file`, `download_file`, `download_file_to`, `get_port`, `create_ssh_access` |
+| `client.images` | `create`, `list`, `get`, `delete`, `create_build_context` |
 | `client.projects` | `create`, `list`, `get`, `update`, `delete` |
-| `client.keys` | `create`, `list`, `get`, `current`, `update`, `revoke`, `rotate` |
+| `client.keys` | `create`, `list`, `get`, `get_current`, `update`, `revoke`, `rotate` |
 | `client.provider_keys` | `list`, `put`, `delete` |
 | `client.usage` | `get`, `list_requests` |
-| `client.budgets` | `get`, `put`, `delete`, for the account or with `project_id=` for a project |
+| `client.budgets` | `get`, `put`, `delete` for the account; `get_project`, `put_project`, `delete_project` for a project |
 | `client.audit_logs` | `list` |
 
-Replies are the generated models in `meadow.types`, attrs classes with `to_dict()`. A sandbox is a `meadow.Sandbox`, which has a typed property for each field of that model and adds `exec`, `exec_stream`, `upload_file`, `download_file`, `download_file_to`, `refresh`, `wait_running` and `delete`.
+`sandboxes.update(sandbox_id, network=...)` replaces the network rules of a running sandbox; `network=None` opens the network.
+
+Replies are the generated models in `meadow.types`, attrs classes with `to_dict()`. A sandbox is a `meadow.Sandbox`, which has a typed property for each field of that model and adds `exec`, `exec_background`, `exec_stream`, `upload_file`, `download_file`, `download_file_to`, `refresh`, `wait_running` and `delete`.
+
+The method names are the same in the Python, Node and Go SDKs, in each language's casing: `client.sandboxes.create_ssh_access` here is `client.sandboxes.createSshAccess` in Node and `client.Sandboxes.CreateSSHAccess` in Go.
+
+### Not covered yet
+
+These API operations have no method in this version. Call them with any HTTP client and your Meadow key, or wait for a later release:
+
+| Group | Operations |
+| --- | --- |
+| People and invites | `POST /v1/access-requests` (`createAccessRequest`), `GET /v1/invite-links/{token}` (`getInviteLink`), `POST /v1/invites` (`createInvite`), `GET /v1/invites` (`listInvites`), `DELETE /v1/invites/{invite_id}` (`revokeInvite`), `POST /v1/invites/{invite_id}/accept` (`acceptInvite`), `GET /v1/me` (`getMe`), `GET /v1/me/preferences` (`getMyPreferences`), `PUT /v1/me/preferences` (`putMyPreferences`), `GET /v1/members` (`listMembers`), `PATCH /v1/members/{user_id}` (`updateMember`), `DELETE /v1/members/{user_id}` (`removeMember`) |
+| Project members | `GET /v1/projects/{project_id}/members` (`listProjectMembers`), `PUT /v1/projects/{project_id}/members/{user_id}` (`addProjectMember`), `DELETE /v1/projects/{project_id}/members/{user_id}` (`removeProjectMember`) |
+| Usage | `GET /v1/pricing` (`getPricing`), `GET /v1/retention` (`getRetention`) |
+| Sandboxes | `POST /v1/sandboxes/route` (`routeSandbox`, the route preview) |
+| Provider keys | `POST /v1/provider-keys/{provider}/verify` (`verifyProviderKey`) |
+
+The models for them are generated (`meadow.types`), but the client has no method that sends them.
 
 The examples in [`examples/`](examples) run against a live Meadow.
 
