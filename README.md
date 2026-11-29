@@ -2,7 +2,7 @@
 
 The Python SDK for [Meadow](https://docs.usemeadow.ai)'s own API: sandboxes, images, projects, keys, provider keys, usage, budgets and the audit log. It is generated from Meadow's OpenAPI spec, with a thin hand-written layer for retries, typed errors, pagination, streamed command output and a sandbox object.
 
-Status: preview, version 0.1.0. It is not on PyPI yet.
+Version 0.1.0, a preview. Full docs: https://docs.usemeadow.ai.
 
 For model calls, keep the official OpenAI or Anthropic SDK and point it at Meadow:
 
@@ -14,22 +14,37 @@ client = OpenAI(base_url="https://api.usemeadow.ai/v1", api_key="mdw_...")
 
 ## Install
 
-The package is not published. Install it from a copy of this repository:
+The package is not on PyPI yet. Install it from GitHub:
 
 ```bash
-git clone https://github.com/polymath-ai-labs/meadow-python.git
-pip install ./meadow-python
+pip install "meadow-python @ git+https://github.com/polymath-ai-labs/meadow-python.git"
 ```
 
-It needs Python 3.11 or newer. Once it is on PyPI the install will be `pip install meadow-python`. The import name is `meadow`.
+Once it is on PyPI the install will be `pip install meadow-python`. The import name is `meadow`.
 
-## Set your key
+## Supported Python versions
+
+Python 3.11, 3.12, 3.13, 3.14 and 3.15. CI runs the tests on each one. A Python version is supported until its end of life; dropping one is a minor release.
+
+## Configuration
 
 ```bash
 export MEADOW_API_KEY="mdw_..."
 ```
 
 The client reads `MEADOW_API_KEY`, and refuses to start without a key. It calls `https://api.usemeadow.ai` unless `MEADOW_BASE_URL` is set. You can pass both in code instead: `Meadow(api_key=..., base_url=...)`.
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `api_key` | `MEADOW_API_KEY` | Your Meadow key. Required. |
+| `base_url` | `MEADOW_BASE_URL`, then `https://api.usemeadow.ai` | Where calls go. Must be `https` except for a loopback host. |
+| `timeout` | `60.0` | Seconds for a whole call. `None` for no limit. |
+| `max_retries` | `2` | Retries after the first try. |
+| `default_headers` | none | Headers sent on every call. |
+| `http_client` | a new `httpx2` client | Your own `httpx2.Client` (`httpx2.AsyncClient` for `AsyncMeadow`). The SDK does not close it. |
+| `allow_insecure_http` | `False` | Accept an `http` base URL that is not loopback, for local development. |
+| `max_response_bytes` | 32 MiB | The largest JSON answer read. |
+| `max_download_bytes` | 2 GiB | The largest file `download_file` and `download_file_to` read. |
 
 Your account needs a stored key for a sandbox vendor (`daytona` or `modal`). The Quickstart in the Meadow docs shows how to store one.
 
@@ -105,6 +120,9 @@ asyncio.run(main())
 - Timeouts. A call times out after 60 seconds by default (`Meadow(timeout=...)`, or `timeout=` on a call). The limit covers the whole call: every attempt, the waits between retries, and reading every answer, so a slow trickle of bytes also ends it. A command waits for its `timeout_seconds` plus 30 seconds, and a create with `wait=True` for its `wait_timeout_seconds` plus 30. A stream has no read timeout.
 - Size limits. A JSON answer larger than 32 MiB after decompression raises `meadow.ResponseTooLargeError` (`Meadow(max_response_bytes=...)`). `download_file` holds the file in memory up to 2 GiB (`max_download_bytes=`). `download_file_to(sandbox_id, path, file)` writes to a binary file object chunk by chunk, under the same 2 GiB limit; a short write is retried, and a writer that takes nothing or returns no count fails the download.
 - Pagination. `list()` returns the first page. Iterating over it yields every item and fetches the next pages as needed. The page has `data`, `has_more` and `next_cursor`.
+- Request ids. Every model a call returns, every page and every sandbox handle has `_request_id`, the `x-request-id` of the answer it was read from. Quote it when you report a problem with a call that succeeded. An error has it as `err.request_id`.
+- Types. Each method returns the generated model for its answer, such as `meadow.types.Key`, and each list returns a page of them. The package ships `py.typed`, so mypy and editors check field names and types.
+- Empty values. An empty list is sent as written where the API reads it differently from a missing field: `provider_keys.put(..., project_ids=[])` limits the key to no project, while leaving `project_ids` out allows every project, and `images.create(..., build_on=[])` builds on no provider now. `0` is always sent as `0`. In `keys.update` and `projects.update` only the fields you pass are sent, and `None` sends null, which removes that limit.
 
 ```python
 for sandbox in client.sandboxes.list(status="running"):
@@ -169,25 +187,27 @@ A streamed command that ends with an `error` event, or without an `exit` event, 
 | `client.budgets` | `get`, `put`, `delete`, for the account or with `project_id=` for a project |
 | `client.audit_logs` | `list` |
 
-Replies are the generated models in `meadow.types`, attrs classes with `to_dict()`. A sandbox is a `meadow.Sandbox`, which reads its fields through to that model and adds `exec`, `exec_stream`, `upload_file`, `download_file`, `download_file_to`, `refresh`, `wait_running` and `delete`.
+Replies are the generated models in `meadow.types`, attrs classes with `to_dict()`. A sandbox is a `meadow.Sandbox`, which has a typed property for each field of that model and adds `exec`, `exec_stream`, `upload_file`, `download_file`, `download_file_to`, `refresh`, `wait_running` and `delete`.
 
 The examples in [`examples/`](examples) run against a live Meadow.
+
+## Versioning
+
+The package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before 1.0.0 a minor release can break the API; a patch release never does. Every release is in [`CHANGELOG.md`](CHANGELOG.md). The version number of the SDK is separate from the version of Meadow's API.
 
 ## Development
 
 ```bash
-scripts/test        # lint, type check, unit tests
-scripts/generate    # regenerate src/meadow/_generated from openapi.yaml
+make test          # lint, type check, unit tests
+make generate      # regenerate the generated code from openapi.yaml
 ```
 
-`openapi.yaml` is the part of Meadow's spec this SDK covers. Do not edit it or `src/meadow/_generated` by hand. `src/meadow/_sync_api.py` is made from `_async_api.py` by `scripts/make_sync.py`.
+`make generate` on a clean checkout changes nothing; CI checks that. How to take a new version of Meadow's spec is in [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
-`scripts/test` never calls a live Meadow. The contract test runs the Quickstart above against a live Meadow, creates one sandbox and deletes it. It needs an explicit opt-in:
+## Security
 
-```bash
-MEADOW_API_KEY=mdw_... MEADOW_CONTRACT_TEST=1 scripts/contract
-```
+Report a security problem as [`SECURITY.md`](SECURITY.md) says, not in a public issue.
 
 ## Licence
 
-Apache-2.0. See [`LICENSE`](LICENSE).
+Apache-2.0. See [`LICENSE`](LICENSE) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
