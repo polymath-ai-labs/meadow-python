@@ -3,6 +3,7 @@
 # calls use the official OpenAI and Anthropic SDKs with Meadow's base URL.
 # The examples are illustrative: their ids, tokens and secrets are not
 # real. This file is generated from Meadow's spec: do not edit it.
+# Made from the Meadow API spec at commit 1b00893e661856762a4caf275f3d6818f58bca90.
 openapi: 3.1.0
 info:
   title: Meadow API
