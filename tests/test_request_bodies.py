@@ -101,6 +101,18 @@ CASES: list[tuple[str, Callable[[Any], Any], Callable[[], Any], dict[str, Any]]]
         {"network": {}},
     ),
     (
+        "exec env {} is read as no extra variables, so it is not sent",
+        lambda c: c.sandboxes.exec(SANDBOX, "true", env={}),
+        lambda: reply(200, EXEC_RESULT),
+        {"env": ABSENT},
+    ),
+    (
+        "background exec env {} is not sent",
+        lambda c: c.sandboxes.exec_background(SANDBOX, "true", env={}),
+        lambda: reply(202, EXEC_BODY),
+        {"env": ABSENT, "background": True},
+    ),
+    (
         "exec timeout 0 is sent, so the server can refuse it",
         lambda c: c.sandboxes.exec(SANDBOX, "true", timeout_seconds=0),
         lambda: reply(200, EXEC_RESULT),
