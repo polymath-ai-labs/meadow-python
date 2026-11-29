@@ -114,7 +114,8 @@ def sync_detailed(
     | Provider | Fields |
     | --- | --- |
     | `anthropic`, `openai`, `google`, `xai`, `openrouter`, `fireworks`, `deepseek` | `api_key` |
-    | `azure` | `api_key`, `endpoint`, `deployments`, and optionally `api_version` |
+    | `azure` | `api_key`, `endpoint`, `deployments`, and optionally `api_version` and
+    `deployment_types` |
     | `bedrock` | `access_key_id`, `secret_access_key`, `region`, and optionally `session_token` and
     `inference_profile`; or `api_key`, `region`, and optionally `inference_profile` |
     | `vertex` | `service_account_json`, `project`, `region` |
@@ -130,7 +131,11 @@ def sync_detailed(
       `azure/<deployment>` is sent to that deployment as written. Leave
       `api_version` out to use Azure's v1 API, which takes no `api-version`. Send
       it to use the dated API. One credential holds one resource and one deployment
-      per model.
+      per model. `deployment_types` maps a deployment name to Azure's deployment
+      type code (`GlobalStandard`, `DataZoneStandard`, `Standard`,
+      `GlobalProvisionedManaged`, `DataZoneProvisionedManaged`, `ProvisionedManaged`,
+      `GlobalBatch`, `DataZoneBatch`, `DeveloperTier`). Calls are priced only on a
+      `GlobalStandard` deployment; another type, or none, leaves the call with no cost.
     - `bedrock`: an IAM user access key, or a Bedrock API key in `api_key` (not
       both). `region` is a standard AWS region name such as `us-east-1`. Send
       `session_token` with temporary credentials from STS. With `api_key`, Meadow
@@ -213,7 +218,8 @@ def sync(
     | Provider | Fields |
     | --- | --- |
     | `anthropic`, `openai`, `google`, `xai`, `openrouter`, `fireworks`, `deepseek` | `api_key` |
-    | `azure` | `api_key`, `endpoint`, `deployments`, and optionally `api_version` |
+    | `azure` | `api_key`, `endpoint`, `deployments`, and optionally `api_version` and
+    `deployment_types` |
     | `bedrock` | `access_key_id`, `secret_access_key`, `region`, and optionally `session_token` and
     `inference_profile`; or `api_key`, `region`, and optionally `inference_profile` |
     | `vertex` | `service_account_json`, `project`, `region` |
@@ -229,7 +235,11 @@ def sync(
       `azure/<deployment>` is sent to that deployment as written. Leave
       `api_version` out to use Azure's v1 API, which takes no `api-version`. Send
       it to use the dated API. One credential holds one resource and one deployment
-      per model.
+      per model. `deployment_types` maps a deployment name to Azure's deployment
+      type code (`GlobalStandard`, `DataZoneStandard`, `Standard`,
+      `GlobalProvisionedManaged`, `DataZoneProvisionedManaged`, `ProvisionedManaged`,
+      `GlobalBatch`, `DataZoneBatch`, `DeveloperTier`). Calls are priced only on a
+      `GlobalStandard` deployment; another type, or none, leaves the call with no cost.
     - `bedrock`: an IAM user access key, or a Bedrock API key in `api_key` (not
       both). `region` is a standard AWS region name such as `us-east-1`. Send
       `session_token` with temporary credentials from STS. With `api_key`, Meadow
@@ -307,7 +317,8 @@ async def asyncio_detailed(
     | Provider | Fields |
     | --- | --- |
     | `anthropic`, `openai`, `google`, `xai`, `openrouter`, `fireworks`, `deepseek` | `api_key` |
-    | `azure` | `api_key`, `endpoint`, `deployments`, and optionally `api_version` |
+    | `azure` | `api_key`, `endpoint`, `deployments`, and optionally `api_version` and
+    `deployment_types` |
     | `bedrock` | `access_key_id`, `secret_access_key`, `region`, and optionally `session_token` and
     `inference_profile`; or `api_key`, `region`, and optionally `inference_profile` |
     | `vertex` | `service_account_json`, `project`, `region` |
@@ -323,7 +334,11 @@ async def asyncio_detailed(
       `azure/<deployment>` is sent to that deployment as written. Leave
       `api_version` out to use Azure's v1 API, which takes no `api-version`. Send
       it to use the dated API. One credential holds one resource and one deployment
-      per model.
+      per model. `deployment_types` maps a deployment name to Azure's deployment
+      type code (`GlobalStandard`, `DataZoneStandard`, `Standard`,
+      `GlobalProvisionedManaged`, `DataZoneProvisionedManaged`, `ProvisionedManaged`,
+      `GlobalBatch`, `DataZoneBatch`, `DeveloperTier`). Calls are priced only on a
+      `GlobalStandard` deployment; another type, or none, leaves the call with no cost.
     - `bedrock`: an IAM user access key, or a Bedrock API key in `api_key` (not
       both). `region` is a standard AWS region name such as `us-east-1`. Send
       `session_token` with temporary credentials from STS. With `api_key`, Meadow
@@ -404,7 +419,8 @@ async def asyncio(
     | Provider | Fields |
     | --- | --- |
     | `anthropic`, `openai`, `google`, `xai`, `openrouter`, `fireworks`, `deepseek` | `api_key` |
-    | `azure` | `api_key`, `endpoint`, `deployments`, and optionally `api_version` |
+    | `azure` | `api_key`, `endpoint`, `deployments`, and optionally `api_version` and
+    `deployment_types` |
     | `bedrock` | `access_key_id`, `secret_access_key`, `region`, and optionally `session_token` and
     `inference_profile`; or `api_key`, `region`, and optionally `inference_profile` |
     | `vertex` | `service_account_json`, `project`, `region` |
@@ -420,7 +436,11 @@ async def asyncio(
       `azure/<deployment>` is sent to that deployment as written. Leave
       `api_version` out to use Azure's v1 API, which takes no `api-version`. Send
       it to use the dated API. One credential holds one resource and one deployment
-      per model.
+      per model. `deployment_types` maps a deployment name to Azure's deployment
+      type code (`GlobalStandard`, `DataZoneStandard`, `Standard`,
+      `GlobalProvisionedManaged`, `DataZoneProvisionedManaged`, `ProvisionedManaged`,
+      `GlobalBatch`, `DataZoneBatch`, `DeveloperTier`). Calls are priced only on a
+      `GlobalStandard` deployment; another type, or none, leaves the call with no cost.
     - `bedrock`: an IAM user access key, or a Bedrock API key in `api_key` (not
       both). `region` is a standard AWS region name such as `us-east-1`. Send
       `session_token` with temporary credentials from STS. With `api_key`, Meadow

@@ -78,7 +78,10 @@ def sync_detailed(
     """Remove a person from a project
 
      Removes the person from the project. While it is restricted they stop seeing
-    it from their next request. A person who was not added returns 404
+    it from their next request, and the same transaction revokes every live key
+    they minted in it while they are a `member` or `viewer`, with the keys minted
+    from them. Each gets an `api_key.deleted` audit entry with `reason`
+    `project_member.removed`. A person who was not added returns 404
     `member_not_found`.
 
     Scope: `admin`. People: `owner` or `admin`.
@@ -116,7 +119,10 @@ def sync(
     """Remove a person from a project
 
      Removes the person from the project. While it is restricted they stop seeing
-    it from their next request. A person who was not added returns 404
+    it from their next request, and the same transaction revokes every live key
+    they minted in it while they are a `member` or `viewer`, with the keys minted
+    from them. Each gets an `api_key.deleted` audit entry with `reason`
+    `project_member.removed`. A person who was not added returns 404
     `member_not_found`.
 
     Scope: `admin`. People: `owner` or `admin`.
@@ -149,7 +155,10 @@ async def asyncio_detailed(
     """Remove a person from a project
 
      Removes the person from the project. While it is restricted they stop seeing
-    it from their next request. A person who was not added returns 404
+    it from their next request, and the same transaction revokes every live key
+    they minted in it while they are a `member` or `viewer`, with the keys minted
+    from them. Each gets an `api_key.deleted` audit entry with `reason`
+    `project_member.removed`. A person who was not added returns 404
     `member_not_found`.
 
     Scope: `admin`. People: `owner` or `admin`.
@@ -185,7 +194,10 @@ async def asyncio(
     """Remove a person from a project
 
      Removes the person from the project. While it is restricted they stop seeing
-    it from their next request. A person who was not added returns 404
+    it from their next request, and the same transaction revokes every live key
+    they minted in it while they are a `member` or `viewer`, with the keys minted
+    from them. Each gets an `api_key.deleted` audit entry with `reason`
+    `project_member.removed`. A person who was not added returns 404
     `member_not_found`.
 
     Scope: `admin`. People: `owner` or `admin`.

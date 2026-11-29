@@ -50,11 +50,14 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
 ) -> Response[Error | PricingTable]:
-    """Read the prices Meadow charges usage at
+    """Read the list prices Meadow holds
 
-     Returns the price table Meadow uses to put a cost on a model call and a sandbox:
-    the same table, at the same `version`, that `price_version` on `GET /v1/usage`
-    names. It needs no key. OpenRouter's model list is public in the same way and
+     Returns the list prices Meadow holds. They are list prices, not a bill. Meadow
+    uses the model prices to put a cost at list price on a model call: the same
+    table, at the same `version`, that `price_version` on `GET /v1/usage` names.
+    The sandbox prices are shown here and nowhere else: a sandbox's cost in
+    `GET /v1/usage` and on the sandbox is only what the vendor reports billing. It needs no key.
+    OpenRouter's model list is public in the same way and
     carries each model's prices as decimal strings
     (https://openrouter.ai/docs/api-reference/models/get-models).
 
@@ -90,11 +93,14 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
 ) -> Error | PricingTable | None:
-    """Read the prices Meadow charges usage at
+    """Read the list prices Meadow holds
 
-     Returns the price table Meadow uses to put a cost on a model call and a sandbox:
-    the same table, at the same `version`, that `price_version` on `GET /v1/usage`
-    names. It needs no key. OpenRouter's model list is public in the same way and
+     Returns the list prices Meadow holds. They are list prices, not a bill. Meadow
+    uses the model prices to put a cost at list price on a model call: the same
+    table, at the same `version`, that `price_version` on `GET /v1/usage` names.
+    The sandbox prices are shown here and nowhere else: a sandbox's cost in
+    `GET /v1/usage` and on the sandbox is only what the vendor reports billing. It needs no key.
+    OpenRouter's model list is public in the same way and
     carries each model's prices as decimal strings
     (https://openrouter.ai/docs/api-reference/models/get-models).
 
@@ -126,11 +132,14 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
 ) -> Response[Error | PricingTable]:
-    """Read the prices Meadow charges usage at
+    """Read the list prices Meadow holds
 
-     Returns the price table Meadow uses to put a cost on a model call and a sandbox:
-    the same table, at the same `version`, that `price_version` on `GET /v1/usage`
-    names. It needs no key. OpenRouter's model list is public in the same way and
+     Returns the list prices Meadow holds. They are list prices, not a bill. Meadow
+    uses the model prices to put a cost at list price on a model call: the same
+    table, at the same `version`, that `price_version` on `GET /v1/usage` names.
+    The sandbox prices are shown here and nowhere else: a sandbox's cost in
+    `GET /v1/usage` and on the sandbox is only what the vendor reports billing. It needs no key.
+    OpenRouter's model list is public in the same way and
     carries each model's prices as decimal strings
     (https://openrouter.ai/docs/api-reference/models/get-models).
 
@@ -164,11 +173,14 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
 ) -> Error | PricingTable | None:
-    """Read the prices Meadow charges usage at
+    """Read the list prices Meadow holds
 
-     Returns the price table Meadow uses to put a cost on a model call and a sandbox:
-    the same table, at the same `version`, that `price_version` on `GET /v1/usage`
-    names. It needs no key. OpenRouter's model list is public in the same way and
+     Returns the list prices Meadow holds. They are list prices, not a bill. Meadow
+    uses the model prices to put a cost at list price on a model call: the same
+    table, at the same `version`, that `price_version` on `GET /v1/usage` names.
+    The sandbox prices are shown here and nowhere else: a sandbox's cost in
+    `GET /v1/usage` and on the sandbox is only what the vendor reports billing. It needs no key.
+    OpenRouter's model list is public in the same way and
     carries each model's prices as decimal strings
     (https://openrouter.ai/docs/api-reference/models/get-models).
 

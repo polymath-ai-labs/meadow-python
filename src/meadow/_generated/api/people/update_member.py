@@ -94,6 +94,13 @@ def sync_detailed(
      Sets the person's role. The last owner cannot be given a lower role
     (409 `last_owner`): give another person `owner` first.
 
+    A lower role revokes, in the same transaction, the keys the person minted that
+    the new role could not mint: every key with the `admin` scope when they drop
+    below `admin`, and every key when they become a `viewer`. Keys minted from a
+    revoked key are revoked with it. A drop to `member` or `viewer` also revokes
+    the keys they minted in restricted projects they were not added to. Each
+    revoked key gets an `api_key.deleted` audit entry with `reason` `member.updated`.
+
     People: `owner`.
 
     ```bash
@@ -137,6 +144,13 @@ def sync(
      Sets the person's role. The last owner cannot be given a lower role
     (409 `last_owner`): give another person `owner` first.
 
+    A lower role revokes, in the same transaction, the keys the person minted that
+    the new role could not mint: every key with the `admin` scope when they drop
+    below `admin`, and every key when they become a `viewer`. Keys minted from a
+    revoked key are revoked with it. A drop to `member` or `viewer` also revokes
+    the keys they minted in restricted projects they were not added to. Each
+    revoked key gets an `api_key.deleted` audit entry with `reason` `member.updated`.
+
     People: `owner`.
 
     ```bash
@@ -174,6 +188,13 @@ async def asyncio_detailed(
 
      Sets the person's role. The last owner cannot be given a lower role
     (409 `last_owner`): give another person `owner` first.
+
+    A lower role revokes, in the same transaction, the keys the person minted that
+    the new role could not mint: every key with the `admin` scope when they drop
+    below `admin`, and every key when they become a `viewer`. Keys minted from a
+    revoked key are revoked with it. A drop to `member` or `viewer` also revokes
+    the keys they minted in restricted projects they were not added to. Each
+    revoked key gets an `api_key.deleted` audit entry with `reason` `member.updated`.
 
     People: `owner`.
 
@@ -215,6 +236,13 @@ async def asyncio(
 
      Sets the person's role. The last owner cannot be given a lower role
     (409 `last_owner`): give another person `owner` first.
+
+    A lower role revokes, in the same transaction, the keys the person minted that
+    the new role could not mint: every key with the `admin` scope when they drop
+    below `admin`, and every key when they become a `viewer`. Keys minted from a
+    revoked key are revoked with it. A drop to `member` or `viewer` also revokes
+    the keys they minted in restricted projects they were not added to. Each
+    revoked key gets an `api_key.deleted` audit entry with `reason` `member.updated`.
 
     People: `owner`.
 

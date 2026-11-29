@@ -27,11 +27,9 @@ class UsageSandboxProvider:
         disk_gib_seconds (float): Seconds times GiB of disk granted. 0 where the provider did not report a disk size.
             Example: 20000.
         gpu_seconds (float): Seconds times GPUs. Example: 0.
-        cost (float): Cost of the sandboxes with a known price. Example: 0.2.
-        unknown_cost_records (int): Sandboxes at this provider with no price. Example: 0.
-        estimated_price_cost (float): The part of `cost` that is an estimate: at a price the vendor has not confirmed,
-            or for a sandbox that has ended and is still timed by Meadow's clock. Example: 0.
-        estimated_price_records (int): Sandboxes whose cost is such an estimate. Example: 0.
+        cost (float): What this provider reported billing for the sandboxes that ended inside the range. Example: 0.2.
+        unknown_cost_records (int): Sandboxes at this provider that ended inside the range with no cost from the vendor.
+            Example: 0.
         create_ms (UsagePercentiles): The median, the 95th and the 99th percentile of a duration in milliseconds. All
             three are 0 when no call had the duration recorded.
     """
@@ -45,8 +43,6 @@ class UsageSandboxProvider:
     gpu_seconds: float
     cost: float
     unknown_cost_records: int
-    estimated_price_cost: float
-    estimated_price_records: int
     create_ms: UsagePercentiles
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
@@ -69,10 +65,6 @@ class UsageSandboxProvider:
 
         unknown_cost_records = self.unknown_cost_records
 
-        estimated_price_cost = self.estimated_price_cost
-
-        estimated_price_records = self.estimated_price_records
-
         create_ms = self.create_ms.to_dict()
 
         field_dict: dict[str, Any] = {}
@@ -88,8 +80,6 @@ class UsageSandboxProvider:
                 "gpu_seconds": gpu_seconds,
                 "cost": cost,
                 "unknown_cost_records": unknown_cost_records,
-                "estimated_price_cost": estimated_price_cost,
-                "estimated_price_records": estimated_price_records,
                 "create_ms": create_ms,
             }
         )
@@ -119,10 +109,6 @@ class UsageSandboxProvider:
 
         unknown_cost_records = d.pop("unknown_cost_records")
 
-        estimated_price_cost = d.pop("estimated_price_cost")
-
-        estimated_price_records = d.pop("estimated_price_records")
-
         create_ms = UsagePercentiles.from_dict(d.pop("create_ms"))
 
         usage_sandbox_provider = cls(
@@ -135,8 +121,6 @@ class UsageSandboxProvider:
             gpu_seconds=gpu_seconds,
             cost=cost,
             unknown_cost_records=unknown_cost_records,
-            estimated_price_cost=estimated_price_cost,
-            estimated_price_records=estimated_price_records,
             create_ms=create_ms,
         )
 

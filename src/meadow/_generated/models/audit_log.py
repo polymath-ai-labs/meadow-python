@@ -31,7 +31,9 @@ class AuditLog:
                 | --- | --- |
                 | `api_key.created` | A key was minted. |
                 | `api_key.updated` | A key's name, limits, `limit_action` or `disabled` changed. |
-                | `api_key.deleted` | A key was revoked, with every key minted from it. |
+                | `api_key.deleted` | A key was revoked, with every key minted from it. When a person's removal, lower role or
+                lost project access revoked it, `details` holds `reason` (`member.removed`, `member.updated`, `access.revoked`,
+                `project_member.removed` or `project.updated`) and the `user_id` of the person who minted it. |
                 | `api_key.rotated` | A key's secret was replaced. `details` holds `grace_period_seconds` when the request sent
                 it. Never a secret. |
                 | `project.created` | A project was created. |

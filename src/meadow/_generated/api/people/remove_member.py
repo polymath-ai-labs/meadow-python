@@ -76,8 +76,9 @@ def sync_detailed(
 
      Removes the person. An owner can remove anyone; any person can remove
     themselves, which is how they leave. The last owner cannot be removed and
-    cannot leave (409 `last_owner`). The keys the person minted stay: revoke them
-    from the key list, which shows `created_by_user_id`.
+    cannot leave (409 `last_owner`). In the same transaction every key the person
+    minted is revoked, with the keys minted from it, and each gets an
+    `api_key.deleted` audit entry with `reason` `member.removed`.
 
     People: `owner`, or the person themselves.
 
@@ -116,8 +117,9 @@ def sync(
 
      Removes the person. An owner can remove anyone; any person can remove
     themselves, which is how they leave. The last owner cannot be removed and
-    cannot leave (409 `last_owner`). The keys the person minted stay: revoke them
-    from the key list, which shows `created_by_user_id`.
+    cannot leave (409 `last_owner`). In the same transaction every key the person
+    minted is revoked, with the keys minted from it, and each gets an
+    `api_key.deleted` audit entry with `reason` `member.removed`.
 
     People: `owner`, or the person themselves.
 
@@ -151,8 +153,9 @@ async def asyncio_detailed(
 
      Removes the person. An owner can remove anyone; any person can remove
     themselves, which is how they leave. The last owner cannot be removed and
-    cannot leave (409 `last_owner`). The keys the person minted stay: revoke them
-    from the key list, which shows `created_by_user_id`.
+    cannot leave (409 `last_owner`). In the same transaction every key the person
+    minted is revoked, with the keys minted from it, and each gets an
+    `api_key.deleted` audit entry with `reason` `member.removed`.
 
     People: `owner`, or the person themselves.
 
@@ -189,8 +192,9 @@ async def asyncio(
 
      Removes the person. An owner can remove anyone; any person can remove
     themselves, which is how they leave. The last owner cannot be removed and
-    cannot leave (409 `last_owner`). The keys the person minted stay: revoke them
-    from the key list, which shows `created_by_user_id`.
+    cannot leave (409 `last_owner`). In the same transaction every key the person
+    minted is revoked, with the keys minted from it, and each gets an
+    `api_key.deleted` audit entry with `reason` `member.removed`.
 
     People: `owner`, or the person themselves.
 

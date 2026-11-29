@@ -99,8 +99,9 @@ class RotateKeyResponse200:
             binary float, so `0.1` is one tenth exactly. A value with more decimal
             places returns 400.
 
-            It covers model calls and sandboxes made with this key and with every key
-            minted from it. Before a model call Meadow reserves the most the call can
+            It counts model spend only, at list price, of this key and of every key
+            minted from it. Sandbox dollars never count toward it. Once it is spent, new
+            model calls and new sandbox creates are refused. Before a model call Meadow reserves the most the call can
             cost (its estimated tokens at the model's highest price) and refuses the
             call with 402 `key_spend_limit_exceeded` when that does not fit. After the
             call it charges what the call cost. One call can end above the limit, and
@@ -115,11 +116,12 @@ class RotateKeyResponse200:
             keys above it have left. When it has one, it cannot be higher than the
             minting key's.
         limit_action (KeyCreateLimitActionType1 | KeyCreateLimitActionType2Type1 | KeyCreateLimitActionType3Type1 | None
-            | Unset): What happens to running sandboxes when this key's `limit` is spent. Null
+            | Unset): What happens to running sandboxes when this key's `limit` is spent. The
+            `limit` counts model spend only, so only model calls can spend it. Null
             or left out, the default, leaves them running: only new sandboxes and
             model calls are refused. `stop_sandboxes` also deletes every running
             sandbox made with this key or with a key minted from it, within about a
-            minute of the limit being spent. It is the same delete as
+            minute of model calls spending the limit. It is the same delete as
             `DELETE /v1/sandboxes/{sandbox_id}`: the sandbox ends as `terminated`, its
             `sandbox.terminated` webhook event is sent, and work in it is lost.
 

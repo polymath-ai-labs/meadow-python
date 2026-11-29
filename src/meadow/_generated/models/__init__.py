@@ -30,6 +30,8 @@ from .create_key_response_201 import CreateKeyResponse201
 from .download_file_archive import DownloadFileArchive
 from .error import Error
 from .error_error import ErrorError
+from .error_error_outcome import ErrorErrorOutcome
+from .error_error_retry import ErrorErrorRetry
 from .error_error_type import ErrorErrorType
 from .exec_ import Exec
 from .exec_failure_reason_type_1 import ExecFailureReasonType1
@@ -162,11 +164,13 @@ from .sandbox_route_exclusion import SandboxRouteExclusion
 from .sandbox_route_exclusion_provider import SandboxRouteExclusionProvider
 from .sandbox_route_object import SandboxRouteObject
 from .sandbox_route_route_source import SandboxRouteRouteSource
+from .sandbox_route_sort import SandboxRouteSort
 from .sandbox_routing import SandboxRouting
 from .sandbox_routing_only_item import SandboxRoutingOnlyItem
 from .sandbox_routing_options import SandboxRoutingOptions
 from .sandbox_routing_options_additional_property import SandboxRoutingOptionsAdditionalProperty
 from .sandbox_routing_order_item import SandboxRoutingOrderItem
+from .sandbox_routing_sort import SandboxRoutingSort
 from .sandbox_status import SandboxStatus
 from .sandbox_update import SandboxUpdate
 from .skipped_provider import SkippedProvider
@@ -228,6 +232,8 @@ __all__ = (
     "DownloadFileArchive",
     "Error",
     "ErrorError",
+    "ErrorErrorOutcome",
+    "ErrorErrorRetry",
     "ErrorErrorType",
     "Exec",
     "ExecFailureReasonType1",
@@ -360,11 +366,13 @@ __all__ = (
     "SandboxRouteExclusionProvider",
     "SandboxRouteObject",
     "SandboxRouteRouteSource",
+    "SandboxRouteSort",
     "SandboxRouting",
     "SandboxRoutingOnlyItem",
     "SandboxRoutingOptions",
     "SandboxRoutingOptionsAdditionalProperty",
     "SandboxRoutingOrderItem",
+    "SandboxRoutingSort",
     "SandboxStatus",
     "SandboxUpdate",
     "SkippedProvider",
