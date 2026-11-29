@@ -8,6 +8,7 @@ from attrs import field as _attrs_field
 
 from ..models.sandbox_routing_only_item import SandboxRoutingOnlyItem
 from ..models.sandbox_routing_order_item import SandboxRoutingOrderItem
+from ..models.sandbox_routing_sort import SandboxRoutingSort
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
@@ -30,6 +31,21 @@ class SandboxRouting:
                 else `daytona` then `modal`.
             only (list[SandboxRoutingOnlyItem] | Unset): Use only these providers.
             allow_fallbacks (bool | Unset): When false, only the first provider is tried. Default: True.
+            sort (SandboxRoutingSort | Unset): Order the providers by a measure instead of by `order`. The values are
+                OpenRouter's (https://openrouter.ai/docs/guides/routing/provider-selection.md).
+
+                - `price`: lowest hourly list price of the size asked for first, from the
+                  price table `GET /v1/pricing` returns. A provider whose price is unknown
+                  goes last.
+                - `latency`: shortest median create time first, over this account's last 20
+                  creates each provider served in the past 24 hours, as October does. A
+                  provider with none goes last. A tie is broken by price.
+                - `throughput`, OpenRouter's third value, has no meaning for a sandbox and returns 400.
+
+                An `order` wins over `sort`: on the request, and on the project when the
+                request sends neither. A request `sort` wins over the project's `order`.
+                A sorted route is not a configured order: an open circuit breaker moves a
+                provider to the end as it does on the automatic route.
             create_timeout_seconds (int | Unset): How long to wait on one provider before trying the next, in seconds. The
                 vendor sandbox is created with a lifetime that covers this wait, so a value
                 above 3600 returns 400. A build of `image_id` that has to run first counts
@@ -67,9 +83,11 @@ class SandboxRouting:
     order: list[SandboxRoutingOrderItem] | Unset = UNSET
     only: list[SandboxRoutingOnlyItem] | Unset = UNSET
     allow_fallbacks: bool | Unset = True
+    sort: SandboxRoutingSort | Unset = UNSET
     create_timeout_seconds: int | Unset = 300
     options: SandboxRoutingOptions | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+    _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
         order: list[str] | Unset = UNSET
@@ -88,6 +106,10 @@ class SandboxRouting:
 
         allow_fallbacks = self.allow_fallbacks
 
+        sort: str | Unset = UNSET
+        if not isinstance(self.sort, Unset):
+            sort = self.sort.value
+
         create_timeout_seconds = self.create_timeout_seconds
 
         options: dict[str, Any] | Unset = UNSET
@@ -103,6 +125,8 @@ class SandboxRouting:
             field_dict["only"] = only
         if allow_fallbacks is not UNSET:
             field_dict["allow_fallbacks"] = allow_fallbacks
+        if sort is not UNSET:
+            field_dict["sort"] = sort
         if create_timeout_seconds is not UNSET:
             field_dict["create_timeout_seconds"] = create_timeout_seconds
         if options is not UNSET:
@@ -135,6 +159,13 @@ class SandboxRouting:
 
         allow_fallbacks = d.pop("allow_fallbacks", UNSET)
 
+        _sort = d.pop("sort", UNSET)
+        sort: SandboxRoutingSort | Unset
+        if isinstance(_sort, Unset):
+            sort = UNSET
+        else:
+            sort = SandboxRoutingSort(_sort)
+
         create_timeout_seconds = d.pop("create_timeout_seconds", UNSET)
 
         _options = d.pop("options", UNSET)
@@ -148,6 +179,7 @@ class SandboxRouting:
             order=order,
             only=only,
             allow_fallbacks=allow_fallbacks,
+            sort=sort,
             create_timeout_seconds=create_timeout_seconds,
             options=options,
         )

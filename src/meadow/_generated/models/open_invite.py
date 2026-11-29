@@ -33,6 +33,7 @@ class OpenInvite:
     invited_by_email: None | str
     expires_at: datetime.datetime
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+    _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
         invite_id = self.invite_id

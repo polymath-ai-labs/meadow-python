@@ -2,3 +2,15 @@
 project_name_override: meadow-python
 package_name_override: _generated
 post_hooks: []
+# The scopes of a key you read are the same enum as those of a key you
+# create. Name it for what it holds, not for the request it first appears in.
+class_overrides:
+  KeyCreateScopesItem:
+    class_name: KeyScope
+    module_name: key_scope
+  KeyCreateAllowedProvidersItem:
+    class_name: KeyAllowedProvider
+    module_name: key_allowed_provider
+  KeyCreateAllowedSandboxProvidersItem:
+    class_name: KeyAllowedSandboxProvider
+    module_name: key_allowed_sandbox_provider

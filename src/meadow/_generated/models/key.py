@@ -7,15 +7,15 @@ from typing import Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..models.key_create_allowed_providers_item import KeyCreateAllowedProvidersItem
-from ..models.key_create_allowed_sandbox_providers_item import KeyCreateAllowedSandboxProvidersItem
+from ..models.key_allowed_provider import KeyAllowedProvider
+from ..models.key_allowed_sandbox_provider import KeyAllowedSandboxProvider
 from ..models.key_create_limit_action_type_1 import KeyCreateLimitActionType1
 from ..models.key_create_limit_action_type_2_type_1 import KeyCreateLimitActionType2Type1
 from ..models.key_create_limit_action_type_3_type_1 import KeyCreateLimitActionType3Type1
 from ..models.key_create_limit_reset_type_1 import KeyCreateLimitResetType1
 from ..models.key_create_limit_reset_type_2_type_1 import KeyCreateLimitResetType2Type1
 from ..models.key_create_limit_reset_type_3_type_1 import KeyCreateLimitResetType3Type1
-from ..models.key_create_scopes_item import KeyCreateScopesItem
+from ..models.key_scope import KeyScope
 from ..types import UNSET, Unset
 
 T = TypeVar("T", bound="Key")
@@ -29,7 +29,7 @@ class Key:
         id (str): The key id (`key_...`). Use it to read, update or revoke the key. It is not the secret.
         created_at (datetime.datetime): When the key was minted.
         name (str | Unset): A label for people. Absent from responses when not given.
-        scopes (list[KeyCreateScopesItem] | Unset): What the key may do. `models` covers model calls. `sandboxes` covers
+        scopes (list[KeyScope] | Unset): What the key may do. `models` covers model calls. `sandboxes` covers
             sandboxes, images, and build contexts. `admin` covers projects, keys, and
             provider keys. When left out, the new key gets the minting key's scopes among
             `models` and `sandboxes`. It gets `admin` only when this names it. Must not
@@ -54,8 +54,8 @@ class Key:
             A key minted by a key with `allowed_models` must name models from that list.
             A key is also held by the `allowed_models` of every key above it, at the
             moment of each call.
-        allowed_providers (list[KeyCreateAllowedProvidersItem] | Unset): The model providers the key's calls may be
-            routed to. Left out, any. An
+        allowed_providers (list[KeyAllowedProvider] | Unset): The model providers the key's calls may be routed to. Left
+            out, any. An
             empty list returns 400. Absent from responses when not set. OpenRouter
             guardrails use the same name.
 
@@ -70,8 +70,8 @@ class Key:
             A key minted by a key with `allowed_providers` must name providers from the
             minting key's list. A key is also held by the `allowed_providers` of every
             key above it, at the moment of each call.
-        allowed_sandbox_providers (list[KeyCreateAllowedSandboxProvidersItem] | Unset): The sandbox providers the key
-            may create sandboxes and build images on.
+        allowed_sandbox_providers (list[KeyAllowedSandboxProvider] | Unset): The sandbox providers the key may create
+            sandboxes and build images on.
             Left out, any. An empty list returns 400. Absent from responses when not
             set. It applies to the create, its failover to the next provider, and
             `build_on`. A create whose route keeps no provider on the list returns 403
@@ -98,8 +98,9 @@ class Key:
             binary float, so `0.1` is one tenth exactly. A value with more decimal
             places returns 400.
 
-            It covers model calls and sandboxes made with this key and with every key
-            minted from it. Before a model call Meadow reserves the most the call can
+            It counts model spend only, at list price, of this key and of every key
+            minted from it. Sandbox dollars never count toward it. Once it is spent, new
+            model calls and new sandbox creates are refused. Before a model call Meadow reserves the most the call can
             cost (its estimated tokens at the model's highest price) and refuses the
             call with 402 `key_spend_limit_exceeded` when that does not fit. After the
             call it charges what the call cost. One call can end above the limit, and
@@ -114,11 +115,12 @@ class Key:
             keys above it have left. When it has one, it cannot be higher than the
             minting key's.
         limit_action (KeyCreateLimitActionType1 | KeyCreateLimitActionType2Type1 | KeyCreateLimitActionType3Type1 | None
-            | Unset): What happens to running sandboxes when this key's `limit` is spent. Null
+            | Unset): What happens to running sandboxes when this key's `limit` is spent. The
+            `limit` counts model spend only, so only model calls can spend it. Null
             or left out, the default, leaves them running: only new sandboxes and
             model calls are refused. `stop_sandboxes` also deletes every running
             sandbox made with this key or with a key minted from it, within about a
-            minute of the limit being spent. It is the same delete as
+            minute of model calls spending the limit. It is the same delete as
             `DELETE /v1/sandboxes/{sandbox_id}`: the sandbox ends as `terminated`, its
             `sandbox.terminated` webhook event is sent, and work in it is lost.
 
@@ -215,10 +217,10 @@ class Key:
     id: str
     created_at: datetime.datetime
     name: str | Unset = UNSET
-    scopes: list[KeyCreateScopesItem] | Unset = UNSET
+    scopes: list[KeyScope] | Unset = UNSET
     allowed_models: list[str] | Unset = UNSET
-    allowed_providers: list[KeyCreateAllowedProvidersItem] | Unset = UNSET
-    allowed_sandbox_providers: list[KeyCreateAllowedSandboxProvidersItem] | Unset = UNSET
+    allowed_providers: list[KeyAllowedProvider] | Unset = UNSET
+    allowed_sandbox_providers: list[KeyAllowedSandboxProvider] | Unset = UNSET
     expires_at: datetime.datetime | None | Unset = UNSET
     max_requests: int | None | Unset = UNSET
     max_tokens: int | None | Unset = UNSET
@@ -245,6 +247,7 @@ class Key:
     previous_secret_expires_at: datetime.datetime | None | Unset = UNSET
     created_by_user_id: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+    _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
         project_id = self.project_id
@@ -488,33 +491,31 @@ class Key:
         name = d.pop("name", UNSET)
 
         _scopes = d.pop("scopes", UNSET)
-        scopes: list[KeyCreateScopesItem] | Unset = UNSET
+        scopes: list[KeyScope] | Unset = UNSET
         if _scopes is not UNSET:
             scopes = []
             for scopes_item_data in _scopes:
-                scopes_item = KeyCreateScopesItem(scopes_item_data)
+                scopes_item = KeyScope(scopes_item_data)
 
                 scopes.append(scopes_item)
 
         allowed_models = cast(list[str], d.pop("allowed_models", UNSET))
 
         _allowed_providers = d.pop("allowed_providers", UNSET)
-        allowed_providers: list[KeyCreateAllowedProvidersItem] | Unset = UNSET
+        allowed_providers: list[KeyAllowedProvider] | Unset = UNSET
         if _allowed_providers is not UNSET:
             allowed_providers = []
             for allowed_providers_item_data in _allowed_providers:
-                allowed_providers_item = KeyCreateAllowedProvidersItem(allowed_providers_item_data)
+                allowed_providers_item = KeyAllowedProvider(allowed_providers_item_data)
 
                 allowed_providers.append(allowed_providers_item)
 
         _allowed_sandbox_providers = d.pop("allowed_sandbox_providers", UNSET)
-        allowed_sandbox_providers: list[KeyCreateAllowedSandboxProvidersItem] | Unset = UNSET
+        allowed_sandbox_providers: list[KeyAllowedSandboxProvider] | Unset = UNSET
         if _allowed_sandbox_providers is not UNSET:
             allowed_sandbox_providers = []
             for allowed_sandbox_providers_item_data in _allowed_sandbox_providers:
-                allowed_sandbox_providers_item = KeyCreateAllowedSandboxProvidersItem(
-                    allowed_sandbox_providers_item_data
-                )
+                allowed_sandbox_providers_item = KeyAllowedSandboxProvider(allowed_sandbox_providers_item_data)
 
                 allowed_sandbox_providers.append(allowed_sandbox_providers_item)
 

@@ -114,7 +114,11 @@ def sync_detailed(
     - `restricted: true` hides the project from every `member` and `viewer` who
       was not added to it with `addProjectMember`, from the next request on.
       `false` shows it to everyone in the account again. Owners and admins always
-      see it. Keys are not affected.
+      see it, and so does every API key. When the project becomes restricted, the same
+      transaction revokes every live key in it that a `member` or `viewer` outside
+      it minted, with the keys minted from them. Each gets an `api_key.deleted`
+      audit entry with `reason` `project.updated`. Setting `false` again does not
+      bring them back.
 
     Scope: `admin`. People: `owner` or `admin`.
 
@@ -168,7 +172,11 @@ def sync(
     - `restricted: true` hides the project from every `member` and `viewer` who
       was not added to it with `addProjectMember`, from the next request on.
       `false` shows it to everyone in the account again. Owners and admins always
-      see it. Keys are not affected.
+      see it, and so does every API key. When the project becomes restricted, the same
+      transaction revokes every live key in it that a `member` or `viewer` outside
+      it minted, with the keys minted from them. Each gets an `api_key.deleted`
+      audit entry with `reason` `project.updated`. Setting `false` again does not
+      bring them back.
 
     Scope: `admin`. People: `owner` or `admin`.
 
@@ -217,7 +225,11 @@ async def asyncio_detailed(
     - `restricted: true` hides the project from every `member` and `viewer` who
       was not added to it with `addProjectMember`, from the next request on.
       `false` shows it to everyone in the account again. Owners and admins always
-      see it. Keys are not affected.
+      see it, and so does every API key. When the project becomes restricted, the same
+      transaction revokes every live key in it that a `member` or `viewer` outside
+      it minted, with the keys minted from them. Each gets an `api_key.deleted`
+      audit entry with `reason` `project.updated`. Setting `false` again does not
+      bring them back.
 
     Scope: `admin`. People: `owner` or `admin`.
 
@@ -269,7 +281,11 @@ async def asyncio(
     - `restricted: true` hides the project from every `member` and `viewer` who
       was not added to it with `addProjectMember`, from the next request on.
       `false` shows it to everyone in the account again. Owners and admins always
-      see it. Keys are not affected.
+      see it, and so does every API key. When the project becomes restricted, the same
+      transaction revokes every live key in it that a `member` or `viewer` outside
+      it minted, with the keys minted from them. Each gets an `api_key.deleted`
+      audit entry with `reason` `project.updated`. Setting `false` again does not
+      bring them back.
 
     Scope: `admin`. People: `owner` or `admin`.
 

@@ -25,8 +25,10 @@ class BudgetWrite:
         reset_interval (BudgetWriteResetInterval): The window. `daily` starts at midnight UTC, `weekly` on Monday at
             midnight UTC, `monthly` on the first of the month at midnight UTC: the clock of `limit_reset` on keys.
         hard_limit (bool | Unset): False, the default: the budget only alerts and never refuses a call. True
-            makes `limit_usd` a ceiling for the window. Once the dollars counted for the
-            budget reach it, model calls and sandbox creates in its scope are refused
+            makes `limit_usd` a ceiling for the window. The dollars counted are model
+            spend as it happens, at list price, and sandbox spend once the vendor has
+            reported it after the sandbox ended (Daytona; Modal reports none). Once
+            they reach it, model calls and sandbox creates in its scope are refused
             with 402 `budget_exceeded`, and a call whose reserved estimate does not fit
             what is left is refused the same way. A key in the scope of a hard budget is
             held to the rules of a key with a dollar `limit`: a model call must send an
@@ -34,7 +36,8 @@ class BudgetWrite:
             with 403 `key_spend_price_unknown`.
 
             When it is switched on, the count starts at the window's `spend_usd` so
-            far. Sandboxes that are running keep running. Left out of a `PUT`, it is
+            far. A hard limit never stops a running sandbox: sandboxes that are running
+            keep running, and their cost counts only after they end. Left out of a `PUT`, it is
             false: a `PUT` replaces the whole budget.
              Default: False.
         alert_thresholds (list[int] | Unset): Percentages of `limit_usd` that send an alert when spend first reaches
@@ -49,6 +52,7 @@ class BudgetWrite:
     alert_thresholds: list[int] | Unset = UNSET
     notification_channel: BudgetWriteNotificationChannelType0 | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+    _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.budget_write_notification_channel_type_0 import BudgetWriteNotificationChannelType0  # noqa: PLC0415

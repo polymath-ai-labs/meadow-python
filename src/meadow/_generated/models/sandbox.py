@@ -78,29 +78,26 @@ class Sandbox:
         expires_at (datetime.datetime | None | Unset): When `timeout_seconds` ends the sandbox: `started_at` plus the
             timeout. Null until it is running.
         terminated_at (datetime.datetime | None | Unset): When the sandbox became `terminated`. Null otherwise.
-        cost (SandboxCost | Unset): What this sandbox costs at the vendor, so far. Returned by
+        cost (SandboxCost | Unset): What the vendor billed for this sandbox, as the vendor reports it. Returned by
             `GET /v1/sandboxes/{sandbox_id}` and `GET /v1/sandboxes`, and left out of the
-            other sandbox responses. It is read from the usage records with the same
-            arithmetic as `GET /v1/usage`, so the two agree: this object covers every
-            vendor sandbox the create started, a provider that Meadow moved on from
-            included, and its `cost` is what `sandbox_cost` in `/v1/usage` adds up for
-            this sandbox over its whole life.
+            other sandbox responses. It covers every vendor sandbox the create started, a
+            provider that Meadow moved on from included. Meadow states no cost of its own
+            for a sandbox: no list price times time, and nothing while the sandbox runs.
 
-            It is a list price times time, not the vendor's invoice. `cost_status` says
-            how far to trust it:
-
-            - `price_table`: the size the vendor granted times its list price.
-            - `price_estimated`: an estimate. `cost_reason` says why: `grant_unconfirmed`
-              (the vendor has not yet confirmed the size, so the size asked for is priced),
-              `spot_unconfirmed`, or `meadow_clock` (the sandbox has ended and its time is
-              still Meadow's own count, which runs longer than the vendor's: Meadow has not
-              yet read the time the vendor billed). A reason about the price is shown before
-              `meadow_clock` when both apply.
-            - `price_unknown`: no cost can be stated, and `cost` is null. Unknown never
-              means free. `cost_reason` is `not_recorded` when no usage record exists yet
-              (records are written about once a minute, and a create that never reached a
-              vendor has none), or the reason the price table gives, such as a GPU type or
-              a shape it has no price for.
+            - `provider_reported`: `cost` is the sum of what the vendor billed, read from
+              the vendor after the sandbox ended. Daytona reports dollars per sandbox.
+              `cost_reason` is `vendor_never_started` when the vendor billed nothing
+              because no sandbox started there.
+            - `price_unknown`: `cost` is null. Unknown never means free. `cost_reason`
+              says why: `running` (the sandbox has not ended), `awaiting_vendor` (it has
+              ended and Meadow has not yet read the vendor's figure: Daytona's is usually
+              readable within minutes), `vendor_window_unavailable` (it has ended and
+              Meadow can no longer read the vendor's figure: the account stores no key for
+              the vendor, or the sandbox ended more than 4 days ago),
+              `vendor_reports_no_sandbox_cost` (the vendor bills per app and hour, not per
+              sandbox: Modal), or `not_recorded` (no usage
+              record exists yet, or the create never reached a vendor). When one vendor
+              sandbox of the create has no cost, `cost` is null for the whole sandbox.
     """
 
     id: str
@@ -125,6 +122,7 @@ class Sandbox:
     terminated_at: datetime.datetime | None | Unset = UNSET
     cost: SandboxCost | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+    _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.network_rules import NetworkRules  # noqa: PLC0415

@@ -22,7 +22,9 @@ class ProviderKeyWrite:
         credentials (ProviderKeyWriteCredentials): The vendor credential. Its fields depend on the provider.
 
             - `anthropic`, `openai`, `google`, `xai`, `openrouter`, `fireworks`, `deepseek`: `{api_key}`.
-            - `azure`: `{api_key, endpoint, deployments}`, and optionally `api_version`.
+            - `azure`: `{api_key, endpoint, deployments}`, and optionally `api_version`
+              and `deployment_types` (deployment name to Azure's deployment type code,
+              such as `GlobalStandard`; only a `GlobalStandard` deployment is priced).
               `endpoint` is the bare resource origin, such as
               `https://<resource>.openai.azure.com`. `deployments` maps a Meadow model
               id to your deployment name. It decides which unpinned models route to
@@ -70,6 +72,7 @@ class ProviderKeyWrite:
     credentials: ProviderKeyWriteCredentials = _attrs_field(repr=False)
     project_ids: list[str] | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+    _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
         credentials = self.credentials.to_dict()

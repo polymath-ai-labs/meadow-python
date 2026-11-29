@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import platform
+import sys
 
 import httpx2 as httpx
 import pytest
@@ -29,7 +31,9 @@ def test_sends_key_and_user_agent() -> None:
     request = recorder.requests[0]
     assert str(request.url) == f"{BASE_URL}/v1/sandboxes/sbx_0000000000000000000000a1"
     assert request.headers["authorization"] == f"Bearer {API_KEY}"
-    assert request.headers["user-agent"] == f"meadow-python/{meadow.__version__}"
+    python = platform.python_version()
+    want = f"meadow-python/{meadow.__version__} (python {python}; {sys.platform} {platform.machine()})"
+    assert request.headers["user-agent"] == want
 
 
 def test_create_sends_the_body_wait_and_an_idempotency_key() -> None:

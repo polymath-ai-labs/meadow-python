@@ -6,6 +6,8 @@ from typing import TYPE_CHECKING, Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.error_error_outcome import ErrorErrorOutcome
+from ..models.error_error_retry import ErrorErrorRetry
 from ..models.error_error_type import ErrorErrorType
 from ..types import UNSET, Unset
 
@@ -55,6 +57,36 @@ class ErrorError:
             `credentials.api_key`. Set on most validation errors (400).
         attempts (list[Attempt] | Unset): The vendors Meadow tried for this request, in order. Present only when it
             tried at least one.
+        retry (ErrorErrorRetry | Unset): Whether to send the same request again. Set on routes under
+            `/v1/sandboxes` only. The values are BoxRouter's
+            (https://boxrouter.ai/docs/error-codes).
+
+            - `safe`: send the same request again, after `retry-after` seconds when the
+              response has that header. A 429, a 409 `exec_start_in_progress` or
+              `idempotency_request_in_progress`, a 502 `sandbox_unreachable`, and a 5xx
+              on a `GET`, `PUT` or `DELETE`, on `POST /v1/sandboxes/route`, or on a
+              sandbox create or background command start sent with `Idempotency-Key`.
+            - `after_fix`: change the request, the key or the account first. Any other
+              4xx.
+            - `check_outcome`: read the sandbox or the command before you send it again,
+              because the work may have happened. A 5xx on any other `POST`, which
+              includes a blocking command.
+            - `never`: do not send it again. A 501.
+
+            When the response has `x-should-retry`, `retry` is `safe` exactly when the
+            header is `true`.
+        outcome (ErrorErrorOutcome | Unset): What happened to the work. Set on routes under `/v1/sandboxes` only. The
+            values are BoxRouter's (https://boxrouter.ai/docs/error-codes).
+
+            - `not_started`: nothing was changed. Every 4xx, a 501, and a 502
+              `sandbox_unreachable`.
+            - `unknown`: the work may have happened. Any other 5xx.
+            - `completed` and `partial`: the work happened, in whole or in part. Meadow
+              does not send them today. Handle them as `unknown`.
+
+            A sandbox create that fails after Meadow accepted it is not an error
+            response: the create returns 202, and the sandbox later has `status`
+            `failed` and a `failure_reason`.
     """
 
     type_: ErrorErrorType
@@ -62,7 +94,10 @@ class ErrorError:
     code: str | Unset = UNSET
     param: str | Unset = UNSET
     attempts: list[Attempt] | Unset = UNSET
+    retry: ErrorErrorRetry | Unset = UNSET
+    outcome: ErrorErrorOutcome | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+    _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
         type_ = self.type_.value
@@ -80,6 +115,14 @@ class ErrorError:
                 attempts_item = attempts_item_data.to_dict()
                 attempts.append(attempts_item)
 
+        retry: str | Unset = UNSET
+        if not isinstance(self.retry, Unset):
+            retry = self.retry.value
+
+        outcome: str | Unset = UNSET
+        if not isinstance(self.outcome, Unset):
+            outcome = self.outcome.value
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -94,6 +137,10 @@ class ErrorError:
             field_dict["param"] = param
         if attempts is not UNSET:
             field_dict["attempts"] = attempts
+        if retry is not UNSET:
+            field_dict["retry"] = retry
+        if outcome is not UNSET:
+            field_dict["outcome"] = outcome
 
         return field_dict
 
@@ -119,12 +166,28 @@ class ErrorError:
 
                 attempts.append(attempts_item)
 
+        _retry = d.pop("retry", UNSET)
+        retry: ErrorErrorRetry | Unset
+        if isinstance(_retry, Unset):
+            retry = UNSET
+        else:
+            retry = ErrorErrorRetry(_retry)
+
+        _outcome = d.pop("outcome", UNSET)
+        outcome: ErrorErrorOutcome | Unset
+        if isinstance(_outcome, Unset):
+            outcome = UNSET
+        else:
+            outcome = ErrorErrorOutcome(_outcome)
+
         error_error = cls(
             type_=type_,
             message=message,
             code=code,
             param=param,
             attempts=attempts,
+            retry=retry,
+            outcome=outcome,
         )
 
         error_error.additional_properties = d

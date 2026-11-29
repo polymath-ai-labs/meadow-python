@@ -27,8 +27,8 @@ class UsageKeyTotals:
         reasoning_tokens (int): The part of `output_tokens` that was reasoning, as on OpenAI and OpenRouter
             (`completion_tokens_details.reasoning_tokens`). Never above `output_tokens`. Example: 1000.
         estimated_requests (int): Served calls whose vendor reported no token counts, or whose stream was cut before the
-            counts arrived. Their cost is an estimate from the estimated tokens when the model has a list price (it is
-            inside `estimated_price_cost`), and unknown otherwise. Example: 1.
+            counts arrived. Their cost is an estimate from the estimated tokens when the model has a list price, and unknown
+            otherwise. Example: 1.
         estimated_input_tokens (int): Meadow's estimate of the input tokens of those calls, from the size of the
             request. Not in `input_tokens`. Example: 300.
         estimated_output_tokens (int): Meadow's estimate of their output tokens, from the size of the answer. Not in
@@ -36,27 +36,21 @@ class UsageKeyTotals:
         unmeasured_attempts (int): Attempts at a provider that received the request and may have billed it, though it
             did not answer the call: the caller left, the provider timed out, or Meadow moved to the next provider. Tokens
             and cost are unknown. Example: 1.
-        model_cost (float): Cost of the model calls with a known cost. Example: 0.1.
+        model_cost (float): Cost of the model calls with a known cost, at list price: tokens times the price table, or
+            the cost the vendor reported (OpenRouter). Example: 0.1.
         sandboxes (int): Sandboxes that were alive at a vendor at any time in the range. Example: 3.
         sandbox_seconds (float): Seconds sandboxes were alive at a vendor inside the range by Meadow's own clock, from
             the create call to the confirmed delete. A sandbox that fell back from one provider to another counts on both
             while both held it. `sandbox_cost` can cover fewer seconds: see there. Example: 5000.
         gpu_seconds (float): Seconds times GPUs, for sandboxes with a GPU. Example: 0.
-        sandbox_cost (float): Cost of the sandboxes with a known price: the size the vendor granted times its list
-            price. For a sandbox that has ended and whose vendor reports its own start and end times, the time is the window
-            the vendor billed, which starts when the vendor started the sandbox and not when Meadow asked for it. A create
-            attempt that never served the sandbox and that the vendor reports no usage for costs 0. For any other sandbox
-            the time is the seconds in `sandbox_seconds`. Example: 0.2.
+        sandbox_cost (float): What the vendors reported billing for the sandboxes that ended inside the range, each
+            counted whole in the range that holds its end. Daytona reports dollars per sandbox. A Modal sandbox and a
+            sandbox still running add nothing here. A create attempt the vendor reports no usage for costs 0. Example: 0.2.
         cost (float): `model_cost` plus `sandbox_cost`. Example: 0.4.
         unknown_cost_records (int): Records with no cost: served model calls with no price or no measured tokens,
-            unmeasured attempts, and sandboxes of a size or GPU class Meadow holds no price for. When this is above 0,
-            `cost` is lower than what you were billed. Example: 2.
-        estimated_price_cost (float): The part of `cost` that is an estimate: a model id that is on no price page, a
-            call whose tokens Meadow estimated, a Daytona spot GPU, a Modal sandbox with `burst` or a region, a sandbox
-            whose granted size is not confirmed, a sandbox that has ended and is still timed by Meadow's clock
-            (`meadow_clock`), and a record priced after the fact. Each such record has `cost_status` `price_estimated` and
-            says why in `cost_reason`. Example: 0.
-        estimated_price_records (int): Records whose cost uses such a price. Example: 0.
+            unmeasured attempts, and sandboxes that ended inside the range with no cost from the vendor (every Modal
+            sandbox, and a Daytona sandbox whose figure Meadow has not read yet). When this is above 0, `cost` is lower than
+            what you were billed. Example: 2.
         key_id (str): The key. Empty for sandboxes whose key was deleted. Example: key_00009946.
     """
 
@@ -79,10 +73,9 @@ class UsageKeyTotals:
     sandbox_cost: float
     cost: float
     unknown_cost_records: int
-    estimated_price_cost: float
-    estimated_price_records: int
     key_id: str
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+    _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
         requests = self.requests
@@ -123,10 +116,6 @@ class UsageKeyTotals:
 
         unknown_cost_records = self.unknown_cost_records
 
-        estimated_price_cost = self.estimated_price_cost
-
-        estimated_price_records = self.estimated_price_records
-
         key_id = self.key_id
 
         field_dict: dict[str, Any] = {}
@@ -152,8 +141,6 @@ class UsageKeyTotals:
                 "sandbox_cost": sandbox_cost,
                 "cost": cost,
                 "unknown_cost_records": unknown_cost_records,
-                "estimated_price_cost": estimated_price_cost,
-                "estimated_price_records": estimated_price_records,
                 "key_id": key_id,
             }
         )
@@ -201,10 +188,6 @@ class UsageKeyTotals:
 
         unknown_cost_records = d.pop("unknown_cost_records")
 
-        estimated_price_cost = d.pop("estimated_price_cost")
-
-        estimated_price_records = d.pop("estimated_price_records")
-
         key_id = d.pop("key_id")
 
         usage_key_totals = cls(
@@ -227,8 +210,6 @@ class UsageKeyTotals:
             sandbox_cost=sandbox_cost,
             cost=cost,
             unknown_cost_records=unknown_cost_records,
-            estimated_price_cost=estimated_price_cost,
-            estimated_price_records=estimated_price_records,
             key_id=key_id,
         )
 

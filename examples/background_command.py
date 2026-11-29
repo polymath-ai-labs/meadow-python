@@ -12,7 +12,7 @@ with Meadow() as client:
         while True:
             run = client.sandboxes.get_exec(sandbox.id, started.id, stdout_offset=stdout_offset, wait_seconds=10)
             print(run.stdout, end="")
-            stdout_offset = run.stdout_offset
+            stdout_offset = run.stdout_offset or stdout_offset
             if str(run.status) != "running":
                 print("status", run.status, "exit code", run.exit_code)
                 break

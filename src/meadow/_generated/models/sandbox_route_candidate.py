@@ -42,7 +42,12 @@ class SandboxRouteCandidate:
             `skipped_providers[].reason`. Null otherwise.
         cost_per_hour (float | None | Unset): The list price of the size asked for at this vendor. Null when the price
             table has none.
-        cost_reason (None | str | Unset): Why the price is an estimate or unknown. Null with `price_table`.
+        cost_reason (None | str | Unset): Why the price is an estimate or unknown. `default_disk_assumed`: the request
+            has no `disk_mb`, so the Daytona price uses the disk Daytona grants most often when none is asked for. Null with
+            `price_table`.
+        median_create_ms (int | Unset): With `sort` `latency`: the median time from Meadow's create call to running over
+            this account's last 20 creates this vendor served in the past 24 hours. Left out when there were none, and with
+            any other sort.
     """
 
     provider: SandboxRouteCandidateProvider
@@ -54,7 +59,9 @@ class SandboxRouteCandidate:
     reason: None | str | Unset = UNSET
     cost_per_hour: float | None | Unset = UNSET
     cost_reason: None | str | Unset = UNSET
+    median_create_ms: int | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+    _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
         provider = self.provider.value
@@ -87,6 +94,8 @@ class SandboxRouteCandidate:
         else:
             cost_reason = self.cost_reason
 
+        median_create_ms = self.median_create_ms
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -105,6 +114,8 @@ class SandboxRouteCandidate:
             field_dict["cost_per_hour"] = cost_per_hour
         if cost_reason is not UNSET:
             field_dict["cost_reason"] = cost_reason
+        if median_create_ms is not UNSET:
+            field_dict["median_create_ms"] = median_create_ms
 
         return field_dict
 
@@ -152,6 +163,8 @@ class SandboxRouteCandidate:
 
         cost_reason = _parse_cost_reason(d.pop("cost_reason", UNSET))
 
+        median_create_ms = d.pop("median_create_ms", UNSET)
+
         sandbox_route_candidate = cls(
             provider=provider,
             skipped=skipped,
@@ -162,6 +175,7 @@ class SandboxRouteCandidate:
             reason=reason,
             cost_per_hour=cost_per_hour,
             cost_reason=cost_reason,
+            median_create_ms=median_create_ms,
         )
 
         sandbox_route_candidate.additional_properties = d

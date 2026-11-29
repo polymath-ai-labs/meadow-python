@@ -17,11 +17,10 @@ class UsageSandboxGpu:
         gpu_type (str): The GPU class the provider served. Example: H100.
         provider (str):  Example: modal.
         gpu_seconds (float): Seconds times GPUs. Divide by 3600 for GPU hours. Example: 7000.
-        cost (float): Cost of those sandboxes, CPU, memory and disk included. Example: 8.0.
-        unknown_cost_records (int): Sandboxes of this class that have no cost. They are not in `cost`. Example: 0.
-        estimated_price_cost (float): The part of `cost` that is an estimate: sandboxes with `cost_status`
-            `price_estimated`. Example: 0.
-        estimated_price_records (int): How many sandboxes of this class have an estimated cost. Example: 0.
+        cost (float): What the provider reported billing for the sandboxes of this class that ended inside the range,
+            CPU, memory and disk included. Example: 8.0.
+        unknown_cost_records (int): Sandboxes of this class that ended inside the range with no cost from the vendor.
+            They are not in `cost`. Example: 0.
     """
 
     gpu_type: str
@@ -29,9 +28,8 @@ class UsageSandboxGpu:
     gpu_seconds: float
     cost: float
     unknown_cost_records: int
-    estimated_price_cost: float
-    estimated_price_records: int
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+    _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
         gpu_type = self.gpu_type
@@ -44,10 +42,6 @@ class UsageSandboxGpu:
 
         unknown_cost_records = self.unknown_cost_records
 
-        estimated_price_cost = self.estimated_price_cost
-
-        estimated_price_records = self.estimated_price_records
-
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -57,8 +51,6 @@ class UsageSandboxGpu:
                 "gpu_seconds": gpu_seconds,
                 "cost": cost,
                 "unknown_cost_records": unknown_cost_records,
-                "estimated_price_cost": estimated_price_cost,
-                "estimated_price_records": estimated_price_records,
             }
         )
 
@@ -77,18 +69,12 @@ class UsageSandboxGpu:
 
         unknown_cost_records = d.pop("unknown_cost_records")
 
-        estimated_price_cost = d.pop("estimated_price_cost")
-
-        estimated_price_records = d.pop("estimated_price_records")
-
         usage_sandbox_gpu = cls(
             gpu_type=gpu_type,
             provider=provider,
             gpu_seconds=gpu_seconds,
             cost=cost,
             unknown_cost_records=unknown_cost_records,
-            estimated_price_cost=estimated_price_cost,
-            estimated_price_records=estimated_price_records,
         )
 
         usage_sandbox_gpu.additional_properties = d

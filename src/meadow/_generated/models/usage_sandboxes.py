@@ -30,6 +30,7 @@ class UsageSandboxes:
     by_provider: list[UsageSandboxProvider]
     by_gpu: list[UsageSandboxGpu]
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+    _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
         by_state = self.by_state.to_dict()

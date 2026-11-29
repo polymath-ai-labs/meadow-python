@@ -1,7 +1,7 @@
 from enum import StrEnum
 
 
-class KeyCreateAllowedSandboxProvidersItem(StrEnum):
+class KeyAllowedSandboxProvider(StrEnum):
     DAYTONA = "daytona"
     MODAL = "modal"
 
