@@ -87,6 +87,7 @@ class SandboxRouting:
     create_timeout_seconds: int | Unset = 300
     options: SandboxRoutingOptions | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+    _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
         order: list[str] | Unset = UNSET

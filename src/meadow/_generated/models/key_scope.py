@@ -1,7 +1,7 @@
 from enum import StrEnum
 
 
-class KeyCreateScopesItem(StrEnum):
+class KeyScope(StrEnum):
     ADMIN = "admin"
     MODELS = "models"
     SANDBOXES = "sandboxes"

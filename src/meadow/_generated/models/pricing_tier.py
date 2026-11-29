@@ -31,6 +31,7 @@ class PricingTier:
     cache_write: str | Unset = UNSET
     cache_write_long: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+    _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
         min_prompt_tokens = self.min_prompt_tokens

@@ -38,6 +38,7 @@ class PricingSandbox:
     checked: datetime.date
     confirmed: bool
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+    _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
         provider = self.provider

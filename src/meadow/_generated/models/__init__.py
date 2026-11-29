@@ -58,17 +58,17 @@ from .invite_link import InviteLink
 from .invite_link_object import InviteLinkObject
 from .invite_link_role import InviteLinkRole
 from .key import Key
+from .key_allowed_provider import KeyAllowedProvider
+from .key_allowed_sandbox_provider import KeyAllowedSandboxProvider
 from .key_create import KeyCreate
-from .key_create_allowed_providers_item import KeyCreateAllowedProvidersItem
-from .key_create_allowed_sandbox_providers_item import KeyCreateAllowedSandboxProvidersItem
 from .key_create_limit_action_type_1 import KeyCreateLimitActionType1
 from .key_create_limit_action_type_2_type_1 import KeyCreateLimitActionType2Type1
 from .key_create_limit_action_type_3_type_1 import KeyCreateLimitActionType3Type1
 from .key_create_limit_reset_type_1 import KeyCreateLimitResetType1
 from .key_create_limit_reset_type_2_type_1 import KeyCreateLimitResetType2Type1
 from .key_create_limit_reset_type_3_type_1 import KeyCreateLimitResetType3Type1
-from .key_create_scopes_item import KeyCreateScopesItem
 from .key_rotate import KeyRotate
+from .key_scope import KeyScope
 from .key_update import KeyUpdate
 from .key_update_allowed_providers_type_0_item import KeyUpdateAllowedProvidersType0Item
 from .key_update_allowed_sandbox_providers_type_0_item import KeyUpdateAllowedSandboxProvidersType0Item
@@ -260,17 +260,17 @@ __all__ = (
     "InviteLinkObject",
     "InviteLinkRole",
     "Key",
+    "KeyAllowedProvider",
+    "KeyAllowedSandboxProvider",
     "KeyCreate",
-    "KeyCreateAllowedProvidersItem",
-    "KeyCreateAllowedSandboxProvidersItem",
     "KeyCreateLimitActionType1",
     "KeyCreateLimitActionType2Type1",
     "KeyCreateLimitActionType3Type1",
     "KeyCreateLimitResetType1",
     "KeyCreateLimitResetType2Type1",
     "KeyCreateLimitResetType3Type1",
-    "KeyCreateScopesItem",
     "KeyRotate",
+    "KeyScope",
     "KeyUpdate",
     "KeyUpdateAllowedProvidersType0Item",
     "KeyUpdateAllowedSandboxProvidersType0Item",

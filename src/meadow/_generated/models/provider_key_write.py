@@ -72,6 +72,7 @@ class ProviderKeyWrite:
     credentials: ProviderKeyWriteCredentials = _attrs_field(repr=False)
     project_ids: list[str] | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+    _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
         credentials = self.credentials.to_dict()

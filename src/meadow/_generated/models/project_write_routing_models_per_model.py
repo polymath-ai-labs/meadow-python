@@ -18,6 +18,7 @@ class ProjectWriteRoutingModelsPerModel:
     """Overrides for one model, keyed by model id. A field set here replaces the same project-wide field for that model."""
 
     additional_properties: dict[str, ModelRouting] = _attrs_field(init=False, factory=dict)
+    _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
 

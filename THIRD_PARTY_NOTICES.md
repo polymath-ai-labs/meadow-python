@@ -2,7 +2,7 @@
 
 ## Code generated from openapi-python-client templates
 
-`src/meadow/_generated/` is written by openapi-python-client 0.30.0 (https://github.com/openapi-generators/openapi-python-client) from its templates, then changed by `scripts/redact_reprs.py` and `scripts/stub_client.py`. openapi-python-client is under the MIT licence:
+`src/meadow/_generated/` is written by openapi-python-client 0.30.0 (https://github.com/openapi-generators/openapi-python-client) from its templates, then changed by `scripts/redact_reprs.py`, `scripts/stub_client.py` and `scripts/add_request_id.py`. openapi-python-client is under the MIT licence:
 
 ```text
 MIT License

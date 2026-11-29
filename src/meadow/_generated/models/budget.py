@@ -85,6 +85,7 @@ class Budget:
     project_id: None | str | Unset = UNSET
     enforced_spend_usd: float | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+    _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.budget_write_notification_channel_type_0 import BudgetWriteNotificationChannelType0  # noqa: PLC0415

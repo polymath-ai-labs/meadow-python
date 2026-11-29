@@ -71,6 +71,7 @@ class KeyUpdate:
     allowed_providers: list[KeyUpdateAllowedProvidersType0Item] | None | Unset = UNSET
     allowed_sandbox_providers: list[KeyUpdateAllowedSandboxProvidersType0Item] | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+    _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
         name: None | str | Unset

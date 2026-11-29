@@ -14,6 +14,7 @@ class PortAccessHeaders:
     """Send these with every request to `url`. Empty when the provider needs none."""
 
     additional_properties: dict[str, str] = _attrs_field(init=False, factory=dict, repr=False)
+    _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
 

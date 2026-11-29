@@ -17,7 +17,7 @@ from typing import Any, Generic, TypeVar
 
 import httpx2 as httpx
 
-from ._exceptions import InvalidResponseError, MeadowError
+from ._exceptions import MAX_FIELD, InvalidResponseError, MeadowError, Secrets, sanitize
 from ._generated.api.audit_log import list_audit_logs
 from ._generated.api.budgets import (
     delete_account_budget,
@@ -48,24 +48,45 @@ from ._generated.api.sandboxes import (
 )
 from ._generated.api.usage import get_usage, list_usage_requests
 from ._generated.models import (
+    Budget,
     BudgetWrite,
     BuildContext,
+    CreateKeyResponse201,
     DownloadFileArchive,
+    Exec,
     ExecRequest,
+    ExecResult,
     GetUsageBucket,
     GetUsageGroupBy,
+    Image,
     ImageCreate,
+    Key,
     KeyCreate,
     KeyRotate,
     KeyUpdate,
+    ListAuditLogsResponse200,
+    ListImagesResponse200,
+    ListKeysResponse200,
+    ListProjectsResponse200,
+    ListProviderKeysResponse200,
+    ListSandboxesResponse200,
+    ListUsageRequestsResponse200,
+    ListUsageRequestsStatus,
+    PortAccess,
+    Project,
     ProjectUpdate,
     ProjectWrite,
+    ProviderKey,
     ProviderKeyWrite,
     ProviderSlug,
+    RotateKeyResponse200,
+    Sandbox,
     SandboxCreate,
     SandboxStatus,
     SandboxUpdate,
+    SshAccess,
     UploadFileArchive,
+    UsageReport,
     WriteExecStdinBody,
 )
 from ._generated.types import UNSET, File
@@ -212,20 +233,49 @@ def _call(
     )
 
 
-def parse_response(call: Call[T], response: httpx.Response) -> T:
+def parse_response(call: Call[T], response: httpx.Response, secret: Secrets = None) -> T:
     """The one boundary between a bounded success answer and the caller: a
-    parse failure becomes InvalidResponseError, which quotes nothing."""
+    parse failure becomes InvalidResponseError, which quotes nothing. A
+    model that comes back carries the answer's ``x-request-id`` as
+    ``_request_id``."""
     try:
-        return call.parse(response)
+        result = call.parse(response)
     except MeadowError:
         raise
     except Exception as err:
         raise InvalidResponseError(request=response.request, raw_error=err) from None
+    if hasattr(result, "_request_id"):
+        result._request_id = request_id(response, secret)
+    return result
 
 
-def _parser(module: Any) -> Callable[[httpx.Response], Any]:
-    def parse(response: httpx.Response) -> Any:
-        return module._parse_response(client=_PARSER, response=response)
+def request_id(response: httpx.Response, secret: Secrets = None) -> str | None:
+    """The answer's ``x-request-id``, sanitized and bounded the way an
+    error's ``request_id`` is, or None when it is missing."""
+    return sanitize(response.headers.get("x-request-id"), secret, MAX_FIELD)
+
+
+def _parser(module: Any, model: type[T]) -> Callable[[httpx.Response], T]:
+    """Parse a success answer with the generated module and check that it is
+    a ``model``. Anything else (an error model for a status the spec gives
+    no success body, or None) fails, and ``parse_response`` turns that into
+    InvalidResponseError."""
+
+    def parse(response: httpx.Response) -> T:
+        result = module._parse_response(client=_PARSER, response=response)
+        if not isinstance(result, model):
+            raise TypeError("the answer is not the model the spec names for it")
+        return result
+
+    return parse
+
+
+def _maybe(module: Any, model: type[T]) -> Callable[[httpx.Response], T | None]:
+    """``_parser`` for a call that answers 204 with no body or 202 with a ``model``."""
+    inner = _parser(module, model)
+
+    def parse(response: httpx.Response) -> T | None:
+        return None if response.status_code == 204 else inner(response)
 
     return parse
 
@@ -247,7 +297,19 @@ def _given(**values: Any) -> dict[str, Any]:
 
 
 def _idempotency(key: str | None) -> str:
-    return key or str(uuid.uuid4())
+    """The caller's Idempotency-Key, or a new one when none was passed. An
+    empty key is refused: it is never replaced by a random one."""
+    if key is None:
+        return str(uuid.uuid4())
+    if not key:
+        raise MeadowError("idempotency_key must not be empty")
+    return key
+
+
+def _held(seconds: int | None, default: int) -> float:
+    """How long the client waits for a call the server holds for ``seconds``
+    (its default when None), plus a margin. A 0 stays 0."""
+    return (default if seconds is None else seconds) + WAIT_MARGIN
 
 
 def _body(model: Any, values: Mapping[str, Any]) -> Any:
@@ -272,17 +334,17 @@ def sandboxes_create(
     timeout: Timeout,
     extra_headers: Mapping[str, str] | None,
     extra_body: Mapping[str, Any] | None,
-) -> Call[Any]:
+) -> Call[Sandbox]:
     params: dict[str, Any] = {"body": _body(SandboxCreate, body), "wait": wait}
     if wait_timeout_seconds is not None:
         params["wait_timeout_seconds"] = wait_timeout_seconds
     kwargs = create_sandbox._get_kwargs(**params, idempotency_key=_idempotency(idempotency_key))
     if not wait:
         kwargs["params"].pop("wait_timeout_seconds", None)
-    held: float | NotGiven = (wait_timeout_seconds or 300) + WAIT_MARGIN if wait else NOT_GIVEN
+    held: float | NotGiven = _held(wait_timeout_seconds, 300) if wait else NOT_GIVEN
     return _call(
         kwargs,
-        _parser(create_sandbox),
+        _parser(create_sandbox, Sandbox),
         timeout=timeout,
         default_timeout=held,
         extra_headers=extra_headers,
@@ -292,32 +354,31 @@ def sandboxes_create(
 
 def sandboxes_list(
     *, status: str | None, label: Sequence[str] | None, limit: int | None, cursor: str | None, timeout: Timeout
-) -> Call[Any]:
+) -> Call[ListSandboxesResponse200]:
     kwargs = list_sandboxes._get_kwargs(
         **_given(
             status=SandboxStatus(status) if status else None,
-            label=list(label) if label else None,
+            label=list(label) if label is not None else None,
             limit=limit,
             cursor=cursor,
         )
     )
-    return _call(kwargs, _parser(list_sandboxes), timeout=timeout)
+    return _call(kwargs, _parser(list_sandboxes, ListSandboxesResponse200), timeout=timeout)
 
 
-def sandboxes_get(sandbox_id: str, *, timeout: Timeout) -> Call[Any]:
-    return _call(get_sandbox._get_kwargs(sandbox_id), _parser(get_sandbox), timeout=timeout)
+def sandboxes_get(sandbox_id: str, *, timeout: Timeout) -> Call[Sandbox]:
+    return _call(get_sandbox._get_kwargs(sandbox_id), _parser(get_sandbox, Sandbox), timeout=timeout)
 
 
-def sandboxes_update(sandbox_id: str, *, network: Mapping[str, Any] | None, timeout: Timeout) -> Call[Any]:
-    body = SandboxUpdate.from_dict({"network": dict(network) if network is not None else None})
-    return _call(update_sandbox._get_kwargs(sandbox_id, body=body), _parser(update_sandbox), timeout=timeout)
+def sandboxes_update(sandbox_id: str, *, network: Mapping[str, Any] | None, timeout: Timeout) -> Call[Sandbox]:
+    # The API replaces the whole rule set and takes no null: ``{}`` is the
+    # open network, which is what None asks for.
+    body = SandboxUpdate.from_dict({"network": dict(network) if network is not None else {}})
+    return _call(update_sandbox._get_kwargs(sandbox_id, body=body), _parser(update_sandbox, Sandbox), timeout=timeout)
 
 
-def sandboxes_delete(sandbox_id: str, *, timeout: Timeout) -> Call[Any]:
-    def parse(response: httpx.Response) -> Any:
-        return None if response.status_code == 204 else _parser(delete_sandbox)(response)
-
-    return _call(delete_sandbox._get_kwargs(sandbox_id), parse, timeout=timeout)
+def sandboxes_delete(sandbox_id: str, *, timeout: Timeout) -> Call[Sandbox | None]:
+    return _call(delete_sandbox._get_kwargs(sandbox_id), _maybe(delete_sandbox, Sandbox), timeout=timeout)
 
 
 def sandboxes_exec(
@@ -337,10 +398,9 @@ def sandboxes_exec(
     if stream:
         kwargs.setdefault("headers", {})["Accept"] = "text/event-stream"
         return _call(kwargs, _raw, timeout=timeout, default_timeout=None, stream=True)
-    held: float | NotGiven = (
-        NOT_GIVEN if values.get("background") else (values.get("timeout_seconds") or 60) + WAIT_MARGIN
-    )
-    return _call(kwargs, _parser(exec_in_sandbox), timeout=timeout, default_timeout=held)
+    held: float | NotGiven = NOT_GIVEN if values.get("background") else _held(values.get("timeout_seconds"), 60)
+    model: type[Exec] | type[ExecResult] = Exec if values.get("background") else ExecResult
+    return _call(kwargs, _parser(exec_in_sandbox, model), timeout=timeout, default_timeout=held)
 
 
 def sandboxes_get_exec(
@@ -351,17 +411,22 @@ def sandboxes_get_exec(
     stderr_offset: int | None,
     wait_seconds: int | None,
     timeout: Timeout,
-) -> Call[Any]:
+) -> Call[Exec]:
     kwargs = get_exec._get_kwargs(
         sandbox_id,
         exec_id,
         **_given(stdout_offset=stdout_offset, stderr_offset=stderr_offset, wait_seconds=wait_seconds),
     )
-    return _call(kwargs, _parser(get_exec), timeout=timeout, default_timeout=(wait_seconds or 0) + DEFAULT_TIMEOUT)
+    return _call(
+        kwargs,
+        _parser(get_exec, Exec),
+        timeout=timeout,
+        default_timeout=(wait_seconds if wait_seconds is not None else 0) + DEFAULT_TIMEOUT,
+    )
 
 
-def sandboxes_kill_exec(sandbox_id: str, exec_id: str, *, timeout: Timeout) -> Call[Any]:
-    return _call(kill_exec._get_kwargs(sandbox_id, exec_id), _parser(kill_exec), timeout=timeout)
+def sandboxes_kill_exec(sandbox_id: str, exec_id: str, *, timeout: Timeout) -> Call[Exec]:
+    return _call(kill_exec._get_kwargs(sandbox_id, exec_id), _parser(kill_exec, Exec), timeout=timeout)
 
 
 def sandboxes_write_stdin(
@@ -371,14 +436,14 @@ def sandboxes_write_stdin(
     return _call(write_exec_stdin._get_kwargs(sandbox_id, exec_id, body=body), _none, timeout=timeout)
 
 
-def sandboxes_get_port(sandbox_id: str, port: int, *, timeout: Timeout) -> Call[Any]:
+def sandboxes_get_port(sandbox_id: str, port: int, *, timeout: Timeout) -> Call[PortAccess]:
     if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
         raise MeadowError("port must be an integer from 1 to 65535")
-    return _call(get_port._get_kwargs(sandbox_id, port), _parser(get_port), timeout=timeout)
+    return _call(get_port._get_kwargs(sandbox_id, port), _parser(get_port, PortAccess), timeout=timeout)
 
 
-def sandboxes_create_ssh(sandbox_id: str, *, timeout: Timeout) -> Call[Any]:
-    return _call(create_ssh_access._get_kwargs(sandbox_id), _parser(create_ssh_access), timeout=timeout)
+def sandboxes_create_ssh(sandbox_id: str, *, timeout: Timeout) -> Call[SshAccess]:
+    return _call(create_ssh_access._get_kwargs(sandbox_id), _parser(create_ssh_access, SshAccess), timeout=timeout)
 
 
 def sandboxes_upload_file(
@@ -414,34 +479,31 @@ def images_create(
     wait_timeout_seconds: int | None,
     idempotency_key: str | None,
     timeout: Timeout,
-) -> Call[Any]:
+) -> Call[Image]:
     params: dict[str, Any] = {"body": _body(ImageCreate, body), "wait": wait}
     if wait_timeout_seconds is not None:
         params["wait_timeout_seconds"] = wait_timeout_seconds
     kwargs = create_image._get_kwargs(**params, idempotency_key=_idempotency(idempotency_key))
     if not wait:
         kwargs["params"].pop("wait_timeout_seconds", None)
-    held = (wait_timeout_seconds or 600) + WAIT_MARGIN if wait else NOT_GIVEN
-    return _call(kwargs, _parser(create_image), timeout=timeout, default_timeout=held)
+    held = _held(wait_timeout_seconds, 600) if wait else NOT_GIVEN
+    return _call(kwargs, _parser(create_image, Image), timeout=timeout, default_timeout=held)
 
 
-def images_list(*, limit: int | None, cursor: str | None, timeout: Timeout) -> Call[Any]:
+def images_list(*, limit: int | None, cursor: str | None, timeout: Timeout) -> Call[ListImagesResponse200]:
     kwargs = list_images._get_kwargs(**_given(limit=limit, cursor=cursor))
-    return _call(kwargs, _parser(list_images), timeout=timeout)
+    return _call(kwargs, _parser(list_images, ListImagesResponse200), timeout=timeout)
 
 
-def images_get(image_id: str, *, timeout: Timeout) -> Call[Any]:
-    return _call(get_image._get_kwargs(image_id), _parser(get_image), timeout=timeout)
+def images_get(image_id: str, *, timeout: Timeout) -> Call[Image]:
+    return _call(get_image._get_kwargs(image_id), _parser(get_image, Image), timeout=timeout)
 
 
-def images_delete(image_id: str, *, timeout: Timeout) -> Call[Any]:
-    def parse(response: httpx.Response) -> Any:
-        return None if response.status_code == 204 else _parser(delete_image)(response)
-
-    return _call(delete_image._get_kwargs(image_id), parse, timeout=timeout)
+def images_delete(image_id: str, *, timeout: Timeout) -> Call[Image | None]:
+    return _call(delete_image._get_kwargs(image_id), _maybe(delete_image, Image), timeout=timeout)
 
 
-def images_upload_build_context(data: bytes | Any, *, timeout: Timeout) -> Call[Any]:
+def images_upload_build_context(data: bytes | Any, *, timeout: Timeout) -> Call[BuildContext]:
     """POST /v1/build-contexts. The generator skips this operation because its
     body is a gzip stream, so the request is written here."""
     if not isinstance(data, bytes | bytearray):
@@ -462,22 +524,22 @@ def images_upload_build_context(data: bytes | Any, *, timeout: Timeout) -> Call[
 # Projects
 
 
-def projects_create(*, body: Mapping[str, Any], idempotency_key: str | None, timeout: Timeout) -> Call[Any]:
+def projects_create(*, body: Mapping[str, Any], idempotency_key: str | None, timeout: Timeout) -> Call[Project]:
     kwargs = create_project._get_kwargs(body=_body(ProjectWrite, body), idempotency_key=_idempotency(idempotency_key))
-    return _call(kwargs, _parser(create_project), timeout=timeout)
+    return _call(kwargs, _parser(create_project, Project), timeout=timeout)
 
 
-def projects_list(*, timeout: Timeout) -> Call[Any]:
-    return _call(list_projects._get_kwargs(), _parser(list_projects), timeout=timeout)
+def projects_list(*, timeout: Timeout) -> Call[ListProjectsResponse200]:
+    return _call(list_projects._get_kwargs(), _parser(list_projects, ListProjectsResponse200), timeout=timeout)
 
 
-def projects_get(project_id: str, *, timeout: Timeout) -> Call[Any]:
-    return _call(get_project._get_kwargs(project_id), _parser(get_project), timeout=timeout)
+def projects_get(project_id: str, *, timeout: Timeout) -> Call[Project]:
+    return _call(get_project._get_kwargs(project_id), _parser(get_project, Project), timeout=timeout)
 
 
-def projects_update(project_id: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[Any]:
+def projects_update(project_id: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[Project]:
     kwargs = update_project._get_kwargs(project_id, body=ProjectUpdate.from_dict(dict(body)))
-    return _call(kwargs, _parser(update_project), timeout=timeout)
+    return _call(kwargs, _parser(update_project, Project), timeout=timeout)
 
 
 def projects_delete(project_id: str, *, timeout: Timeout) -> Call[None]:
@@ -487,9 +549,11 @@ def projects_delete(project_id: str, *, timeout: Timeout) -> Call[None]:
 # Keys
 
 
-def keys_create(*, body: Mapping[str, Any], idempotency_key: str | None, timeout: Timeout) -> Call[Any]:
+def keys_create(
+    *, body: Mapping[str, Any], idempotency_key: str | None, timeout: Timeout
+) -> Call[CreateKeyResponse201]:
     kwargs = create_key._get_kwargs(body=_body(KeyCreate, body), idempotency_key=_idempotency(idempotency_key))
-    return _call(kwargs, _parser(create_key), timeout=timeout)
+    return _call(kwargs, _parser(create_key, CreateKeyResponse201), timeout=timeout)
 
 
 def keys_list(
@@ -499,50 +563,50 @@ def keys_list(
     include_revoked: bool | None,
     include_expired: bool | None,
     timeout: Timeout,
-) -> Call[Any]:
+) -> Call[ListKeysResponse200]:
     kwargs = list_keys._get_kwargs(
         **_given(limit=limit, cursor=cursor, include_revoked=include_revoked, include_expired=include_expired)
     )
-    return _call(kwargs, _parser(list_keys), timeout=timeout)
+    return _call(kwargs, _parser(list_keys, ListKeysResponse200), timeout=timeout)
 
 
-def keys_get(key_id: str, *, timeout: Timeout) -> Call[Any]:
-    return _call(get_key._get_kwargs(key_id), _parser(get_key), timeout=timeout)
+def keys_get(key_id: str, *, timeout: Timeout) -> Call[Key]:
+    return _call(get_key._get_kwargs(key_id), _parser(get_key, Key), timeout=timeout)
 
 
-def keys_current(*, timeout: Timeout) -> Call[Any]:
-    return _call(get_current_key._get_kwargs(), _parser(get_current_key), timeout=timeout)
+def keys_current(*, timeout: Timeout) -> Call[Key]:
+    return _call(get_current_key._get_kwargs(), _parser(get_current_key, Key), timeout=timeout)
 
 
-def keys_update(key_id: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[Any]:
+def keys_update(key_id: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[Key]:
     kwargs = update_key._get_kwargs(key_id, body=KeyUpdate.from_dict(dict(body)))
-    return _call(kwargs, _parser(update_key), timeout=timeout)
+    return _call(kwargs, _parser(update_key, Key), timeout=timeout)
 
 
 def keys_revoke(key_id: str, *, timeout: Timeout) -> Call[None]:
     return _call(revoke_key._get_kwargs(key_id), _none, timeout=timeout)
 
 
-def keys_rotate(key_id: str, *, grace_period_seconds: int | None, timeout: Timeout) -> Call[Any]:
+def keys_rotate(key_id: str, *, grace_period_seconds: int | None, timeout: Timeout) -> Call[RotateKeyResponse200]:
     body = KeyRotate.from_dict(_given(grace_period_seconds=grace_period_seconds))
-    return _call(rotate_key._get_kwargs(key_id, body=body), _parser(rotate_key), timeout=timeout)
+    return _call(rotate_key._get_kwargs(key_id, body=body), _parser(rotate_key, RotateKeyResponse200), timeout=timeout)
 
 
 # Budgets
 
 
-def budgets_get(project_id: str | None, *, timeout: Timeout) -> Call[Any]:
+def budgets_get(project_id: str | None, *, timeout: Timeout) -> Call[Budget]:
     if project_id is None:
-        return _call(get_account_budget._get_kwargs(), _parser(get_account_budget), timeout=timeout)
-    return _call(get_project_budget._get_kwargs(project_id), _parser(get_project_budget), timeout=timeout)
+        return _call(get_account_budget._get_kwargs(), _parser(get_account_budget, Budget), timeout=timeout)
+    return _call(get_project_budget._get_kwargs(project_id), _parser(get_project_budget, Budget), timeout=timeout)
 
 
-def budgets_put(project_id: str | None, *, body: Mapping[str, Any], timeout: Timeout) -> Call[Any]:
+def budgets_put(project_id: str | None, *, body: Mapping[str, Any], timeout: Timeout) -> Call[Budget]:
     model = BudgetWrite.from_dict(dict(body))
     if project_id is None:
-        return _call(put_account_budget._get_kwargs(body=model), _parser(put_account_budget), timeout=timeout)
+        return _call(put_account_budget._get_kwargs(body=model), _parser(put_account_budget, Budget), timeout=timeout)
     kwargs = put_project_budget._get_kwargs(project_id, body=model)
-    return _call(kwargs, _parser(put_project_budget), timeout=timeout)
+    return _call(kwargs, _parser(put_project_budget, Budget), timeout=timeout)
 
 
 def budgets_delete(project_id: str | None, *, timeout: Timeout) -> Call[None]:
@@ -554,11 +618,13 @@ def budgets_delete(project_id: str | None, *, timeout: Timeout) -> Call[None]:
 # Audit log
 
 
-def audit_logs_list(*, query: Mapping[str, Any], timeout: Timeout) -> Call[Any]:
+def audit_logs_list(*, query: Mapping[str, Any], timeout: Timeout) -> Call[ListAuditLogsResponse200]:
     values = _given(**query)
     if "type" in values:
         values["type_"] = values.pop("type")
-    return _call(list_audit_logs._get_kwargs(**values), _parser(list_audit_logs), timeout=timeout)
+    return _call(
+        list_audit_logs._get_kwargs(**values), _parser(list_audit_logs, ListAuditLogsResponse200), timeout=timeout
+    )
 
 
 # Provider keys
@@ -573,13 +639,15 @@ def _provider(provider: str) -> ProviderSlug:
         raise MeadowError("invalid id in the request path: not a known provider") from None
 
 
-def provider_keys_list(*, timeout: Timeout) -> Call[Any]:
-    return _call(list_provider_keys._get_kwargs(), _parser(list_provider_keys), timeout=timeout)
+def provider_keys_list(*, timeout: Timeout) -> Call[ListProviderKeysResponse200]:
+    return _call(
+        list_provider_keys._get_kwargs(), _parser(list_provider_keys, ListProviderKeysResponse200), timeout=timeout
+    )
 
 
-def provider_keys_put(provider: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[Any]:
+def provider_keys_put(provider: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[ProviderKey]:
     kwargs = put_provider_key._get_kwargs(_provider(provider), body=_body(ProviderKeyWrite, body))
-    return _call(kwargs, _parser(put_provider_key), timeout=timeout)
+    return _call(kwargs, _parser(put_provider_key, ProviderKey), timeout=timeout)
 
 
 def provider_keys_delete(provider: str, *, timeout: Timeout) -> Call[None]:
@@ -589,17 +657,21 @@ def provider_keys_delete(provider: str, *, timeout: Timeout) -> Call[None]:
 # Usage
 
 
-def usage_get(*, query: Mapping[str, Any], timeout: Timeout) -> Call[Any]:
+def usage_get(*, query: Mapping[str, Any], timeout: Timeout) -> Call[UsageReport]:
     values = _given(**query)
     if "bucket" in values:
         values["bucket"] = GetUsageBucket(values["bucket"])
     if "group_by" in values:
         values["group_by"] = GetUsageGroupBy(values["group_by"])
-    return _call(get_usage._get_kwargs(**values), _parser(get_usage), timeout=timeout)
+    return _call(get_usage._get_kwargs(**values), _parser(get_usage, UsageReport), timeout=timeout)
 
 
-def usage_list_requests(*, query: Mapping[str, Any], timeout: Timeout) -> Call[Any]:
-    return _call(list_usage_requests._get_kwargs(**_given(**query)), _parser(list_usage_requests), timeout=timeout)
+def usage_list_requests(*, query: Mapping[str, Any], timeout: Timeout) -> Call[ListUsageRequestsResponse200]:
+    values = _given(**query)
+    if "status" in values:
+        values["status"] = ListUsageRequestsStatus(values["status"])
+    kwargs = list_usage_requests._get_kwargs(**values)
+    return _call(kwargs, _parser(list_usage_requests, ListUsageRequestsResponse200), timeout=timeout)
 
 
 __all__ = ["NOT_GIVEN", "NotGiven", "Call", "UNSET"]

@@ -3,13 +3,16 @@ Do not edit: edit ``_async_api.py`` and run the script."""
 
 from __future__ import annotations
 
+import datetime
 import ipaddress
 import os
+import platform
+import sys
 import time
 import urllib.parse
 from collections.abc import Iterator, Callable, Mapping, Sequence
 from types import TracebackType
-from typing import Any, Generic, TypeVar, cast
+from typing import TYPE_CHECKING, Any, Generic, TypeVar, cast
 
 import httpx2 as httpx
 
@@ -28,14 +31,42 @@ from ._exceptions import (
     stream_error,
     transport_error,
 )
-from ._generated.models import Exec, ExecResult
+from ._generated.models import (
+    Attempt,
+    AuditLog,
+    Budget,
+    BuildContext,
+    CreateKeyResponse201,
+    Exec,
+    ExecResult,
+    Image,
+    Key,
+    NetworkRules,
+    PortAccess,
+    Project,
+    ProviderKey,
+    Resources,
+    RotateKeyResponse200,
+    SandboxCost,
+    SandboxFailureReasonType1,
+    SandboxFailureReasonType2Type1,
+    SandboxFailureReasonType3Type1,
+    SandboxLabels,
+    SandboxProviderType0,
+    SkippedProvider,
+    SshAccess,
+    UsageReport,
+    UsageRequest,
+)
 from ._generated.models import Sandbox as SandboxObject
-from ._operations import NOT_GIVEN, Call, Timeout, parse_response
+from ._generated.types import Unset
+from ._operations import NOT_GIVEN, Call, NotGiven, Timeout, parse_response
 from ._retry import DEFAULT_MAX_RETRIES, backoff, delay_before_retry, retries_status
 from ._streaming import KNOWN_EVENTS, ExecEvent, LineReader, SSEDecoder, StreamTooLarge
 from ._version import __version__
 
 T = TypeVar("T")
+FailureReason = SandboxFailureReasonType1 | SandboxFailureReasonType2Type1 | SandboxFailureReasonType3Type1
 DEFAULT_BASE_URL = "https://api.usemeadow.ai"
 DEFAULT_MAX_RESPONSE_BYTES = 32 << 20
 DEFAULT_MAX_DOWNLOAD_BYTES = 2 << 30
@@ -125,6 +156,12 @@ def _settings(api_key: str | None, base_url: str | None, allow_insecure_http: bo
     return api_key, check_base_url(base_url, allow_insecure_http)
 
 
+def user_agent() -> str:
+    """``meadow-python/<version> (python <x.y.z>; <os> <arch>)``, so the
+    server can tell which runtime a call came from."""
+    return f"meadow-python/{__version__} (python {platform.python_version()}; {sys.platform} {platform.machine()})"
+
+
 def _loopback(host: str) -> bool:
     if host == "localhost":
         return True
@@ -189,7 +226,7 @@ class Meadow:
         self.max_response_bytes = max_response_bytes
         self.max_download_bytes = max_download_bytes
         self._headers = {
-            "User-Agent": f"meadow-python/{__version__}",
+            "User-Agent": user_agent(),
             "Accept": "application/json",
             **(default_headers or {}),
         }
@@ -324,7 +361,7 @@ class Meadow:
 
     def _run(self, call: Call[T]) -> T:
         response = self._send(call)
-        return parse_response(call, response)
+        return parse_response(call, response, (self.api_key, *ops.request_values(call)))
 
 
 class SyncCursorPage(Generic[T]):
@@ -338,13 +375,14 @@ class SyncCursorPage(Generic[T]):
         has_more: bool,
         next_cursor: str | None,
         fetch: Callable[[str], Any] | None,
-        wrap: Callable[[Any], T] | None = None,
+        request_id: str | None = None,
     ) -> None:
         self.data = data
         self.has_more = has_more
         self.next_cursor = next_cursor
         self._fetch = fetch
-        self._wrap = wrap
+        #: The ``x-request-id`` of the answer this page was read from.
+        self._request_id = request_id
 
     def has_next_page(self) -> bool:
         return bool(self.has_more and self.next_cursor and self._fetch)
@@ -369,32 +407,38 @@ class SyncCursorPage(Generic[T]):
                 yield item
 
 
-def _page(
-    result: Any, fetch: Callable[[str], Any] | None, wrap: Callable[[Any], T] | None = None
-) -> SyncCursorPage[T]:
+def _page(result: Any, fetch: Callable[[str], Any] | None, wrap: Callable[[Any], T]) -> SyncCursorPage[T]:
+    """A page from a generated list answer. ``wrap`` turns each item into
+    what the page holds. A missing ``data`` is an empty page."""
     cursor = getattr(result, "next_cursor", None)
     cursor = cursor if isinstance(cursor, str) else None
-    has_more = bool(getattr(result, "has_more", False))
-    items = list(result.data)
-    if wrap is not None:
-        items = [wrap(item) for item in items]
-    return SyncCursorPage(items, has_more, cursor, fetch)
+    has_more = getattr(result, "has_more", False)
+    data = getattr(result, "data", None)
+    items = [wrap(item) for item in data] if isinstance(data, list) else []
+    return SyncCursorPage(items, has_more is True, cursor, fetch, getattr(result, "_request_id", None))
+
+
+def _same(item: T) -> T:
+    return item
 
 
 class Sandbox:
     """A sandbox and the calls that act on it.
 
-    Fields of the API object (``id``, ``status``, ``provider``, ...) read
-    through to ``data``, the generated ``Sandbox`` model. ``with`` deletes
-    the sandbox on exit.
+    Each field of the API object (``id``, ``status``, ``provider``, ...) is
+    a typed property that reads ``data``, the generated ``Sandbox`` model.
+    ``status`` is the plain string. ``with`` deletes the sandbox on exit.
     """
 
     def __init__(self, client: Meadow, data: SandboxObject) -> None:
         self._client = client
         self.data = data
 
-    def __getattr__(self, name: str) -> Any:
-        return getattr(self.data, name)
+    if not TYPE_CHECKING:
+        # A field a newer server sends that this version has no property
+        # for still reads through. Type checkers see only the properties.
+        def __getattr__(self, name: str) -> Any:
+            return getattr(self.data, name)
 
     def __repr__(self) -> str:
         return f"Sandbox(id={self.data.id!r}, status={_status(self.data)!r})"
@@ -407,24 +451,113 @@ class Sandbox:
     def status(self) -> str:
         return _status(self.data)
 
-    def refresh(self) -> Sandbox:
+    @property
+    def project_id(self) -> str:
+        return self.data.project_id
+
+    @property
+    def created_at(self) -> datetime.datetime:
+        return self.data.created_at
+
+    @property
+    def name(self) -> None | str | Unset:
+        return self.data.name
+
+    @property
+    def failure_reason(self) -> None | FailureReason | Unset:
+        return self.data.failure_reason
+
+    @property
+    def provider(self) -> None | SandboxProviderType0 | Unset:
+        return self.data.provider
+
+    @property
+    def provider_sandbox_id(self) -> None | str | Unset:
+        return self.data.provider_sandbox_id
+
+    @property
+    def attempts(self) -> list[Attempt] | Unset:
+        return self.data.attempts
+
+    @property
+    def skipped_providers(self) -> list[SkippedProvider] | Unset:
+        return self.data.skipped_providers
+
+    @property
+    def resources(self) -> Resources | Unset:
+        return self.data.resources
+
+    @property
+    def labels(self) -> SandboxLabels | Unset:
+        return self.data.labels
+
+    @property
+    def ports(self) -> list[int] | Unset:
+        return self.data.ports
+
+    @property
+    def ssh(self) -> bool | Unset:
+        return self.data.ssh
+
+    @property
+    def network(self) -> NetworkRules | None | Unset:
+        return self.data.network
+
+    @property
+    def started_at(self) -> datetime.datetime | None | Unset:
+        return self.data.started_at
+
+    @property
+    def expires_at(self) -> datetime.datetime | None | Unset:
+        return self.data.expires_at
+
+    @property
+    def terminated_at(self) -> datetime.datetime | None | Unset:
+        return self.data.terminated_at
+
+    @property
+    def cost(self) -> SandboxCost | Unset:
+        return self.data.cost
+
+    @property
+    def additional_properties(self) -> dict[str, Any]:
+        return self.data.additional_properties
+
+    @property
+    def _request_id(self) -> str | None:
+        """The ``x-request-id`` of the answer ``data`` was last read from."""
+        return self.data._request_id
+
+    def refresh(self, *, timeout: Timeout = NOT_GIVEN) -> Sandbox:
         """Read the sandbox again and update ``data``."""
-        self.data = self._client._run(ops.sandboxes_get(self.id, timeout=NOT_GIVEN))
+        self.data = self._client._run(ops.sandboxes_get(self.id, timeout=timeout))
         return self
 
     def wait_running(self, *, timeout: float = 600.0, interval: float = 2.0) -> Sandbox:
         """Poll until the sandbox runs. Raises when it ends as ``failed`` or
-        ``terminated``, or when ``timeout`` seconds pass."""
+        ``terminated``, or when ``timeout`` seconds pass. ``timeout`` bounds
+        the whole wait: no sleep or poll runs past it."""
         deadline = time.monotonic() + timeout
         while True:
             if self.status == "running":
                 return self
             if self.status in _ENDED:
                 raise MeadowError(safe_text(f"the sandbox is {self.status}: {_failure(self.data)}"))
-            if time.monotonic() >= deadline:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
                 raise MeadowError(safe_text(f"the sandbox is still {self.status} after the wait ended"))
-            time.sleep(interval)
-            self.refresh()
+            time.sleep(min(interval, remaining))
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise MeadowError(safe_text(f"the sandbox is still {self.status} after the wait ended"))
+            client_limit = self._client.timeout
+            bounded = client_limit is None or remaining < client_limit
+            try:
+                self.refresh(timeout=remaining if bounded else client_limit)
+            except APITimeoutError:
+                if not bounded:
+                    raise
+                raise MeadowError(safe_text(f"the sandbox is still {self.status} after the wait ended")) from None
 
     def exec(
         self,
@@ -528,6 +661,9 @@ class Sandboxes(_Resource):
         """Create a sandbox. With ``wait=True`` Meadow holds the call until the
         sandbox is ``running`` or ``failed``. Read ``status`` either way: a
         failed sandbox says why in ``failure_reason`` and ``attempts``."""
+        # An empty map or list here is read by the server as left out, so it
+        # is not sent. Fields where empty and left out differ (``build_on``,
+        # ``project_ids``) are sent as written.
         body = {
             "image": image,
             "image_id": image_id,
@@ -712,10 +848,10 @@ class Sandboxes(_Resource):
             wait_seconds=wait_seconds,
             timeout=timeout,
         )
-        return cast(Exec, self._client._run(call))
+        return self._client._run(call)
 
     def kill_exec(self, sandbox_id: str, exec_id: str, *, timeout: Timeout = NOT_GIVEN) -> Exec:
-        return cast(Exec, self._client._run(ops.sandboxes_kill_exec(sandbox_id, exec_id, timeout=timeout)))
+        return self._client._run(ops.sandboxes_kill_exec(sandbox_id, exec_id, timeout=timeout))
 
     def write_stdin(
         self, sandbox_id: str, exec_id: str, data: str, *, close: bool | None = None, timeout: Timeout = NOT_GIVEN
@@ -724,10 +860,10 @@ class Sandboxes(_Resource):
         It is sent once."""
         self._client._run(ops.sandboxes_write_stdin(sandbox_id, exec_id, data=data, close=close, timeout=timeout))
 
-    def get_port(self, sandbox_id: str, port: int, *, timeout: Timeout = NOT_GIVEN) -> Any:
+    def get_port(self, sandbox_id: str, port: int, *, timeout: Timeout = NOT_GIVEN) -> PortAccess:
         return self._client._run(ops.sandboxes_get_port(sandbox_id, port, timeout=timeout))
 
-    def create_ssh_access(self, sandbox_id: str, *, timeout: Timeout = NOT_GIVEN) -> Any:
+    def create_ssh_access(self, sandbox_id: str, *, timeout: Timeout = NOT_GIVEN) -> SshAccess:
         return self._client._run(ops.sandboxes_create_ssh(sandbox_id, timeout=timeout))
 
     def upload_file(
@@ -830,14 +966,17 @@ class Images(_Resource):
         wait_timeout_seconds: int | None = None,
         idempotency_key: str | None = None,
         timeout: Timeout = NOT_GIVEN,
-    ) -> Any:
+    ) -> Image:
+        """Build an image from a Dockerfile. ``build_on=[]`` builds on no
+        provider now; leaving it out builds on every provider the project can
+        use. Sent once on a 5xx: a retry could start a second build."""
         body = {
             "dockerfile": dockerfile,
             "name": name,
             "build_context_id": build_context_id,
             "registry_auth": dict(registry_auth) if registry_auth else None,
             "rebuild": rebuild,
-            "build_on": list(build_on) if build_on else None,
+            "build_on": list(build_on) if build_on is not None else None,
         }
         call = ops.images_create(
             body=body,
@@ -850,19 +989,22 @@ class Images(_Resource):
 
     def list(
         self, *, limit: int | None = None, cursor: str | None = None, timeout: Timeout = NOT_GIVEN
-    ) -> SyncCursorPage[Any]:
-        def fetch(next_cursor: str) -> SyncCursorPage[Any]:
+    ) -> SyncCursorPage[Image]:
+        def fetch(next_cursor: str) -> SyncCursorPage[Image]:
             return self.list(limit=limit, cursor=next_cursor, timeout=timeout)
 
-        return _page(self._client._run(ops.images_list(limit=limit, cursor=cursor, timeout=timeout)), fetch)
+        result = self._client._run(ops.images_list(limit=limit, cursor=cursor, timeout=timeout))
+        return _page(result, fetch, _same)
 
-    def get(self, image_id: str, *, timeout: Timeout = NOT_GIVEN) -> Any:
+    def get(self, image_id: str, *, timeout: Timeout = NOT_GIVEN) -> Image:
         return self._client._run(ops.images_get(image_id, timeout=timeout))
 
-    def delete(self, image_id: str, *, timeout: Timeout = NOT_GIVEN) -> Any:
+    def delete(self, image_id: str, *, timeout: Timeout = NOT_GIVEN) -> Image | None:
+        """Delete an image. None when it is gone (204), or the image while
+        the vendor copies are removed (202)."""
         return self._client._run(ops.images_delete(image_id, timeout=timeout))
 
-    def upload_build_context(self, data: bytes | Any, *, timeout: Timeout = NOT_GIVEN) -> Any:
+    def upload_build_context(self, data: bytes | Any, *, timeout: Timeout = NOT_GIVEN) -> BuildContext:
         """Upload a gzipped tar of the files a Dockerfile copies. Pass the
         returned ``id`` as ``build_context_id``."""
         return self._client._run(ops.images_upload_build_context(data, timeout=timeout))
@@ -870,20 +1012,55 @@ class Images(_Resource):
 
 class Projects(_Resource):
     def create(
-        self, *, name: str, idempotency_key: str | None = None, timeout: Timeout = NOT_GIVEN, **fields: Any
-    ) -> Any:
-        """Create a project. Sent once on a 5xx: a retry could make a second one."""
-        call = ops.projects_create(body={"name": name, **fields}, idempotency_key=idempotency_key, timeout=timeout)
+        self,
+        *,
+        name: str,
+        webhook_url: str | None = None,
+        max_sandboxes: int | None = None,
+        routing: Mapping[str, Any] | None = None,
+        idempotency_key: str | None = None,
+        extra_body: Mapping[str, Any] | None = None,
+        timeout: Timeout = NOT_GIVEN,
+    ) -> Project:
+        """Create a project. A field left as None is not sent. Sent once on a
+        5xx: a retry could make a second one."""
+        body = _fields(name=name, webhook_url=webhook_url, max_sandboxes=max_sandboxes, routing=_dict(routing))
+        call = ops.projects_create(
+            body={**body, **(extra_body or {})}, idempotency_key=idempotency_key, timeout=timeout
+        )
         return self._client._run(call)
 
-    def list(self, *, timeout: Timeout = NOT_GIVEN) -> SyncCursorPage[Any]:
-        return _page(self._client._run(ops.projects_list(timeout=timeout)), None)
+    def list(self, *, timeout: Timeout = NOT_GIVEN) -> SyncCursorPage[Project]:
+        return _page(self._client._run(ops.projects_list(timeout=timeout)), None, _same)
 
-    def get(self, project_id: str, *, timeout: Timeout = NOT_GIVEN) -> Any:
+    def get(self, project_id: str, *, timeout: Timeout = NOT_GIVEN) -> Project:
         return self._client._run(ops.projects_get(project_id, timeout=timeout))
 
-    def update(self, project_id: str, *, timeout: Timeout = NOT_GIVEN, **fields: Any) -> Any:
-        return self._client._run(ops.projects_update(project_id, body=fields, timeout=timeout))
+    def update(
+        self,
+        project_id: str,
+        *,
+        name: str | None = None,
+        webhook_url: str | None | NotGiven = NOT_GIVEN,
+        max_sandboxes: int | None | NotGiven = NOT_GIVEN,
+        routing: Mapping[str, Any] | None = None,
+        rotate_webhook_secret: bool | None = None,
+        restricted: bool | None = None,
+        extra_body: Mapping[str, Any] | None = None,
+        timeout: Timeout = NOT_GIVEN,
+    ) -> Project:
+        """Change a project. Only the fields you pass are sent. ``None`` sends
+        null for ``webhook_url`` and ``max_sandboxes``, which removes them;
+        for the other fields None means not sent. ``routing`` replaces the
+        project's routing as a whole."""
+        body = {
+            **_fields(
+                name=name, routing=_dict(routing), rotate_webhook_secret=rotate_webhook_secret, restricted=restricted
+            ),
+            **_given(webhook_url=webhook_url, max_sandboxes=max_sandboxes),
+            **(extra_body or {}),
+        }
+        return self._client._run(ops.projects_update(project_id, body=body, timeout=timeout))
 
     def delete(self, project_id: str, *, timeout: Timeout = NOT_GIVEN) -> None:
         self._client._run(ops.projects_delete(project_id, timeout=timeout))
@@ -894,15 +1071,43 @@ class Keys(_Resource):
         self,
         *,
         project_id: str,
-        name: str,
-        scopes: Sequence[str],
+        name: str | None = None,
+        scopes: Sequence[str] | None = None,
+        allowed_models: Sequence[str] | None = None,
+        allowed_providers: Sequence[str] | None = None,
+        allowed_sandbox_providers: Sequence[str] | None = None,
+        expires_at: str | datetime.datetime | None = None,
+        max_requests: int | None = None,
+        max_tokens: int | None = None,
+        limit: float | None = None,
+        limit_action: str | None = None,
+        max_sandboxes: int | None = None,
+        limit_reset: str | None = None,
         idempotency_key: str | None = None,
+        extra_body: Mapping[str, Any] | None = None,
         timeout: Timeout = NOT_GIVEN,
-        **fields: Any,
-    ) -> Any:
-        """Mint a key. ``secret`` is in this response only. Sent once on a 5xx."""
-        body = {"project_id": project_id, "name": name, "scopes": list(scopes), **fields}
-        return self._client._run(ops.keys_create(body=body, idempotency_key=idempotency_key, timeout=timeout))
+    ) -> CreateKeyResponse201:
+        """Mint a key. ``secret`` is in this response only. A field left as
+        None is not sent: without ``scopes`` the key gets the minting key's
+        ``models`` and ``sandboxes`` scopes. An empty list is sent as an
+        empty list. Sent once on a 5xx."""
+        body = _fields(
+            project_id=project_id,
+            name=name,
+            scopes=_list(scopes),
+            allowed_models=_list(allowed_models),
+            allowed_providers=_list(allowed_providers),
+            allowed_sandbox_providers=_list(allowed_sandbox_providers),
+            expires_at=_time(expires_at),
+            max_requests=max_requests,
+            max_tokens=max_tokens,
+            limit=limit,
+            limit_action=limit_action,
+            max_sandboxes=max_sandboxes,
+            limit_reset=limit_reset,
+        )
+        call = ops.keys_create(body={**body, **(extra_body or {})}, idempotency_key=idempotency_key, timeout=timeout)
+        return self._client._run(call)
 
     def list(
         self,
@@ -912,8 +1117,8 @@ class Keys(_Resource):
         include_revoked: bool | None = None,
         include_expired: bool | None = None,
         timeout: Timeout = NOT_GIVEN,
-    ) -> SyncCursorPage[Any]:
-        def fetch(next_cursor: str) -> SyncCursorPage[Any]:
+    ) -> SyncCursorPage[Key]:
+        def fetch(next_cursor: str) -> SyncCursorPage[Key]:
             return self.list(
                 limit=limit,
                 cursor=next_cursor,
@@ -929,24 +1134,61 @@ class Keys(_Resource):
             include_expired=include_expired,
             timeout=timeout,
         )
-        return _page(self._client._run(call), fetch)
+        return _page(self._client._run(call), fetch, _same)
 
-    def get(self, key_id: str, *, timeout: Timeout = NOT_GIVEN) -> Any:
+    def get(self, key_id: str, *, timeout: Timeout = NOT_GIVEN) -> Key:
         return self._client._run(ops.keys_get(key_id, timeout=timeout))
 
-    def current(self, *, timeout: Timeout = NOT_GIVEN) -> Any:
+    def current(self, *, timeout: Timeout = NOT_GIVEN) -> Key:
         """The key this client authenticates with (``GET /v1/key``)."""
         return self._client._run(ops.keys_current(timeout=timeout))
 
-    def update(self, key_id: str, *, timeout: Timeout = NOT_GIVEN, **fields: Any) -> Any:
-        return self._client._run(ops.keys_update(key_id, body=fields, timeout=timeout))
+    def update(
+        self,
+        key_id: str,
+        *,
+        name: str | None | NotGiven = NOT_GIVEN,
+        disabled: bool | None = None,
+        max_requests: int | None | NotGiven = NOT_GIVEN,
+        max_tokens: int | None | NotGiven = NOT_GIVEN,
+        limit: float | None | NotGiven = NOT_GIVEN,
+        limit_action: str | None | NotGiven = NOT_GIVEN,
+        max_sandboxes: int | None | NotGiven = NOT_GIVEN,
+        limit_reset: str | None | NotGiven = NOT_GIVEN,
+        allowed_models: Sequence[str] | None | NotGiven = NOT_GIVEN,
+        allowed_providers: Sequence[str] | None | NotGiven = NOT_GIVEN,
+        allowed_sandbox_providers: Sequence[str] | None | NotGiven = NOT_GIVEN,
+        extra_body: Mapping[str, Any] | None = None,
+        timeout: Timeout = NOT_GIVEN,
+    ) -> Key:
+        """Change a key. Only the fields you pass are sent, so a field you
+        leave out keeps its value. ``None`` sends null, which removes that
+        limit or list. ``0`` and ``[]`` are sent as written. ``disabled``
+        cannot be null: None means not sent."""
+        body = {
+            **_fields(disabled=disabled),
+            **_given(
+                name=name,
+                max_requests=max_requests,
+                max_tokens=max_tokens,
+                limit=limit,
+                limit_action=limit_action,
+                max_sandboxes=max_sandboxes,
+                limit_reset=limit_reset,
+                allowed_models=_list(allowed_models),
+                allowed_providers=_list(allowed_providers),
+                allowed_sandbox_providers=_list(allowed_sandbox_providers),
+            ),
+            **(extra_body or {}),
+        }
+        return self._client._run(ops.keys_update(key_id, body=body, timeout=timeout))
 
     def revoke(self, key_id: str, *, timeout: Timeout = NOT_GIVEN) -> None:
         self._client._run(ops.keys_revoke(key_id, timeout=timeout))
 
     def rotate(
         self, key_id: str, *, grace_period_seconds: int | None = None, timeout: Timeout = NOT_GIVEN
-    ) -> Any:
+    ) -> RotateKeyResponse200:
         """Replace the key's secret. The new ``secret`` is in this response
         only. ``grace_period_seconds`` keeps the old secret working that long.
         Sent once on a 5xx: a second rotation would replace the new secret."""
@@ -954,9 +1196,32 @@ class Keys(_Resource):
         return self._client._run(call)
 
 
+def _fields(**values: Any) -> dict[str, Any]:
+    """The values that are not None. An empty list or map and a 0 stay."""
+    return {k: v for k, v in values.items() if v is not None}
+
+
+def _given(**values: Any) -> dict[str, Any]:
+    """The values the caller passed, None included (it is sent as null)."""
+    return {k: v for k, v in values.items() if not isinstance(v, NotGiven)}
+
+
+def _list(values: Any) -> Any:
+    """A sequence as a list. None and NOT_GIVEN pass through."""
+    return list(values) if values is not None and not isinstance(values, NotGiven) else values
+
+
+def _dict(values: Mapping[str, Any] | None) -> dict[str, Any] | None:
+    return dict(values) if values is not None else None
+
+
+def _time(value: str | datetime.datetime | None) -> str | None:
+    return value.isoformat() if isinstance(value, datetime.datetime) else value
+
+
 class ProviderKeys(_Resource):
-    def list(self, *, timeout: Timeout = NOT_GIVEN) -> SyncCursorPage[Any]:
-        return _page(self._client._run(ops.provider_keys_list(timeout=timeout)), None)
+    def list(self, *, timeout: Timeout = NOT_GIVEN) -> SyncCursorPage[ProviderKey]:
+        return _page(self._client._run(ops.provider_keys_list(timeout=timeout)), None, _same)
 
     def put(
         self,
@@ -965,9 +1230,11 @@ class ProviderKeys(_Resource):
         credentials: Mapping[str, Any],
         project_ids: Sequence[str] | None = None,
         timeout: Timeout = NOT_GIVEN,
-    ) -> Any:
-        """Store a vendor credential. Meadow checks it with the vendor first and never returns it."""
-        body = {"credentials": dict(credentials), "project_ids": list(project_ids) if project_ids else None}
+    ) -> ProviderKey:
+        """Store a vendor credential. Meadow checks it with the vendor first and
+        never returns it. ``project_ids`` limits it to those projects: left out
+        or None, every project may use it; an empty list, no project."""
+        body = {"credentials": dict(credentials), "project_ids": list(project_ids) if project_ids is not None else None}
         return self._client._run(ops.provider_keys_put(provider, body=body, timeout=timeout))
 
     def delete(self, provider: str, *, timeout: Timeout = NOT_GIVEN) -> None:
@@ -975,25 +1242,73 @@ class ProviderKeys(_Resource):
 
 
 class Usage(_Resource):
-    def get(self, *, timeout: Timeout = NOT_GIVEN, **query: Any) -> Any:
-        """Usage totals and series. Query fields: ``from_``, ``to``, ``bucket``,
-        ``group_by``, ``project_id``, ``key_id``, ``provider``, ``model``."""
+    def get(
+        self,
+        *,
+        from_: str | None = None,
+        to: str | None = None,
+        bucket: str | None = None,
+        group_by: str | None = None,
+        project_id: str | None = None,
+        key_id: str | None = None,
+        provider: str | None = None,
+        model: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+    ) -> UsageReport:
+        """Usage totals and series. A filter left as None is not sent."""
+        query = {
+            "from_": from_,
+            "to": to,
+            "bucket": bucket,
+            "group_by": group_by,
+            "project_id": project_id,
+            "key_id": key_id,
+            "provider": provider,
+            "model": model,
+        }
         return self._client._run(ops.usage_get(query=query, timeout=timeout))
 
     def list_requests(
-        self, *, limit: int | None = None, cursor: str | None = None, timeout: Timeout = NOT_GIVEN, **query: Any
-    ) -> SyncCursorPage[Any]:
-        def fetch(next_cursor: str) -> SyncCursorPage[Any]:
-            return self.list_requests(limit=limit, cursor=next_cursor, timeout=timeout, **query)
+        self,
+        *,
+        limit: int | None = None,
+        cursor: str | None = None,
+        from_: str | None = None,
+        to: str | None = None,
+        project_id: str | None = None,
+        key_id: str | None = None,
+        provider: str | None = None,
+        model: str | None = None,
+        status: str | None = None,
+        fell_back: bool | None = None,
+        request_id: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+    ) -> SyncCursorPage[UsageRequest]:
+        """One page of usage records, newest first. ``for`` over the page
+        yields every record and fetches later pages as it goes."""
+        filters: dict[str, Any] = {
+            "from_": from_,
+            "to": to,
+            "project_id": project_id,
+            "key_id": key_id,
+            "provider": provider,
+            "model": model,
+            "status": status,
+            "fell_back": fell_back,
+            "request_id": request_id,
+        }
 
-        call = ops.usage_list_requests(query={"limit": limit, "cursor": cursor, **query}, timeout=timeout)
-        return _page(self._client._run(call), fetch)
+        def fetch(next_cursor: str) -> SyncCursorPage[UsageRequest]:
+            return self.list_requests(limit=limit, cursor=next_cursor, timeout=timeout, **filters)
+
+        call = ops.usage_list_requests(query={"limit": limit, "cursor": cursor, **filters}, timeout=timeout)
+        return _page(self._client._run(call), fetch, _same)
 
 
 class Budgets(_Resource):
     """The account's budget, or a project's with ``project_id``."""
 
-    def get(self, *, project_id: str | None = None, timeout: Timeout = NOT_GIVEN) -> Any:
+    def get(self, *, project_id: str | None = None, timeout: Timeout = NOT_GIVEN) -> Budget:
         return self._client._run(ops.budgets_get(project_id, timeout=timeout))
 
     def put(
@@ -1006,8 +1321,10 @@ class Budgets(_Resource):
         notification_channel: Mapping[str, Any] | None = None,
         project_id: str | None = None,
         timeout: Timeout = NOT_GIVEN,
-    ) -> Any:
-        """Set the budget. ``hard_limit=True`` stops spend when it is used up."""
+    ) -> Budget:
+        """Set the budget. ``hard_limit=True`` stops spend when it is used up.
+        ``alert_thresholds=[]`` sends no alerts; left out, the server uses
+        ``[50, 75, 100]``."""
         body: dict[str, Any] = {"limit_usd": limit_usd, "reset_interval": reset_interval}
         if hard_limit is not None:
             body["hard_limit"] = hard_limit
@@ -1023,16 +1340,24 @@ class Budgets(_Resource):
 
 class AuditLogs(_Resource):
     def list(
-        self, *, limit: int | None = None, cursor: str | None = None, timeout: Timeout = NOT_GIVEN, **query: Any
-    ) -> SyncCursorPage[Any]:
-        """Changes made through the API, newest first. Query fields: ``type``,
-        ``project_id``, ``actor_key_id``."""
+        self,
+        *,
+        limit: int | None = None,
+        cursor: str | None = None,
+        type: str | None = None,
+        project_id: str | None = None,
+        actor_key_id: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+    ) -> SyncCursorPage[AuditLog]:
+        """Changes made through the API, newest first. A filter left as None
+        is not sent."""
+        filters: dict[str, Any] = {"type": type, "project_id": project_id, "actor_key_id": actor_key_id}
 
-        def fetch(next_cursor: str) -> SyncCursorPage[Any]:
-            return self.list(limit=limit, cursor=next_cursor, timeout=timeout, **query)
+        def fetch(next_cursor: str) -> SyncCursorPage[AuditLog]:
+            return self.list(limit=limit, cursor=next_cursor, timeout=timeout, **filters)
 
-        call = ops.audit_logs_list(query={"limit": limit, "cursor": cursor, **query}, timeout=timeout)
-        return _page(self._client._run(call), fetch)
+        call = ops.audit_logs_list(query={"limit": limit, "cursor": cursor, **filters}, timeout=timeout)
+        return _page(self._client._run(call), fetch, _same)
 
 
 __all__ = [
