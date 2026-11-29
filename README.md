@@ -149,7 +149,7 @@ for sandbox in client.sandboxes.list(status="running"):
 
 ## Errors
 
-Errors are the OpenAI SDK's classes, filled from Meadow's error body:
+Errors are Meadow's own classes. Their names and status mappings follow the OpenAI SDK's, and they are filled from Meadow's error body:
 
 | Status | Class |
 | --- | --- |
