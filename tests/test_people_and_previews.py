@@ -67,8 +67,8 @@ async def _call(client: Any, call: Callable[[Any], Any]) -> Any:
 # None, credential sent, the model the call returns or None)
 CASES: list[tuple[str, Callable[[Any], Any], int, Any, str, str, Any, bool, type | None]] = [
     (
-        "sandboxes.route",
-        lambda c: c.sandboxes.route(image="python:3.12-slim", resources={"cpu": 1, "memory_mb": 1024}),
+        "sandboxes.preview_route",
+        lambda c: c.sandboxes.preview_route(image="python:3.12-slim", resources={"cpu": 1, "memory_mb": 1024}),
         200,
         example("routeSandbox", "200"),
         "POST",
@@ -254,8 +254,8 @@ CASES: list[tuple[str, Callable[[Any], Any], int, Any, str, str, Any, bool, type
         types.UserPreferences,
     ),
     (
-        "me.put_preferences",
-        lambda c: c.me.put_preferences(home_layout={"modules": []}),
+        "me.set_preferences",
+        lambda c: c.me.set_preferences(home_layout={"modules": []}),
         200,
         PREFERENCES,
         "PUT",
@@ -344,7 +344,7 @@ async def test_the_unpaginated_lists_are_one_page(call: Callable[[Any], Any], an
 
 def test_a_route_preview_takes_the_create_fields_and_extra_body() -> None:
     recorder = Recorder(reply(200, example("routeSandbox", "200")))
-    route = client_for(recorder).sandboxes.route(
+    route = client_for(recorder).sandboxes.preview_route(
         image="alpine", env={}, labels={}, provider={"order": ["modal"]}, extra_body={"new_field": 1}
     )
     assert json.loads(recorder.requests[0].content) == {

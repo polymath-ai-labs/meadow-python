@@ -577,7 +577,7 @@ def sandboxes_create(
     )
 
 
-def sandboxes_route(
+def sandboxes_preview_route(
     *, body: Mapping[str, Any], timeout: Timeout, extra_body: Mapping[str, Any] | None
 ) -> Call[SandboxRoute]:
     kwargs = route_sandbox._get_kwargs(body=_body(SandboxCreate, body))
@@ -683,7 +683,7 @@ def sandboxes_write_stdin(
     return _call(write_exec_stdin._get_kwargs(sandbox_id, exec_id, body=body), _none, timeout=timeout)
 
 
-def sandboxes_get_port(sandbox_id: str, port: int, *, timeout: Timeout) -> Call[PortAccess]:
+def sandboxes_get_port_access(sandbox_id: str, port: int, *, timeout: Timeout) -> Call[PortAccess]:
     if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
         raise MeadowError("port must be an integer from 1 to 65535")
     return _call(get_port._get_kwargs(sandbox_id, port), _parser(get_port, PortAccess), timeout=timeout)
@@ -877,7 +877,7 @@ def budgets_get(project_id: str | None, *, timeout: Timeout) -> Call[Budget]:
     return _call(get_project_budget._get_kwargs(project_id), _parser(get_project_budget, Budget), timeout=timeout)
 
 
-def budgets_put(project_id: str | None, *, body: Mapping[str, Any], timeout: Timeout) -> Call[Budget]:
+def budgets_set(project_id: str | None, *, body: Mapping[str, Any], timeout: Timeout) -> Call[Budget]:
     model = BudgetWrite.from_dict(dict(body))
     if project_id is None:
         return _call(put_account_budget._get_kwargs(body=model), _parser(put_account_budget, Budget), timeout=timeout)
@@ -921,7 +921,7 @@ def provider_keys_list(*, timeout: Timeout) -> Call[ListProviderKeysResponse200]
     )
 
 
-def provider_keys_put(provider: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[ProviderKey]:
+def provider_keys_set(provider: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[ProviderKey]:
     kwargs = put_provider_key._get_kwargs(_provider(provider), body=_body(ProviderKeyWrite, body))
     return _call(kwargs, _parser(put_provider_key, ProviderKey), timeout=timeout)
 
@@ -1011,7 +1011,7 @@ def me_get_preferences(*, timeout: Timeout) -> Call[UserPreferences]:
     return _call(get_my_preferences._get_kwargs(), _parser(get_my_preferences, UserPreferences), timeout=timeout)
 
 
-def me_put_preferences(*, home_layout: Mapping[str, Any], timeout: Timeout) -> Call[UserPreferences]:
+def me_set_preferences(*, home_layout: Mapping[str, Any], timeout: Timeout) -> Call[UserPreferences]:
     body = UserPreferencesWrite.from_dict({"home_layout": dict(home_layout)})
     kwargs = put_my_preferences._get_kwargs(body=body)
     return _call(kwargs, _parser(put_my_preferences, UserPreferences), timeout=timeout)

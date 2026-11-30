@@ -126,7 +126,7 @@ def test_bad_ids_never_reach_the_network(bad: str) -> None:
 @pytest.mark.parametrize("port", [0, 65536, -1, True])
 def test_bad_ports_are_refused(port: int) -> None:
     with pytest.raises(meadow.MeadowError):
-        client_for(Recorder()).sandboxes.get_port(SANDBOX, port)
+        client_for(Recorder()).sandboxes.get_port_access(SANDBOX, port)
 
 
 @pytest.mark.parametrize("value", ["Wed, 99 Foo 2015 99:99:99 GMT", "nan", "inf", "-", "Wed, 21 Oct"])
@@ -187,7 +187,7 @@ def test_the_generated_package_has_no_network_client() -> None:
 
 def test_request_bodies_still_carry_the_secrets() -> None:
     recorder = Recorder(reply(200, {"provider": "modal", "created_at": "2026-01-01T00:00:00Z"}))
-    client_for(recorder).provider_keys.put("modal", credentials={"token_id": "ak-0000", "token_secret": "as-0000"})
+    client_for(recorder).provider_keys.set("modal", credentials={"token_id": "ak-0000", "token_secret": "as-0000"})
     assert json.loads(recorder.requests[0].content)["credentials"] == {"token_id": "ak-0000", "token_secret": "as-0000"}
 
 

@@ -285,7 +285,7 @@ def one_id() -> list[tuple[str, Callable[[meadow.Meadow, str], Any]]]:
         ("sandboxes.exec", lambda c, a: c.sandboxes.exec(a, "true")),
         ("sandboxes.exec_background", lambda c, a: c.sandboxes.exec_background(a, "true")),
         ("sandboxes.exec_stream", lambda c, a: list(c.sandboxes.exec_stream(a, "true"))),
-        ("sandboxes.get_port", lambda c, a: c.sandboxes.get_port(a, 8000)),
+        ("sandboxes.get_port_access", lambda c, a: c.sandboxes.get_port_access(a, 8000)),
         ("sandboxes.create_ssh_access", lambda c, a: c.sandboxes.create_ssh_access(a)),
         ("sandboxes.upload_file", lambda c, a: c.sandboxes.upload_file(a, "/tmp/f", b"x")),
         ("sandboxes.download_file", lambda c, a: c.sandboxes.download_file(a, "/tmp/f")),
@@ -304,7 +304,7 @@ def one_id() -> list[tuple[str, Callable[[meadow.Meadow, str], Any]]]:
 
 def provider_calls() -> list[tuple[str, Callable[[meadow.Meadow, str], Any]]]:
     return [
-        ("provider_keys.put", lambda c, a: c.provider_keys.put(a, credentials={"token": "x"})),
+        ("provider_keys.set", lambda c, a: c.provider_keys.set(a, credentials={"token": "x"})),
         ("provider_keys.delete", lambda c, a: c.provider_keys.delete(a)),
     ]
 

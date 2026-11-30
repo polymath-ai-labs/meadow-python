@@ -32,25 +32,25 @@ ABSENT = object()
 CASES: list[tuple[str, Callable[[Any], Any], Callable[[], Any], dict[str, Any]]] = [
     (
         "project_ids left out: every project",
-        lambda c: c.provider_keys.put("modal", credentials={"token_id": "t"}),
+        lambda c: c.provider_keys.set("modal", credentials={"token_id": "t"}),
         lambda: reply(200, PROVIDER_KEY),
         {"project_ids": ABSENT},
     ),
     (
         "project_ids None: every project",
-        lambda c: c.provider_keys.put("modal", credentials={"token_id": "t"}, project_ids=None),
+        lambda c: c.provider_keys.set("modal", credentials={"token_id": "t"}, project_ids=None),
         lambda: reply(200, PROVIDER_KEY),
         {"project_ids": ABSENT},
     ),
     (
         "project_ids []: no project",
-        lambda c: c.provider_keys.put("modal", credentials={"token_id": "t"}, project_ids=[]),
+        lambda c: c.provider_keys.set("modal", credentials={"token_id": "t"}, project_ids=[]),
         lambda: reply(200, PROVIDER_KEY),
         {"project_ids": []},
     ),
     (
         "project_ids listed",
-        lambda c: c.provider_keys.put("modal", credentials={"token_id": "t"}, project_ids=(PROJECT, "prj_00b2")),
+        lambda c: c.provider_keys.set("modal", credentials={"token_id": "t"}, project_ids=(PROJECT, "prj_00b2")),
         lambda: reply(200, PROVIDER_KEY),
         {"project_ids": [PROJECT, "prj_00b2"]},
     ),
@@ -239,7 +239,7 @@ async def test_budget_alert_thresholds(thresholds: Any, want: Any) -> None:
         recorder = Recorder(reply(200, BUDGET))
         client = make(recorder)
         await _call(
-            client, lambda c: c.budgets.put(limit_usd=50, reset_interval="monthly", alert_thresholds=thresholds)
+            client, lambda c: c.budgets.set(limit_usd=50, reset_interval="monthly", alert_thresholds=thresholds)
         )
         _check(json.loads(recorder.requests[0].content), {"alert_thresholds": want})
 

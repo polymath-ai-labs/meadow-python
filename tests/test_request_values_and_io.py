@@ -29,7 +29,7 @@ def echo(status: int, text: str) -> httpx.Response:
 def test_a_vendor_credential_echoed_in_an_error_is_redacted() -> None:
     recorder = Recorder(echo(400, f"the vendor refused token {OPAQUE}"))
     with pytest.raises(meadow.BadRequestError) as caught:
-        client_for(recorder).provider_keys.put("modal", credentials={"token_id": "ak-short", "token_secret": OPAQUE})
+        client_for(recorder).provider_keys.set("modal", credentials={"token_id": "ak-short", "token_secret": OPAQUE})
     err = caught.value
     assert OPAQUE not in str(err) + repr(err) + str(err.param)
     assert "[redacted]" in err.message

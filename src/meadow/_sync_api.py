@@ -1250,7 +1250,7 @@ class Sandboxes(_Resource):
             idle_timeout_seconds: End the sandbox after this many seconds with no
                 call for it and no background command running.
             ports: Ports inside the sandbox to reach from outside. They cannot be
-                added later. Read the address with ``get_port``.
+                added later. Read the address with ``get_port_access``.
             ssh: Make the sandbox reachable over SSH. It cannot be turned on
                 later. Read the address and key with ``create_ssh_access``.
             network: Outbound network rules, such as
@@ -1319,7 +1319,7 @@ class Sandboxes(_Resource):
             self._client, self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
         )
 
-    def route(
+    def preview_route(
         self,
         *,
         image: str | None = None,
@@ -1359,7 +1359,7 @@ class Sandboxes(_Resource):
             idle_timeout_seconds: End the sandbox after this many seconds with no
                 call for it and no background command running.
             ports: Ports inside the sandbox to reach from outside. They cannot be
-                added later. Read the address with ``get_port``.
+                added later. Read the address with ``get_port_access``.
             ssh: Make the sandbox reachable over SSH. It cannot be turned on
                 later. Read the address and key with ``create_ssh_access``.
             network: Outbound network rules, such as
@@ -1397,7 +1397,7 @@ class Sandboxes(_Resource):
             registry_auth=registry_auth,
             webhook_url=webhook_url,
         )
-        call = ops.sandboxes_route(body=body, timeout=timeout, extra_body=extra_body)
+        call = ops.sandboxes_preview_route(body=body, timeout=timeout, extra_body=extra_body)
         return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
 
     def get(
@@ -1895,7 +1895,7 @@ class Sandboxes(_Resource):
             extra_headers=extra_headers,
         )
 
-    def get_port(
+    def get_port_access(
         self,
         sandbox_id: str,
         port: int,
@@ -1925,7 +1925,7 @@ class Sandboxes(_Resource):
                 is sent.
         """
         return self._client._run(
-            ops.sandboxes_get_port(sandbox_id, port, timeout=timeout),
+            ops.sandboxes_get_port_access(sandbox_id, port, timeout=timeout),
             max_retries=max_retries,
             extra_headers=extra_headers,
         )
@@ -2947,7 +2947,7 @@ class ProviderKeys(_Resource):
             _unchanged,
         )
 
-    def put(
+    def set(
         self,
         provider: str,
         *,
@@ -2983,11 +2983,11 @@ class ProviderKeys(_Resource):
 
         Example::
 
-            client.provider_keys.put("modal", credentials={"token_id": "ak-...", "token_secret": "as-..."})
+            client.provider_keys.set("modal", credentials={"token_id": "ak-...", "token_secret": "as-..."})
         """
         body = {"credentials": dict(credentials), "project_ids": list(project_ids) if project_ids is not None else None}
         return self._client._run(
-            ops.provider_keys_put(provider, body=body, timeout=timeout),
+            ops.provider_keys_set(provider, body=body, timeout=timeout),
             max_retries=max_retries,
             extra_headers=extra_headers,
         )
@@ -3228,8 +3228,8 @@ class Usage(_Resource):
 class Budgets(_Resource):
     """Spending budgets: ``client.budgets``.
 
-    ``get``, ``put`` and ``delete`` act on the account's budget, and
-    ``get_project``, ``put_project`` and ``delete_project`` on a project's.
+    ``get``, ``set`` and ``delete`` act on the account's budget, and
+    ``get_project``, ``set_project`` and ``delete_project`` on a project's.
     """
 
     def get(
@@ -3258,7 +3258,7 @@ class Budgets(_Resource):
             ops.budgets_get(None, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
 
-    def put(
+    def set(
         self,
         *,
         limit_usd: float,
@@ -3291,7 +3291,7 @@ class Budgets(_Resource):
         """
         body = _budget_body(limit_usd, reset_interval, hard_limit, alert_thresholds, notification_channel)
         return self._client._run(
-            ops.budgets_put(None, body=body, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
+            ops.budgets_set(None, body=body, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
 
     def delete(
@@ -3344,7 +3344,7 @@ class Budgets(_Resource):
             extra_headers=extra_headers,
         )
 
-    def put_project(
+    def set_project(
         self,
         project_id: str,
         *,
@@ -3379,7 +3379,7 @@ class Budgets(_Resource):
         """
         body = _budget_body(limit_usd, reset_interval, hard_limit, alert_thresholds, notification_channel)
         return self._client._run(
-            ops.budgets_put(_require_project_id(project_id), body=body, timeout=timeout),
+            ops.budgets_set(_require_project_id(project_id), body=body, timeout=timeout),
             max_retries=max_retries,
             extra_headers=extra_headers,
         )
@@ -3813,7 +3813,7 @@ class Me(_Resource):
             ops.me_get_preferences(timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
 
-    def put_preferences(
+    def set_preferences(
         self,
         *,
         home_layout: Mapping[str, Any],
@@ -3837,7 +3837,7 @@ class Me(_Resource):
         Returns:
             The preferences.
         """
-        call = ops.me_put_preferences(home_layout=home_layout, timeout=timeout)
+        call = ops.me_set_preferences(home_layout=home_layout, timeout=timeout)
         return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
 
 

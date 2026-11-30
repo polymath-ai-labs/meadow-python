@@ -36,7 +36,7 @@ with client.sandboxes.create(image="python:3.12-slim", wait=True) as sandbox:
     print(result.exit_code, result.stdout)
 ```
 
-Leaving the `with` block deletes the sandbox, also when the code inside raises. Your account needs a stored key for a sandbox vendor (`daytona` or `modal`); the Quickstart in the [Meadow docs](https://docs.usemeadow.ai) shows how to store one, or call `client.provider_keys.put(...)`.
+Leaving the `with` block deletes the sandbox, also when the code inside raises. Your account needs a stored key for a sandbox vendor (`daytona` or `modal`); the Quickstart in the [Meadow docs](https://docs.usemeadow.ai) shows how to store one, or call `client.provider_keys.set(...)`.
 
 ## Authentication
 
@@ -283,7 +283,7 @@ print(key._request_id)
 
 Each method returns the generated model for its answer, such as `meadow.types.Key`, and each list returns a page of them. The models are attrs classes with `to_dict()`, and fields a newer server sends are kept in `additional_properties`. A sandbox is a `meadow.Sandbox` handle, which has a typed property for each field of the API's object and adds `exec`, `exec_background`, `exec_stream`, `upload_file`, `download_file`, `download_file_to`, `refresh`, `wait_running` and `delete`. The package ships `py.typed`, so mypy and editors check field names and types.
 
-An empty list is sent as written where the API reads it differently from a missing field: `provider_keys.put(..., project_ids=[])` limits the key to no project, while leaving `project_ids` out allows every project, and `images.create(..., build_on=[])` builds on no provider now. `0` is always sent as `0`. In `keys.update` and `projects.update` only the arguments you pass are sent, and `None` sends null, which removes that limit (`meadow.NOT_GIVEN` is the default that sends nothing).
+An empty list is sent as written where the API reads it differently from a missing field: `provider_keys.set(..., project_ids=[])` limits the key to no project, while leaving `project_ids` out allows every project, and `images.create(..., build_on=[])` builds on no provider now. `0` is always sent as `0`. In `keys.update` and `projects.update` only the arguments you pass are sent, and `None` sends null, which removes that limit (`meadow.NOT_GIVEN` is the default that sends nothing).
 
 ## Client options
 
@@ -304,22 +304,22 @@ An empty list is sent as written where the API reads it differently from a missi
 
 | Group | Methods |
 | --- | --- |
-| `client.sandboxes` | `create`, `route`, `get`, `list`, `update`, `delete`, `wait_running`, `exec`, `exec_background`, `exec_stream`, `get_exec`, `kill_exec`, `write_stdin`, `upload_file`, `download_file`, `download_file_to`, `get_port`, `create_ssh_access` |
+| `client.sandboxes` | `create`, `preview_route`, `get`, `list`, `update`, `delete`, `wait_running`, `exec`, `exec_background`, `exec_stream`, `get_exec`, `kill_exec`, `write_stdin`, `upload_file`, `download_file`, `download_file_to`, `get_port_access`, `create_ssh_access` |
 | `client.images` | `create`, `list`, `get`, `delete`, `create_build_context` |
 | `client.projects` | `create`, `list`, `get`, `update`, `delete`, `list_members`, `add_member`, `remove_member` |
 | `client.keys` | `create`, `list`, `get`, `get_current`, `update`, `revoke`, `rotate` |
-| `client.provider_keys` | `list`, `put`, `delete`, `verify` |
+| `client.provider_keys` | `list`, `set`, `delete`, `verify` |
 | `client.usage` | `get`, `list_requests`, `get_pricing`, `get_retention` |
-| `client.budgets` | `get`, `put`, `delete` for the account; `get_project`, `put_project`, `delete_project` for a project |
+| `client.budgets` | `get`, `set`, `delete` for the account; `get_project`, `set_project`, `delete_project` for a project |
 | `client.audit_logs` | `list` |
 | `client.members` | `list`, `update`, `remove` (session token only) |
 | `client.invites` | `list`, `create`, `revoke`, `accept` (session token only); `get_link` (no credential) |
-| `client.me` | `get`, `get_preferences`, `put_preferences` (session token only) |
+| `client.me` | `get`, `get_preferences`, `set_preferences` (session token only) |
 | `client.access_requests` | `create` (no credential) |
 
-`sandboxes.update(sandbox_id, network=...)` replaces the network rules of a running sandbox; `network=None` opens the network. `sandboxes.route(...)` takes the fields of `create` and shows where that create would go, without creating anything. `provider_keys.verify(provider)` checks the stored credential with the vendor again.
+`sandboxes.update(sandbox_id, network=...)` replaces the network rules of a running sandbox; `network=None` opens the network. `sandboxes.preview_route(...)` takes the fields of `create` and shows where that create would go, without creating anything. `provider_keys.verify(provider)` checks the stored credential with the vendor again.
 
-The method names are the same in the Python, Node and Go SDKs, in each language's casing: `client.sandboxes.create_ssh_access` here is `client.sandboxes.createSshAccess` in Node and `client.Sandboxes.CreateSSHAccess` in Go. Every operation in the spec has a method; a unit test checks it.
+The method names are the same in the Python, Node and Go SDKs, in each language's casing: `client.sandboxes.create_ssh_access` here is `client.sandboxes.createSSHAccess` in Node and `client.Sandboxes.CreateSSHAccess` in Go. Every operation in the spec has a method; a unit test checks it.
 
 The files in [`examples/`](examples) run against a live Meadow. A unit test runs each of them, and every Python snippet in this README, against an in-process fake of the API.
 

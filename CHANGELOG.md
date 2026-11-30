@@ -4,6 +4,13 @@ All notable changes to this project are written here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Changed
+
+- Method names now match the Node and Go SDKs one for one, before the first upload:
+  - `sandboxes.route` is `sandboxes.preview_route`, and `sandboxes.get_port` is `sandboxes.get_port_access`.
+  - The methods that store a value are named `set`: `budgets.set`, `budgets.set_project`, `provider_keys.set` and `me.set_preferences` (they were `put`, `put_project`, `put` and `put_preferences`).
+- `meadow.check_base_url` is no longer exported. The client checks `base_url` itself.
+
 ### Added
 
 - `raw_error` is declared on every `MeadowError`, so typed code reads it without `type: ignore`. It is `None` unless a local failure, such as reading an upload source or writing a download, caused the error.
