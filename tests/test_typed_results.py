@@ -334,9 +334,10 @@ def test_the_package_version_has_one_value() -> None:
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     assert meadow.__version__ == project["version"]
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    assert re.search(rf"^## \[{re.escape(project['version'])}\] - \d{{4}}-\d\d-\d\d$", changelog, re.M), (
-        "CHANGELOG.md needs a dated heading for this version"
-    )
+    # Before the release the date is YYYY-MM-DD; release.yml refuses a tag
+    # until it is a real date.
+    heading = rf"^## \[{re.escape(project['version'])}\] - (\d{{4}}-\d\d-\d\d|YYYY-MM-DD)$"
+    assert re.search(heading, changelog, re.M), "CHANGELOG.md needs a heading for this version"
 
 
 def test_the_classifiers_name_every_version_ci_tests() -> None:
