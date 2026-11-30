@@ -1,8 +1,8 @@
 # Meadow Python SDK
 
-The Python SDK for [Meadow](https://docs.usemeadow.ai)'s own API: sandboxes, images, projects, keys, provider keys, usage, budgets, the audit log, and the people and invites of an account. It is generated from Meadow's OpenAPI spec, with a thin hand-written layer for retries, typed errors, pagination, streamed command output and a sandbox object.
+The official Python SDK for [Meadow](https://docs.usemeadow.ai)'s own API: sandboxes, images, projects, keys, provider keys, usage, budgets, the audit log, and the people of an account. It has a sync client, `Meadow`, and an async one, `AsyncMeadow`. Every method returns a typed model, and the client retries, times out and pages for you.
 
-Version 0.1.0, a preview. Full docs: https://docs.usemeadow.ai.
+Version 0.1.0, a preview.
 
 For model calls, keep the official OpenAI or Anthropic SDK and point it at Meadow:
 
@@ -12,40 +12,65 @@ from openai import OpenAI
 client = OpenAI(base_url="https://api.usemeadow.ai/v1", api_key="mdw_...")
 ```
 
-## Install
+## Documentation
+
+The API reference and guides are at [docs.usemeadow.ai](https://docs.usemeadow.ai). Every class and method in this package has a docstring with its arguments, what it returns and what it raises: `help(meadow.Meadow)`.
+
+## Installation
 
 ```bash
 pip install meadow-python
 ```
 
-The import name is `meadow`. Until the first release is out on PyPI, install from GitHub: `pip install "meadow-python @ git+https://github.com/polymath-ai-labs/meadow-python.git"`.
+The import name is `meadow`. Until the first release is on PyPI, install from GitHub: `pip install "meadow-python @ git+https://github.com/polymath-ai-labs/meadow-python.git"`.
 
-## Supported Python versions
+## Usage
 
-Python 3.11, 3.12, 3.13, 3.14 and 3.15. CI runs the tests on each one. A Python version is supported until its end of life; dropping one is a minor release.
+```python
+from meadow import Meadow
 
-## Configuration
+client = Meadow()  # reads MEADOW_API_KEY
 
-```bash
-export MEADOW_API_KEY="mdw_..."
+with client.sandboxes.create(image="python:3.12-slim", wait=True) as sandbox:
+    result = sandbox.exec("echo hello from the sandbox")
+    print(result.exit_code, result.stdout)
 ```
 
-The client reads `MEADOW_API_KEY`, and refuses to start without a key or a session token (see [Signed-in people](#signed-in-people)). It calls `https://api.usemeadow.ai` unless `MEADOW_BASE_URL` is set. You can pass both in code instead: `Meadow(api_key=..., base_url=...)`.
+Leaving the `with` block deletes the sandbox, also when the code inside raises. Your account needs a stored key for a sandbox vendor (`daytona` or `modal`); the Quickstart in the [Meadow docs](https://docs.usemeadow.ai) shows how to store one, or call `client.provider_keys.put(...)`.
 
-| Option | Default | What it does |
-| --- | --- | --- |
-| `api_key` | `MEADOW_API_KEY` | Your Meadow key. Required unless you pass `session_token`. |
-| `session_token` | none | A signed-in person's session token, in place of `api_key`. Passing both is an error. |
-| `base_url` | `MEADOW_BASE_URL`, then `https://api.usemeadow.ai` | Where calls go. Must be `https` except for a loopback host. |
-| `timeout` | `60.0` | Seconds for a whole call. `None` for no limit. |
-| `max_retries` | `2` | Retries after the first try. |
-| `default_headers` | none | Headers sent on every call. They cannot set `Authorization`. |
-| `http_client` | a new `httpx2` client | Your own `httpx2.Client` (`httpx2.AsyncClient` for `AsyncMeadow`). The SDK does not close it. |
-| `allow_insecure_http` | `False` | Accept an `http` base URL that is not loopback, for local development. |
-| `max_response_bytes` | 32 MiB | The largest JSON answer read. |
-| `max_download_bytes` | 2 GiB | The largest file `download_file` and `download_file_to` read. |
+## Authentication
 
-Your account needs a stored key for a sandbox vendor (`daytona` or `modal`). The Quickstart in the Meadow docs shows how to store one.
+The client reads your key from `MEADOW_API_KEY`. Pass it in code instead with `api_key=`:
+
+```python
+import os
+
+from meadow import Meadow
+
+client = Meadow(api_key=os.environ["MEADOW_API_KEY"])
+print(client.keys.get_current().id)
+```
+
+The client refuses to start without a key or a session token. It sends the credential as `Authorization: Bearer <key>`, and no option can replace that header.
+
+### Signed-in people
+
+The `members` and `me` calls, and every `invites` call except `get_link`, act for a signed-in person, not a key. Pass that person's session token in place of a key; an API key gets 403 `scope_missing` on them:
+
+```python
+import os
+
+from meadow import Meadow
+
+with Meadow(session_token=os.environ["MEADOW_SESSION_TOKEN"]) as client:
+    me = client.me.get()
+    for member in client.members.list():
+        print(member.email, member.role)
+```
+
+Passing both `api_key` and `session_token` is an error. A Meadow server accepts session tokens only when its sign-in is set up; otherwise it refuses them as an unknown key. A session can also call the key routes its role allows, but not sandbox creates or work inside a sandbox, which need a key. Send `x-meadow-account` or `x-meadow-project` with `extra_headers=` or `default_headers=` when a call needs them. The API refuses an `Idempotency-Key` on a session (400 `header_invalid`), so with a session token the client sends none of its own (see [Idempotency](#idempotency)).
+
+`usage.get_pricing()`, `invites.get_link(token)` and `access_requests.create(...)` need no credential, and the client sends none on them. The client still needs a key or a session token to start.
 
 ## Quickstart
 
@@ -93,11 +118,9 @@ stream exit code 0
 
 Leaving the inner `with` block deletes the sandbox, also when the code inside raises. `timeout_seconds` ends it after ten minutes if your program dies first. `resources` asks for the smallest size, 1 CPU and 1024 MB; the API's default is 2 CPU and 4096 MB.
 
-A streamed command yields `meadow.ExecEvent` objects with the API's field names: `event` (`stdout`, `stderr` or `exit`), `data` (the output text of a `stdout` or `stderr` event), and `exit_code` and `timed_out` on the `exit` event.
-
 ## Async
 
-`AsyncMeadow` has the same groups and methods as coroutines:
+`AsyncMeadow` has the same groups and methods, which you `await`:
 
 ```python
 import asyncio
@@ -115,41 +138,9 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-## What the client does for you
-
-- Retries. A call is sent at most 3 times. A 429 is retried after the `retry-after` the server sent, or with exponential backoff and jitter. A 5xx, a timeout or a lost connection is retried only for calls that are safe to repeat. These are sent once: creating a project or an image, a project update that rotates the webhook secret, minting or rotating a key, running a command, writing stdin, creating or accepting an invite, and an access request. A 503 with `error.code` `server_restarting` or `database_unavailable` and `x-should-retry: true` is retried for every call. Change the count with `Meadow(max_retries=...)`, or `max_retries=` on one call.
-- Per-call options. Every method takes `max_retries=` and `extra_headers=`, and every method except `exec_stream` takes `timeout=`. `extra_headers` replace `default_headers` and the SDK's own headers of the same name, except `Authorization`, which neither may set: the call raises `meadow.MeadowError` before any request. An `Idempotency-Key` in `extra_headers` is used as your key, and `idempotency_key=` wins over it.
-- Idempotency. Creating a sandbox, an image, a project or a key, rotating a key, and starting a background command, send an `Idempotency-Key`. Every retry sends the same one, so a retry cannot start a second sandbox. Pass `idempotency_key=` to choose it. With a session token the client sends none of its own (see [Signed-in people](#signed-in-people)).
-- Timeouts. A call times out after 60 seconds by default (`Meadow(timeout=...)`, or `timeout=` on a call). `wait_running` waits 300 seconds and polls every second unless you pass `timeout=` and `interval=`. The limit covers the whole call: every attempt, the waits between retries, and reading every answer, so a slow trickle of bytes also ends it. A command waits for its `timeout_seconds` plus 30 seconds, and a create with `wait=True` for its `wait_timeout_seconds` plus 30. A stream has no read timeout.
-- Size limits. A JSON answer larger than 32 MiB after decompression raises `meadow.ResponseTooLargeError` (`Meadow(max_response_bytes=...)`). `download_file` holds the file in memory up to 2 GiB (`max_download_bytes=`). `download_file_to(sandbox_id, path, file)` writes to a binary file object chunk by chunk, under the same 2 GiB limit; a short write is retried, and a writer that takes nothing or returns no count fails the download.
-- Pagination. `list()` returns the first page. Iterating over it yields every item and fetches the next pages as needed. The page has `data`, `has_more` and `next_cursor`.
-- Request ids. Every model a call returns, every page and every sandbox handle has `_request_id`, the `x-request-id` of the answer it was read from. Quote it when you report a problem with a call that succeeded. An error has it as `err.request_id`.
-- Types. Each method returns the generated model for its answer, such as `meadow.types.Key`, and each list returns a page of them. The package ships `py.typed`, so mypy and editors check field names and types.
-- Empty values. An empty list is sent as written where the API reads it differently from a missing field: `provider_keys.put(..., project_ids=[])` limits the key to no project, while leaving `project_ids` out allows every project, and `images.create(..., build_on=[])` builds on no provider now. `0` is always sent as `0`. In `keys.update` and `projects.update` only the fields you pass are sent, and `None` sends null, which removes that limit.
-
-```python
-for sandbox in client.sandboxes.list(status="running"):
-    print(sandbox.id, sandbox.created_at)
-```
-
-## Keeping your key safe
-
-- The base URL must be `https`. `http` is accepted for a loopback host (`localhost`, `127.0.0.1`, `::1`), or anywhere with `Meadow(allow_insecure_http=True)` for local development. A base URL with a user name, a password, a query or a fragment is refused. A custom HTTPS base URL receives your key: set it only to a host you trust.
-- Redirects are never followed, so a `307` or `308` cannot send your key or a request body to another host. A redirect is raised as `meadow.APIStatusError`.
-- `repr()` of the client and of the models hides the API key or session token, a new key's `secret`, a project's `webhook_secret`, an SSH `private_key` and `username`, a port's `url` and `headers`, a registry `password`, stored `credentials`, environment maps, and command `stdout` and `stderr`. A streamed output event shows only its length. The values are still on the objects: do not log them yourself.
-- An error's message holds at most 500 characters of the server's message, and `type`, `code`, `param` and `request_id` at most 128. Each is dropped unless it is a string, has your key, every string of 8 or more characters the request sent (body fields such as provider credentials and registry passwords, header and query values) and common credential shapes replaced by `[redacted]`, and has control characters escaped. A secret the request did not send is caught only when it has one of those shapes. A redirect error names only the scheme, host and port of its `location`, sanitized the same way; a location that does not parse is called unreadable. `err.body`, `err.response` and `err.headers` hold the raw response.
-- A local file that cannot be read for an upload or written for a download gives a fixed message with the cause on `err.raw_error`. A failure to close a response never replaces the error being raised.
-- A connection or timeout error names only the kind of transport error. The transport's own exception is not chained, so a traceback does not print it: read it from `err.transport_error`.
-- A rejected base URL is not repeated in the error, and `repr()` of a client shows only the scheme, host and port of its base URL. Errors never repeat an id you passed.
-- An answer that does not match the API schema raises `meadow.InvalidResponseError`, which quotes nothing; the parser's exception is `err.raw_error`.
-- The client keeps the key or session token out of `vars()`, and pickling a client raises `TypeError`. Error text redacts the session token as it does the key.
-- Ids are checked before they go into a URL path: 1 to 256 of `A-Z a-z 0-9 . _ : -`, and never `.` or `..`. A port must be 1 to 65535, and a provider one of the spec's slugs.
-- A streamed command ends with `meadow.ExecStreamError` when a line is over 1 MiB or an event over 4 MiB, or when the `exit` event has no integer `exit_code` from 0 to 255. Unknown event types are skipped. Closing the iterator before the `exit` event closes the response.
-- `meadow._generated` holds the generated models only. Its network client is removed, so every request goes through `Meadow` and these rules.
-
 ## Errors
 
-Errors are Meadow's own classes. Their names and status mappings follow the OpenAI SDK's, and they are filled from Meadow's error body:
+Errors are Meadow's own classes, all under `meadow.MeadowError`. Their names and the status each maps to follow the OpenAI SDK:
 
 | Status | Class |
 | --- | --- |
@@ -162,9 +153,23 @@ Errors are Meadow's own classes. Their names and status mappings follow the Open
 | 429 | `meadow.RateLimitError` |
 | 5xx | `meadow.InternalServerError` |
 | Other, such as 402 | `meadow.APIStatusError` |
-| No response | `meadow.APIConnectionError`, `meadow.APITimeoutError` |
+| No answer | `meadow.APIConnectionError`, and `meadow.APITimeoutError` for a timeout |
 
-Each status error has `status_code`, `type`, `code`, `param`, `message`, `request_id`, `attempts` and `headers`. Branch on `status_code` and `code`. Quote `request_id` when you report a problem. `err.message` is the server's message alone. `str(err)` is the status, the error code, the message and the request id, the same text the Node and Go SDKs give:
+```python
+import meadow
+
+client = meadow.Meadow()
+try:
+    client.sandboxes.get("sbx_0000000000000000000000ff")
+except meadow.NotFoundError as err:
+    print(err.status_code, err.code, err.request_id)
+except meadow.APIStatusError as err:
+    print("Meadow answered", err.status_code, err.message)
+except meadow.APIConnectionError:
+    print("no answer from Meadow")
+```
+
+Each status error has `status_code`, `type`, `code`, `param`, `message`, `request_id`, `attempts` and `headers`. Branch on `status_code` and `code`, and quote `request_id` when you report a problem. `err.message` is the server's message alone. `str(err)` is the status, the error code, the message and the request id, the same text the Node and Go SDKs give:
 
 ```text
 404 sandbox_not_found: no such sandbox (request_id: req_123)
@@ -172,16 +177,128 @@ Each status error has `status_code`, `type`, `code`, `param`, `message`, `reques
 
 With no error code the text is `409: sandbox is not running (request_id: req_9)`, with no request id the parenthesis is left out, and with no message it reads `(no message)`.
 
-```python
-import meadow
+A `MeadowError` that is not an `APIError` comes from your side of the call: a missing credential, an invalid argument or id (raised before any request), a sandbox that ended while `wait_running` waited, or a local file that could not be read or written. A streamed command that ends with an `error` event, or without an `exit` event, raises `meadow.ExecStreamError`. An answer that does not match the API schema raises `meadow.InvalidResponseError`, which usually means the SDK is older than the server.
 
-try:
-    sandbox.exec("true")
-except meadow.ConflictError as err:
-    print(err.code, err.message, err.request_id)
+## Pagination
+
+`list()` returns the first page. Iterating over it yields every item and fetches the next pages as needed, with the same filters:
+
+```python
+from meadow import Meadow
+
+client = Meadow()
+
+for sandbox in client.sandboxes.list(status="running"):
+    print(sandbox.id, sandbox.created_at)
 ```
 
-A streamed command that ends with an `error` event, or without an `exit` event, raises `meadow.ExecStreamError`.
+To work one page at a time, read `data`, `has_more` and `next_cursor`:
+
+```python
+from meadow import Meadow
+
+client = Meadow()
+
+page = client.sandboxes.list(limit=20)
+print([sandbox.id for sandbox in page.data], page.has_more)
+while page.has_next_page():
+    page = page.get_next_page()
+    print([sandbox.id for sandbox in page.data])
+```
+
+With `AsyncMeadow`, use `async for` over the awaited page. A list the API does not paginate, such as `projects.list()`, comes back as one page.
+
+## Streaming
+
+`exec_stream` runs a command and yields its output as it comes:
+
+```python
+from meadow import Meadow
+
+with Meadow() as client:
+    with client.sandboxes.create(image="python:3.12-slim", wait=True) as sandbox:
+        for event in sandbox.exec_stream("for i in 1 2 3; do echo line $i; sleep 1; done"):
+            if event.event == "stdout":
+                print(event.data, end="")
+            elif event.event == "exit":
+                print("exit code", event.exit_code)
+```
+
+It yields `meadow.ExecEvent` objects with the API's field names: `event` (`stdout`, `stderr` or `exit`), `data` (the output text of a `stdout` or `stderr` event), and `exit_code` and `timed_out` on the `exit` event. Unknown event types are skipped. The stream has no read timeout, and closing the iterator before the `exit` event closes the connection. It raises `meadow.ExecStreamError` on an `error` event, when it ends without an `exit` event, when the `exit` event has no integer `exit_code` from 0 to 255, or when a line is over 1 MiB or an event over 4 MiB.
+
+For a command that outlives one connection, start it with `exec_background` and read its output by offset with `get_exec`; [`examples/background_command.py`](examples/background_command.py) shows how.
+
+## Retries
+
+A call is sent at most 3 times: the first try and 2 retries.
+
+- A 429 is retried for every call, after the `retry-after` the server sent, or with exponential backoff and jitter. A `retry-after` over 60 seconds is not waited for: the error is raised.
+- A 5xx, a timeout or a lost connection is retried only for calls that are safe to repeat. These are sent once: creating a project or an image, a project update that rotates the webhook secret, minting or rotating a key, running a command, writing stdin, creating or accepting an invite, and an access request.
+- A 503 with `error.code` `server_restarting` or `database_unavailable` and `x-should-retry: true` is retried for every call.
+- A connection that could not be opened is retried for every call, since nothing was sent.
+
+Change the count for every call, or for one:
+
+```python
+from meadow import Meadow
+
+client = Meadow(max_retries=5)
+key = client.keys.get_current(max_retries=0)
+```
+
+## Timeouts
+
+A call times out after 60 seconds by default. The limit covers the whole call: every attempt, the waits between retries, and reading every answer, so a slow trickle of bytes also ends it. A call that runs out raises `meadow.APITimeoutError`.
+
+```python
+from meadow import Meadow
+
+client = Meadow(timeout=20.0)
+key = client.keys.get_current(timeout=5.0)
+```
+
+`timeout=None` means no limit. Calls the server holds open get a longer default: a command waits for its `timeout_seconds` plus 30 seconds, a create with `wait=True` for its `wait_timeout_seconds` plus 30, and an upload or a download 600 seconds. `wait_running` waits 300 seconds and polls every second unless you pass `timeout=` and `interval=`. A stream has no read timeout, and `download_file_to`'s `timeout` bounds each read.
+
+## Idempotency
+
+Creating a sandbox, an image, a project or a key, rotating a key, and starting a background command send an `Idempotency-Key`. Every retry sends the same one, so a retry cannot start a second sandbox. Pass `idempotency_key=` to choose it; an `Idempotency-Key` in `extra_headers` is used as your key too, and `idempotency_key=` wins over it. With a session token the client sends none of its own, and a create is then sent once after a 5xx, a timeout or a lost connection. An `idempotency_key=` you pass is still sent.
+
+## Per-call options
+
+Every method takes `max_retries=` and `extra_headers=`, and every method except `exec_stream` takes `timeout=`. `extra_headers` replace `default_headers` and the SDK's own headers of the same name, except `Authorization`, which neither may set: the call raises `meadow.MeadowError` before any request.
+
+## Request IDs
+
+Every model a call returns, every page and every sandbox handle has `_request_id`, the `x-request-id` of the answer it was read from. Quote it when you report a problem with a call that succeeded. An error has it as `err.request_id`.
+
+```python
+from meadow import Meadow
+
+client = Meadow()
+key = client.keys.get_current()
+print(key._request_id)
+```
+
+## Types
+
+Each method returns the generated model for its answer, such as `meadow.types.Key`, and each list returns a page of them. The models are attrs classes with `to_dict()`, and fields a newer server sends are kept in `additional_properties`. A sandbox is a `meadow.Sandbox` handle, which has a typed property for each field of the API's object and adds `exec`, `exec_background`, `exec_stream`, `upload_file`, `download_file`, `download_file_to`, `refresh`, `wait_running` and `delete`. The package ships `py.typed`, so mypy and editors check field names and types.
+
+An empty list is sent as written where the API reads it differently from a missing field: `provider_keys.put(..., project_ids=[])` limits the key to no project, while leaving `project_ids` out allows every project, and `images.create(..., build_on=[])` builds on no provider now. `0` is always sent as `0`. In `keys.update` and `projects.update` only the arguments you pass are sent, and `None` sends null, which removes that limit (`meadow.NOT_GIVEN` is the default that sends nothing).
+
+## Client options
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `api_key` | `MEADOW_API_KEY` | Your Meadow key. Required unless you pass `session_token`. |
+| `session_token` | none | A signed-in person's session token, in place of `api_key`. Passing both is an error. |
+| `base_url` | `MEADOW_BASE_URL`, then `https://api.usemeadow.ai` | Where calls go. Must be `https` except for a loopback host. |
+| `timeout` | `60.0` | Seconds for a whole call. `None` for no limit. |
+| `max_retries` | `2` | Retries after the first try. |
+| `default_headers` | none | Headers sent on every call. They cannot set `Authorization`. |
+| `http_client` | a new `httpx2` client | Your own `httpx2.Client` (`httpx2.AsyncClient` for `AsyncMeadow`). The SDK does not close it. |
+| `allow_insecure_http` | `False` | Accept an `http` base URL that is not loopback, for local development. |
+| `max_response_bytes` | 32 MiB | The largest JSON answer read, after decompression. A larger one raises `meadow.ResponseTooLargeError`. |
+| `max_download_bytes` | 2 GiB | The largest file `download_file` and `download_file_to` read. `download_file_to` writes to a file object chunk by chunk. |
 
 ## The rest of the API
 
@@ -202,32 +319,32 @@ A streamed command that ends with an `error` event, or without an `exit` event, 
 
 `sandboxes.update(sandbox_id, network=...)` replaces the network rules of a running sandbox; `network=None` opens the network. `sandboxes.route(...)` takes the fields of `create` and shows where that create would go, without creating anything. `provider_keys.verify(provider)` checks the stored credential with the vendor again.
 
-Replies are the generated models in `meadow.types`, attrs classes with `to_dict()`. A sandbox is a `meadow.Sandbox`, which has a typed property for each field of that model and adds `exec`, `exec_background`, `exec_stream`, `upload_file`, `download_file`, `download_file_to`, `refresh`, `wait_running` and `delete`.
-
 The method names are the same in the Python, Node and Go SDKs, in each language's casing: `client.sandboxes.create_ssh_access` here is `client.sandboxes.createSshAccess` in Node and `client.Sandboxes.CreateSSHAccess` in Go. Every operation in the spec has a method; a unit test checks it.
 
-### Signed-in people
+The files in [`examples/`](examples) run against a live Meadow. A unit test runs each of them, and every Python snippet in this README, against an in-process fake of the API.
 
-The `members` and `me` calls, and every `invites` call except `get_link`, act for a signed-in person, not a key. Pass that person's session token instead of a key; an API key gets 403 `scope_missing` on them:
+## Keeping your key safe
 
-```python
-from meadow import Meadow
-
-with Meadow(session_token=session_token) as client:
-    me = client.me.get()
-    for member in client.members.list():
-        print(member.email, member.role)
-```
-
-The token goes in the same `Authorization: Bearer` header as a key. A Meadow server accepts session tokens only when its sign-in is set up; otherwise it refuses them as an unknown key. A session can also call the key routes its role allows, but not sandbox creates or work inside a sandbox, which need a key. Send `x-meadow-account` or `x-meadow-project` with `extra_headers=` or `default_headers=` when a call needs them. The API refuses an `Idempotency-Key` on a session (400 `header_invalid`), so with a session token the client sends none of its own: a create is then sent once after a 5xx, a timeout or a lost connection. An `idempotency_key=` you pass is still sent.
-
-`usage.get_pricing()`, `invites.get_link(token)` and `access_requests.create(...)` need no credential, and the client sends none on them. The client still needs a key or a session token to start.
-
-The examples in [`examples/`](examples) run against a live Meadow.
+- The base URL must be `https`. `http` is accepted for a loopback host (`localhost`, `127.0.0.1`, `::1`), or anywhere with `Meadow(allow_insecure_http=True)` for local development. A base URL with a user name, a password, a query or a fragment is refused. A custom HTTPS base URL receives your key: set it only to a host you trust.
+- Redirects are never followed, so a `307` or `308` cannot send your key or a request body to another host. A redirect is raised as `meadow.APIStatusError`.
+- `repr()` of the client and of the models hides the API key or session token, a new key's `secret`, a project's `webhook_secret`, an SSH `private_key` and `username`, a port's `url` and `headers`, a registry `password`, stored `credentials`, environment maps, and command `stdout` and `stderr`. A streamed output event shows only its length. The values are still on the objects: do not log them yourself.
+- An error's message holds at most 500 characters of the server's message, and `type`, `code`, `param` and `request_id` at most 128. Each is dropped unless it is a string, has your key, every string of 8 or more characters the request sent (body fields such as provider credentials and registry passwords, header and query values) and common credential shapes replaced by `[redacted]`, and has control characters escaped. A secret the request did not send is caught only when it has one of those shapes. A redirect error names only the scheme, host and port of its `location`, sanitized the same way; a location that does not parse is called unreadable. `err.body`, `err.response` and `err.headers` hold the raw response.
+- A local file that cannot be read for an upload or written for a download gives a fixed message with the cause on `err.raw_error`. A failure to close a response never replaces the error being raised.
+- A connection or timeout error names only the kind of transport error. The transport's own exception is not chained, so a traceback does not print it: read it from `err.transport_error`.
+- A rejected base URL is not repeated in the error, and `repr()` of a client shows only the scheme, host and port of its base URL. Errors never repeat an id you passed.
+- An answer that does not match the API schema raises `meadow.InvalidResponseError`, which quotes nothing; the parser's exception is `err.raw_error`.
+- The client keeps the key or session token out of `vars()`, and pickling a client raises `TypeError`. Error text redacts the session token as it does the key.
+- Ids are checked before they go into a URL path: 1 to 256 of `A-Z a-z 0-9 . _ : -`, and never `.` or `..`. A port must be 1 to 65535, and a provider one of the spec's slugs.
+- A streamed command ends with `meadow.ExecStreamError` when a line is over 1 MiB or an event over 4 MiB, or when the `exit` event has no integer `exit_code` from 0 to 255. Unknown event types are skipped. Closing the iterator before the `exit` event closes the response.
+- `meadow._generated` holds the generated models only. Its network client is removed, so every request goes through `Meadow` and these rules.
 
 ## Versioning
 
 The package follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before 1.0.0 a minor release can break the API; a patch release never does. Every release is in [`CHANGELOG.md`](CHANGELOG.md). The version number of the SDK is separate from the version of Meadow's API.
+
+## Supported Python versions
+
+Python 3.11, 3.12, 3.13, 3.14 and 3.15. CI runs the tests on each one. A Python version is supported until its end of life; dropping one is a minor release.
 
 ## Development
 
@@ -236,7 +353,7 @@ make test          # lint, type check, unit tests
 make generate      # regenerate the generated code from openapi.yaml
 ```
 
-`make generate` on a clean checkout changes nothing; CI checks that. How to take a new version of Meadow's spec is in [`CONTRIBUTING.md`](CONTRIBUTING.md).
+`make generate` on a clean checkout changes nothing; CI checks that. How to take a new version of Meadow's spec, and how to release, is in [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Security
 
