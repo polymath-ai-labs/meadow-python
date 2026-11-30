@@ -157,33 +157,65 @@ async def _close_quietly(response: httpx.Response) -> None:
         pass
 
 
+# ASCII whitespace at either end of a credential: space, tab, LF, VT, FF and CR.
+_CREDENTIAL_ENDS = " \t\n\v\f\r"
+
+
+def _trim_credential(value: str | None) -> str | None:
+    """``value`` without whitespace at either end, such as the newline at the
+    end of a key read from a file. None stays None. Whitespace inside the
+    value is kept, for ``_check_credential``."""
+    return None if value is None else value.strip(_CREDENTIAL_ENDS)
+
+
+def _check_credential(value: str, source: str) -> str:
+    """``value``, when it can be sent as a bearer token.
+
+    Raises:
+        MeadowError: it holds a CR, LF or NUL. The message names ``source``
+            and never holds the value.
+    """
+    if any(c in value for c in "\r\n\0"):
+        # source is one of three fixed names; the value is passed only to be redacted.
+        text = f"The {source} holds a line break or NUL inside it, which cannot be sent in a header"
+        raise MeadowError(safe_text(text, value))
+    return value
+
+
 def _client_settings(
     api_key: str | None, session_token: str | None, base_url: str | None, allow_insecure_http: bool
 ) -> tuple[str, bool, str]:
     """The credential, whether it is a session token, and the checked base URL.
 
-    An empty ``api_key`` or ``session_token`` passed in code is refused: it
-    never falls back to ``MEADOW_API_KEY``. A session token passed in code
-    means ``MEADOW_API_KEY`` is not read.
+    Every credential, from an option or ``MEADOW_API_KEY``, loses spaces,
+    tabs and line breaks at both ends first, so a value of only whitespace
+    counts as empty. An empty ``api_key`` or ``session_token`` passed in code
+    is refused: it never falls back to ``MEADOW_API_KEY``. A session token
+    passed in code means ``MEADOW_API_KEY`` is not read.
 
     Raises:
-        MeadowError: no credential, both, or an unsafe base URL.
+        MeadowError: no credential, both, a credential with a CR, LF or NUL
+            inside it, or an unsafe base URL.
     """
+    api_key = _trim_credential(api_key)
+    session_token = _trim_credential(session_token)
     if api_key and session_token:
         raise MeadowError("pass api_key or session_token to the client, not both")
     # An empty value passed in code is refused: it never falls back to MEADOW_API_KEY.
     if session_token is not None:
-        credential = session_token
+        credential, source = session_token, "session_token option"
     elif api_key is not None:
-        credential = api_key
+        credential, source = api_key, "api_key option"
     else:
-        credential = os.environ.get("MEADOW_API_KEY") or ""
+        credential = _trim_credential(os.environ.get("MEADOW_API_KEY")) or ""
+        source = "MEADOW_API_KEY environment variable"
     if not credential:
         raise MeadowError(
             "The api_key client option must be set either by passing api_key to the client"
             " or by setting the MEADOW_API_KEY environment variable."
             " A signed-in person's session token can be passed as session_token instead"
         )
+    _check_credential(credential, source)
     base_url = base_url or os.environ.get("MEADOW_BASE_URL") or DEFAULT_BASE_URL
     return credential, session_token is not None, check_base_url(base_url, allow_insecure_http)
 
@@ -249,10 +281,14 @@ class AsyncMeadow:
 
     Args:
         api_key: Your Meadow key (``mdw_...``). Defaults to the
-            ``MEADOW_API_KEY`` environment variable.
+            ``MEADOW_API_KEY`` environment variable. Spaces, tabs and line
+            breaks at either end are dropped, so a key read from a file with
+            its trailing newline works. A key with a line break or NUL inside
+            raises ``MeadowError`` here.
         session_token: A signed-in person's session token, in place of
             ``api_key``, for the calls that act for a person: ``me``,
-            ``members`` and ``invites``. Passing both is an error.
+            ``members`` and ``invites``. Passing both is an error. It is
+            trimmed and checked as ``api_key`` is.
         base_url: Where calls go. Defaults to ``MEADOW_BASE_URL``, then
             ``https://api.usemeadow.ai``. It must be https, except for a
             loopback host or with ``allow_insecure_http``.
