@@ -380,6 +380,7 @@ async def test_a_generation_is_looked_up_by_id_in_the_query() -> None:
         assert generation.provider_name == "anthropic"
         assert generation.total_cost == answer["data"]["total_cost"]
         assert generation.is_byok is True
+        assert generation.error_code is None
 
 
 def test_an_unknown_generation_raises_not_found() -> None:
