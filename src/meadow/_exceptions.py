@@ -21,8 +21,12 @@ OpenAI errors reads the same way here::
             InvalidResponseError
         ExecStreamError
 
-Text that came from the server is sanitized before it reaches a message or
-an attribute: see ``sanitize``.
+Server text is sanitized before it reaches an error's message and its
+display fields (``type``, ``code``, ``param``, ``request_id``,
+``attempts``): see ``sanitize``. The raw attributes kept for debugging are
+not sanitized, and must not be logged: ``body``, ``response`` and
+``headers`` of an ``APIStatusError``, ``event`` of an ``ExecStreamError``,
+``transport_error`` and ``raw_error``.
 """
 
 from __future__ import annotations

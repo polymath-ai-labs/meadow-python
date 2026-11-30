@@ -174,7 +174,9 @@ class NotGiven:
     In ``keys.update`` and ``projects.update``, None sends null, which
     removes a limit, while leaving the argument out (``NOT_GIVEN``) sends
     nothing. For ``timeout``, None means no limit and ``NOT_GIVEN`` means the
-    client's default. ``NOT_GIVEN`` is falsy.
+    call's default: the client's ``timeout``, or a longer one for a call the
+    server holds open (a command, a create with ``wait``, a file transfer).
+    ``NOT_GIVEN`` is falsy.
 
     Example::
 
@@ -190,7 +192,7 @@ class NotGiven:
 
 
 NOT_GIVEN = NotGiven()
-# A per-call ``timeout``: seconds, None for no limit, or NOT_GIVEN for the client's.
+# A per-call ``timeout``: seconds, None for no limit, or NOT_GIVEN for the call's default.
 Timeout = float | None | NotGiven
 
 
@@ -605,8 +607,10 @@ def sandboxes_exec(
     - Wait (the default): the answer is an ``ExecResult``, and the client
       waits for the command's ``timeout_seconds`` plus ``WAIT_MARGIN``.
     - Background (``body["background"]``): the answer is an ``Exec``. It
-      always sends an ``Idempotency-Key``, so a retry cannot start the
-      command twice.
+      carries an ``Idempotency-Key``, made here when the caller passed
+      none, so a retry cannot start the command twice. A session-token
+      client drops a key made here (``Call.drop_auto_idempotency``), since
+      the API refuses one on a session.
     - Stream (``stream=True``): the answer is the open event stream, with
       no read timeout.
     """
