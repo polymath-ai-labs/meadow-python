@@ -15,7 +15,7 @@ model calls, use the official OpenAI or Anthropic SDK with Meadow's base URL
 and your Meadow key. Docs: https://docs.usemeadow.ai
 """
 
-from ._async_api import DEFAULT_BASE_URL, AsyncCursorPage, AsyncMeadow, AsyncSandbox, check_base_url
+from ._async_api import DEFAULT_BASE_URL, AsyncCursorPage, AsyncMeadow, AsyncSandbox
 from ._exceptions import (
     APIConnectionError,
     APIError,
@@ -42,7 +42,6 @@ from ._version import __version__
 __all__ = [
     "__version__",
     "DEFAULT_BASE_URL",
-    "check_base_url",
     "Meadow",
     "AsyncMeadow",
     "Sandbox",

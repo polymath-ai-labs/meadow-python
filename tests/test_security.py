@@ -11,6 +11,7 @@ import httpx2 as httpx
 import pytest
 
 import meadow
+from meadow._sync_api import check_base_url
 from meadow.types import CreateKeyResponse201, Project, ProviderKeyWrite, SshAccess
 from tests.conftest import API_KEY, Recorder, client_for, reply
 
@@ -22,7 +23,7 @@ def test_a_redirect_is_never_followed(status: int) -> None:
     recorder = Recorder(reply(status, b"", {"location": "https://elsewhere.example/v1/provider-keys/modal"}))
     client = client_for(recorder, default_headers={"X-Custom-Auth": "custom-secret"})
     with pytest.raises(meadow.APIStatusError) as caught:
-        client.provider_keys.put("modal", credentials={"token_id": "ak-0000", "token_secret": "as-0000"})
+        client.provider_keys.set("modal", credentials={"token_id": "ak-0000", "token_secret": "as-0000"})
     assert len(recorder.requests) == 1
     assert recorder.requests[0].url.host == "meadow.test"
     assert caught.value.status_code == status
@@ -64,7 +65,7 @@ def test_a_redirect_is_not_followed_even_by_a_client_that_would() -> None:
 )
 def test_base_url_rules(url: str, ok: bool) -> None:
     if ok:
-        assert meadow.check_base_url(url) == url.rstrip("/")
+        assert check_base_url(url) == url.rstrip("/")
     else:
         with pytest.raises(meadow.MeadowError):
             meadow.Meadow(api_key=API_KEY, base_url=url)

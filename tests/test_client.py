@@ -181,9 +181,9 @@ def test_budgets_address_the_account_or_a_project() -> None:
     recorder = Recorder(*(reply(200, budget) for _ in range(4)), reply(204), reply(204))
     client = client_for(recorder)
     client.budgets.get()
-    client.budgets.put(limit_usd=50, reset_interval="monthly", alert_thresholds=[0.8])
+    client.budgets.set(limit_usd=50, reset_interval="monthly", alert_thresholds=[0.8])
     client.budgets.get_project(project)
-    client.budgets.put_project(project, limit_usd=5, reset_interval="daily", hard_limit=True)
+    client.budgets.set_project(project, limit_usd=5, reset_interval="daily", hard_limit=True)
     client.budgets.delete()
     client.budgets.delete_project(project)
     seen = [(r.method, r.url.path) for r in recorder.requests]

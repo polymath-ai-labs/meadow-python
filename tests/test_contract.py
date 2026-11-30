@@ -161,7 +161,7 @@ def test_each_area_of_the_api() -> None:
             assert renamed.name == NAME + "-renamed"
             assert any(p.id == project.id for p in client.projects.list())
 
-            budget = client.budgets.put_project(project.id, limit_usd=1, reset_interval="monthly", hard_limit=True)
+            budget = client.budgets.set_project(project.id, limit_usd=1, reset_interval="monthly", hard_limit=True)
             assert budget.project_id == project.id
             assert client.budgets.get_project(project.id).limit_usd == 1
             client.budgets.delete_project(project.id)
@@ -200,9 +200,9 @@ def test_each_area_of_the_api() -> None:
         assert retention.object_ == "retention"
         print("usage.get_retention", retention._request_id)
 
-        route = client.sandboxes.route(image="python:3.12-slim", resources=SMALLEST)
+        route = client.sandboxes.preview_route(image="python:3.12-slim", resources=SMALLEST)
         assert route.object_ == "sandbox_route" and isinstance(route.candidates, list)
-        print("sandboxes.route", route._request_id, [str(c.provider) for c in route.candidates])
+        print("sandboxes.preview_route", route._request_id, [str(c.provider) for c in route.candidates])
 
         with pytest.raises(meadow.NotFoundError) as no_invite:
             client.invites.get_link(MISSING_INVITE)
