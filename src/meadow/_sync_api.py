@@ -830,8 +830,9 @@ class Sandbox:
     ) -> ExecResult:
         """Run a command and wait for it to end.
 
-        It is sent once: a retry after a 5xx, a timeout or a lost connection
-        could run the command twice. A 429 is still retried.
+        It is not resent after a 5xx, a timeout or a lost connection, since a
+        second send could run the command twice. A 429, a 503 the server
+        marks safe, and a connection that never opened are still retried.
 
         Args:
             command: The command. A string runs through ``sh -c``; a list runs as
@@ -1611,8 +1612,9 @@ class Sandboxes(_Resource):
     ) -> ExecResult:
         """Run a command and wait for it to end.
 
-        It is sent once: a retry after a 5xx, a timeout or a lost connection
-        could run the command twice. A 429 is still retried.
+        It is not resent after a 5xx, a timeout or a lost connection, since a
+        second send could run the command twice. A 429, a 503 the server
+        marks safe, and a connection that never opened are still retried.
 
         Args:
             sandbox_id: The sandbox id.
@@ -1865,7 +1867,8 @@ class Sandboxes(_Resource):
     ) -> None:
         """Send input to a background command started with ``stdin=True``.
 
-        It is sent once: a retry could deliver the input twice.
+        It is not resent after a 5xx, a timeout or a lost connection, since a
+        second send could deliver the input twice.
 
         Args:
             sandbox_id: The sandbox id.
