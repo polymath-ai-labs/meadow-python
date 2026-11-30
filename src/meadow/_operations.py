@@ -9,6 +9,7 @@ source is read here (``read_source``).
 from __future__ import annotations
 
 import io
+import math
 import re
 import urllib.parse
 import uuid
@@ -19,7 +20,7 @@ from typing import Any, Generic, TypeVar
 
 import httpx2 as httpx
 
-from ._exceptions import MAX_FIELD, InvalidResponseError, MeadowError, Secrets, sanitize
+from ._exceptions import MAX_FIELD, InvalidResponseError, MeadowError, Secrets, safe_text, sanitize
 from ._generated.api.audit_log import list_audit_logs
 from ._generated.api.budgets import (
     delete_account_budget,
@@ -278,9 +279,7 @@ def read_source(source: Any) -> bytes:
             data = data.encode("utf-8")
         return bytes(data)
     except Exception as err:
-        error = MeadowError("could not read the upload source")
-        error.raw_error = err  # type: ignore[attr-defined]
-        raise error from None
+        raise MeadowError("could not read the upload source", raw_error=err) from None
 
 
 def check_id(value: str) -> bool:
@@ -344,6 +343,28 @@ def merge_headers(*layers: Mapping[str, str]) -> dict[str, str]:
     return out
 
 
+def check_max_retries(value: int) -> int:
+    """``value`` when it is a whole number, 0 or more. The client and each
+    call check ``max_retries`` with this."""
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise MeadowError("max_retries must be a whole number, 0 or more")
+    return value
+
+
+def check_seconds(value: float, option: str) -> float:
+    """``value`` when it is a finite number of seconds above 0."""
+    if isinstance(value, bool) or not isinstance(value, int | float) or not 0 < value < math.inf:
+        raise MeadowError(safe_text(f"{option} must be a number of seconds above 0"))
+    return value
+
+
+def check_byte_limit(value: int, option: str) -> int:
+    """``value`` when it is a whole number above 0."""
+    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+        raise MeadowError(safe_text(f"{option} must be a whole number of bytes above 0"))
+    return value
+
+
 def per_call(call: Call[T], max_retries: int | None, extra_headers: Mapping[str, str] | None) -> Call[T]:
     """``call`` with the caller's per-call options applied.
 
@@ -358,9 +379,7 @@ def per_call(call: Call[T], max_retries: int | None, extra_headers: Mapping[str,
             ``extra_headers`` sets ``Authorization``.
     """
     if max_retries is not None:
-        if isinstance(max_retries, bool) or not isinstance(max_retries, int) or max_retries < 0:
-            raise MeadowError("max_retries must be a whole number, 0 or more")
-        call.max_retries = max_retries
+        call.max_retries = check_max_retries(max_retries)
     extra = check_headers(extra_headers, "extra_headers")
     if extra:
         raw_key = any(name.lower() == IDEMPOTENCY_KEY for name in extra)

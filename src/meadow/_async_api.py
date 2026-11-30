@@ -323,10 +323,10 @@ class AsyncMeadow:
     ) -> None:
         key, self._is_session, self.base_url = _client_settings(api_key, session_token, base_url, allow_insecure_http)
         self._key = _Secret(key)
-        self.timeout = timeout
-        self.max_retries = max_retries
-        self.max_response_bytes = max_response_bytes
-        self.max_download_bytes = max_download_bytes
+        self.timeout = None if timeout is None else ops.check_seconds(timeout, "timeout")
+        self.max_retries = ops.check_max_retries(max_retries)
+        self.max_response_bytes = ops.check_byte_limit(max_response_bytes, "max_response_bytes")
+        self.max_download_bytes = ops.check_byte_limit(max_download_bytes, "max_download_bytes")
         self._headers = {
             "User-Agent": user_agent(),
             "Accept": "application/json",
@@ -779,7 +779,7 @@ class AsyncSandbox:
         Args:
             timeout: The longest wait in seconds, every poll included. No sleep
                 or poll runs past it.
-            interval: Seconds between polls.
+            interval: Seconds between polls, above 0.
             max_retries: Retries for each poll, in place of the client's.
             extra_headers: Headers for each poll. They cannot set ``Authorization``.
 
@@ -789,8 +789,10 @@ class AsyncSandbox:
         Raises:
             MeadowError: the sandbox ended as ``failed``, ``terminating`` or
                 ``terminated``, or it was not running when ``timeout`` passed. The
-                message says which.
+                message says which. Also raised, before any poll, when
+                ``interval`` is not above 0.
         """
+        ops.check_seconds(interval, "interval")
         deadline = time.monotonic() + timeout
         while True:
             if self.status == "running":
@@ -1535,7 +1537,7 @@ class AsyncSandboxes(_AsyncResource):
             sandbox_id: The sandbox id.
             timeout: The longest wait in seconds, every poll included. No sleep or
                 poll runs past it.
-            interval: Seconds between polls.
+            interval: Seconds between polls, above 0.
             max_retries: Retries for each poll, in place of the client's.
             extra_headers: Headers for each poll. They cannot set ``Authorization``.
 
@@ -1545,7 +1547,9 @@ class AsyncSandboxes(_AsyncResource):
         Raises:
             MeadowError: the sandbox ended as ``failed``, ``terminating`` or
                 ``terminated``, or it was not running when ``timeout`` passed.
+                Also raised, before any request, when ``interval`` is not above 0.
         """
+        ops.check_seconds(interval, "interval")
         deadline = time.monotonic() + timeout
         client_limit = self._client.timeout
         bounded = client_limit is None or timeout < client_limit
@@ -1575,7 +1579,9 @@ class AsyncSandboxes(_AsyncResource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> AsyncSandbox | None:
-        """Delete a sandbox. A sandbox that is already gone is not an error.
+        """Delete a sandbox. A 404 with the code ``sandbox_not_found`` is not
+        an error: the sandbox is already gone. Any other 404, such as one for a
+        wrong ``base_url`` path, raises NotFoundError.
 
         Args:
             sandbox_id: The sandbox id.
@@ -1594,7 +1600,9 @@ class AsyncSandboxes(_AsyncResource):
             data = await self._client._run(
                 ops.sandboxes_delete(sandbox_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
             )
-        except NotFoundError:
+        except NotFoundError as err:
+            if err.code != "sandbox_not_found":
+                raise
             return None
         return None if data is None else AsyncSandbox(self._client, data)
 
@@ -2081,17 +2089,10 @@ def _write_all(destination: Any, chunk: bytes) -> None:
         try:
             count = destination.write(view)
         except Exception as err:
-            raise _io_error(MeadowError("could not write to the download destination"), err) from None
+            raise MeadowError("could not write to the download destination", raw_error=err) from None
         if not isinstance(count, int) or isinstance(count, bool) or count <= 0:
             raise MeadowError("the download destination made no progress; the download is incomplete")
         view = view[count:]
-
-
-def _io_error(error: MeadowError, err: BaseException) -> MeadowError:
-    """``error``, a fixed-message error for a local file failure, with the
-    raw exception kept on ``raw_error`` and never chained."""
-    error.raw_error = err  # type: ignore[attr-defined]
-    return error
 
 
 def _check_event(event: ExecEvent, client: AsyncMeadow, call: Call[Any]) -> bool:

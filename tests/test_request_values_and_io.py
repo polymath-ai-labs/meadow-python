@@ -66,7 +66,7 @@ def test_a_failing_upload_source_gives_a_fixed_message() -> None:
     with pytest.raises(meadow.MeadowError, match="could not read the upload source") as caught:
         client_for(recorder).sandboxes.upload_file(SANDBOX, "/tmp/f", Broken())
     assert OPAQUE not in str(caught.value) + "".join(traceback.format_exception(caught.value))
-    assert isinstance(caught.value.raw_error, OSError)  # type: ignore[attr-defined]
+    assert isinstance(caught.value.raw_error, OSError)
     assert recorder.requests == []
     with pytest.raises(meadow.MeadowError, match="could not read the upload source"):
         client_for(Recorder()).images.create_build_context(Broken())
@@ -181,3 +181,9 @@ def test_a_stalled_read_ends_at_the_deadline_async() -> None:
         assert asyncio.run(run()) < 0.65
     finally:
         done.set()
+
+
+def test_raw_error_is_declared_on_every_meadow_error() -> None:
+    # Typed code reads it without a type: ignore; it is None when nothing failed below.
+    assert meadow.MeadowError("x").raw_error is None
+    assert meadow.APIError("x").raw_error is None
