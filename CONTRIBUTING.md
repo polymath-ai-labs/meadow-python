@@ -59,6 +59,23 @@ Commit messages follow [Conventional Commits](https://www.conventionalcommits.or
 
 ## Releases
 
+Before the first release, once:
+
+- On PyPI, add a trusted publisher for the distribution name in `pyproject.toml` (a "pending publisher" until the project exists): owner `polymath-ai-labs`, repository `meadow-python`, workflow `release.yml`, environment `pypi`.
+- On GitHub, create the environment `pypi` with required reviewers, so a person approves each upload.
+
+Each release:
+
 1. Set the version in `pyproject.toml` and in `src/meadow/_version.py`. A unit test fails when they differ.
 2. Rename `[Unreleased]` in `CHANGELOG.md` to `[<version>] - <date>`. A unit test fails when the version has no dated heading.
 3. Merge to `main`, then push the tag `v<version>` on that commit. `.github/workflows/release.yml` checks that the tag is on `main` and matches both version values, runs the tests, builds the sdist and wheel, checks that the installed wheel reports the version, and publishes to PyPI by trusted publishing in the `pypi` environment. No PyPI token is stored.
+
+## The distribution name
+
+The package is published as `meadow-python` and imported as `meadow`. The distribution name is the `name` in `pyproject.toml`. To publish under another name:
+
+1. Change `name` in `pyproject.toml`, then run `uv lock`.
+2. Run `make test`. `tests/test_distribution.py` fails until the install line in `README.md` and the name in `SECURITY.md` say the new name.
+3. Add the trusted publisher for the new name on PyPI, as above.
+
+The import name, `release.yml` and the generator config do not change. The `User-Agent` the client sends starts with `meadow-python/`; it names the SDK, and changes only if you also change `user_agent()` in `src/meadow/_async_api.py` and its test.
