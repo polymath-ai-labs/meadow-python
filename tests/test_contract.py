@@ -195,7 +195,9 @@ def test_each_area_of_the_api() -> None:
         stored = client.provider_keys.list()
         assert isinstance(stored.data, list)
         assert all(key.name and key.position for key in stored.data)
-        print("provider_keys.list", [f"{key.provider}:{key.name}" for key in stored.data])
+        # A key serves only the projects it names, so each lists them.
+        assert all(isinstance(key.project_ids, list) for key in stored.data)
+        print("provider_keys.list", [f"{key.provider}:{key.name} {len(key.project_ids or [])}p" for key in stored.data])
         assert isinstance(client.images.list(limit=1).data, list)
 
         pricing = client.usage.get_pricing()
