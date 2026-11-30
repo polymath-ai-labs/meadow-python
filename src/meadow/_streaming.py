@@ -1,20 +1,27 @@
-"""Server-sent events of a streamed command (``POST .../exec`` with ``stream``)."""
+"""The server-sent events of a streamed command (``POST .../exec`` with ``stream``).
+
+``ExecStreamParser`` turns the raw body into ``ExecEvent`` objects: it splits
+the bytes into lines (``LineReader``), the lines into events
+(``SSEDecoder``), and keeps the event types the API defines.
+"""
 
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from typing import Any
 
+# The longest line of the stream, in bytes.
 MAX_LINE = 1 << 20
+# The largest event of the stream (the sum of its data lines), in bytes.
 MAX_EVENT = 4 << 20
 KNOWN_EVENTS = frozenset({"stdout", "stderr", "exit", "error"})
 
 
 class StreamTooLarge(ValueError):
-    """A line or an event of the stream is over its bound. Its message is
-    built from constants only (``safe_message``)."""
+    """A line or an event of the stream is over its limit. The message is
+    built from constants only, so ``safe_message`` may be shown."""
 
     @property
     def safe_message(self) -> str:
@@ -22,13 +29,14 @@ class StreamTooLarge(ValueError):
 
 
 class LineReader:
-    """Splits a byte stream into lines, and refuses a line longer than MAX_LINE
-    before it is held in memory."""
+    """Splits a byte stream into lines, and refuses a line longer than
+    ``MAX_LINE`` before it is held in memory."""
 
     def __init__(self) -> None:
         self._buffer = b""
 
     def feed(self, chunk: bytes) -> Iterator[str]:
+        """Yield each line that ``chunk`` completes, without its newline."""
         self._buffer += chunk
         while True:
             end = self._buffer.find(b"\n")
@@ -42,6 +50,7 @@ class LineReader:
             yield line.decode("utf-8", "replace")
 
     def flush(self) -> Iterator[str]:
+        """Yield the last line when the stream ended without a newline."""
         if self._buffer:
             line, self._buffer = self._buffer, b""
             yield line.decode("utf-8", "replace")
@@ -51,9 +60,20 @@ class LineReader:
 class ExecEvent:
     """One event of a streamed command, with the API's field names.
 
-    ``event`` is ``stdout``, ``stderr``, ``exit`` or ``error``. For ``stdout``
-    and ``stderr`` ``data`` is the chunk of output, a string. For ``exit``,
-    ``exit_code`` and ``timed_out`` are set.
+    Attributes:
+        event: ``stdout``, ``stderr``, ``exit`` or ``error``.
+        data: For ``stdout`` and ``stderr``, the chunk of output, a string.
+            For ``exit`` and ``error``, the event's JSON object as a dict.
+
+    ``repr()`` shows the length of the output, never the output itself.
+
+    Example::
+
+        for event in sandbox.exec_stream("make test"):
+            if event.event == "stdout":
+                print(event.data, end="")
+            elif event.event == "exit":
+                print("exit code", event.exit_code)
     """
 
     event: str
@@ -69,18 +89,21 @@ class ExecEvent:
 
     @property
     def exit_code(self) -> int | None:
+        """The command's exit code on the ``exit`` event, else None."""
         value = self.data.get("exit_code") if isinstance(self.data, dict) else None
         return value if isinstance(value, int) else None
 
     @property
     def timed_out(self) -> bool:
+        """True on the ``exit`` event of a command killed at its ``timeout_seconds``."""
         return bool(isinstance(self.data, dict) and self.data.get("timed_out"))
 
 
 class SSEDecoder:
-    """Turns lines of a ``text/event-stream`` body into events, as the WHATWG
-    rules say: ``event:`` and ``data:`` fields, a blank line ends an event, a
-    line that starts with ``:`` is a comment."""
+    """Turns lines of a ``text/event-stream`` body into events, by the WHATWG
+    rules: ``event:`` and ``data:`` fields, a blank line ends an event, and a
+    line that starts with ``:`` is a comment. ``data`` that is JSON is
+    parsed; other text is kept as a string."""
 
     def __init__(self) -> None:
         self._event = ""
@@ -88,6 +111,7 @@ class SSEDecoder:
         self._size = 0
 
     def feed(self, line: str) -> Iterator[ExecEvent]:
+        """Read one line, and yield the event it ends, if any."""
         line = line.rstrip("\r\n")
         if line == "":
             yield from self.flush()
@@ -105,6 +129,7 @@ class SSEDecoder:
             self._data.append(value)
 
     def flush(self) -> Iterator[ExecEvent]:
+        """Yield the event read so far, if any, and start a new one."""
         if not self._data and not self._event:
             return
         raw = "\n".join(self._data)
@@ -115,3 +140,32 @@ class SSEDecoder:
         except ValueError:
             data = raw
         yield ExecEvent(event=event, data=data)
+
+
+class ExecStreamParser:
+    """The events of a streamed command, from its raw body.
+
+    Call ``feed`` with each chunk of the body, then ``finish`` once the body
+    ends. Both yield only the event types in ``KNOWN_EVENTS``; others, such
+    as a keep-alive, are skipped. Both raise ``StreamTooLarge`` for a line
+    or an event over its limit.
+    """
+
+    def __init__(self) -> None:
+        self._lines = LineReader()
+        self._decoder = SSEDecoder()
+
+    def feed(self, chunk: bytes) -> Iterator[ExecEvent]:
+        """Yield each event that ``chunk`` completes."""
+        yield from self._known(self._lines.feed(chunk))
+
+    def finish(self) -> Iterator[ExecEvent]:
+        """Yield the events left when the body ended without a blank line."""
+        yield from self._known(self._lines.flush())
+        yield from (event for event in self._decoder.flush() if event.event in KNOWN_EVENTS)
+
+    def _known(self, lines: Iterable[str]) -> Iterator[ExecEvent]:
+        for line in lines:
+            for event in self._decoder.feed(line):
+                if event.event in KNOWN_EVENTS:
+                    yield event

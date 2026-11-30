@@ -1,13 +1,13 @@
-"""The call deadline on the body read itself.
+"""The call's deadline, enforced on the read of a response body.
 
-``_body_chunks`` reads every body through ``achunks`` (async client) or
-``chunks`` (sync client), so a read that stalls ends at the call's deadline
-instead of after the next chunk arrives.
+``_body_chunks`` in the client reads every body through ``achunks`` (the
+async client) or ``chunks`` (the sync client), so a read that stalls ends
+at the call's deadline, not after the next chunk arrives.
 
 - Async: each wait for the next chunk is bounded by the time left.
 - Sync: a timer shuts down the connection's socket when the deadline
-  passes, which ends a blocked read; the read then reports the timeout.
-  A transport that exposes no socket (such as a test transport) gets the
+  passes, which ends a blocked read; the read then reports the timeout. A
+  transport that exposes no socket, such as a test transport, gets the
   check between chunks only.
 """
 
@@ -18,14 +18,20 @@ import socket
 import threading
 import time
 from collections.abc import AsyncIterator, Iterator
-from typing import Any
+
+import httpx2 as httpx
 
 
 class DeadlinePassed(Exception):
     """The call's deadline passed while a body was being read."""
 
 
-async def achunks(source: AsyncIterator[bytes], deadline: float | None, response: Any = None) -> AsyncIterator[bytes]:
+async def achunks(
+    source: AsyncIterator[bytes], deadline: float | None, response: httpx.Response | None = None
+) -> AsyncIterator[bytes]:
+    """Yield the chunks of ``source`` until the ``time.monotonic()`` value
+    ``deadline``, then raise ``DeadlinePassed``. No deadline when None.
+    ``response`` is unused; it keeps the signature the same as ``chunks``."""
     iterator = source.__aiter__()
     while True:
         if deadline is None:
@@ -46,14 +52,19 @@ async def achunks(source: AsyncIterator[bytes], deadline: float | None, response
         yield chunk
 
 
-def _socket_of(response: Any) -> socket.socket | None:
+def _socket_of(response: httpx.Response | None) -> socket.socket | None:
+    """The socket under ``response``, or None when the transport hides it."""
     stream = getattr(response, "extensions", {}).get("network_stream")
     get = getattr(stream, "get_extra_info", None)
     sock = get("socket") if callable(get) else None
     return sock if isinstance(sock, socket.socket) else None
 
 
-def chunks(source: Iterator[bytes], deadline: float | None, response: Any = None) -> Iterator[bytes]:
+def chunks(source: Iterator[bytes], deadline: float | None, response: httpx.Response | None = None) -> Iterator[bytes]:
+    """Yield the chunks of ``source`` until the ``time.monotonic()`` value
+    ``deadline``, then raise ``DeadlinePassed``. No deadline when None.
+    ``response`` gives the socket to shut down when a read blocks past the
+    deadline."""
     if deadline is None:
         yield from source
         return
