@@ -12,7 +12,9 @@ runs with, a provider key or the account budget.
 The calls that need a session token are not run live, except one read
 that checks an API key gets 403 ``scope_missing``. An access request is
 never sent: it stores a row nobody can delete. ``provider_keys.verify``
-runs only on a vendor with no stored key, so it changes nothing. Set
+runs only on a vendor with no stored key, so it changes nothing. The named
+key calls run only on a key name that does not exist, and ``reorder`` only
+on a vendor with no stored key, so each is refused and changes nothing. Set
 MEADOW_CONTRACT_USER_ID to a person of the account to add them to the test
 project and remove them; without it, adding an unknown user id must give
 404 ``member_not_found``.
@@ -33,6 +35,7 @@ import meadow.types
 
 README = Path(__file__).resolve().parent.parent / "README.md"
 NAME = "meadow-test-sdk-python"
+MISSING_KEY_NAME = "meadow-test-sdk-missing"
 
 pytestmark = [
     pytest.mark.contract,
@@ -191,6 +194,8 @@ def test_each_area_of_the_api() -> None:
         assert len(logs.data) <= 1
         stored = client.provider_keys.list()
         assert isinstance(stored.data, list)
+        assert all(key.name and key.position for key in stored.data)
+        print("provider_keys.list", [f"{key.provider}:{key.name}" for key in stored.data])
         assert isinstance(client.images.list(limit=1).data, list)
 
         pricing = client.usage.get_pricing()
@@ -223,6 +228,22 @@ def test_each_area_of_the_api() -> None:
             print("provider_keys.verify 404:", str(no_key.value))
         else:
             print("provider_keys.verify skipped: every vendor has a stored key")
+
+        # The named key calls, on a name no key has: each is refused, so
+        # nothing changes. reorder runs only on a vendor with no stored key.
+        vendor = str(stored.data[0].provider) if stored.data else "anthropic"
+        for label, call in [
+            ("verify_key", lambda: client.provider_keys.verify_key(vendor, MISSING_KEY_NAME)),
+            ("update_key", lambda: client.provider_keys.update_key(vendor, MISSING_KEY_NAME, disabled=True)),
+            ("delete_key", lambda: client.provider_keys.delete_key(vendor, MISSING_KEY_NAME)),
+        ]:
+            with pytest.raises(meadow.NotFoundError) as no_named:
+                call()
+            print(f"provider_keys.{label} 404:", str(no_named.value))
+        if free:
+            with pytest.raises((meadow.NotFoundError, meadow.BadRequestError)) as no_order:
+                client.provider_keys.reorder(free[0], [MISSING_KEY_NAME])
+            print("provider_keys.reorder refused:", str(no_order.value))
 
         # A wiring check: members.list needs a session token, so a key gets 403.
         with pytest.raises(meadow.PermissionDeniedError) as refused:
@@ -268,3 +289,17 @@ def test_each_area_of_the_api() -> None:
         after = client.sandboxes.get(sandbox.id)
         assert after.status in ("terminating", "terminated")
         print("made:", made)
+
+
+async def test_the_async_client() -> None:
+    async with meadow.AsyncMeadow() as client:
+        key = await client.keys.get_current()
+        assert key.id
+        print("async keys.get_current", key._request_id)
+        stored = await client.provider_keys.list()
+        assert isinstance(stored.data, list)
+        print("async provider_keys.list", stored._request_id, len(stored.data))
+        with pytest.raises(meadow.NotFoundError) as no_generation:
+            await client.usage.get_generation("req_000000000000000000000000")
+        assert no_generation.value.code == "generation_not_found"
+        print("async usage.get_generation 404:", str(no_generation.value))

@@ -80,8 +80,9 @@ def sync_detailed(
 ) -> Response[Any | Error]:
     """Delete a vendor credential
 
-     Removes the stored credential for one provider. Model calls and new sandboxes
-    stop routing to that provider at once. Sandboxes already running on it are not
+     Removes the provider's first key (the key at position 1). The provider's other
+    keys stay and move up. Model calls and new sandboxes stop using that key at
+    once. Sandboxes already running on it are not
     stopped by this call.
 
     Returns 404 when no credential is stored for the provider.
@@ -120,8 +121,9 @@ def sync(
 ) -> Any | Error | None:
     """Delete a vendor credential
 
-     Removes the stored credential for one provider. Model calls and new sandboxes
-    stop routing to that provider at once. Sandboxes already running on it are not
+     Removes the provider's first key (the key at position 1). The provider's other
+    keys stay and move up. Model calls and new sandboxes stop using that key at
+    once. Sandboxes already running on it are not
     stopped by this call.
 
     Returns 404 when no credential is stored for the provider.
@@ -155,8 +157,9 @@ async def asyncio_detailed(
 ) -> Response[Any | Error]:
     """Delete a vendor credential
 
-     Removes the stored credential for one provider. Model calls and new sandboxes
-    stop routing to that provider at once. Sandboxes already running on it are not
+     Removes the provider's first key (the key at position 1). The provider's other
+    keys stay and move up. Model calls and new sandboxes stop using that key at
+    once. Sandboxes already running on it are not
     stopped by this call.
 
     Returns 404 when no credential is stored for the provider.
@@ -193,8 +196,9 @@ async def asyncio(
 ) -> Any | Error | None:
     """Delete a vendor credential
 
-     Removes the stored credential for one provider. Model calls and new sandboxes
-    stop routing to that provider at once. Sandboxes already running on it are not
+     Removes the provider's first key (the key at position 1). The provider's other
+    keys stay and move up. Model calls and new sandboxes stop using that key at
+    once. Sandboxes already running on it are not
     stopped by this call.
 
     Returns 404 when no credential is stored for the provider.

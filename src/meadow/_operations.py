@@ -57,9 +57,14 @@ from ._generated.api.projects import (
     update_project,
 )
 from ._generated.api.provider_keys import (
+    delete_named_provider_key,
     delete_provider_key,
     list_provider_keys,
+    put_named_provider_key,
     put_provider_key,
+    reorder_provider_keys,
+    update_named_provider_key,
+    verify_named_provider_key,
     verify_provider_key,
 )
 from ._generated.api.sandboxes import (
@@ -113,6 +118,7 @@ from ._generated.models import (
     MemberList,
     Membership,
     MemberUpdate,
+    NamedProviderKeyWrite,
     PortAccess,
     PricingTable,
     Project,
@@ -123,6 +129,9 @@ from ._generated.models import (
     ProjectUpdate,
     ProviderKey,
     ProviderKeyList,
+    ProviderKeyOrder,
+    ProviderKeyOrderList,
+    ProviderKeyUpdate,
     ProviderKeyWrite,
     ProviderSlug,
     Retention,
@@ -925,6 +934,36 @@ def provider_keys_delete(provider: str, *, timeout: Timeout) -> Call[None]:
 def provider_keys_verify(provider: str, *, timeout: Timeout) -> Call[ProviderKey]:
     kwargs = verify_provider_key._get_kwargs(_provider(provider))
     return _call(kwargs, _parser(verify_provider_key, ProviderKey), timeout=timeout)
+
+
+def provider_keys_set_key(provider: str, name: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[ProviderKey]:
+    kwargs = put_named_provider_key._get_kwargs(
+        _provider(provider), name, body=NamedProviderKeyWrite.from_dict(dict(body))
+    )
+    return _call(kwargs, _parser(put_named_provider_key, ProviderKey), timeout=timeout)
+
+
+def provider_keys_update_key(
+    provider: str, name: str, *, body: Mapping[str, Any], timeout: Timeout
+) -> Call[ProviderKey]:
+    kwargs = update_named_provider_key._get_kwargs(
+        _provider(provider), name, body=ProviderKeyUpdate.from_dict(dict(body))
+    )
+    return _call(kwargs, _parser(update_named_provider_key, ProviderKey), timeout=timeout)
+
+
+def provider_keys_delete_key(provider: str, name: str, *, timeout: Timeout) -> Call[None]:
+    return _call(delete_named_provider_key._get_kwargs(_provider(provider), name), _none, timeout=timeout)
+
+
+def provider_keys_verify_key(provider: str, name: str, *, timeout: Timeout) -> Call[ProviderKey]:
+    kwargs = verify_named_provider_key._get_kwargs(_provider(provider), name)
+    return _call(kwargs, _parser(verify_named_provider_key, ProviderKey), timeout=timeout)
+
+
+def provider_keys_reorder(provider: str, names: Sequence[str], *, timeout: Timeout) -> Call[ProviderKeyOrderList]:
+    kwargs = reorder_provider_keys._get_kwargs(_provider(provider), body=ProviderKeyOrder(order=list(names)))
+    return _call(kwargs, _parser(reorder_provider_keys, ProviderKeyOrderList), timeout=timeout)
 
 
 # Usage

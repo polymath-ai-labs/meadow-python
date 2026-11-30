@@ -94,8 +94,8 @@ def sync_detailed(
 ) -> Response[Error | ProviderKey]:
     """Check a stored vendor credential again
 
-     Runs the check `PUT /v1/provider-keys/{provider}` runs, on the credential already
-    stored, so you need not paste it again. When the vendor accepts it, `verified_at`
+     Runs the check `PUT /v1/provider-keys/{provider}` runs, on the credential of the
+    provider's first key, so you need not paste it again. When the vendor accepts it, `verified_at`
     is set to now and the provider key is returned. When the vendor refuses it, the
     call returns 400 `provider_credentials_rejected` and the stored credential and its
     `verified_at` are left as they were. If the vendor cannot be reached the call
@@ -141,8 +141,8 @@ def sync(
 ) -> Error | ProviderKey | None:
     """Check a stored vendor credential again
 
-     Runs the check `PUT /v1/provider-keys/{provider}` runs, on the credential already
-    stored, so you need not paste it again. When the vendor accepts it, `verified_at`
+     Runs the check `PUT /v1/provider-keys/{provider}` runs, on the credential of the
+    provider's first key, so you need not paste it again. When the vendor accepts it, `verified_at`
     is set to now and the provider key is returned. When the vendor refuses it, the
     call returns 400 `provider_credentials_rejected` and the stored credential and its
     `verified_at` are left as they were. If the vendor cannot be reached the call
@@ -183,8 +183,8 @@ async def asyncio_detailed(
 ) -> Response[Error | ProviderKey]:
     """Check a stored vendor credential again
 
-     Runs the check `PUT /v1/provider-keys/{provider}` runs, on the credential already
-    stored, so you need not paste it again. When the vendor accepts it, `verified_at`
+     Runs the check `PUT /v1/provider-keys/{provider}` runs, on the credential of the
+    provider's first key, so you need not paste it again. When the vendor accepts it, `verified_at`
     is set to now and the provider key is returned. When the vendor refuses it, the
     call returns 400 `provider_credentials_rejected` and the stored credential and its
     `verified_at` are left as they were. If the vendor cannot be reached the call
@@ -228,8 +228,8 @@ async def asyncio(
 ) -> Error | ProviderKey | None:
     """Check a stored vendor credential again
 
-     Runs the check `PUT /v1/provider-keys/{provider}` runs, on the credential already
-    stored, so you need not paste it again. When the vendor accepts it, `verified_at`
+     Runs the check `PUT /v1/provider-keys/{provider}` runs, on the credential of the
+    provider's first key, so you need not paste it again. When the vendor accepts it, `verified_at`
     is set to now and the provider key is returned. When the vendor refuses it, the
     call returns 400 `provider_credentials_rejected` and the stored credential and its
     `verified_at` are left as they were. If the vendor cannot be reached the call

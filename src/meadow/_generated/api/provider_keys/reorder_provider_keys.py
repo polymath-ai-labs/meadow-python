@@ -1,0 +1,264 @@
+from http import HTTPStatus
+from typing import Any
+from urllib.parse import quote
+
+import httpx2
+
+from ...client import AuthenticatedClient, Client
+from ...models.error import Error
+from ...models.provider_key_order import ProviderKeyOrder
+from ...models.provider_key_order_list import ProviderKeyOrderList
+from ...models.provider_slug import ProviderSlug
+from ...types import Response
+
+
+def _get_kwargs(
+    provider: ProviderSlug,
+    *,
+    body: ProviderKeyOrder,
+) -> dict[str, Any]:
+    headers: dict[str, Any] = {}
+
+    _kwargs: dict[str, Any] = {
+        "method": "put",
+        "url": "/v1/provider-keys/{provider}/order".format(
+            provider=quote(str(provider), safe=""),
+        ),
+    }
+
+    _kwargs["json"] = body.to_dict()
+
+    headers["Content-Type"] = "application/json"
+
+    _kwargs["headers"] = headers
+    return _kwargs
+
+
+def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Error | ProviderKeyOrderList:
+    if response.status_code == 200:
+        response_200 = ProviderKeyOrderList.from_dict(response.json())
+
+        return response_200
+
+    if response.status_code == 400:
+        response_400 = Error.from_dict(response.json())
+
+        return response_400
+
+    if response.status_code == 401:
+        response_401 = Error.from_dict(response.json())
+
+        return response_401
+
+    if response.status_code == 403:
+        response_403 = Error.from_dict(response.json())
+
+        return response_403
+
+    if response.status_code == 404:
+        response_404 = Error.from_dict(response.json())
+
+        return response_404
+
+    if response.status_code == 429:
+        response_429 = Error.from_dict(response.json())
+
+        return response_429
+
+    if response.status_code == 500:
+        response_500 = Error.from_dict(response.json())
+
+        return response_500
+
+    response_default = Error.from_dict(response.json())
+
+    return response_default
+
+
+def _build_response(
+    *, client: AuthenticatedClient | Client, response: httpx2.Response
+) -> Response[Error | ProviderKeyOrderList]:
+    return Response(
+        status_code=HTTPStatus(response.status_code),
+        content=response.content,
+        headers=response.headers,
+        parsed=_parse_response(client=client, response=response),
+    )
+
+
+def sync_detailed(
+    provider: ProviderSlug,
+    *,
+    client: AuthenticatedClient | Client,
+    body: ProviderKeyOrder,
+) -> Response[Error | ProviderKeyOrderList]:
+    """ Set the order a provider's keys are tried in
+
+     Sets `position` for every key of the provider. `order` names each key once.
+    The first key is the one the provider-level routes act on.
+
+    Scope: `admin`. People: `owner` and `admin`.
+
+    ```bash
+    curl -sS -X PUT "$MEADOW_BASE_URL/v1/provider-keys/anthropic/order" \\
+      -H "Authorization: Bearer $MEADOW_API_KEY" \\
+      -H "Content-Type: application/json" \\
+      -d '{"order":["batch","default"]}'
+    ```
+
+    Args:
+        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
+            one list.
+            Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
+            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`.
+        body (ProviderKeyOrder):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Response[Error | ProviderKeyOrderList]
+     """
+
+    kwargs = _get_kwargs(
+        provider=provider,
+        body=body,
+    )
+
+    response = client.get_httpx_client().request(
+        **kwargs,
+    )
+
+    return _build_response(client=client, response=response)
+
+
+def sync(
+    provider: ProviderSlug,
+    *,
+    client: AuthenticatedClient | Client,
+    body: ProviderKeyOrder,
+) -> Error | ProviderKeyOrderList | None:
+    """ Set the order a provider's keys are tried in
+
+     Sets `position` for every key of the provider. `order` names each key once.
+    The first key is the one the provider-level routes act on.
+
+    Scope: `admin`. People: `owner` and `admin`.
+
+    ```bash
+    curl -sS -X PUT "$MEADOW_BASE_URL/v1/provider-keys/anthropic/order" \\
+      -H "Authorization: Bearer $MEADOW_API_KEY" \\
+      -H "Content-Type: application/json" \\
+      -d '{"order":["batch","default"]}'
+    ```
+
+    Args:
+        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
+            one list.
+            Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
+            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`.
+        body (ProviderKeyOrder):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Error | ProviderKeyOrderList
+     """
+
+    return sync_detailed(
+        provider=provider,
+        client=client,
+        body=body,
+    ).parsed
+
+
+async def asyncio_detailed(
+    provider: ProviderSlug,
+    *,
+    client: AuthenticatedClient | Client,
+    body: ProviderKeyOrder,
+) -> Response[Error | ProviderKeyOrderList]:
+    """ Set the order a provider's keys are tried in
+
+     Sets `position` for every key of the provider. `order` names each key once.
+    The first key is the one the provider-level routes act on.
+
+    Scope: `admin`. People: `owner` and `admin`.
+
+    ```bash
+    curl -sS -X PUT "$MEADOW_BASE_URL/v1/provider-keys/anthropic/order" \\
+      -H "Authorization: Bearer $MEADOW_API_KEY" \\
+      -H "Content-Type: application/json" \\
+      -d '{"order":["batch","default"]}'
+    ```
+
+    Args:
+        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
+            one list.
+            Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
+            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`.
+        body (ProviderKeyOrder):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Response[Error | ProviderKeyOrderList]
+     """
+
+    kwargs = _get_kwargs(
+        provider=provider,
+        body=body,
+    )
+
+    response = await client.get_async_httpx_client().request(**kwargs)
+
+    return _build_response(client=client, response=response)
+
+
+async def asyncio(
+    provider: ProviderSlug,
+    *,
+    client: AuthenticatedClient | Client,
+    body: ProviderKeyOrder,
+) -> Error | ProviderKeyOrderList | None:
+    """ Set the order a provider's keys are tried in
+
+     Sets `position` for every key of the provider. `order` names each key once.
+    The first key is the one the provider-level routes act on.
+
+    Scope: `admin`. People: `owner` and `admin`.
+
+    ```bash
+    curl -sS -X PUT "$MEADOW_BASE_URL/v1/provider-keys/anthropic/order" \\
+      -H "Authorization: Bearer $MEADOW_API_KEY" \\
+      -H "Content-Type: application/json" \\
+      -d '{"order":["batch","default"]}'
+    ```
+
+    Args:
+        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
+            one list.
+            Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
+            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`.
+        body (ProviderKeyOrder):
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Error | ProviderKeyOrderList
+     """
+
+    return (
+        await asyncio_detailed(
+            provider=provider,
+            client=client,
+            body=body,
+        )
+    ).parsed

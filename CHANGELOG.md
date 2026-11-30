@@ -8,12 +8,12 @@ The first release.
 
 ### Added
 
-- `Meadow` and `AsyncMeadow` clients for every operation of Meadow's own API, generated with openapi-python-client 0.30.0 from its OpenAPI spec at commit 37a4e22ec4a205ecbcf9cb8c561349a63d669217. Model calls are left to the OpenAI and Anthropic SDKs with Meadow's base URL.
+- `Meadow` and `AsyncMeadow` clients for every operation of Meadow's own API, generated with openapi-python-client 0.30.0 from its OpenAPI spec at commit f136951d787c7032b918db0ca98716c9fdd64c11. Model calls are left to the OpenAI and Anthropic SDKs with Meadow's base URL.
   - `client.sandboxes`: `create`, `preview_route`, `get`, `list`, `update`, `delete`, `wait_running`, `exec`, `exec_background`, `exec_stream`, `get_exec`, `kill_exec`, `write_stdin`, `upload_file`, `download_file`, `download_file_to`, `get_port_access`, `create_ssh_access`.
   - `client.images`: `create`, `list`, `get`, `delete`, `create_build_context`.
   - `client.projects`: `create`, `list`, `get`, `update`, `delete`, `list_members`, `add_member`, `remove_member`.
   - `client.keys`: `create`, `list`, `get`, `get_current`, `update`, `revoke`, `rotate`.
-  - `client.provider_keys`: `list`, `set`, `delete`, `verify`.
+  - `client.provider_keys`: `list`, `set`, `delete`, `verify` for a provider's first key, and `set_key`, `update_key`, `delete_key`, `verify_key`, `reorder` for named keys. `list` has one entry per key, with its `name`, `position`, `disabled` and `allowed_models`.
   - `client.usage`: `get`, `list_requests`, `get_generation`, `get_pricing`, `get_retention`.
   - `client.budgets`: `get`, `set`, `delete` for the account, and `get_project`, `set_project`, `delete_project` for a project.
   - `client.audit_logs`: `list`.

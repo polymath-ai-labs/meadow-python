@@ -66,7 +66,48 @@ class FakeMeadow:
             ("GET", re.compile(r"/v1/key"), lambda request: self.json(200, KEY)),
             ("GET", re.compile(r"/v1/me"), lambda request: self.json(200, spec_example("getMe"))),
             ("GET", re.compile(r"/v1/members"), lambda request: self.json(200, spec_example("listMembers"))),
+            ("GET", re.compile(r"/v1/provider-keys"), self.list_provider_keys),
+            ("PUT", re.compile(r"/v1/provider-keys/([^/]+)/keys/([^/]+)"), self.set_provider_key),
+            ("PATCH", re.compile(r"/v1/provider-keys/([^/]+)/keys/([^/]+)"), self.update_provider_key),
+            ("PUT", re.compile(r"/v1/provider-keys/([^/]+)/order"), self.order_provider_keys),
         ]
+        self.provider_keys: list[dict[str, Any]] = [
+            {
+                "provider": "anthropic",
+                "id": "pk_0000000000000000000000000000000a",
+                "name": "default",
+                "position": 1,
+                "created_at": T0,
+            }
+        ]
+
+    def list_provider_keys(self, request: httpx.Request) -> httpx.Response:
+        keys = sorted(self.provider_keys, key=lambda k: (k["provider"], k["position"]))
+        return self.json(200, {"object": "list", "has_more": False, "data": keys})
+
+    def set_provider_key(self, request: httpx.Request, provider: str, name: str) -> httpx.Response:
+        body = json.loads(request.content)
+        mine = [k for k in self.provider_keys if k["provider"] == provider]
+        key = next((k for k in mine if k["name"] == name), None)
+        if key is None:
+            key = {"provider": provider, "id": f"pk_{len(self.provider_keys):032x}", "name": name, "created_at": T0}
+            key["position"] = len(mine) + 1
+            self.provider_keys.append(key)
+        key.update({f: body[f] for f in ("allowed_models", "disabled", "position", "project_ids") if f in body})
+        return self.json(200, {**key, "last4": "0000"})
+
+    def update_provider_key(self, request: httpx.Request, provider: str, name: str) -> httpx.Response:
+        key = next(k for k in self.provider_keys if k["provider"] == provider and k["name"] == name)
+        key.update(json.loads(request.content))
+        return self.json(200, key)
+
+    def order_provider_keys(self, request: httpx.Request, provider: str) -> httpx.Response:
+        names = json.loads(request.content)["order"]
+        for key in self.provider_keys:
+            if key["provider"] == provider:
+                key["position"] = names.index(key["name"]) + 1
+        mine = sorted((k for k in self.provider_keys if k["provider"] == provider), key=lambda k: k["position"])
+        return self.json(200, {"object": "list", "has_more": False, "data": mine})
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         request.read()
