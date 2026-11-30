@@ -33,7 +33,9 @@ import subprocess
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "openapi.yaml"
@@ -52,19 +54,20 @@ HEADER = (
 DROPPED_SECTIONS = ("About the examples",)
 
 
-def load_yaml(text: str):
+def load_yaml(text: str) -> Any:
     import yaml
 
     return yaml.safe_load(text)
 
 
-def dump_yaml(doc) -> str:
+def dump_yaml(doc: Any) -> str:
+    """``doc`` as YAML, in spec order, with multi-line strings as ``|`` blocks."""
     import yaml
 
     class Dumper(yaml.SafeDumper):
         pass
 
-    def str_presenter(dumper, data):
+    def str_presenter(dumper: yaml.SafeDumper, data: str) -> yaml.ScalarNode:
         style = "|" if "\n" in data else None
         return dumper.represent_scalar("tag:yaml.org,2002:str", data, style=style)
 
@@ -72,7 +75,8 @@ def dump_yaml(doc) -> str:
     return yaml.dump(doc, Dumper=Dumper, sort_keys=False, allow_unicode=True, width=1000)
 
 
-def _refs(node, found: set[tuple[str, str]]) -> None:
+def _refs(node: Any, found: set[tuple[str, str]]) -> None:
+    """Add to ``found`` every ``(kind, name)`` that a ``#/components/...`` reference in ``node`` names."""
     if isinstance(node, dict):
         ref = node.get("$ref")
         if isinstance(ref, str) and ref.startswith("#/components/"):
@@ -85,12 +89,12 @@ def _refs(node, found: set[tuple[str, str]]) -> None:
             _refs(value, found)
 
 
-def filter_spec(spec: dict) -> dict:
+def filter_spec(spec: dict[str, Any]) -> dict[str, Any]:
     """The operations outside EXCLUDED_TAGS and the components they reach."""
     out = {k: v for k, v in spec.items() if k not in ("paths", "components", "tags", "webhooks")}
-    paths = {}
+    paths: dict[str, Any] = {}
     for path, item in spec.get("paths", {}).items():
-        kept = {}
+        kept: dict[str, Any] = {}
         for key, value in item.items():
             if key in METHODS and EXCLUDED_TAGS & set(value.get("tags", [])):
                 continue
@@ -114,7 +118,7 @@ def filter_spec(spec: dict) -> dict:
         if more == reached:
             break
         reached = more
-    kept_components = {}
+    kept_components: dict[str, Any] = {}
     for kind, items in components.items():
         if kind == "securitySchemes":
             kept_components[kind] = items
@@ -149,6 +153,7 @@ class Rule:
 
 
 def looks_made_up(value: str) -> bool:
+    """True when the first letters and digits of ``value`` are zeros."""
     chars = [c for c in value if c.isalnum()]
     need = min(4, len(chars) - 2)
     return all(c == "0" for c in chars[:need])
@@ -218,10 +223,12 @@ RULES = (
 
 
 def is_real(rule: Rule, match: re.Match[str]) -> bool:
+    """True when ``match`` is a value the rule does not accept as made up."""
     return not (rule.accept and rule.accept(match.group("val")))
 
 
 def _fixed(rule: Rule, match: re.Match[str]) -> str:
+    """The text of ``match``, with its value made up when it looks real."""
     if not is_real(rule, match):
         return match.group(0)
     value = match.group("val")
@@ -235,7 +242,7 @@ def fix(text: str) -> str:
     made-up one. The same value always maps to the same made-up value, so
     examples that refer to each other still agree."""
     for rule in RULES:
-        text = rule.pattern.sub(lambda m, rule=rule: _fixed(rule, m), text)
+        text = rule.pattern.sub(partial(_fixed, rule), text)
     return text
 
 
@@ -253,14 +260,6 @@ CAPTURE_PROSE = (
     (re.compile(r"\s*The examples below were\s+captured before `request_id` was added and do not show it\."), ""),
     # A pointer into the API repository's own docs means nothing here.
     (re.compile(r"\s*\(`docs/[^`]*`\)"), ""),
-    # How one Meadow deployment is set up today is not a fact about the API.
-    (
-        re.compile(
-            r"On the hosted beta both\s+are unset today, so person sign-in is off there\.\s+"
-            r"That is a setting of the beta:\s+the People operations"
-        ),
-        "The People operations",
-    ),
 )
 # Placeholders that say a value was removed, such as mdw_REPLACED.
 PLACEHOLDER = re.compile(r"REPLACED")
@@ -273,12 +272,12 @@ PROVENANCE = re.compile(
 )
 
 
-def neutralize(node):
+def neutralize(node: Any) -> Any:
     """Walk the spec: strip capture notes from descriptions, rename
     REPLACED placeholders to EXAMPLE, and drop fractional seconds from
     example timestamps. Returns the new node."""
     if isinstance(node, dict):
-        out = {}
+        out: dict[str, Any] = {}
         for key, value in node.items():
             if key == "description" and isinstance(value, str):
                 for pattern, new in CAPTURE_PROSE:
@@ -317,6 +316,7 @@ def round_one_digit(value: float) -> float:
 
 
 def one_digit(value: float) -> bool:
+    """True when ``value`` has one significant digit."""
     return value == round_one_digit(value)
 
 
@@ -326,7 +326,9 @@ def synthetic_datetime(index: int) -> str:
     return f"2026-01-{day + 1:02d}T{minute // 60:02d}:{minute % 60:02d}:00Z"
 
 
-def _synth_value(node, key: str | None = None):
+def _synth_value(node: Any, key: str | None = None) -> Any:
+    """An example value rebuilt from the synthetic patterns. ``key`` is the
+    field the value is under, which decides whether an integer is kept."""
     if isinstance(node, dict):
         return {k: _synth_value(v, k) for k, v in node.items()}
     if isinstance(node, list):
@@ -346,15 +348,20 @@ def _synth_value(node, key: str | None = None):
     return node
 
 
-def _made_up_run(match: re.Match[str]) -> str:
-    """A run of letters and digits that reads as a token or an unprefixed id
-    becomes a made-up one of the same length."""
-    run = match.group(0)
+def reads_as_token(run: str) -> bool:
+    """True for a run of letters and digits that mixes both and is not
+    already a made-up id: it reads as a token or an unprefixed id."""
     mixed = any(c.isdigit() for c in run) and any(c.isalpha() for c in run)
-    return made_up(run) if mixed and not MADE_UP_RUN.match(run) else run
+    return mixed and not MADE_UP_RUN.match(run)
 
 
-def synthesize(node):
+def _made_up_run(match: re.Match[str]) -> str:
+    """A run that reads as a token becomes a made-up one of the same length."""
+    run = match.group(0)
+    return made_up(run) if reads_as_token(run) else run
+
+
+def synthesize(node: Any) -> Any:
     """Rebuild the numbers and key suffixes of every example (``example``
     and ``examples`` values) from the synthetic patterns. Timestamps are
     rebuilt over the whole text by synthesize_datetimes."""
@@ -373,12 +380,12 @@ def synthesize_datetimes(text: str) -> str:
     return DATETIME.sub(lambda m: mapping[m.group(0)], text)
 
 
-def synthetic_violations(spec) -> list[str]:
+def synthetic_violations(spec: Any) -> list[str]:
     """Every example value in ``spec`` that is not built from the synthetic
     patterns, as ``path: value``."""
     out: list[str] = []
 
-    def check(node, path: str, key: str | None) -> None:
+    def check(node: Any, path: str, key: str | None) -> None:
         if isinstance(node, dict):
             for k, v in node.items():
                 check(v, f"{path}.{k}", k)
@@ -399,13 +406,9 @@ def synthetic_violations(spec) -> list[str]:
             for m in DATETIME.finditer(node):
                 if not SYNTHETIC_DATETIME.match(m.group(0)):
                     out.append(f"{path}: {m.group(0)}")
-            for m in MIXED_RUN.finditer(node):
-                run = m.group(0)
-                mixed = any(c.isdigit() for c in run) and any(c.isalpha() for c in run)
-                if mixed and not MADE_UP_RUN.match(run):
-                    out.append(f"{path}: {run}")
+            out.extend(f"{path}: {m.group(0)}" for m in MIXED_RUN.finditer(node) if reads_as_token(m.group(0)))
 
-    def walk(node, path: str) -> None:
+    def walk(node: Any, path: str) -> None:
         if isinstance(node, dict):
             for k, v in node.items():
                 if k in ("example", "examples"):
@@ -427,7 +430,8 @@ def clean_summary(text: str) -> str:
     return cleaned or "Example"
 
 
-def clean_examples(node) -> None:
+def clean_examples(node: Any) -> None:
+    """Clean the ``summary`` of every named example in ``node``, in place."""
     if isinstance(node, dict):
         examples = node.get("examples")
         if isinstance(examples, dict):
@@ -479,6 +483,7 @@ def check(text: str) -> list[str]:
 
 
 def source_commit(spec: Path) -> str | None:
+    """The git commit of the folder that holds ``spec``, or None outside a git checkout."""
     res = subprocess.run(
         ["git", "-C", str(spec.resolve().parent), "rev-parse", "HEAD"], capture_output=True, text=True, check=False
     )

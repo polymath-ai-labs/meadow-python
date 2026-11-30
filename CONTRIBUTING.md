@@ -10,7 +10,7 @@ cd meadow-python
 make test
 ```
 
-`make test` runs ruff, mypy (the package, and the examples in strict mode), the check that `_sync_api.py` is current, and the unit tests. It never calls a live Meadow. `PYTHON=3.11 make test` runs it on another supported version.
+`make test` runs ruff, mypy (the package, and the examples and scripts in strict mode), the check that `_sync_api.py` is current, and the unit tests. It never calls a live Meadow. `PYTHON=3.11 make test` runs it on another supported version.
 
 ## What is generated
 
