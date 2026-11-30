@@ -1,0 +1,168 @@
+"""An in-process fake of the Meadow API, for running the README's snippets
+and the files in ``examples/`` without a network.
+
+It answers by route, keeps the sandboxes and files it was given, and
+raises on a route it does not know, so a snippet that calls something new
+fails until the fake learns it. ``patched_clients`` makes ``meadow.Meadow``
+and ``meadow.AsyncMeadow`` talk to it whatever the code under test passes.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any
+
+import httpx2 as httpx
+import pytest
+import yaml
+
+import meadow
+from tests.conftest import BASE_URL, fixture
+
+SPEC = yaml.safe_load((Path(__file__).resolve().parent.parent / "openapi.yaml").read_text(encoding="utf-8"))
+T0 = "2026-01-01T00:00:00Z"
+FIRST_SANDBOX = "sbx_0000000000000000000000a1"
+SECOND_SANDBOX = "sbx_0000000000000000000000a2"
+EXEC_ID = "exec_0000000000000000000000e1"
+NEXT_CURSOR = "cur_0000000000000000000000c1"
+KEY = {"id": "key_0000000000000000000000k1", "project_id": "prj_0000000000000000000000p1", "created_at": T0}
+
+
+def spec_example(operation_id: str, status: str = "200") -> Any:
+    """The first example the spec gives for an operation's answer."""
+    for item in SPEC["paths"].values():
+        for operation in item.values():
+            if isinstance(operation, dict) and operation.get("operationId") == operation_id:
+                content = operation["responses"][status]["content"]["application/json"]
+                return next(iter(content["examples"].values()))["value"]
+    raise KeyError(operation_id)
+
+
+def sse(*events: tuple[str, Any]) -> bytes:
+    return b"".join(f"event: {name}\ndata: {json.dumps(data)}\n\n".encode() for name, data in events)
+
+
+class FakeMeadow:
+    """The fake server. Call it with a request to get the answer."""
+
+    def __init__(self) -> None:
+        self.sandboxes: dict[str, dict[str, Any]] = {FIRST_SANDBOX: fixture("sandbox_running.json")}
+        self.files: dict[tuple[str, str], bytes] = {}
+        self.requests: list[httpx.Request] = []
+        Route = tuple[str, re.Pattern[str], Callable[..., httpx.Response]]
+        self.routes: list[Route] = [
+            ("POST", re.compile(r"/v1/sandboxes"), self.create_sandbox),
+            ("GET", re.compile(r"/v1/sandboxes"), self.list_sandboxes),
+            ("GET", re.compile(r"/v1/sandboxes/([^/]+)"), self.get_sandbox),
+            ("DELETE", re.compile(r"/v1/sandboxes/([^/]+)"), self.delete_sandbox),
+            ("POST", re.compile(r"/v1/sandboxes/([^/]+)/exec"), self.exec),
+            ("GET", re.compile(r"/v1/sandboxes/([^/]+)/execs/([^/]+)"), self.get_exec),
+            ("PUT", re.compile(r"/v1/sandboxes/([^/]+)/files"), self.upload_file),
+            ("GET", re.compile(r"/v1/sandboxes/([^/]+)/files"), self.download_file),
+            ("GET", re.compile(r"/v1/key"), lambda request: self.json(200, KEY)),
+            ("GET", re.compile(r"/v1/me"), lambda request: self.json(200, spec_example("getMe"))),
+            ("GET", re.compile(r"/v1/members"), lambda request: self.json(200, spec_example("listMembers"))),
+        ]
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        request.read()
+        self.requests.append(request)
+        for method, pattern, answer in self.routes:
+            match = pattern.fullmatch(request.url.path)
+            if request.method == method and match:
+                return answer(request, *match.groups())
+        raise AssertionError(f"the fake Meadow has no route for {request.method} {request.url.path}")
+
+    @staticmethod
+    def json(status: int, body: Any) -> httpx.Response:
+        return httpx.Response(status, json=body, headers={"x-request-id": "req_000000000000000000000001"})
+
+    def not_found(self, code: str) -> httpx.Response:
+        body = {"error": {"type": "not_found", "code": code, "message": f"no such {code.split('_')[0]}"}}
+        return self.json(404, {**body, "request_id": "req_000000000000000000000404"})
+
+    def create_sandbox(self, request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        sandbox = {**fixture("sandbox_running.json"), "name": body.get("name")}
+        self.sandboxes[sandbox["id"]] = sandbox
+        return self.json(202, sandbox)
+
+    def list_sandboxes(self, request: httpx.Request) -> httpx.Response:
+        first = {**fixture("sandbox_running.json")}
+        second = {**fixture("sandbox_running.json"), "id": SECOND_SANDBOX}
+        if request.url.params.get("cursor") == NEXT_CURSOR:
+            return self.json(200, {"object": "list", "data": [second], "has_more": False, "next_cursor": None})
+        return self.json(200, {"object": "list", "data": [first], "has_more": True, "next_cursor": NEXT_CURSOR})
+
+    def get_sandbox(self, request: httpx.Request, sandbox_id: str) -> httpx.Response:
+        if sandbox_id not in self.sandboxes:
+            return self.not_found("sandbox_not_found")
+        return self.json(200, self.sandboxes[sandbox_id])
+
+    def delete_sandbox(self, request: httpx.Request, sandbox_id: str) -> httpx.Response:
+        if self.sandboxes.pop(sandbox_id, None) is None:
+            return self.not_found("sandbox_not_found")
+        return httpx.Response(204)
+
+    def exec(self, request: httpx.Request, sandbox_id: str) -> httpx.Response:
+        body = json.loads(request.content)
+        if body.get("stream"):
+            lines = [("stdout", f"line {i}\n") for i in (1, 2, 3)]
+            content = sse(*lines, ("exit", {"exit_code": 0, "timed_out": False}))
+            return httpx.Response(200, content=content, headers={"content-type": "text/event-stream"})
+        if body.get("background"):
+            return self.json(202, {"id": EXEC_ID, "object": "exec", "status": "running", "stdout": "", "stderr": ""})
+        result = {"exit_code": 0, "stdout": "hello from the sandbox\n", "stderr": "", "timed_out": False}
+        return self.json(200, result)
+
+    def get_exec(self, request: httpx.Request, sandbox_id: str, exec_id: str) -> httpx.Response:
+        output = "step 1\nstep 2\n"
+        return self.json(
+            200,
+            {"id": exec_id, "object": "exec", "status": "exited", "exit_code": 0, "stdout": output, "stderr": ""}
+            | {"stdout_offset": len(output), "stderr_offset": 0},
+        )
+
+    def upload_file(self, request: httpx.Request, sandbox_id: str) -> httpx.Response:
+        self.files[(sandbox_id, request.url.params["path"])] = request.content
+        return httpx.Response(204)
+
+    def download_file(self, request: httpx.Request, sandbox_id: str) -> httpx.Response:
+        content = self.files.get((sandbox_id, request.url.params["path"]))
+        if content is None:
+            return self.not_found("file_not_found")
+        return httpx.Response(200, content=content, headers={"content-type": "application/octet-stream"})
+
+
+@contextmanager
+def patched_clients(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeMeadow]:
+    """Make ``meadow.Meadow`` and ``meadow.AsyncMeadow`` send to a new fake,
+    and set the credentials the README and examples read from the
+    environment."""
+    server = FakeMeadow()
+
+    async def async_server(request: httpx.Request) -> httpx.Response:
+        await request.aread()
+        return server(request)
+
+    class Meadow(meadow.Meadow):
+        def __init__(self, **options: Any) -> None:
+            options.pop("base_url", None)
+            http = httpx.Client(transport=httpx.MockTransport(server))
+            super().__init__(base_url=BASE_URL, http_client=http, **options)
+
+    class AsyncMeadow(meadow.AsyncMeadow):
+        def __init__(self, **options: Any) -> None:
+            options.pop("base_url", None)
+            http = httpx.AsyncClient(transport=httpx.MockTransport(async_server))
+            super().__init__(base_url=BASE_URL, http_client=http, **options)
+
+    monkeypatch.setenv("MEADOW_API_KEY", "mdw_test_0000000000000000")
+    monkeypatch.setenv("MEADOW_SESSION_TOKEN", "session_0000000000000000")
+    monkeypatch.setattr(meadow, "Meadow", Meadow)
+    monkeypatch.setattr(meadow, "AsyncMeadow", AsyncMeadow)
+    yield server
