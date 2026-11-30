@@ -67,8 +67,8 @@ def sync_detailed(
 ) -> Response[Error | ProviderKeyList]:
     """List stored vendor credentials
 
-     Returns one entry per provider that has a stored credential, sorted by provider
-    name, in one response. Secrets are never returned. `last4` shows the last four
+     Returns one entry per stored key, sorted by provider name and then by
+    `position`, in one response. Secrets are never returned. `last4` shows the last four
     characters of the key so you can tell which one is stored.
 
     A `daytona` or `modal` entry also carries `sandbox_health`: whether recent
@@ -100,8 +100,8 @@ def sync(
 ) -> Error | ProviderKeyList | None:
     """List stored vendor credentials
 
-     Returns one entry per provider that has a stored credential, sorted by provider
-    name, in one response. Secrets are never returned. `last4` shows the last four
+     Returns one entry per stored key, sorted by provider name and then by
+    `position`, in one response. Secrets are never returned. `last4` shows the last four
     characters of the key so you can tell which one is stored.
 
     A `daytona` or `modal` entry also carries `sandbox_health`: whether recent
@@ -129,8 +129,8 @@ async def asyncio_detailed(
 ) -> Response[Error | ProviderKeyList]:
     """List stored vendor credentials
 
-     Returns one entry per provider that has a stored credential, sorted by provider
-    name, in one response. Secrets are never returned. `last4` shows the last four
+     Returns one entry per stored key, sorted by provider name and then by
+    `position`, in one response. Secrets are never returned. `last4` shows the last four
     characters of the key so you can tell which one is stored.
 
     A `daytona` or `modal` entry also carries `sandbox_health`: whether recent
@@ -160,8 +160,8 @@ async def asyncio(
 ) -> Error | ProviderKeyList | None:
     """List stored vendor credentials
 
-     Returns one entry per provider that has a stored credential, sorted by provider
-    name, in one response. Secrets are never returned. `last4` shows the last four
+     Returns one entry per stored key, sorted by provider name and then by
+    `position`, in one response. Secrets are never returned. `last4` shows the last four
     characters of the key so you can tell which one is stored.
 
     A `daytona` or `modal` entry also carries `sandbox_health`: whether recent

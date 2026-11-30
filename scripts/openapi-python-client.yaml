@@ -186,3 +186,11 @@ class_overrides:
   ModelRoutingSortOptionsPartition:
     class_name: ModelRoutingSortPartition
     module_name: model_routing_sort_partition
+  # The answer of reorderProviderKeys is a list of the provider's keys in
+  # their new order.
+  ReorderProviderKeysResponse200:
+    class_name: ProviderKeyOrderList
+    module_name: provider_key_order_list
+  ProviderKeyOrderListObject:
+    class_name: ListObject
+    module_name: list_object

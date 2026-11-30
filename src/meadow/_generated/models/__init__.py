@@ -86,6 +86,8 @@ from .model_routing_max_price import ModelRoutingMaxPrice
 from .model_routing_sort_by import ModelRoutingSortBy
 from .model_routing_sort_options import ModelRoutingSortOptions
 from .model_routing_sort_partition import ModelRoutingSortPartition
+from .named_provider_key_write import NamedProviderKeyWrite
+from .named_provider_key_write_credentials import NamedProviderKeyWriteCredentials
 from .network_rules import NetworkRules
 from .open_invite import OpenInvite
 from .port_access import PortAccess
@@ -115,6 +117,9 @@ from .project_write_routing_models import ProjectWriteRoutingModels
 from .project_write_routing_models_per_model import ProjectWriteRoutingModelsPerModel
 from .provider_key import ProviderKey
 from .provider_key_list import ProviderKeyList
+from .provider_key_order import ProviderKeyOrder
+from .provider_key_order_list import ProviderKeyOrderList
+from .provider_key_update import ProviderKeyUpdate
 from .provider_key_write import ProviderKeyWrite
 from .provider_key_write_credentials import ProviderKeyWriteCredentials
 from .provider_slug import ProviderSlug
@@ -272,6 +277,8 @@ __all__ = (
     "ModelRoutingSortBy",
     "ModelRoutingSortOptions",
     "ModelRoutingSortPartition",
+    "NamedProviderKeyWrite",
+    "NamedProviderKeyWriteCredentials",
     "NetworkRules",
     "OpenInvite",
     "PortAccess",
@@ -301,6 +308,9 @@ __all__ = (
     "ProjectWriteRoutingModelsPerModel",
     "ProviderKey",
     "ProviderKeyList",
+    "ProviderKeyOrder",
+    "ProviderKeyOrderList",
+    "ProviderKeyUpdate",
     "ProviderKeyWrite",
     "ProviderKeyWriteCredentials",
     "ProviderSlug",

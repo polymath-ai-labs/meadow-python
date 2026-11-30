@@ -2360,8 +2360,10 @@ class Projects(_Resource):
                 "completion": 4}}}``. ``models`` takes the fields of a model
                 call's ``provider`` (``order``, ``only``, ``ignore``,
                 ``allow_fallbacks``, ``sort``, ``max_price`` in US dollars per
-                million tokens) and ``per_model`` overrides; ``sandboxes`` and
-                ``lock`` are the sandbox defaults and the lock.
+                million tokens) and ``per_model`` overrides. An entry of
+                ``order``, ``only`` or ``ignore`` is a provider (``anthropic``) or
+                one of its keys (``anthropic:batch``). ``sandboxes`` and ``lock``
+                are the sandbox defaults and the lock.
             idempotency_key: The ``Idempotency-Key`` to send. Left out, the client
                 makes one. With a session token none is made.
             extra_body: Fields to add to the JSON body.
@@ -2968,7 +2970,9 @@ class ProviderKeys(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> SyncCursorPage[ProviderKey]:
-        """List the stored vendor keys, without their credentials.
+        """List the stored vendor keys, without their credentials: one entry per
+        key, sorted by provider and then by ``position``. A model provider can
+        hold up to 10 named keys, so a provider can appear more than once.
 
         Args:
             timeout: Seconds for this call, in place of the client's ``timeout``.
@@ -2998,7 +3002,9 @@ class ProviderKeys(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> ProviderKey:
-        """Store the credential for a vendor, replacing the one stored before.
+        """Store the credential of a vendor's first key (``position`` 1), replacing
+        the one stored before. A vendor with no key gets one named ``default``;
+        its other keys stay as they are (``set_key`` stores one by name).
         Meadow checks it with the vendor first, and never returns it.
 
         Args:
@@ -3042,7 +3048,8 @@ class ProviderKeys(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> None:
-        """Remove the stored key for a vendor.
+        """Remove a vendor's first key (``position`` 1). Its other keys stay and
+        move up; ``delete_key`` removes one by name.
 
         Args:
             provider: The vendor.
@@ -3067,7 +3074,7 @@ class ProviderKeys(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> ProviderKey:
-        """Check the stored credential for a vendor again, without sending it.
+        """Check the credential of a vendor's first key again, without sending it.
 
         Needs the ``admin`` scope, or the session of an ``owner`` or ``admin``.
 
@@ -3091,6 +3098,253 @@ class ProviderKeys(_Resource):
         """
         return self._client._run(
             ops.provider_keys_verify(provider, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    def set_key(
+        self,
+        provider: str,
+        name: str,
+        *,
+        credentials: Mapping[str, Any],
+        project_ids: Sequence[str] | None = None,
+        allowed_models: Sequence[str] | None | NotGiven = NOT_GIVEN,
+        disabled: bool | None = None,
+        position: int | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> ProviderKey:
+        """Store a credential under a key name. A new name adds a key, last in
+        the order unless ``position`` says otherwise. A name the vendor already
+        has replaces that key's credential and ``project_ids``, and the settings
+        you pass. Meadow checks the credential with the vendor first, and never
+        returns it.
+
+        A model provider holds up to 10 keys; ``daytona`` and ``modal`` hold one.
+        Needs the ``admin`` scope, or the session of an ``owner`` or ``admin``.
+
+        Args:
+            provider: The vendor, such as ``anthropic``.
+            name: The key's name: 1 to 64 of ``a-z``, ``0-9``, ``_`` and ``-``.
+            credentials: The vendor's fields, as for ``set``.
+            project_ids: The projects that may use the key. Left out or None,
+                every project.
+            allowed_models: The models the key may serve. None sends null, which
+                means every model. Left out, a replace keeps the key's list and a
+                new key serves every model.
+            disabled: True stores the key switched off. Left out or None, not sent.
+            position: Where the key goes among the vendor's keys, from 1.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The stored key, without its credential.
+
+        Raises:
+            BadRequestError: the vendor refused the credential, or the vendor
+                holds its most keys (``provider_key_limit_reached``,
+                ``provider_single_key_only``). Nothing was stored.
+            InternalServerError: Meadow could not reach the vendor (502). Nothing
+                was stored; try again.
+            MeadowError: ``provider`` is not a known vendor, or ``name`` cannot go
+                into a URL. No request is sent.
+
+        Example::
+
+            client.provider_keys.set_key(
+                "anthropic", "batch", credentials={"api_key": "sk-ant-..."}, allowed_models=["claude-haiku-4-5"]
+            )
+        """
+        body = {
+            "credentials": dict(credentials),
+            "project_ids": _list(project_ids),
+            **_not_none(disabled=disabled, position=position),
+            **_passed(allowed_models=_list(allowed_models)),
+        }
+        return self._client._run(
+            ops.provider_keys_set_key(provider, name, body=body, timeout=timeout),
+            max_retries=max_retries,
+            extra_headers=extra_headers,
+        )
+
+    def update_key(
+        self,
+        provider: str,
+        name: str,
+        *,
+        new_name: str | NotGiven = NOT_GIVEN,
+        disabled: bool | None = None,
+        project_ids: Sequence[str] | None | NotGiven = NOT_GIVEN,
+        allowed_models: Sequence[str] | None | NotGiven = NOT_GIVEN,
+        position: int | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> ProviderKey:
+        """Change a named key without its credential: rename it, switch it off
+        or on, limit it, or move it. Only the arguments you pass are sent, so a
+        field you leave out keeps its value. A rename keeps the key's ``id``, so
+        project routing that names the key keeps working.
+
+        Needs the ``admin`` scope, or the session of an ``owner`` or ``admin``.
+
+        Args:
+            provider: The vendor.
+            name: The key's current name.
+            new_name: A new name for the key (the API's ``name`` field).
+            disabled: True switches the key off, False on. None is not sent.
+            project_ids: The projects that may use the key. None sends null,
+                which lets every project use it.
+            allowed_models: The models the key may serve. None sends null, which
+                lets it serve every model.
+            position: Where the key goes among the vendor's keys, from 1.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The changed key.
+
+        Raises:
+            NotFoundError: the vendor has no key by that name.
+            ConflictError: another key of the vendor has ``new_name``
+                (``provider_key_name_taken``).
+            MeadowError: ``provider`` is not a known vendor, or ``name`` cannot go
+                into a URL. No request is sent.
+
+        Example::
+
+            client.provider_keys.update_key("anthropic", "batch", new_name="team-a", disabled=True)
+        """
+        body = {
+            **_not_none(disabled=disabled, position=position),
+            **_passed(name=new_name, project_ids=_list(project_ids), allowed_models=_list(allowed_models)),
+        }
+        return self._client._run(
+            ops.provider_keys_update_key(provider, name, body=body, timeout=timeout),
+            max_retries=max_retries,
+            extra_headers=extra_headers,
+        )
+
+    def delete_key(
+        self,
+        provider: str,
+        name: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Delete one named key. The keys after it move up one position, model
+        calls stop using it at once, and project routing that names it skips it.
+
+        Needs the ``admin`` scope, or the session of an ``owner`` or ``admin``.
+
+        Args:
+            provider: The vendor.
+            name: The key's name.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Raises:
+            NotFoundError: the vendor has no key by that name.
+            MeadowError: ``provider`` is not a known vendor, or ``name`` cannot go
+                into a URL. No request is sent.
+        """
+        self._client._run(
+            ops.provider_keys_delete_key(provider, name, timeout=timeout),
+            max_retries=max_retries,
+            extra_headers=extra_headers,
+        )
+
+    def verify_key(
+        self,
+        provider: str,
+        name: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> ProviderKey:
+        """Check one named key's credential with the vendor again, as ``verify``
+        does for the first key. It does not try the models in ``allowed_models``.
+
+        Needs the ``admin`` scope, or the session of an ``owner`` or ``admin``.
+
+        Args:
+            provider: The vendor.
+            name: The key's name.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The key. When the vendor accepts the credential, ``verified_at`` is now.
+
+        Raises:
+            BadRequestError: the vendor refused it. Nothing changes.
+            NotFoundError: the vendor has no key by that name.
+            MeadowError: ``provider`` is not a known vendor, or ``name`` cannot go
+                into a URL. No request is sent.
+        """
+        return self._client._run(
+            ops.provider_keys_verify_key(provider, name, timeout=timeout),
+            max_retries=max_retries,
+            extra_headers=extra_headers,
+        )
+
+    def reorder(
+        self,
+        provider: str,
+        names: Sequence[str],
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> SyncCursorPage[ProviderKey]:
+        """Set the order a vendor's keys are tried in. The first key is the one
+        ``set``, ``delete`` and ``verify`` act on.
+
+        Needs the ``admin`` scope, or the session of an ``owner`` or ``admin``.
+
+        Args:
+            provider: The vendor.
+            names: Every key name of the vendor, once each, in the order to try them.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The vendor's keys in their new order, in one page.
+
+        Raises:
+            BadRequestError: ``names`` does not name every key of the vendor once.
+            MeadowError: ``provider`` is not a known vendor. No request is sent.
+
+        Example::
+
+            client.provider_keys.reorder("anthropic", ["batch", "default"])
+        """
+        return _page(
+            self._client._run(
+                ops.provider_keys_reorder(provider, names, timeout=timeout),
+                max_retries=max_retries,
+                extra_headers=extra_headers,
+            ),
+            None,
+            _unchanged,
         )
 
 

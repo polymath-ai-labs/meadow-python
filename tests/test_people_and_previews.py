@@ -1,5 +1,5 @@
 """The people, invites, project members, route preview, provider key check,
-generation lookup, pricing and retention calls. Each case runs on the sync and the async
+named provider keys, generation lookup, pricing and retention calls. Each case runs on the sync and the async
 client and reads the request the fake server received: method, path, body,
 and whether a credential was sent."""
 
@@ -24,6 +24,18 @@ PROJECT = "prj_0000000000000000000000p1"
 USER = "usr_0000000000000000000000u1"
 INVITE = "inv_0000000000000000000000v1"
 GENERATION = "req_000000000000000000000138"
+NAMED_KEY = {
+    "provider": "anthropic",
+    "id": "pk_00000000000000000000000000000001",
+    "name": "batch",
+    "position": 2,
+    "disabled": False,
+    "allowed_models": ["claude-haiku-4-5"],
+    "last4": "a1B2",
+    "project_ids": None,
+    "verified_at": T0,
+    "created_at": T0,
+}
 PROJECT_MEMBER = {"user_id": USER, "email": "grace@example.com", "added_at": T0}
 MEMBER = {
     "user_id": USER,
@@ -110,6 +122,68 @@ CASES: list[tuple[str, Callable[[Any], Any], int, Any, str, str, Any, bool, type
         None,
         True,
         types.Retention,
+    ),
+    (
+        "provider_keys.set_key",
+        lambda c: c.provider_keys.set_key(
+            "anthropic", "batch", credentials={"api_key": "sk-0000"}, allowed_models=["claude-haiku-4-5"], position=2
+        ),
+        200,
+        NAMED_KEY,
+        "PUT",
+        "/v1/provider-keys/anthropic/keys/batch",
+        {
+            "credentials": {"api_key": "sk-0000"},
+            "project_ids": None,
+            "allowed_models": ["claude-haiku-4-5"],
+            "position": 2,
+        },
+        True,
+        types.ProviderKey,
+    ),
+    (
+        "provider_keys.update_key",
+        lambda c: c.provider_keys.update_key("anthropic", "batch", new_name="team-a", disabled=True),
+        200,
+        {**NAMED_KEY, "name": "team-a", "disabled": True},
+        "PATCH",
+        "/v1/provider-keys/anthropic/keys/batch",
+        {"name": "team-a", "disabled": True},
+        True,
+        types.ProviderKey,
+    ),
+    (
+        "provider_keys.delete_key",
+        lambda c: c.provider_keys.delete_key("anthropic", "batch"),
+        204,
+        None,
+        "DELETE",
+        "/v1/provider-keys/anthropic/keys/batch",
+        None,
+        True,
+        None,
+    ),
+    (
+        "provider_keys.verify_key",
+        lambda c: c.provider_keys.verify_key("anthropic", "batch"),
+        200,
+        NAMED_KEY,
+        "POST",
+        "/v1/provider-keys/anthropic/keys/batch/verify",
+        None,
+        True,
+        types.ProviderKey,
+    ),
+    (
+        "provider_keys.reorder",
+        lambda c: c.provider_keys.reorder("anthropic", ["batch", "default"]),
+        200,
+        {"object": "list", "has_more": False, "data": [{**NAMED_KEY, "position": 1}]},
+        "PUT",
+        "/v1/provider-keys/anthropic/order",
+        {"order": ["batch", "default"]},
+        True,
+        None,
     ),
     (
         "usage.get_generation",
@@ -368,6 +442,66 @@ def test_a_route_preview_takes_the_create_fields_and_extra_body() -> None:
     assert isinstance(route.candidates, list)
 
 
+@pytest.mark.parametrize(
+    ("call", "body"),
+    [
+        (lambda c: c.provider_keys.update_key("openai", "a"), {}),
+        (
+            lambda c: c.provider_keys.update_key("openai", "a", project_ids=None, allowed_models=None),
+            {"project_ids": None, "allowed_models": None},
+        ),
+        (
+            lambda c: c.provider_keys.update_key("openai", "a", project_ids=["prj_1"], position=1, disabled=False),
+            {"project_ids": ["prj_1"], "position": 1, "disabled": False},
+        ),
+        (
+            lambda c: c.provider_keys.set_key("openai", "a", credentials={"api_key": "k"}, allowed_models=None),
+            {"credentials": {"api_key": "k"}, "project_ids": None, "allowed_models": None},
+        ),
+        (
+            lambda c: c.provider_keys.set_key("openai", "a", credentials={"api_key": "k"}, project_ids=("prj_1",)),
+            {"credentials": {"api_key": "k"}, "project_ids": ["prj_1"]},
+        ),
+    ],
+    ids=["update nothing", "update to null", "update values", "set_key null models", "set_key projects"],
+)
+async def test_a_named_key_call_sends_only_what_was_passed(call: Callable[[Any], Any], body: Any) -> None:
+    for make in (client_for, async_client_for):
+        recorder = Recorder(reply(200, NAMED_KEY))
+        await _call(make(recorder), call)
+        assert json.loads(recorder.requests[0].content) == body
+
+
+async def test_a_reorder_returns_the_keys_as_one_page() -> None:
+    answer = {
+        "object": "list",
+        "has_more": False,
+        "data": [{**NAMED_KEY, "position": 1}, {**NAMED_KEY, "name": "default"}],
+    }
+    for make in (client_for, async_client_for):
+        page = await _call(
+            make(Recorder(reply(200, answer))), lambda c: c.provider_keys.reorder("anthropic", ("batch", "default"))
+        )
+        assert [key.name for key in page.data] == ["batch", "default"]
+        assert page.has_next_page() is False
+        assert page._request_id == "req_000000000000000000000001"
+
+
+def test_a_listed_provider_can_have_several_named_keys() -> None:
+    answer = {"object": "list", "has_more": False, "data": [NAMED_KEY, {**NAMED_KEY, "name": "default", "position": 1}]}
+    page = client_for(Recorder(reply(200, answer))).provider_keys.list()
+    assert [(str(k.provider), k.name, k.position) for k in page.data] == [
+        ("anthropic", "batch", 2),
+        ("anthropic", "default", 1),
+    ]
+
+
+def test_an_unknown_named_key_raises_not_found() -> None:
+    error = {"error": {"type": "not_found", "code": "provider_key_not_found", "message": "no such key"}}
+    with pytest.raises(meadow.NotFoundError):
+        client_for(Recorder(reply(404, error))).provider_keys.verify_key("anthropic", "nope")
+
+
 async def test_a_generation_is_looked_up_by_id_in_the_query() -> None:
     answer = example("getGeneration", "200")
     for make in (client_for, async_client_for):
@@ -410,8 +544,11 @@ def test_a_session_only_call_shows_the_server_s_refusal() -> None:
         lambda c: c.invites.get_link("a/b"),
         lambda c: c.projects.add_member(PROJECT, "u%2Fx"),
         lambda c: c.provider_keys.verify("nope"),
+        lambda c: c.provider_keys.delete_key("anthropic", "a/b"),
+        lambda c: c.provider_keys.verify_key("anthropic", ".."),
+        lambda c: c.provider_keys.reorder("nope", ["a"]),
     ],
-    ids=["member", "invite link", "project member", "provider"],
+    ids=["member", "invite link", "project member", "provider", "key name", "dot key name", "reorder provider"],
 )
 async def test_an_id_that_could_reach_another_route_is_refused(call: Callable[[Any], Any]) -> None:
     for make in (client_for, async_client_for):

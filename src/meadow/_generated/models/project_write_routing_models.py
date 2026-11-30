@@ -1,13 +1,12 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..models.model_routing_sort_by import ModelRoutingSortBy
-from ..models.provider_slug import ProviderSlug
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
@@ -24,13 +23,16 @@ class ProjectWriteRoutingModels:
     """Defaults for model calls.
 
     Attributes:
-        order (list[ProviderSlug] | Unset): Providers to try first, in this order. Providers not named are still tried
+        order (list[str] | Unset): Providers to try first, in this order. An entry `provider:key` puts that key
+            of the provider first among its keys. Providers not named are still tried
             afterwards, in the default order. When neither the request nor the project
             sets it, Meadow uses the model's own vendor, then hosts (`azure`,
             `bedrock`, `vertex`, `fireworks`), then `openrouter`. Providers the account
             has no key for are skipped.
-        only (list[ProviderSlug] | Unset): Use only these providers. Others are never tried.
-        ignore (list[ProviderSlug] | Unset): Never use these providers.
+        only (list[str] | Unset): Use only these providers. Others are never tried. When the list names keys of
+            a provider (`provider:key`) and not the provider alone, only those keys of it
+            are used.
+        ignore (list[str] | Unset): Never use these providers. An entry `provider:key` skips that key alone.
         allow_fallbacks (bool | Unset): When false, only the first provider is tried, and the ids in `models` are not
             tried. Default: True.
         sort (ModelRoutingSortBy | ModelRoutingSortOptions | Unset): Order the providers by list price, cheapest first,
@@ -68,9 +70,9 @@ class ProjectWriteRoutingModels:
             here replaces the same project-wide field for that model.
     """
 
-    order: list[ProviderSlug] | Unset = UNSET
-    only: list[ProviderSlug] | Unset = UNSET
-    ignore: list[ProviderSlug] | Unset = UNSET
+    order: list[str] | Unset = UNSET
+    only: list[str] | Unset = UNSET
+    ignore: list[str] | Unset = UNSET
     allow_fallbacks: bool | Unset = True
     sort: ModelRoutingSortBy | ModelRoutingSortOptions | Unset = UNSET
     max_price: ModelRoutingMaxPrice | Unset = UNSET
@@ -81,24 +83,15 @@ class ProjectWriteRoutingModels:
     def to_dict(self) -> dict[str, Any]:
         order: list[str] | Unset = UNSET
         if not isinstance(self.order, Unset):
-            order = []
-            for order_item_data in self.order:
-                order_item = order_item_data.value
-                order.append(order_item)
+            order = self.order
 
         only: list[str] | Unset = UNSET
         if not isinstance(self.only, Unset):
-            only = []
-            for only_item_data in self.only:
-                only_item = only_item_data.value
-                only.append(only_item)
+            only = self.only
 
         ignore: list[str] | Unset = UNSET
         if not isinstance(self.ignore, Unset):
-            ignore = []
-            for ignore_item_data in self.ignore:
-                ignore_item = ignore_item_data.value
-                ignore.append(ignore_item)
+            ignore = self.ignore
 
         allow_fallbacks = self.allow_fallbacks
 
@@ -145,32 +138,11 @@ class ProjectWriteRoutingModels:
         from ..models.project_write_routing_models_per_model import ProjectWriteRoutingModelsPerModel  # noqa: PLC0415
 
         d = dict(src_dict)
-        _order = d.pop("order", UNSET)
-        order: list[ProviderSlug] | Unset = UNSET
-        if _order is not UNSET:
-            order = []
-            for order_item_data in _order:
-                order_item = ProviderSlug(order_item_data)
+        order = cast(list[str], d.pop("order", UNSET))
 
-                order.append(order_item)
+        only = cast(list[str], d.pop("only", UNSET))
 
-        _only = d.pop("only", UNSET)
-        only: list[ProviderSlug] | Unset = UNSET
-        if _only is not UNSET:
-            only = []
-            for only_item_data in _only:
-                only_item = ProviderSlug(only_item_data)
-
-                only.append(only_item)
-
-        _ignore = d.pop("ignore", UNSET)
-        ignore: list[ProviderSlug] | Unset = UNSET
-        if _ignore is not UNSET:
-            ignore = []
-            for ignore_item_data in _ignore:
-                ignore_item = ProviderSlug(ignore_item_data)
-
-                ignore.append(ignore_item)
+        ignore = cast(list[str], d.pop("ignore", UNSET))
 
         allow_fallbacks = d.pop("allow_fallbacks", UNSET)
 

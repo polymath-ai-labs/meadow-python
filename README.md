@@ -300,6 +300,27 @@ An empty list is sent as written where the API reads it differently from a missi
 | `max_response_bytes` | 32 MiB | The largest JSON answer read, after decompression. A larger one raises `meadow.ResponseTooLargeError`. |
 | `max_download_bytes` | 2 GiB | The largest file `download_file` and `download_file_to` read. `download_file_to` writes to a file object chunk by chunk. |
 
+## Provider keys
+
+Meadow calls model providers and sandbox vendors with your own keys. A model provider holds up to 10 named keys, tried in `position` order on each model call; `daytona` and `modal` hold one. `set`, `delete` and `verify` act on a provider's first key, and the `_key` methods act on one key by name:
+
+```python
+from meadow import Meadow
+
+client = Meadow()
+
+client.provider_keys.set_key(
+    "anthropic", "batch", credentials={"api_key": "sk-ant-..."}, allowed_models=["claude-haiku-4-5"]
+)
+client.provider_keys.reorder("anthropic", ["batch", "default"])
+client.provider_keys.update_key("anthropic", "batch", disabled=True)
+
+for key in client.provider_keys.list():
+    print(key.provider, key.name, key.position, key.disabled)
+```
+
+`list()` has one entry per key, so a provider can appear more than once. `update_key` sends only the arguments you pass; `new_name=` renames the key and keeps its `id`, so project routing that names it keeps working. `verify_key` checks one key with the vendor again, and `delete_key` removes it. In routing, `order`, `only` and `ignore` take a provider (`anthropic`) or one of its keys (`anthropic:batch`).
+
 ## The rest of the API
 
 | Group | Methods |
@@ -308,7 +329,7 @@ An empty list is sent as written where the API reads it differently from a missi
 | `client.images` | `create`, `list`, `get`, `delete`, `create_build_context` |
 | `client.projects` | `create`, `list`, `get`, `update`, `delete`, `list_members`, `add_member`, `remove_member` |
 | `client.keys` | `create`, `list`, `get`, `get_current`, `update`, `revoke`, `rotate` |
-| `client.provider_keys` | `list`, `set`, `delete`, `verify` |
+| `client.provider_keys` | `list`, `set`, `delete`, `verify`, `set_key`, `update_key`, `delete_key`, `verify_key`, `reorder` |
 | `client.usage` | `get`, `list_requests`, `get_generation`, `get_pricing`, `get_retention` |
 | `client.budgets` | `get`, `set`, `delete` for the account; `get_project`, `set_project`, `delete_project` for a project |
 | `client.audit_logs` | `list` |

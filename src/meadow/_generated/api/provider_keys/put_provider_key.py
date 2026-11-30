@@ -104,8 +104,11 @@ def sync_detailed(
 ) -> Response[Error | ProviderKey]:
     """ Store or replace a vendor credential
 
-     Stores the credential for one provider, replacing any credential stored for it
-    before. Meadow first makes one cheap read call to the vendor to check the
+     Stores the credential of the provider's first key (the key at position 1),
+    replacing the credential stored for it before. A provider with no key gets one
+    named `default`. A provider with several keys keeps the others: use
+    `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one
+    cheap read call to the vendor to check the
     credential. A credential the vendor rejects is not saved and the call returns
     400. If the vendor cannot be reached the call returns 502, and you can retry.
 
@@ -208,8 +211,11 @@ def sync(
 ) -> Error | ProviderKey | None:
     """ Store or replace a vendor credential
 
-     Stores the credential for one provider, replacing any credential stored for it
-    before. Meadow first makes one cheap read call to the vendor to check the
+     Stores the credential of the provider's first key (the key at position 1),
+    replacing the credential stored for it before. A provider with no key gets one
+    named `default`. A provider with several keys keeps the others: use
+    `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one
+    cheap read call to the vendor to check the
     credential. A credential the vendor rejects is not saved and the call returns
     400. If the vendor cannot be reached the call returns 502, and you can retry.
 
@@ -307,8 +313,11 @@ async def asyncio_detailed(
 ) -> Response[Error | ProviderKey]:
     """ Store or replace a vendor credential
 
-     Stores the credential for one provider, replacing any credential stored for it
-    before. Meadow first makes one cheap read call to the vendor to check the
+     Stores the credential of the provider's first key (the key at position 1),
+    replacing the credential stored for it before. A provider with no key gets one
+    named `default`. A provider with several keys keeps the others: use
+    `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one
+    cheap read call to the vendor to check the
     credential. A credential the vendor rejects is not saved and the call returns
     400. If the vendor cannot be reached the call returns 502, and you can retry.
 
@@ -409,8 +418,11 @@ async def asyncio(
 ) -> Error | ProviderKey | None:
     """ Store or replace a vendor credential
 
-     Stores the credential for one provider, replacing any credential stored for it
-    before. Meadow first makes one cheap read call to the vendor to check the
+     Stores the credential of the provider's first key (the key at position 1),
+    replacing the credential stored for it before. A provider with no key gets one
+    named `default`. A provider with several keys keeps the others: use
+    `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one
+    cheap read call to the vendor to check the
     credential. A credential the vendor rejects is not saved and the call returns
     400. If the vendor cannot be reached the call returns 502, and you can retry.
 

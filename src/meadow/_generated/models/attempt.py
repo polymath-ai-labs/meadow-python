@@ -33,6 +33,9 @@ class Attempt:
             - `timeout`: the vendor did not answer in time.
             - `rate_limited`: the vendor answered 429.
             - `error`: any other failure.
+        provider_key (str | Unset): The name of the stored key this try used. Present on a model call when the
+            provider has more than one usable key, because each key is tried in turn
+            (`GET /v1/provider-keys`).
         reason (AttemptReason | Unset): A stable code for why the try ended as it did. It is narrower than
             `outcome`, and it is the code to branch on or to count. More values can be
             added: treat one you do not know like `vendor_error`.
@@ -70,6 +73,7 @@ class Attempt:
 
     provider: ProviderSlug
     outcome: AttemptOutcome
+    provider_key: str | Unset = UNSET
     reason: AttemptReason | Unset = UNSET
     started_at: datetime.datetime | Unset = UNSET
     finished_at: datetime.datetime | Unset = UNSET
@@ -82,6 +86,8 @@ class Attempt:
         provider = self.provider.value
 
         outcome = self.outcome.value
+
+        provider_key = self.provider_key
 
         reason: str | Unset = UNSET
         if not isinstance(self.reason, Unset):
@@ -107,6 +113,8 @@ class Attempt:
                 "outcome": outcome,
             }
         )
+        if provider_key is not UNSET:
+            field_dict["provider_key"] = provider_key
         if reason is not UNSET:
             field_dict["reason"] = reason
         if started_at is not UNSET:
@@ -126,6 +134,8 @@ class Attempt:
         provider = ProviderSlug(d.pop("provider"))
 
         outcome = AttemptOutcome(d.pop("outcome"))
+
+        provider_key = d.pop("provider_key", UNSET)
 
         _reason = d.pop("reason", UNSET)
         reason: AttemptReason | Unset
@@ -155,6 +165,7 @@ class Attempt:
         attempt = cls(
             provider=provider,
             outcome=outcome,
+            provider_key=provider_key,
             reason=reason,
             started_at=started_at,
             finished_at=finished_at,

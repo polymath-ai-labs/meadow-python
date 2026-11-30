@@ -147,4 +147,4 @@ def test_unit_tests_never_reach_a_live_meadow() -> None:
         capture_output=True,
         text=True,
     )
-    assert "2 skipped" in result.stdout, result.stdout
+    assert "3 skipped" in result.stdout, result.stdout
