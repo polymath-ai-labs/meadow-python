@@ -38,7 +38,7 @@ from ._generated.models import (
     AuditLog,
     Budget,
     BuildContext,
-    CreateKeyResponse201,
+    CreatedKey,
     Exec,
     ExecResult,
     Image,
@@ -55,13 +55,11 @@ from ._generated.models import (
     ProviderKey,
     Resources,
     Retention,
-    RotateKeyResponse200,
+    RotatedKey,
     SandboxCost,
-    SandboxFailureReasonType1,
-    SandboxFailureReasonType2Type1,
-    SandboxFailureReasonType3Type1,
+    SandboxFailureReason,
     SandboxLabels,
-    SandboxProviderType0,
+    SandboxProvider,
     SandboxRoute,
     SkippedProvider,
     SshAccess,
@@ -78,7 +76,6 @@ from ._streaming import ExecEvent, ExecStreamParser, StreamTooLarge
 from ._version import __version__
 
 T = TypeVar("T")
-FailureReason = SandboxFailureReasonType1 | SandboxFailureReasonType2Type1 | SandboxFailureReasonType3Type1
 DEFAULT_BASE_URL = "https://api.usemeadow.ai"
 DEFAULT_MAX_RESPONSE_BYTES = 32 << 20
 DEFAULT_MAX_DOWNLOAD_BYTES = 2 << 30
@@ -662,12 +659,12 @@ class Sandbox:
         return self.data.name
 
     @property
-    def failure_reason(self) -> None | FailureReason | Unset:
+    def failure_reason(self) -> None | SandboxFailureReason | Unset:
         """Why a ``failed`` sandbox failed."""
         return self.data.failure_reason
 
     @property
-    def provider(self) -> None | SandboxProviderType0 | Unset:
+    def provider(self) -> None | SandboxProvider | Unset:
         """The vendor that runs the sandbox, once one was chosen."""
         return self.data.provider
 
@@ -2586,7 +2583,7 @@ class Keys(_Resource):
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
-    ) -> CreateKeyResponse201:
+    ) -> CreatedKey:
         """Mint a key. A field left as None is not sent; ``0`` and ``[]`` are sent
         as written.
 
@@ -2860,7 +2857,7 @@ class Keys(_Resource):
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
-    ) -> RotateKeyResponse200:
+    ) -> RotatedKey:
         """Replace a key's secret. The key keeps its id and settings.
 
         It sends an ``Idempotency-Key``, and a 429 is retried with the same one.

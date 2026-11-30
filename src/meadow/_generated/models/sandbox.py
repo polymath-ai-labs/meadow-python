@@ -7,10 +7,8 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..models.sandbox_failure_reason_type_1 import SandboxFailureReasonType1
-from ..models.sandbox_failure_reason_type_2_type_1 import SandboxFailureReasonType2Type1
-from ..models.sandbox_failure_reason_type_3_type_1 import SandboxFailureReasonType3Type1
-from ..models.sandbox_provider_type_0 import SandboxProviderType0
+from ..models.sandbox_failure_reason import SandboxFailureReason
+from ..models.sandbox_provider import SandboxProvider
 from ..models.sandbox_status import SandboxStatus
 from ..types import UNSET, Unset
 
@@ -41,8 +39,7 @@ class Sandbox:
               `failure_reason`.
         created_at (datetime.datetime): When the create call was accepted.
         name (None | str | Unset): The label given at create. Null when none was given.
-        failure_reason (None | SandboxFailureReasonType1 | SandboxFailureReasonType2Type1 |
-            SandboxFailureReasonType3Type1 | Unset): Why the sandbox is `failed`. Null otherwise.
+        failure_reason (None | SandboxFailureReason | Unset): Why the sandbox is `failed`. Null otherwise.
 
             - `all_providers_failed`: every provider in the route failed, for mixed
               reasons. Read `attempts`.
@@ -52,7 +49,7 @@ class Sandbox:
             - `provider_lost`: the sandbox was running and the provider lost it, for
               example because the image's main command exited on Modal.
             - `internal`: Meadow failed.
-        provider (None | SandboxProviderType0 | Unset): The provider hosting the sandbox. Null until one accepts it.
+        provider (None | SandboxProvider | Unset): The provider hosting the sandbox. Null until one accepts it.
         provider_sandbox_id (None | str | Unset): The vendor's own id, for finding the sandbox in their dashboard.
         attempts (list[Attempt] | Unset): Every try to create the sandbox, in order. Empty until the first try ends.
         skipped_providers (list[SkippedProvider] | Unset): Providers Meadow moved to the end of the route because their
@@ -105,10 +102,8 @@ class Sandbox:
     status: SandboxStatus
     created_at: datetime.datetime
     name: None | str | Unset = UNSET
-    failure_reason: (
-        None | SandboxFailureReasonType1 | SandboxFailureReasonType2Type1 | SandboxFailureReasonType3Type1 | Unset
-    ) = UNSET
-    provider: None | SandboxProviderType0 | Unset = UNSET
+    failure_reason: None | SandboxFailureReason | Unset = UNSET
+    provider: None | SandboxProvider | Unset = UNSET
     provider_sandbox_id: None | str | Unset = UNSET
     attempts: list[Attempt] | Unset = UNSET
     skipped_providers: list[SkippedProvider] | Unset = UNSET
@@ -144,11 +139,7 @@ class Sandbox:
         failure_reason: None | str | Unset
         if isinstance(self.failure_reason, Unset):
             failure_reason = UNSET
-        elif isinstance(self.failure_reason, SandboxFailureReasonType1):
-            failure_reason = self.failure_reason.value
-        elif isinstance(self.failure_reason, SandboxFailureReasonType2Type1):
-            failure_reason = self.failure_reason.value
-        elif isinstance(self.failure_reason, SandboxFailureReasonType3Type1):
+        elif isinstance(self.failure_reason, SandboxFailureReason):
             failure_reason = self.failure_reason.value
         else:
             failure_reason = self.failure_reason
@@ -156,7 +147,7 @@ class Sandbox:
         provider: None | str | Unset
         if isinstance(self.provider, Unset):
             provider = UNSET
-        elif isinstance(self.provider, SandboxProviderType0):
+        elif isinstance(self.provider, SandboxProvider):
             provider = self.provider.value
         else:
             provider = self.provider
@@ -301,9 +292,7 @@ class Sandbox:
 
         name = _parse_name(d.pop("name", UNSET))
 
-        def _parse_failure_reason(
-            data: object,
-        ) -> None | SandboxFailureReasonType1 | SandboxFailureReasonType2Type1 | SandboxFailureReasonType3Type1 | Unset:
+        def _parse_failure_reason(data: object) -> None | SandboxFailureReason | Unset:
             if data is None:
                 return data
             if isinstance(data, Unset):
@@ -311,39 +300,16 @@ class Sandbox:
             try:
                 if not isinstance(data, str):
                     raise TypeError()
-                failure_reason_type_1 = SandboxFailureReasonType1(data)
+                failure_reason_type_1 = SandboxFailureReason(data)
 
                 return failure_reason_type_1
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
-            try:
-                if not isinstance(data, str):
-                    raise TypeError()
-                failure_reason_type_2_type_1 = SandboxFailureReasonType2Type1(data)
-
-                return failure_reason_type_2_type_1
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            try:
-                if not isinstance(data, str):
-                    raise TypeError()
-                failure_reason_type_3_type_1 = SandboxFailureReasonType3Type1(data)
-
-                return failure_reason_type_3_type_1
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            return cast(
-                None
-                | SandboxFailureReasonType1
-                | SandboxFailureReasonType2Type1
-                | SandboxFailureReasonType3Type1
-                | Unset,
-                data,
-            )
+            return cast(None | SandboxFailureReason | Unset, data)
 
         failure_reason = _parse_failure_reason(d.pop("failure_reason", UNSET))
 
-        def _parse_provider(data: object) -> None | SandboxProviderType0 | Unset:
+        def _parse_provider(data: object) -> None | SandboxProvider | Unset:
             if data is None:
                 return data
             if isinstance(data, Unset):
@@ -351,12 +317,12 @@ class Sandbox:
             try:
                 if not isinstance(data, str):
                     raise TypeError()
-                provider_type_0 = SandboxProviderType0(data)
+                provider_type_0 = SandboxProvider(data)
 
                 return provider_type_0
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
-            return cast(None | SandboxProviderType0 | Unset, data)
+            return cast(None | SandboxProvider | Unset, data)
 
         provider = _parse_provider(d.pop("provider", UNSET))
 

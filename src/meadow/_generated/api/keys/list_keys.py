@@ -5,7 +5,7 @@ import httpx2
 
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
-from ...models.list_keys_response_200 import ListKeysResponse200
+from ...models.key_list import KeyList
 from ...types import UNSET, Response, Unset
 
 
@@ -38,9 +38,9 @@ def _get_kwargs(
     return _kwargs
 
 
-def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Error | ListKeysResponse200:
+def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Error | KeyList:
     if response.status_code == 200:
-        response_200 = ListKeysResponse200.from_dict(response.json())
+        response_200 = KeyList.from_dict(response.json())
 
         return response_200
 
@@ -74,9 +74,7 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
     return response_default
 
 
-def _build_response(
-    *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Response[Error | ListKeysResponse200]:
+def _build_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Response[Error | KeyList]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -92,7 +90,7 @@ def sync_detailed(
     cursor: str | Unset = UNSET,
     include_revoked: bool | Unset = True,
     include_expired: bool | Unset = True,
-) -> Response[Error | ListKeysResponse200]:
+) -> Response[Error | KeyList]:
     """List API keys
 
      Returns the keys of every project in the account, oldest first. Secrets are
@@ -117,7 +115,7 @@ def sync_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | ListKeysResponse200]
+        Response[Error | KeyList]
     """
 
     kwargs = _get_kwargs(
@@ -141,7 +139,7 @@ def sync(
     cursor: str | Unset = UNSET,
     include_revoked: bool | Unset = True,
     include_expired: bool | Unset = True,
-) -> Error | ListKeysResponse200 | None:
+) -> Error | KeyList | None:
     """List API keys
 
      Returns the keys of every project in the account, oldest first. Secrets are
@@ -166,7 +164,7 @@ def sync(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | ListKeysResponse200
+        Error | KeyList
     """
 
     return sync_detailed(
@@ -185,7 +183,7 @@ async def asyncio_detailed(
     cursor: str | Unset = UNSET,
     include_revoked: bool | Unset = True,
     include_expired: bool | Unset = True,
-) -> Response[Error | ListKeysResponse200]:
+) -> Response[Error | KeyList]:
     """List API keys
 
      Returns the keys of every project in the account, oldest first. Secrets are
@@ -210,7 +208,7 @@ async def asyncio_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | ListKeysResponse200]
+        Response[Error | KeyList]
     """
 
     kwargs = _get_kwargs(
@@ -232,7 +230,7 @@ async def asyncio(
     cursor: str | Unset = UNSET,
     include_revoked: bool | Unset = True,
     include_expired: bool | Unset = True,
-) -> Error | ListKeysResponse200 | None:
+) -> Error | KeyList | None:
     """List API keys
 
      Returns the keys of every project in the account, oldest first. Secrets are
@@ -257,7 +255,7 @@ async def asyncio(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | ListKeysResponse200
+        Error | KeyList
     """
 
     return (

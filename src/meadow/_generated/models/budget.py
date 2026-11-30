@@ -13,7 +13,7 @@ from ..models.budget_write_reset_interval import BudgetWriteResetInterval
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
-    from ..models.budget_write_notification_channel_type_0 import BudgetWriteNotificationChannelType0
+    from ..models.budget_notification_channel import BudgetNotificationChannel
 
 
 T = TypeVar("T", bound="Budget")
@@ -59,8 +59,8 @@ class Budget:
              Default: False.
         alert_thresholds (list[int] | Unset): Percentages of `limit_usd` that send an alert when spend first reaches
             them. Whole numbers from 1 to 100, no repeats. Left out, `[50, 75, 100]`. An empty list sends no alerts.
-        notification_channel (BudgetWriteNotificationChannelType0 | None | Unset): Where alert emails go, shaped as on
-            OpenAI spend alerts. Null or left out sends no email. Webhook events are sent either way.
+        notification_channel (BudgetNotificationChannel | None | Unset): Where alert emails go, shaped as on OpenAI
+            spend alerts. Null or left out sends no email. Webhook events are sent either way.
         project_id (None | str | Unset): The project
         enforced_spend_usd (float | None | Unset): The dollars counted against a budget with `hard_limit` in the current
             window: the number the 402 is decided on. Null when `hard_limit` is false. It can be above `spend_usd`: a call
@@ -81,14 +81,14 @@ class Budget:
     updated_at: datetime.datetime
     hard_limit: bool | Unset = False
     alert_thresholds: list[int] | Unset = UNSET
-    notification_channel: BudgetWriteNotificationChannelType0 | None | Unset = UNSET
+    notification_channel: BudgetNotificationChannel | None | Unset = UNSET
     project_id: None | str | Unset = UNSET
     enforced_spend_usd: float | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
-        from ..models.budget_write_notification_channel_type_0 import BudgetWriteNotificationChannelType0  # noqa: PLC0415
+        from ..models.budget_notification_channel import BudgetNotificationChannel  # noqa: PLC0415
 
         limit_usd = self.limit_usd
 
@@ -121,7 +121,7 @@ class Budget:
         notification_channel: dict[str, Any] | None | Unset
         if isinstance(self.notification_channel, Unset):
             notification_channel = UNSET
-        elif isinstance(self.notification_channel, BudgetWriteNotificationChannelType0):
+        elif isinstance(self.notification_channel, BudgetNotificationChannel):
             notification_channel = self.notification_channel.to_dict()
         else:
             notification_channel = self.notification_channel
@@ -170,7 +170,7 @@ class Budget:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.budget_write_notification_channel_type_0 import BudgetWriteNotificationChannelType0  # noqa: PLC0415
+        from ..models.budget_notification_channel import BudgetNotificationChannel  # noqa: PLC0415
 
         d = dict(src_dict)
         limit_usd = d.pop("limit_usd")
@@ -199,7 +199,7 @@ class Budget:
 
         alert_thresholds = cast(list[int], d.pop("alert_thresholds", UNSET))
 
-        def _parse_notification_channel(data: object) -> BudgetWriteNotificationChannelType0 | None | Unset:
+        def _parse_notification_channel(data: object) -> BudgetNotificationChannel | None | Unset:
             if data is None:
                 return data
             if isinstance(data, Unset):
@@ -207,12 +207,12 @@ class Budget:
             try:
                 if not isinstance(data, dict):
                     raise TypeError()
-                notification_channel_type_0 = BudgetWriteNotificationChannelType0.from_dict(data)
+                notification_channel_type_0 = BudgetNotificationChannel.from_dict(data)
 
                 return notification_channel_type_0
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
-            return cast(BudgetWriteNotificationChannelType0 | None | Unset, data)
+            return cast(BudgetNotificationChannel | None | Unset, data)
 
         notification_channel = _parse_notification_channel(d.pop("notification_channel", UNSET))
 

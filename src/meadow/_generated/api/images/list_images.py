@@ -5,7 +5,7 @@ import httpx2
 
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
-from ...models.list_images_response_200 import ListImagesResponse200
+from ...models.image_list import ImageList
 from ...types import UNSET, Response, Unset
 
 
@@ -32,11 +32,9 @@ def _get_kwargs(
     return _kwargs
 
 
-def _parse_response(
-    *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Error | ListImagesResponse200:
+def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Error | ImageList:
     if response.status_code == 200:
-        response_200 = ListImagesResponse200.from_dict(response.json())
+        response_200 = ImageList.from_dict(response.json())
 
         return response_200
 
@@ -70,9 +68,7 @@ def _parse_response(
     return response_default
 
 
-def _build_response(
-    *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Response[Error | ListImagesResponse200]:
+def _build_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Response[Error | ImageList]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -86,7 +82,7 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     limit: int | Unset = 50,
     cursor: str | Unset = UNSET,
-) -> Response[Error | ListImagesResponse200]:
+) -> Response[Error | ImageList]:
     """List images
 
      Returns the images of the key's project, newest first, each with its build
@@ -103,7 +99,7 @@ def sync_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | ListImagesResponse200]
+        Response[Error | ImageList]
     """
 
     kwargs = _get_kwargs(
@@ -123,7 +119,7 @@ def sync(
     client: AuthenticatedClient | Client,
     limit: int | Unset = 50,
     cursor: str | Unset = UNSET,
-) -> Error | ListImagesResponse200 | None:
+) -> Error | ImageList | None:
     """List images
 
      Returns the images of the key's project, newest first, each with its build
@@ -140,7 +136,7 @@ def sync(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | ListImagesResponse200
+        Error | ImageList
     """
 
     return sync_detailed(
@@ -155,7 +151,7 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     limit: int | Unset = 50,
     cursor: str | Unset = UNSET,
-) -> Response[Error | ListImagesResponse200]:
+) -> Response[Error | ImageList]:
     """List images
 
      Returns the images of the key's project, newest first, each with its build
@@ -172,7 +168,7 @@ async def asyncio_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | ListImagesResponse200]
+        Response[Error | ImageList]
     """
 
     kwargs = _get_kwargs(
@@ -190,7 +186,7 @@ async def asyncio(
     client: AuthenticatedClient | Client,
     limit: int | Unset = 50,
     cursor: str | Unset = UNSET,
-) -> Error | ListImagesResponse200 | None:
+) -> Error | ImageList | None:
     """List images
 
      Returns the images of the key's project, newest first, each with its build
@@ -207,7 +203,7 @@ async def asyncio(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | ListImagesResponse200
+        Error | ImageList
     """
 
     return (

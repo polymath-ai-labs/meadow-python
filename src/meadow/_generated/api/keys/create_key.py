@@ -4,7 +4,7 @@ from typing import Any
 import httpx2
 
 from ...client import AuthenticatedClient, Client
-from ...models.create_key_response_201 import CreateKeyResponse201
+from ...models.created_key import CreatedKey
 from ...models.error import Error
 from ...models.key_create import KeyCreate
 from ...types import UNSET, Response, Unset
@@ -32,9 +32,9 @@ def _get_kwargs(
     return _kwargs
 
 
-def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> CreateKeyResponse201 | Error:
+def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> CreatedKey | Error:
     if response.status_code == 201:
-        response_201 = CreateKeyResponse201.from_dict(response.json())
+        response_201 = CreatedKey.from_dict(response.json())
 
         return response_201
 
@@ -83,9 +83,7 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
     return response_default
 
 
-def _build_response(
-    *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Response[CreateKeyResponse201 | Error]:
+def _build_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Response[CreatedKey | Error]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -99,7 +97,7 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     body: KeyCreate,
     idempotency_key: str | Unset = UNSET,
-) -> Response[CreateKeyResponse201 | Error]:
+) -> Response[CreatedKey | Error]:
     """ Mint an API key
 
      Creates a key in the project named by `project_id`. The `secret` is returned
@@ -158,7 +156,7 @@ def sync_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[CreateKeyResponse201 | Error]
+        Response[CreatedKey | Error]
      """
 
     kwargs = _get_kwargs(
@@ -178,7 +176,7 @@ def sync(
     client: AuthenticatedClient | Client,
     body: KeyCreate,
     idempotency_key: str | Unset = UNSET,
-) -> CreateKeyResponse201 | Error | None:
+) -> CreatedKey | Error | None:
     """ Mint an API key
 
      Creates a key in the project named by `project_id`. The `secret` is returned
@@ -237,7 +235,7 @@ def sync(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        CreateKeyResponse201 | Error
+        CreatedKey | Error
      """
 
     return sync_detailed(
@@ -252,7 +250,7 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     body: KeyCreate,
     idempotency_key: str | Unset = UNSET,
-) -> Response[CreateKeyResponse201 | Error]:
+) -> Response[CreatedKey | Error]:
     """ Mint an API key
 
      Creates a key in the project named by `project_id`. The `secret` is returned
@@ -311,7 +309,7 @@ async def asyncio_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[CreateKeyResponse201 | Error]
+        Response[CreatedKey | Error]
      """
 
     kwargs = _get_kwargs(
@@ -329,7 +327,7 @@ async def asyncio(
     client: AuthenticatedClient | Client,
     body: KeyCreate,
     idempotency_key: str | Unset = UNSET,
-) -> CreateKeyResponse201 | Error | None:
+) -> CreatedKey | Error | None:
     """ Mint an API key
 
      Creates a key in the project named by `project_id`. The `secret` is returned
@@ -388,7 +386,7 @@ async def asyncio(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        CreateKeyResponse201 | Error
+        CreatedKey | Error
      """
 
     return (

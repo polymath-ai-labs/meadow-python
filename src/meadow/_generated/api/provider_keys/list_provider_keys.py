@@ -5,7 +5,7 @@ import httpx2
 
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
-from ...models.list_provider_keys_response_200 import ListProviderKeysResponse200
+from ...models.provider_key_list import ProviderKeyList
 from ...types import Response
 
 
@@ -19,11 +19,9 @@ def _get_kwargs() -> dict[str, Any]:
     return _kwargs
 
 
-def _parse_response(
-    *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Error | ListProviderKeysResponse200:
+def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Error | ProviderKeyList:
     if response.status_code == 200:
-        response_200 = ListProviderKeysResponse200.from_dict(response.json())
+        response_200 = ProviderKeyList.from_dict(response.json())
 
         return response_200
 
@@ -54,7 +52,7 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Response[Error | ListProviderKeysResponse200]:
+) -> Response[Error | ProviderKeyList]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -66,7 +64,7 @@ def _build_response(
 def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Error | ListProviderKeysResponse200]:
+) -> Response[Error | ProviderKeyList]:
     """List stored vendor credentials
 
      Returns one entry per provider that has a stored credential, sorted by provider
@@ -84,7 +82,7 @@ def sync_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | ListProviderKeysResponse200]
+        Response[Error | ProviderKeyList]
     """
 
     kwargs = _get_kwargs()
@@ -99,7 +97,7 @@ def sync_detailed(
 def sync(
     *,
     client: AuthenticatedClient | Client,
-) -> Error | ListProviderKeysResponse200 | None:
+) -> Error | ProviderKeyList | None:
     """List stored vendor credentials
 
      Returns one entry per provider that has a stored credential, sorted by provider
@@ -117,7 +115,7 @@ def sync(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | ListProviderKeysResponse200
+        Error | ProviderKeyList
     """
 
     return sync_detailed(
@@ -128,7 +126,7 @@ def sync(
 async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Error | ListProviderKeysResponse200]:
+) -> Response[Error | ProviderKeyList]:
     """List stored vendor credentials
 
      Returns one entry per provider that has a stored credential, sorted by provider
@@ -146,7 +144,7 @@ async def asyncio_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | ListProviderKeysResponse200]
+        Response[Error | ProviderKeyList]
     """
 
     kwargs = _get_kwargs()
@@ -159,7 +157,7 @@ async def asyncio_detailed(
 async def asyncio(
     *,
     client: AuthenticatedClient | Client,
-) -> Error | ListProviderKeysResponse200 | None:
+) -> Error | ProviderKeyList | None:
     """List stored vendor credentials
 
      Returns one entry per provider that has a stored credential, sorted by provider
@@ -177,7 +175,7 @@ async def asyncio(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | ListProviderKeysResponse200
+        Error | ProviderKeyList
     """
 
     return (

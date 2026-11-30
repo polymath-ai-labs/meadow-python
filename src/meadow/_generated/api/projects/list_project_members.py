@@ -6,7 +6,7 @@ import httpx2
 
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
-from ...models.list_project_members_response_200 import ListProjectMembersResponse200
+from ...models.project_member_list import ProjectMemberList
 from ...types import Response
 
 
@@ -24,11 +24,9 @@ def _get_kwargs(
     return _kwargs
 
 
-def _parse_response(
-    *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Error | ListProjectMembersResponse200:
+def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Error | ProjectMemberList:
     if response.status_code == 200:
-        response_200 = ListProjectMembersResponse200.from_dict(response.json())
+        response_200 = ProjectMemberList.from_dict(response.json())
 
         return response_200
 
@@ -64,7 +62,7 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Response[Error | ListProjectMembersResponse200]:
+) -> Response[Error | ProjectMemberList]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -77,7 +75,7 @@ def sync_detailed(
     project_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Error | ListProjectMembersResponse200]:
+) -> Response[Error | ProjectMemberList]:
     """List the people added to a project
 
      The people added to the project, oldest first. On a restricted project they
@@ -95,7 +93,7 @@ def sync_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | ListProjectMembersResponse200]
+        Response[Error | ProjectMemberList]
     """
 
     kwargs = _get_kwargs(
@@ -113,7 +111,7 @@ def sync(
     project_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Error | ListProjectMembersResponse200 | None:
+) -> Error | ProjectMemberList | None:
     """List the people added to a project
 
      The people added to the project, oldest first. On a restricted project they
@@ -131,7 +129,7 @@ def sync(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | ListProjectMembersResponse200
+        Error | ProjectMemberList
     """
 
     return sync_detailed(
@@ -144,7 +142,7 @@ async def asyncio_detailed(
     project_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Error | ListProjectMembersResponse200]:
+) -> Response[Error | ProjectMemberList]:
     """List the people added to a project
 
      The people added to the project, oldest first. On a restricted project they
@@ -162,7 +160,7 @@ async def asyncio_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | ListProjectMembersResponse200]
+        Response[Error | ProjectMemberList]
     """
 
     kwargs = _get_kwargs(
@@ -178,7 +176,7 @@ async def asyncio(
     project_id: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Error | ListProjectMembersResponse200 | None:
+) -> Error | ProjectMemberList | None:
     """List the people added to a project
 
      The people added to the project, oldest first. On a restricted project they
@@ -196,7 +194,7 @@ async def asyncio(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | ListProjectMembersResponse200
+        Error | ProjectMemberList
     """
 
     return (
