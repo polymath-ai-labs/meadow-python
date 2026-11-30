@@ -217,7 +217,8 @@ def check_base_url(base_url: str, allow_insecure_http: bool = False) -> str:
 
 class AsyncMeadow:
     """A client for Meadow's own API: sandboxes, images, projects, keys,
-    provider keys and usage.
+    provider keys, usage, budgets, the audit log, and the people of an
+    account.
 
     For model calls, use the official OpenAI or Anthropic SDK with
     ``base_url`` set to Meadow's address and your Meadow key.

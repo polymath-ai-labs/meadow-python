@@ -1,5 +1,5 @@
-"""The Meadow Python SDK: sandboxes, images, projects, keys, provider keys and
-usage on Meadow's API.
+"""The Meadow Python SDK: sandboxes, images, projects, keys, provider keys,
+usage, budgets, the audit log, and the people of an account on Meadow's API.
 
 For model calls, use the official OpenAI or Anthropic SDK with Meadow's base
 URL and your Meadow key.
