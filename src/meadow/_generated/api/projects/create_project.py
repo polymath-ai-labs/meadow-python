@@ -6,13 +6,13 @@ import httpx2
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.project import Project
-from ...models.project_write import ProjectWrite
+from ...models.project_create import ProjectCreate
 from ...types import UNSET, Response, Unset
 
 
 def _get_kwargs(
     *,
-    body: ProjectWrite,
+    body: ProjectCreate,
     idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
@@ -90,7 +90,7 @@ def _build_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
 def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
-    body: ProjectWrite,
+    body: ProjectCreate,
     idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | Project]:
     """Create a project
@@ -119,7 +119,8 @@ def sync_detailed(
 
     Args:
         idempotency_key (str | Unset):
-        body (ProjectWrite):
+        body (ProjectCreate): The body of `createProject`. `name` is required here. On
+            `updateProject` every field is optional.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -144,7 +145,7 @@ def sync_detailed(
 def sync(
     *,
     client: AuthenticatedClient | Client,
-    body: ProjectWrite,
+    body: ProjectCreate,
     idempotency_key: str | Unset = UNSET,
 ) -> Error | Project | None:
     """Create a project
@@ -173,7 +174,8 @@ def sync(
 
     Args:
         idempotency_key (str | Unset):
-        body (ProjectWrite):
+        body (ProjectCreate): The body of `createProject`. `name` is required here. On
+            `updateProject` every field is optional.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -193,7 +195,7 @@ def sync(
 async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
-    body: ProjectWrite,
+    body: ProjectCreate,
     idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | Project]:
     """Create a project
@@ -222,7 +224,8 @@ async def asyncio_detailed(
 
     Args:
         idempotency_key (str | Unset):
-        body (ProjectWrite):
+        body (ProjectCreate): The body of `createProject`. `name` is required here. On
+            `updateProject` every field is optional.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -245,7 +248,7 @@ async def asyncio_detailed(
 async def asyncio(
     *,
     client: AuthenticatedClient | Client,
-    body: ProjectWrite,
+    body: ProjectCreate,
     idempotency_key: str | Unset = UNSET,
 ) -> Error | Project | None:
     """Create a project
@@ -274,7 +277,8 @@ async def asyncio(
 
     Args:
         idempotency_key (str | Unset):
-        body (ProjectWrite):
+        body (ProjectCreate): The body of `createProject`. `name` is required here. On
+            `updateProject` every field is optional.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

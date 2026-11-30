@@ -65,7 +65,7 @@ class ErrorError:
               response has that header. A 429, a 409 `exec_start_in_progress` or
               `idempotency_request_in_progress`, a 502 `sandbox_unreachable`, and a 5xx
               on a `GET`, `PUT` or `DELETE`, on `POST /v1/sandboxes/route`, or on a
-              sandbox create or background command start sent with `Idempotency-Key`.
+              sandbox create, background command start or key rotation sent with `Idempotency-Key`.
             - `after_fix`: change the request, the key or the account first. Any other
               4xx.
             - `check_outcome`: read the sandbox or the command before you send it again,

@@ -103,8 +103,10 @@ def sync_detailed(
 
      Returns the record of changes made through the API to keys, projects, provider
     keys and budgets, newest first: who made the change (the API key), what
-    changed, when, and the id of the request. An entry is written when the change
-    succeeds. Reads and model or sandbox calls are not recorded here.
+    changed, when, and the id of the request. An entry is written in the same
+    transaction as its change: a change that stands always has its entry, and a
+    change whose entry cannot be written is not made and returns 500. Reads and
+    model or sandbox calls are not recorded here.
 
     An entry never holds a key secret, a vendor credential, a webhook secret or a
     webhook address. `details.fields` names what the request set, and
@@ -157,8 +159,10 @@ def sync(
 
      Returns the record of changes made through the API to keys, projects, provider
     keys and budgets, newest first: who made the change (the API key), what
-    changed, when, and the id of the request. An entry is written when the change
-    succeeds. Reads and model or sandbox calls are not recorded here.
+    changed, when, and the id of the request. An entry is written in the same
+    transaction as its change: a change that stands always has its entry, and a
+    change whose entry cannot be written is not made and returns 500. Reads and
+    model or sandbox calls are not recorded here.
 
     An entry never holds a key secret, a vendor credential, a webhook secret or a
     webhook address. `details.fields` names what the request set, and
@@ -206,8 +210,10 @@ async def asyncio_detailed(
 
      Returns the record of changes made through the API to keys, projects, provider
     keys and budgets, newest first: who made the change (the API key), what
-    changed, when, and the id of the request. An entry is written when the change
-    succeeds. Reads and model or sandbox calls are not recorded here.
+    changed, when, and the id of the request. An entry is written in the same
+    transaction as its change: a change that stands always has its entry, and a
+    change whose entry cannot be written is not made and returns 500. Reads and
+    model or sandbox calls are not recorded here.
 
     An entry never holds a key secret, a vendor credential, a webhook secret or a
     webhook address. `details.fields` names what the request set, and
@@ -258,8 +264,10 @@ async def asyncio(
 
      Returns the record of changes made through the API to keys, projects, provider
     keys and budgets, newest first: who made the change (the API key), what
-    changed, when, and the id of the request. An entry is written when the change
-    succeeds. Reads and model or sandbox calls are not recorded here.
+    changed, when, and the id of the request. An entry is written in the same
+    transaction as its change: a change that stands always has its entry, and a
+    change whose entry cannot be written is not made and returns 500. Reads and
+    model or sandbox calls are not recorded here.
 
     An entry never holds a key secret, a vendor credential, a webhook secret or a
     webhook address. `details.fields` names what the request set, and

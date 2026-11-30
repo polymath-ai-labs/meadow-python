@@ -1,0 +1,134 @@
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any, TypeVar, cast
+
+from attrs import define as _attrs_define
+from attrs import field as _attrs_field
+
+from ..types import UNSET, Unset
+
+if TYPE_CHECKING:
+    from ..models.project_write_routing import ProjectWriteRouting
+
+
+T = TypeVar("T", bound="ProjectCreate")
+
+
+@_attrs_define
+class ProjectCreate:
+    """The body of `createProject`. `name` is required here. On `updateProject` every field is optional.
+
+    Attributes:
+        name (str): A name for people. Required on create. Must not be empty. It need not be unique.
+        webhook_url (None | str | Unset): Where to send sandbox events for sandboxes that set no `webhook_url` of their
+            own. Must be `https` and resolve to a public address. `null` removes it.
+        max_sandboxes (int | None | Unset): The most sandboxes of this project that may be alive at once, whichever key
+            made them. Null or left out means no cap. It counts the same states as
+            `max_sandboxes` on a key, and a create past it returns 403
+            `project_sandbox_limit_exceeded`. While a project has a cap, its sandbox
+            creates are admitted one at a time, which is a few database statements each.
+            It counts sandboxes, not dollars.
+        routing (ProjectWriteRouting | Unset): Defaults for every request made with this project's keys. On update it is
+            replaced as a whole.
+    """
+
+    name: str
+    webhook_url: None | str | Unset = UNSET
+    max_sandboxes: int | None | Unset = UNSET
+    routing: ProjectWriteRouting | Unset = UNSET
+    additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
+    _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
+
+    def to_dict(self) -> dict[str, Any]:
+        name = self.name
+
+        webhook_url: None | str | Unset
+        if isinstance(self.webhook_url, Unset):
+            webhook_url = UNSET
+        else:
+            webhook_url = self.webhook_url
+
+        max_sandboxes: int | None | Unset
+        if isinstance(self.max_sandboxes, Unset):
+            max_sandboxes = UNSET
+        else:
+            max_sandboxes = self.max_sandboxes
+
+        routing: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.routing, Unset):
+            routing = self.routing.to_dict()
+
+        field_dict: dict[str, Any] = {}
+        field_dict.update(self.additional_properties)
+        field_dict.update(
+            {
+                "name": name,
+            }
+        )
+        if webhook_url is not UNSET:
+            field_dict["webhook_url"] = webhook_url
+        if max_sandboxes is not UNSET:
+            field_dict["max_sandboxes"] = max_sandboxes
+        if routing is not UNSET:
+            field_dict["routing"] = routing
+
+        return field_dict
+
+    @classmethod
+    def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.project_write_routing import ProjectWriteRouting  # noqa: PLC0415
+
+        d = dict(src_dict)
+        name = d.pop("name")
+
+        def _parse_webhook_url(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        webhook_url = _parse_webhook_url(d.pop("webhook_url", UNSET))
+
+        def _parse_max_sandboxes(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        max_sandboxes = _parse_max_sandboxes(d.pop("max_sandboxes", UNSET))
+
+        _routing = d.pop("routing", UNSET)
+        routing: ProjectWriteRouting | Unset
+        if isinstance(_routing, Unset):
+            routing = UNSET
+        else:
+            routing = ProjectWriteRouting.from_dict(_routing)
+
+        project_create = cls(
+            name=name,
+            webhook_url=webhook_url,
+            max_sandboxes=max_sandboxes,
+            routing=routing,
+        )
+
+        project_create.additional_properties = d
+        return project_create
+
+    @property
+    def additional_keys(self) -> list[str]:
+        return list(self.additional_properties.keys())
+
+    def __getitem__(self, key: str) -> Any:
+        return self.additional_properties[key]
+
+    def __setitem__(self, key: str, value: Any) -> None:
+        self.additional_properties[key] = value
+
+    def __delitem__(self, key: str) -> None:
+        del self.additional_properties[key]
+
+    def __contains__(self, key: str) -> bool:
+        return key in self.additional_properties

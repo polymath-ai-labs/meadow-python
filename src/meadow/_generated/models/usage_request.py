@@ -61,9 +61,10 @@ class UsageRequest:
         cost_status (None | str | Unset): `price_table`: tokens times list price. `price_estimated`: the cost is an
             estimate, and `cost_reason` says why. `provider_reported`: the cost the vendor returned, with the call or when
             Meadow read the call back from the vendor. `price_unknown`: no price for this model, tier or tool, or for any
-            model of this provider (`vertex` and `deepseek` have none, and `azure` has prices only for a deployment stored
-            as `GlobalStandard`). `tokens_estimated`: the tokens are an estimate and the model has no list price, so there
-            is no cost. `unmeasured`: an abandoned attempt. `not_served`: the call was not answered. Example: price_table.
+            model of this provider (`deepseek` has none, `azure` has prices only for a deployment stored as
+            `GlobalStandard`, and `vertex` only for the Claude and Gemini models Google's page prices). `tokens_estimated`:
+            the tokens are an estimate and the model has no list price, so there is no cost. `unmeasured`: an abandoned
+            attempt. `not_served`: the call was not answered. Example: price_table.
         cost_reason (None | str | Unset): Why the cost is unknown or an estimate. With `price_unknown`: `unknown_model`,
             `service_tier_unconfirmed` (the request asked for a `service_tier` other than the list price and the vendor did
             not say which tier served it), `served_model_unknown` (the answer names a model other than the one sent, and
@@ -71,16 +72,16 @@ class UsageRequest:
             hour of the call, which Meadow does not price: every `deepseek` call), `deployment_type_unknown` (an Azure
             deployment with no type stored in `deployment_types`), `deployment_type_unpriced` (an Azure deployment type
             Meadow does not price: Data Zone, Standard, Batch or Developer), `provisioned_throughput` (an Azure provisioned
-            deployment, billed per hour, not per call), `pricing_modifier` (a service tier, speed or inference region Meadow
-            holds no price for, or audio), `server_tool`, `no_cache_rate`, `out_of_range`, or `cache_split_unknown` (a
-            record written before token classes were stored, on a model with a cache price). With `price_estimated` or
-            `tokens_estimated`: `stream_cut` (the stream ended before the vendor sent its counts, so the tokens are
-            estimated from the text sent) or `usage_not_reported` (the answer carried no counts). With `price_estimated`
-            only: `repriced_no_token_classes` (priced after the fact from list prices, for a record written before token
-            classes were stored). With `provider_reported`: `vendor_lookup` (a cut stream read back from the vendor's own
-            record). `repriced`: priced after the fact with nothing assumed. `interrupted`: on an `abandoned_attempt`, the
-            Meadow server stopped while the call was at the vendor, so nothing is known of its tokens or cost. `null`
-            otherwise.
+            deployment, billed per hour, not per call), `region_unknown` (a Vertex call with no stored region, such as one
+            made before Vertex had prices), `pricing_modifier` (a service tier, speed or inference region Meadow holds no
+            price for, or audio), `server_tool`, `no_cache_rate`, `out_of_range`, or `cache_split_unknown` (a record written
+            before token classes were stored, on a model with a cache price). With `price_estimated` or `tokens_estimated`:
+            `stream_cut` (the stream ended before the vendor sent its counts, so the tokens are estimated from the text
+            sent) or `usage_not_reported` (the answer carried no counts). With `price_estimated` only:
+            `repriced_no_token_classes` (priced after the fact from list prices, for a record written before token classes
+            were stored). With `provider_reported`: `vendor_lookup` (a cut stream read back from the vendor's own record).
+            `repriced`: priced after the fact with nothing assumed. `interrupted`: on an `abandoned_attempt`, the Meadow
+            server stopped while the call was at the vendor, so nothing is known of its tokens or cost. `null` otherwise.
         duration_ms (int | None | Unset): From the request arriving to the last byte sent. Example: 2000.
         first_byte_ms (int | None | Unset): From the request arriving to the first byte of the answer. For a stream this
             is close to the time to the first token. Example: 600.

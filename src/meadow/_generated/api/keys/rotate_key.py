@@ -15,8 +15,11 @@ def _get_kwargs(
     key_id: str,
     *,
     body: KeyRotate | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
+    if not isinstance(idempotency_key, Unset):
+        headers["Idempotency-Key"] = idempotency_key
 
     _kwargs: dict[str, Any] = {
         "method": "post",
@@ -96,6 +99,7 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: KeyRotate | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | RotateKeyResponse200]:
     """Give a key a new secret
 
@@ -114,14 +118,30 @@ def sync_detailed(
     or expired key is refused through either one, and both count against the same
     limits.
 
-    This route does not take `Idempotency-Key`. Send it once. If the response is
-    lost, rotate again: with a grace period, the secret you still hold keeps
-    working until you have the new one.
+    Send `Idempotency-Key` so a lost response can be retried. A retry within one
+    hour by the same caller with the same value and grace period gives the key
+    another new secret and leaves the old secret as the first call left it: with a
+    grace period it keeps working until the same end. The response carries
+    `Idempotent-Replayed: true`, and the secret of the earlier response stops at
+    once. Meadow stores only hashes, so it cannot return the first secret again.
+    Without the header, a second rotation inside a grace period ends the old
+    secret at once. A key that rotates itself with no grace period cannot retry:
+    its old secret stopped with the first call. Use a grace period, or another
+    admin key.
 
-    Scope: `admin`. An admin key may rotate itself.
+    Scope: `admin`. The new secret carries the key's authority, so a key can
+    rotate itself and the keys minted from it at any depth. It can rotate another
+    key only when it has no limit of its own (`max_requests`, `max_tokens`,
+    `max_sandboxes`, `limit`), because those count only its own tree, and when the
+    other key holds no scope, model or provider the calling key lacks, expires no
+    later, and is below every key with a limit above the calling key. Otherwise
+    the call returns 403 `key_grant_exceeds_parent` and nothing changes. A
+    signed-in person rotates by role: `owner` and `admin` any key, `member` the
+    keys they minted.
 
     Args:
         key_id (str):
+        idempotency_key (str | Unset):
         body (KeyRotate | Unset): How long the secret being replaced keeps working. Every field is
             optional.
 
@@ -136,6 +156,7 @@ def sync_detailed(
     kwargs = _get_kwargs(
         key_id=key_id,
         body=body,
+        idempotency_key=idempotency_key,
     )
 
     response = client.get_httpx_client().request(
@@ -150,6 +171,7 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     body: KeyRotate | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | RotateKeyResponse200 | None:
     """Give a key a new secret
 
@@ -168,14 +190,30 @@ def sync(
     or expired key is refused through either one, and both count against the same
     limits.
 
-    This route does not take `Idempotency-Key`. Send it once. If the response is
-    lost, rotate again: with a grace period, the secret you still hold keeps
-    working until you have the new one.
+    Send `Idempotency-Key` so a lost response can be retried. A retry within one
+    hour by the same caller with the same value and grace period gives the key
+    another new secret and leaves the old secret as the first call left it: with a
+    grace period it keeps working until the same end. The response carries
+    `Idempotent-Replayed: true`, and the secret of the earlier response stops at
+    once. Meadow stores only hashes, so it cannot return the first secret again.
+    Without the header, a second rotation inside a grace period ends the old
+    secret at once. A key that rotates itself with no grace period cannot retry:
+    its old secret stopped with the first call. Use a grace period, or another
+    admin key.
 
-    Scope: `admin`. An admin key may rotate itself.
+    Scope: `admin`. The new secret carries the key's authority, so a key can
+    rotate itself and the keys minted from it at any depth. It can rotate another
+    key only when it has no limit of its own (`max_requests`, `max_tokens`,
+    `max_sandboxes`, `limit`), because those count only its own tree, and when the
+    other key holds no scope, model or provider the calling key lacks, expires no
+    later, and is below every key with a limit above the calling key. Otherwise
+    the call returns 403 `key_grant_exceeds_parent` and nothing changes. A
+    signed-in person rotates by role: `owner` and `admin` any key, `member` the
+    keys they minted.
 
     Args:
         key_id (str):
+        idempotency_key (str | Unset):
         body (KeyRotate | Unset): How long the secret being replaced keeps working. Every field is
             optional.
 
@@ -191,6 +229,7 @@ def sync(
         key_id=key_id,
         client=client,
         body=body,
+        idempotency_key=idempotency_key,
     ).parsed
 
 
@@ -199,6 +238,7 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: KeyRotate | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | RotateKeyResponse200]:
     """Give a key a new secret
 
@@ -217,14 +257,30 @@ async def asyncio_detailed(
     or expired key is refused through either one, and both count against the same
     limits.
 
-    This route does not take `Idempotency-Key`. Send it once. If the response is
-    lost, rotate again: with a grace period, the secret you still hold keeps
-    working until you have the new one.
+    Send `Idempotency-Key` so a lost response can be retried. A retry within one
+    hour by the same caller with the same value and grace period gives the key
+    another new secret and leaves the old secret as the first call left it: with a
+    grace period it keeps working until the same end. The response carries
+    `Idempotent-Replayed: true`, and the secret of the earlier response stops at
+    once. Meadow stores only hashes, so it cannot return the first secret again.
+    Without the header, a second rotation inside a grace period ends the old
+    secret at once. A key that rotates itself with no grace period cannot retry:
+    its old secret stopped with the first call. Use a grace period, or another
+    admin key.
 
-    Scope: `admin`. An admin key may rotate itself.
+    Scope: `admin`. The new secret carries the key's authority, so a key can
+    rotate itself and the keys minted from it at any depth. It can rotate another
+    key only when it has no limit of its own (`max_requests`, `max_tokens`,
+    `max_sandboxes`, `limit`), because those count only its own tree, and when the
+    other key holds no scope, model or provider the calling key lacks, expires no
+    later, and is below every key with a limit above the calling key. Otherwise
+    the call returns 403 `key_grant_exceeds_parent` and nothing changes. A
+    signed-in person rotates by role: `owner` and `admin` any key, `member` the
+    keys they minted.
 
     Args:
         key_id (str):
+        idempotency_key (str | Unset):
         body (KeyRotate | Unset): How long the secret being replaced keeps working. Every field is
             optional.
 
@@ -239,6 +295,7 @@ async def asyncio_detailed(
     kwargs = _get_kwargs(
         key_id=key_id,
         body=body,
+        idempotency_key=idempotency_key,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -251,6 +308,7 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     body: KeyRotate | Unset = UNSET,
+    idempotency_key: str | Unset = UNSET,
 ) -> Error | RotateKeyResponse200 | None:
     """Give a key a new secret
 
@@ -269,14 +327,30 @@ async def asyncio(
     or expired key is refused through either one, and both count against the same
     limits.
 
-    This route does not take `Idempotency-Key`. Send it once. If the response is
-    lost, rotate again: with a grace period, the secret you still hold keeps
-    working until you have the new one.
+    Send `Idempotency-Key` so a lost response can be retried. A retry within one
+    hour by the same caller with the same value and grace period gives the key
+    another new secret and leaves the old secret as the first call left it: with a
+    grace period it keeps working until the same end. The response carries
+    `Idempotent-Replayed: true`, and the secret of the earlier response stops at
+    once. Meadow stores only hashes, so it cannot return the first secret again.
+    Without the header, a second rotation inside a grace period ends the old
+    secret at once. A key that rotates itself with no grace period cannot retry:
+    its old secret stopped with the first call. Use a grace period, or another
+    admin key.
 
-    Scope: `admin`. An admin key may rotate itself.
+    Scope: `admin`. The new secret carries the key's authority, so a key can
+    rotate itself and the keys minted from it at any depth. It can rotate another
+    key only when it has no limit of its own (`max_requests`, `max_tokens`,
+    `max_sandboxes`, `limit`), because those count only its own tree, and when the
+    other key holds no scope, model or provider the calling key lacks, expires no
+    later, and is below every key with a limit above the calling key. Otherwise
+    the call returns 403 `key_grant_exceeds_parent` and nothing changes. A
+    signed-in person rotates by role: `owner` and `admin` any key, `member` the
+    keys they minted.
 
     Args:
         key_id (str):
+        idempotency_key (str | Unset):
         body (KeyRotate | Unset): How long the secret being replaced keeps working. Every field is
             optional.
 
@@ -293,5 +367,6 @@ async def asyncio(
             key_id=key_id,
             client=client,
             body=body,
+            idempotency_key=idempotency_key,
         )
     ).parsed

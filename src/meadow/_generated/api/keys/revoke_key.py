@@ -91,7 +91,13 @@ def sync_detailed(
     neither revoked nor expired. That counts the admin keys below this one, which
     would be revoked with it. Mint another admin key from a key that stays first.
 
-    Scope: `admin`.
+    Scope: `admin`. A key can revoke only keys it may rotate (see `rotateKey`):
+    itself, the keys minted from it at any depth, and another key only when the
+    calling key has no limit of its own and the other key holds no scope, model
+    or provider the calling key lacks, expires no later, and is below every key
+    with a limit above the calling key. Otherwise the call returns 403
+    `key_grant_exceeds_parent` and nothing is revoked. A signed-in person revokes
+    by role.
 
     Args:
         key_id (str):
@@ -134,7 +140,13 @@ def sync(
     neither revoked nor expired. That counts the admin keys below this one, which
     would be revoked with it. Mint another admin key from a key that stays first.
 
-    Scope: `admin`.
+    Scope: `admin`. A key can revoke only keys it may rotate (see `rotateKey`):
+    itself, the keys minted from it at any depth, and another key only when the
+    calling key has no limit of its own and the other key holds no scope, model
+    or provider the calling key lacks, expires no later, and is below every key
+    with a limit above the calling key. Otherwise the call returns 403
+    `key_grant_exceeds_parent` and nothing is revoked. A signed-in person revokes
+    by role.
 
     Args:
         key_id (str):
@@ -172,7 +184,13 @@ async def asyncio_detailed(
     neither revoked nor expired. That counts the admin keys below this one, which
     would be revoked with it. Mint another admin key from a key that stays first.
 
-    Scope: `admin`.
+    Scope: `admin`. A key can revoke only keys it may rotate (see `rotateKey`):
+    itself, the keys minted from it at any depth, and another key only when the
+    calling key has no limit of its own and the other key holds no scope, model
+    or provider the calling key lacks, expires no later, and is below every key
+    with a limit above the calling key. Otherwise the call returns 403
+    `key_grant_exceeds_parent` and nothing is revoked. A signed-in person revokes
+    by role.
 
     Args:
         key_id (str):
@@ -213,7 +231,13 @@ async def asyncio(
     neither revoked nor expired. That counts the admin keys below this one, which
     would be revoked with it. Mint another admin key from a key that stays first.
 
-    Scope: `admin`.
+    Scope: `admin`. A key can revoke only keys it may rotate (see `rotateKey`):
+    itself, the keys minted from it at any depth, and another key only when the
+    calling key has no limit of its own and the other key holds no scope, model
+    or provider the calling key lacks, expires no later, and is below every key
+    with a limit above the calling key. Otherwise the call returns 403
+    `key_grant_exceeds_parent` and nothing is revoked. A signed-in person revokes
+    by role.
 
     Args:
         key_id (str):

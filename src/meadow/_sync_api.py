@@ -1230,12 +1230,21 @@ class Keys(_Resource):
         self._client._run(ops.keys_revoke(key_id, timeout=timeout))
 
     def rotate(
-        self, key_id: str, *, grace_period_seconds: int | None = None, timeout: Timeout = NOT_GIVEN
+        self,
+        key_id: str,
+        *,
+        grace_period_seconds: int | None = None,
+        idempotency_key: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
     ) -> RotateKeyResponse200:
         """Replace the key's secret. The new ``secret`` is in this response
         only. ``grace_period_seconds`` keeps the old secret working that long.
-        Sent once on a 5xx: a second rotation would replace the new secret."""
-        call = ops.keys_rotate(key_id, grace_period_seconds=grace_period_seconds, timeout=timeout)
+        It sends an ``Idempotency-Key`` (``idempotency_key=`` chooses it), and a
+        429 is retried with the same one. Sent once on a 5xx: a second rotation
+        would replace the new secret."""
+        call = ops.keys_rotate(
+            key_id, grace_period_seconds=grace_period_seconds, idempotency_key=idempotency_key, timeout=timeout
+        )
         return self._client._run(call)
 
 

@@ -282,8 +282,9 @@ async def test_query_values(call: Callable[[Any], Any], answer: Any, params: dic
         lambda c: c.projects.create(name="p", idempotency_key=""),
         lambda c: c.keys.create(project_id=PROJECT, idempotency_key=""),
         lambda c: c.sandboxes.exec_background(SANDBOX, "true", idempotency_key=""),
+        lambda c: c.keys.rotate(KEY, idempotency_key=""),
     ],
-    ids=["sandbox", "image", "project", "key", "background exec"],
+    ids=["sandbox", "image", "project", "key", "background exec", "key rotation"],
 )
 async def test_an_empty_idempotency_key_is_refused(call: Callable[[Any], Any]) -> None:
     for make in (client_for, async_client_for):
@@ -297,3 +298,15 @@ def test_a_chosen_idempotency_key_is_sent() -> None:
     recorder = Recorder(reply(202, fixture("sandbox_running.json")))
     client_for(recorder).sandboxes.create(image="alpine", idempotency_key="mine-1")
     assert recorder.requests[0].headers["idempotency-key"] == "mine-1"
+
+
+async def test_a_rotation_sends_an_idempotency_key() -> None:
+    rotated = {**KEY_BODY, "secret": "mdw_new_0000000000000000"}
+    for make in (client_for, async_client_for):
+        recorder = Recorder(reply(200, rotated), reply(200, rotated))
+        client = make(recorder)
+        await _call(client, lambda c: c.keys.rotate(KEY))
+        await _call(client, lambda c: c.keys.rotate(KEY, idempotency_key="rotate-1"))
+        first, chosen = recorder.requests
+        assert len(first.headers["idempotency-key"]) == 36
+        assert chosen.headers["idempotency-key"] == "rotate-1"

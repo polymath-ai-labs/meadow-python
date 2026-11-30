@@ -74,8 +74,8 @@ from ._generated.models import (
     ListUsageRequestsStatus,
     PortAccess,
     Project,
+    ProjectCreate,
     ProjectUpdate,
-    ProjectWrite,
     ProviderKey,
     ProviderKeyWrite,
     ProviderSlug,
@@ -525,7 +525,7 @@ def images_create_build_context(data: bytes | Any, *, timeout: Timeout) -> Call[
 
 
 def projects_create(*, body: Mapping[str, Any], idempotency_key: str | None, timeout: Timeout) -> Call[Project]:
-    kwargs = create_project._get_kwargs(body=_body(ProjectWrite, body), idempotency_key=_idempotency(idempotency_key))
+    kwargs = create_project._get_kwargs(body=_body(ProjectCreate, body), idempotency_key=_idempotency(idempotency_key))
     return _call(kwargs, _parser(create_project, Project), timeout=timeout)
 
 
@@ -587,9 +587,12 @@ def keys_revoke(key_id: str, *, timeout: Timeout) -> Call[None]:
     return _call(revoke_key._get_kwargs(key_id), _none, timeout=timeout)
 
 
-def keys_rotate(key_id: str, *, grace_period_seconds: int | None, timeout: Timeout) -> Call[RotateKeyResponse200]:
+def keys_rotate(
+    key_id: str, *, grace_period_seconds: int | None, idempotency_key: str | None, timeout: Timeout
+) -> Call[RotateKeyResponse200]:
     body = KeyRotate.from_dict(_given(grace_period_seconds=grace_period_seconds))
-    return _call(rotate_key._get_kwargs(key_id, body=body), _parser(rotate_key, RotateKeyResponse200), timeout=timeout)
+    kwargs = rotate_key._get_kwargs(key_id, body=body, idempotency_key=_idempotency(idempotency_key))
+    return _call(kwargs, _parser(rotate_key, RotateKeyResponse200), timeout=timeout)
 
 
 # Budgets
