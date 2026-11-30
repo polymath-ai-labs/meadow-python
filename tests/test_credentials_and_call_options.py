@@ -232,7 +232,7 @@ def test_every_public_method_takes_max_retries_and_extra_headers() -> None:
     assert missing == []
 
 
-# Review fixes: empty credentials, a raw Idempotency-Key, and an http_client's own Authorization
+# Empty credentials, a raw Idempotency-Key, and an http_client's own Authorization
 
 
 @pytest.mark.parametrize("option", ["session_token", "api_key"])
