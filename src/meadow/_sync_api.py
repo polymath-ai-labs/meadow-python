@@ -24,6 +24,7 @@ from ._exceptions import (
     APITimeoutError,
     ExecStreamError,
     MeadowError,
+    NotFoundError,
     ResponseTooLargeError,
     origin,
     safe_text,
@@ -157,11 +158,18 @@ def _close_quietly(response: httpx.Response) -> None:
         pass
 
 
-def _settings(
+def _client_settings(
     api_key: str | None, session_token: str | None, base_url: str | None, allow_insecure_http: bool
 ) -> tuple[str, bool, str]:
-    """The credential, whether it is a session token, and the base URL. A
-    session token passed in code means ``MEADOW_API_KEY`` is not read."""
+    """The credential, whether it is a session token, and the checked base URL.
+
+    An empty ``api_key`` or ``session_token`` passed in code is refused: it
+    never falls back to ``MEADOW_API_KEY``. A session token passed in code
+    means ``MEADOW_API_KEY`` is not read.
+
+    Raises:
+        MeadowError: no credential, both, or an unsafe base URL.
+    """
     if api_key and session_token:
         raise MeadowError("pass api_key or session_token to the client, not both")
     # An empty value passed in code is refused: it never falls back to MEADOW_API_KEY.
@@ -182,12 +190,14 @@ def _settings(
 
 
 def user_agent() -> str:
-    """``meadow-python/<version> (python <x.y.z>; <os> <arch>)``, so the
-    server can tell which runtime a call came from."""
+    """``meadow-python/<version> (python <x.y.z>; <os> <arch>)``, so the server
+    can tell which SDK and runtime a call came from.
+    """
     return f"meadow-python/{__version__} (python {platform.python_version()}; {sys.platform} {platform.machine()})"
 
 
 def _loopback(host: str) -> bool:
+    """Whether ``host`` is ``localhost`` or a loopback IP address."""
     if host == "localhost":
         return True
     try:
@@ -197,10 +207,21 @@ def _loopback(host: str) -> bool:
 
 
 def check_base_url(base_url: str, allow_insecure_http: bool = False) -> str:
-    """The base URL without a trailing slash, or MeadowError when it could
-    leak the key: a scheme other than https (http is allowed for a loopback
-    host, or with allow_insecure_http), a user name or password, a query or a
-    fragment."""
+    """Check a base URL and return it without a trailing slash.
+
+    Args:
+        base_url: The URL, such as ``https://api.usemeadow.ai``. It may have a path.
+        allow_insecure_http: Accept http for a host that is not loopback.
+
+    Returns:
+        ``base_url`` without a trailing slash.
+
+    Raises:
+        MeadowError: the URL could leak the key: its scheme is not https (http
+            is allowed for a loopback host, or with ``allow_insecure_http``), or
+            it has a user name, a password, a query or a fragment. The message
+            does not repeat the URL.
+    """
     try:
         url = urllib.parse.urlsplit(base_url)
         _ = url.hostname, url.port
@@ -221,19 +242,68 @@ def check_base_url(base_url: str, allow_insecure_http: bool = False) -> str:
 
 
 class Meadow:
-    """A client for Meadow's own API: sandboxes, images, projects, keys,
-    provider keys, usage, budgets, the audit log, and the people of an
-    account.
+    """A client for Meadow's own API: sandboxes, images, projects, keys, provider
+    keys, usage, budgets, the audit log, and the people of an account.
 
     For model calls, use the official OpenAI or Anthropic SDK with
-    ``base_url`` set to Meadow's address and your Meadow key.
+    ``base_url="https://api.usemeadow.ai/v1"`` and your Meadow key.
 
-    ``api_key`` defaults to ``MEADOW_API_KEY``. ``session_token`` is a
-    signed-in person's session token, for the calls that need one (``me``,
-    ``members``, ``invites``); pass it instead of ``api_key``, never both. One
-    of the two is required. ``base_url`` defaults to ``MEADOW_BASE_URL``,
-    then ``https://api.usemeadow.ai``. ``default_headers`` are sent on every
-    call and cannot set ``Authorization``.
+    Args:
+        api_key: Your Meadow key (``mdw_...``). Defaults to the
+            ``MEADOW_API_KEY`` environment variable.
+        session_token: A signed-in person's session token, in place of
+            ``api_key``, for the calls that act for a person: ``me``,
+            ``members`` and ``invites``. Passing both is an error.
+        base_url: Where calls go. Defaults to ``MEADOW_BASE_URL``, then
+            ``https://api.usemeadow.ai``. It must be https, except for a
+            loopback host or with ``allow_insecure_http``.
+        timeout: Seconds for a whole call: every attempt, the waits between
+            them, and reading the answer. None for no limit.
+        max_retries: Retries after the first try. 0 sends each call once.
+        default_headers: Headers sent on every call. They cannot set
+            ``Authorization``.
+        http_client: Your own ``httpx2.Client``, for proxies or custom
+            transports. The client does not close it, follows none of its
+            redirects, and ignores its ``auth``.
+        allow_insecure_http: Accept an http ``base_url`` that is not loopback,
+            for local development.
+        max_response_bytes: The largest JSON answer read, after decompression.
+        max_download_bytes: The largest file ``download_file`` and
+            ``download_file_to`` read.
+
+    Raises:
+        MeadowError: no credential, both credentials, an unsafe ``base_url``,
+            or ``default_headers`` that set ``Authorization``.
+
+    Every method raises ``APIStatusError``, or its subclass for the status,
+    when Meadow answers with an error; ``APIConnectionError`` or
+    ``APITimeoutError`` when no answer comes back; and ``MeadowError`` before
+    any request for an invalid argument or id.
+
+    Example::
+
+        with Meadow() as client:
+            key = client.keys.get_current()
+            print(key.id, key._request_id)
+
+    Attributes:
+        sandboxes: Sandboxes, and the commands and files inside them.
+        images: Images built from a Dockerfile.
+        projects: Projects and their members.
+        keys: Meadow API keys.
+        provider_keys: Your stored vendor keys.
+        usage: Usage records, totals, prices and retention.
+        budgets: The account's and each project's budget.
+        audit_logs: Changes made through the API.
+        members: The people in the account. Needs a session token.
+        invites: Invites to the account. Needs a session token, except ``get_link``.
+        me: The signed-in person. Needs a session token.
+        access_requests: Requests for access. Needs no credential.
+        base_url: The base URL in use, without a trailing slash.
+        timeout: The default ``timeout`` of every call.
+        max_retries: The default ``max_retries`` of every call.
+        max_response_bytes: The largest JSON answer read.
+        max_download_bytes: The largest file read.
     """
 
     def __init__(
@@ -250,7 +320,7 @@ class Meadow:
         max_response_bytes: int = DEFAULT_MAX_RESPONSE_BYTES,
         max_download_bytes: int = DEFAULT_MAX_DOWNLOAD_BYTES,
     ) -> None:
-        key, self._is_session, self.base_url = _settings(api_key, session_token, base_url, allow_insecure_http)
+        key, self._is_session, self.base_url = _client_settings(api_key, session_token, base_url, allow_insecure_http)
         self._key = _Secret(key)
         self.timeout = timeout
         self.max_retries = max_retries
@@ -278,14 +348,16 @@ class Meadow:
 
     @property
     def api_key(self) -> str | None:
-        """The API key, or None when the client uses a session token. It is
-        kept out of ``repr``, ``vars()`` and pickling."""
+        """The API key, or None when the client uses a session token. It is kept
+        out of ``repr``, ``vars()`` and pickling.
+        """
         return None if self._is_session else self._key.value
 
     @property
     def session_token(self) -> str | None:
-        """The session token, or None when the client uses an API key. It is
-        kept out of ``repr``, ``vars()`` and pickling."""
+        """The session token, or None when the client uses an API key. It is kept
+        out of ``repr``, ``vars()`` and pickling.
+        """
         return self._key.value if self._is_session else None
 
     def __repr__(self) -> str:
@@ -296,7 +368,9 @@ class Meadow:
         raise TypeError(f"{type(self).__name__} cannot be pickled: it holds a credential")
 
     def close(self) -> None:
-        """Close the connection pool. A client passed in as ``http_client`` is left open."""
+        """Close the connection pool. An ``http_client`` you passed in is left open.
+        ``with`` on the client calls this at the end of the block.
+        """
         if self._owns_http:
             self._http.close()
 
@@ -309,6 +383,9 @@ class Meadow:
         self.close()
 
     def _timeout(self, call: Call[Any], deadline: float | None) -> httpx.Timeout:
+        """The httpx timeout of one attempt of ``call``. A stream has no read
+        timeout. Any other call gets the time left before ``deadline``.
+        """
         seconds = self.timeout if isinstance(call.timeout, ops.NotGiven) else call.timeout
         if call.stream and not call.download:
             return httpx.Timeout(connect=10.0, read=None, write=seconds, pool=seconds)
@@ -319,6 +396,11 @@ class Meadow:
     def _request(self, call: Call[Any], deadline: float | None = None) -> httpx.Request:
         # A call that needs no credential sends none, also when the caller's
         # http_client has a default Authorization header.
+        """The request for one attempt of ``call``. The headers are merged in this
+        order, later winning: the client's, the call's, and the credential. A
+        call that needs no credential sends none, also when the caller's
+        ``http_client`` has a default ``Authorization`` header.
+        """
         auth = {"Authorization": f"Bearer {self._key.value}"} if call.auth else {}
         request = self._http.build_request(
             call.method,
@@ -333,9 +415,11 @@ class Meadow:
             request.headers.pop("Authorization", None)
         return request
 
-    def _deadline(self, call: Call[Any]) -> float | None:
-        """The monotonic time by which a call that is not a stream must be
-        done: every attempt, every wait between attempts and every read."""
+    def _deadline_for(self, call: Call[Any]) -> float | None:
+        """The ``time.monotonic()`` value by which ``call`` must be done: every
+        attempt, every wait between attempts and every read. None for a stream
+        or a call with no timeout.
+        """
         seconds = self.timeout if isinstance(call.timeout, ops.NotGiven) else call.timeout
         if call.stream or seconds is None:
             return None
@@ -377,16 +461,24 @@ class Meadow:
     def _send(
         self, call: Call[Any], *, max_retries: int | None = None, extra_headers: Mapping[str, str] | None = None
     ) -> httpx.Response:
-        """Send with the retry rules of ``meadow._retry``, all within one
-        deadline. A stream comes back open: the caller closes it.
-        ``max_retries`` and ``extra_headers`` are the caller's per-call
-        options."""
+        """Send ``call`` with the retry rules of ``meadow._retry``, all within one
+        deadline, and return the answer.
+
+        A success answer is read whole and bounded, except for a stream, which
+        comes back open for the caller to read and close. An error answer is
+        raised as its ``APIStatusError``.
+
+        Args:
+            call: The call to send.
+            max_retries: The caller's per-call ``max_retries``.
+            extra_headers: The caller's per-call ``extra_headers``.
+        """
         if self._is_session:
             call.drop_auto_idempotency()
         ops.per_call(call, max_retries, extra_headers)
         retries = self.max_retries if call.max_retries is None else call.max_retries
         attempt = 0
-        deadline = self._deadline(call)
+        deadline = self._deadline_for(call)
         while True:
             request = self._request(call, deadline)
             can_retry = attempt < retries
@@ -421,14 +513,29 @@ class Meadow:
     def _run(
         self, call: Call[T], *, max_retries: int | None = None, extra_headers: Mapping[str, str] | None = None
     ) -> T:
+        """Send ``call`` and return its parsed result."""
         response = self._send(call, max_retries=max_retries, extra_headers=extra_headers)
         return parse_response(call, response, (self._key.value, *ops.request_values(call)))
 
 
 class SyncCursorPage(Generic[T]):
-    """One page of a list. ``data``, ``has_more`` and ``next_cursor`` are the
-    API's fields. Iterating with ``for`` yields every item on this page
-    and the pages after it."""
+    """One page of a list.
+
+    ``for`` over a page yields every item on it and on the pages after
+    it, fetching each next page as needed with the same filters and options.
+    A list the API does not paginate, such as ``projects.list``, is one page.
+
+    Example::
+
+        page = client.keys.list(limit=50)
+        for key in page:
+            print(key.id)
+
+    Attributes:
+        data: The items on this page.
+        has_more: Whether a page comes after this one.
+        next_cursor: The cursor of the next page, or None.
+    """
 
     def __init__(
         self,
@@ -446,15 +553,25 @@ class SyncCursorPage(Generic[T]):
         self._request_id = request_id
 
     def has_next_page(self) -> bool:
+        """Whether a page comes after this one."""
         return bool(self.has_more and self.next_cursor and self._fetch)
 
     def get_next_page(self) -> SyncCursorPage[T]:
+        """Fetch the page after this one.
+
+        Returns:
+            The next page.
+
+        Raises:
+            MeadowError: there is no next page.
+        """
         if not self.has_next_page():
             raise MeadowError("no next page: has_more is false")
         assert self._fetch is not None and self.next_cursor is not None
         return cast(SyncCursorPage[T], self._fetch(self.next_cursor))
 
     def iter_pages(self) -> Iterator[SyncCursorPage[T]]:
+        """Yield this page, then each page after it, fetching them as needed."""
         page: SyncCursorPage[T] = self
         while True:
             yield page
@@ -479,16 +596,31 @@ def _page(result: Any, fetch: Callable[[str], Any] | None, wrap: Callable[[Any],
     return SyncCursorPage(items, has_more is True, cursor, fetch, getattr(result, "_request_id", None))
 
 
-def _same(item: T) -> T:
+def _unchanged(item: T) -> T:
+    """The page wrapper for a list whose items are returned as the generated models."""
     return item
 
 
 class Sandbox:
-    """A sandbox and the calls that act on it.
+    """A sandbox, and the calls that act on it.
 
-    Each field of the API object (``id``, ``status``, ``provider``, ...) is
-    a typed property that reads ``data``, the generated ``Sandbox`` model.
-    ``status`` is the plain string. ``with`` deletes the sandbox on exit.
+    ``sandboxes.create``, ``get``, ``list`` and ``update`` return this handle.
+    Each field of the API's ``Sandbox`` object (``id``, ``status``,
+    ``provider``, ...) is a typed property that reads ``data``. A field a
+    newer server sends that this version has no property for is still
+    readable as an attribute. ``with`` deletes the sandbox at the end
+    of the block, also when the block raises.
+
+    Example::
+
+        sandbox = client.sandboxes.get(sandbox_id)
+        sandbox.wait_running()
+        sandbox.upload_file("/tmp/input.txt", "hello")
+        result = sandbox.exec("wc -c /tmp/input.txt")
+        print(result.stdout)
+
+    Attributes:
+        data: The ``meadow.types.Sandbox`` model this handle last read.
     """
 
     def __init__(self, client: Meadow, data: SandboxObject) -> None:
@@ -506,82 +638,102 @@ class Sandbox:
 
     @property
     def id(self) -> str:
+        """The sandbox id (``sbx_...``)."""
         return self.data.id
 
     @property
     def status(self) -> str:
+        """``creating``, ``running``, ``terminating``, ``terminated`` or ``failed``, as a plain string."""
         return _status(self.data)
 
     @property
     def project_id(self) -> str:
+        """The project the sandbox belongs to."""
         return self.data.project_id
 
     @property
     def created_at(self) -> datetime.datetime:
+        """When the sandbox was created."""
         return self.data.created_at
 
     @property
     def name(self) -> None | str | Unset:
+        """The label you gave it."""
         return self.data.name
 
     @property
     def failure_reason(self) -> None | FailureReason | Unset:
+        """Why a ``failed`` sandbox failed."""
         return self.data.failure_reason
 
     @property
     def provider(self) -> None | SandboxProviderType0 | Unset:
+        """The vendor that runs the sandbox, once one was chosen."""
         return self.data.provider
 
     @property
     def provider_sandbox_id(self) -> None | str | Unset:
+        """The vendor's own id for the sandbox."""
         return self.data.provider_sandbox_id
 
     @property
     def attempts(self) -> list[Attempt] | Unset:
+        """What happened at each vendor the create tried, in order."""
         return self.data.attempts
 
     @property
     def skipped_providers(self) -> list[SkippedProvider] | Unset:
+        """The vendors the create did not try, with why."""
         return self.data.skipped_providers
 
     @property
     def resources(self) -> Resources | Unset:
+        """The CPU and memory of the sandbox."""
         return self.data.resources
 
     @property
     def labels(self) -> SandboxLabels | Unset:
+        """Your key and value pairs."""
         return self.data.labels
 
     @property
     def ports(self) -> list[int] | Unset:
+        """The ports opened at create."""
         return self.data.ports
 
     @property
     def ssh(self) -> bool | Unset:
+        """Whether SSH was turned on at create."""
         return self.data.ssh
 
     @property
     def network(self) -> NetworkRules | None | Unset:
+        """The outbound network rules, or None for an open network."""
         return self.data.network
 
     @property
     def started_at(self) -> datetime.datetime | None | Unset:
+        """When the sandbox started running."""
         return self.data.started_at
 
     @property
     def expires_at(self) -> datetime.datetime | None | Unset:
+        """When ``timeout_seconds`` ends the sandbox."""
         return self.data.expires_at
 
     @property
     def terminated_at(self) -> datetime.datetime | None | Unset:
+        """When the sandbox ended."""
         return self.data.terminated_at
 
     @property
     def cost(self) -> SandboxCost | Unset:
+        """What the sandbox cost, once the vendor has reported it."""
         return self.data.cost
 
     @property
     def additional_properties(self) -> dict[str, Any]:
+        """Fields the server sent that this version does not know."""
         return self.data.additional_properties
 
     @property
@@ -596,7 +748,18 @@ class Sandbox:
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Sandbox:
-        """Read the sandbox again and update ``data``."""
+        """Read the sandbox again and update ``data``.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            This handle.
+        """
         self.data = self._client._run(
             ops.sandboxes_get(self.id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
@@ -610,11 +773,23 @@ class Sandbox:
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Sandbox:
-        """Poll until the sandbox runs. Raises when it ends as ``failed`` or
-        ``terminated``, or when ``timeout`` seconds pass (300 by default; one
-        poll every ``interval`` seconds, 1 by default). ``timeout`` bounds the
-        whole wait: no sleep or poll runs past it. ``max_retries`` and
-        ``extra_headers`` apply to each poll."""
+        """Poll until the sandbox is running.
+
+        Args:
+            timeout: The longest wait in seconds, every poll included. No sleep
+                or poll runs past it.
+            interval: Seconds between polls.
+            max_retries: Retries for each poll, in place of the client's.
+            extra_headers: Headers for each poll. They cannot set ``Authorization``.
+
+        Returns:
+            This handle, now running.
+
+        Raises:
+            MeadowError: the sandbox ended as ``failed``, ``terminating`` or
+                ``terminated``, or it was not running when ``timeout`` passed. The
+                message says which.
+        """
         deadline = time.monotonic() + timeout
         while True:
             if self.status == "running":
@@ -623,11 +798,11 @@ class Sandbox:
                 raise MeadowError(safe_text(f"the sandbox is {self.status}: {_failure(self.data)}"))
             remaining = deadline - time.monotonic()
             if remaining <= 0:
-                raise MeadowError(safe_text(f"the sandbox is still {self.status} after the wait ended"))
+                raise _wait_ended(self.status)
             time.sleep(min(interval, remaining))
             remaining = deadline - time.monotonic()
             if remaining <= 0:
-                raise MeadowError(safe_text(f"the sandbox is still {self.status} after the wait ended"))
+                raise _wait_ended(self.status)
             client_limit = self._client.timeout
             bounded = client_limit is None or remaining < client_limit
             try:
@@ -639,7 +814,7 @@ class Sandbox:
             except APITimeoutError:
                 if not bounded:
                     raise
-                raise MeadowError(safe_text(f"the sandbox is still {self.status} after the wait ended")) from None
+                raise _wait_ended(self.status) from None
 
     def exec(
         self,
@@ -653,8 +828,38 @@ class Sandbox:
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> ExecResult:
-        """Run a command and wait for it. A string runs through ``sh -c``; a
-        list runs as given. Returns ``exit_code``, ``stdout``, ``stderr``."""
+        """Run a command and wait for it to end.
+
+        It is sent once: a retry after a 5xx, a timeout or a lost connection
+        could run the command twice. A 429 is still retried.
+
+        Args:
+            command: The command. A string runs through ``sh -c``; a list runs as
+                given, with no shell.
+            cwd: The working directory. Left out, the image's.
+            env: Extra environment variables for this command. An empty map is
+                not sent.
+            user: The user name or uid to run as. Left out, the image's user.
+            timeout_seconds: Kill the command after this many seconds (60 by
+                default). Without ``timeout``, the client waits that long plus 30
+                seconds.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            ``exit_code``, ``stdout``, ``stderr`` and ``timed_out``.
+
+        Raises:
+            ConflictError: the sandbox is not running.
+
+        Example::
+
+            result = sandbox.exec(["python", "-c", "print(6 * 7)"])
+            print(result.exit_code, result.stdout)
+        """
         return self._client.sandboxes.exec(
             self.id,
             command,
@@ -681,8 +886,33 @@ class Sandbox:
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Exec:
-        """Start a command and return at once with its ``id``. Read it with
-        ``client.sandboxes.get_exec``."""
+        """Start a command and return at once, while it keeps running.
+
+        Read its output with ``get_exec``, send it input with ``write_stdin`` and
+        stop it with ``kill_exec``.
+
+        Args:
+            command: The command. A string runs through ``sh -c``; a list runs as
+                given, with no shell.
+            cwd: The working directory. Left out, the image's.
+            env: Extra environment variables for this command. An empty map is
+                not sent.
+            user: The user name or uid to run as. Left out, the image's user.
+            timeout_seconds: Kill the command after this many seconds. Left out,
+                it runs until it exits, is killed, or the sandbox ends.
+            stdin: Keep the command's stdin open for ``write_stdin``.
+            idempotency_key: The ``Idempotency-Key`` to send. Left out, the client
+                makes one, so a retry cannot start the command twice. With a
+                session token none is made.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The command, with the ``id`` to pass to ``get_exec``.
+        """
         return self._client.sandboxes.exec_background(
             self.id,
             command,
@@ -708,8 +938,37 @@ class Sandbox:
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Iterator[ExecEvent]:
-        """Run a command and yield its output as it comes: ``stdout`` and
-        ``stderr`` events, then one ``exit`` event."""
+        """Run a command and yield its output as it comes.
+
+        Like ``exec``, it is not resent after a 5xx or a lost connection. It has
+        no read timeout: the stream lasts as long as the command. Closing the
+        iterator early closes the connection.
+
+        Args:
+            command: The command. A string runs through ``sh -c``; a list runs as
+                given, with no shell.
+            cwd: The working directory. Left out, the image's.
+            env: Extra environment variables for this command. An empty map is
+                not sent.
+            user: The user name or uid to run as. Left out, the image's user.
+            timeout_seconds: Kill the command after this many seconds (60 by default).
+            max_retries: Retries for this call, in place of the client's.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Yields:
+            ``stdout`` and ``stderr`` events, then one ``exit`` event with
+            ``exit_code``.
+
+        Raises:
+            ExecStreamError: the stream sent an ``error`` event, ended without an
+                ``exit`` event, or sent a line or an event over its size limit.
+
+        Example::
+
+            for event in sandbox.exec_stream("make test"):
+                if event.event == "stdout":
+                    print(event.data, end="")
+        """
         return self._client.sandboxes.exec_stream(
             self.id,
             command,
@@ -731,7 +990,23 @@ class Sandbox:
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> None:
-        """Write ``data`` to ``path`` in the sandbox."""
+        """Write a file into the sandbox.
+
+        Args:
+            path: The absolute path in the sandbox. With ``archive="tar"``, the
+                directory to unpack into.
+            data: The content: bytes, text (sent as UTF-8) or a binary file object.
+                It is read whole before the call is sent.
+            archive: ``"tar"`` to send a tar stream that is unpacked into ``path``.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Raises:
+            MeadowError: ``data`` could not be read. The cause is on ``raw_error``.
+        """
         self._client.sandboxes.upload_file(
             self.id,
             path,
@@ -751,7 +1026,24 @@ class Sandbox:
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> bytes:
-        """Read the file at ``path`` in the sandbox."""
+        """Read a file from the sandbox into memory.
+
+        Args:
+            path: The absolute path in the sandbox.
+            archive: ``"tar"`` to read the directory ``path`` as a tar stream.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The file's bytes.
+
+        Raises:
+            ResponseTooLargeError: the file is larger than the client's
+                ``max_download_bytes``. Use ``download_file_to`` for a large file.
+        """
         return self._client.sandboxes.download_file(
             self.id, path, archive=archive, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
         )
@@ -766,7 +1058,35 @@ class Sandbox:
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> int:
-        """Write the file at ``path`` to ``destination``, a binary file object, without holding it in memory."""
+        """Write a file from the sandbox to a binary file object, chunk by chunk.
+
+        The file is never held in memory whole. A short write is retried with
+        the rest of the chunk.
+
+        Args:
+            path: The absolute path in the sandbox.
+            destination: A binary file object with ``write``, such as
+                ``open(name, "wb")``.
+            archive: ``"tar"`` to read the directory ``path`` as a tar stream.
+            timeout: Seconds for the connection and each read, in place of the
+                client's ``timeout``. It does not bound the whole download.
+            max_retries: Retries for this call, in place of the client's.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The number of bytes written.
+
+        Raises:
+            ResponseTooLargeError: the file is larger than ``max_download_bytes``.
+                What was read so far has been written.
+            MeadowError: ``destination`` raised, or took no bytes. The cause of a
+                raise is on ``raw_error``.
+
+        Example::
+
+            with open("results.tar", "wb") as out:
+                sandbox.download_file_to("/work", out, archive="tar")
+        """
         return self._client.sandboxes.download_file_to(
             self.id,
             path,
@@ -784,8 +1104,18 @@ class Sandbox:
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> None:
-        """Delete the sandbox. Meadow finishes the teardown in the background
-        when the vendor is slow. A sandbox that is already gone is not an error."""
+        """Delete the sandbox. A sandbox that is already gone is not an error.
+
+        When the vendor is slow, Meadow finishes the teardown in the background
+        and ``data`` is updated to the ``terminating`` sandbox.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
         result = self._client.sandboxes.delete(
             self.id, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
         )
@@ -840,22 +1170,37 @@ def _sandbox_body(
     }
 
 
+def _wait_ended(status: str) -> MeadowError:
+    """The error for a sandbox that was not running when its wait ended."""
+    return MeadowError(safe_text(f"the sandbox is still {status} after the wait ended"))
+
+
 def _status(data: Any) -> str:
+    """The sandbox status as a plain string, or ``""`` when it is missing."""
     status = getattr(data, "status", None)
     return getattr(status, "value", status) or ""
 
 
 def _failure(data: Any) -> str:
+    """The sandbox's ``failure_reason`` as text, for an error message."""
     reason = getattr(data, "failure_reason", None)
     return str(getattr(reason, "value", reason) or "no failure_reason")
 
 
 class _Resource:
+    """The base of every resource group: it holds the client the group sends through."""
+
     def __init__(self, client: Meadow) -> None:
         self._client = client
 
 
 class Sandboxes(_Resource):
+    """Sandboxes, and the commands and files inside them: ``client.sandboxes``.
+
+    Most methods are also on the ``Sandbox`` handle that ``create`` and
+    ``get`` return, without the ``sandbox_id`` argument.
+    """
+
     def create(
         self,
         *,
@@ -881,9 +1226,68 @@ class Sandboxes(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Sandbox:
-        """Create a sandbox. With ``wait=True`` Meadow holds the call until the
-        sandbox is ``running`` or ``failed``. Read ``status`` either way: a
-        failed sandbox says why in ``failure_reason`` and ``attempts``."""
+        """Create a sandbox.
+
+        An empty ``env``, ``labels``, ``ports``, ``network``, ``resources``,
+        ``provider`` or ``registry_auth`` is not sent: the API reads it as left
+        out. ``with`` on the returned sandbox deletes it at the end of the
+        block, also when the block raises.
+
+        Args:
+            image: The registry image to run, with its tag, such as
+                ``python:3.12-slim``. Pass this or ``image_id``.
+            image_id: An image built with ``images.create``, in place of ``image``.
+            name: A label for people. It need not be unique.
+            resources: The size, such as ``{"cpu": 1, "memory_mb": 1024}``.
+                Left out, the API's default is 2 CPU and 4096 MB.
+            env: Environment variables for every command in the sandbox. The API
+                never returns them.
+            timeout_seconds: The longest lifetime, from 1 to 86400 seconds. The
+                sandbox ends when it passes, also when your program has died.
+            idle_timeout_seconds: End the sandbox after this many seconds with no
+                call for it and no background command running.
+            ports: Ports inside the sandbox to reach from outside. They cannot be
+                added later. Read the address with ``get_port``.
+            ssh: Make the sandbox reachable over SSH. It cannot be turned on
+                later. Read the address and key with ``create_ssh_access``.
+            network: Outbound network rules, such as
+                ``{"allow_domains": ["pypi.org"]}``. Left out, the network is open.
+            provider: Which vendors to try and in what order, such as
+                ``{"order": ["modal"]}``.
+            labels: Your own key and value pairs. ``list(label=...)`` filters on them.
+            registry_auth: ``{"username": ..., "password": ...}`` for a private ``image``.
+            webhook_url: Where to send this sandbox's status events, in place of
+                the project's.
+            wait: Hold the call until the sandbox is ``running`` or ``failed``.
+                Without it the sandbox comes back ``creating``: call
+                ``wait_running`` before you use it.
+            wait_timeout_seconds: The longest the server holds a ``wait`` call
+                (300 by default). Without ``timeout``, the client waits that long
+                plus 30 seconds.
+            idempotency_key: The ``Idempotency-Key`` to send. Left out, the client
+                makes one, and every retry sends the same one, so a retry cannot
+                start a second sandbox. With a session token none is made.
+            extra_body: Fields to add to the JSON body, for a field this version
+                has no argument for.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The sandbox. Read ``status`` even with ``wait=True``: a ``failed``
+            sandbox says why in ``failure_reason`` and ``attempts``.
+
+        Raises:
+            UnprocessableEntityError: no stored vendor key can serve the create.
+            MeadowError: an empty ``idempotency_key``.
+
+        Example::
+
+            with client.sandboxes.create(image="python:3.12-slim", wait=True) as sandbox:
+                result = sandbox.exec("python --version")
+        """
         body = _sandbox_body(
             image=image,
             image_id=image_id,
@@ -934,10 +1338,46 @@ class Sandboxes(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> SandboxRoute:
-        """Show where a create with these fields would go (``POST
-        /v1/sandboxes/route``): the vendors it would try, in order, and the
-        ones it would not try, with why. It takes the fields of ``create``,
-        creates and reserves nothing, and calls no vendor."""
+        """Show where a create with these fields would go, without creating anything.
+
+        It takes the fields of ``create``, reserves nothing and calls no vendor.
+
+        Args:
+            image: The registry image to run, with its tag, such as
+                ``python:3.12-slim``. Pass this or ``image_id``.
+            image_id: An image built with ``images.create``, in place of ``image``.
+            name: A label for people. It need not be unique.
+            resources: The size, such as ``{"cpu": 1, "memory_mb": 1024}``.
+                Left out, the API's default is 2 CPU and 4096 MB.
+            env: Environment variables for every command in the sandbox. The API
+                never returns them.
+            timeout_seconds: The longest lifetime, from 1 to 86400 seconds. The
+                sandbox ends when it passes, also when your program has died.
+            idle_timeout_seconds: End the sandbox after this many seconds with no
+                call for it and no background command running.
+            ports: Ports inside the sandbox to reach from outside. They cannot be
+                added later. Read the address with ``get_port``.
+            ssh: Make the sandbox reachable over SSH. It cannot be turned on
+                later. Read the address and key with ``create_ssh_access``.
+            network: Outbound network rules, such as
+                ``{"allow_domains": ["pypi.org"]}``. Left out, the network is open.
+            provider: Which vendors to try and in what order, such as
+                ``{"order": ["modal"]}``.
+            labels: Your own key and value pairs. ``list(label=...)`` filters on them.
+            registry_auth: ``{"username": ..., "password": ...}`` for a private ``image``.
+            webhook_url: Where to send this sandbox's status events, in place of
+                the project's.
+            extra_body: Fields to add to the JSON body.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The vendors a create would try, in order, in ``candidates``, and the
+            ones it would skip, with why.
+        """
         body = _sandbox_body(
             image=image,
             image_id=image_id,
@@ -965,6 +1405,22 @@ class Sandboxes(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Sandbox:
+        """Read a sandbox.
+
+        Args:
+            sandbox_id: The sandbox id (``sbx_...``).
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The sandbox.
+
+        Raises:
+            NotFoundError: no sandbox in this project has this id.
+        """
         return Sandbox(
             self._client,
             self._client._run(
@@ -983,8 +1439,31 @@ class Sandboxes(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> SyncCursorPage[Sandbox]:
-        """One page of sandboxes, newest first. ``for`` over the page
-        yields every sandbox and fetches later pages as it goes."""
+        """List sandboxes, newest first.
+
+        Args:
+            status: Only sandboxes with this status: ``creating``, ``running``,
+                ``terminating``, ``terminated`` or ``failed``.
+            label: Only sandboxes with every one of these labels, each written
+                ``key=value``.
+            limit: The page size, from 1 to 200.
+            cursor: The ``next_cursor`` of the previous page. Left out for the
+                first page.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The first page. ``for`` over it yields every sandbox and fetches
+            the next pages as needed, with the same filters and options.
+
+        Example::
+
+            for sandbox in client.sandboxes.list(status="running"):
+                print(sandbox.id, sandbox.created_at)
+        """
 
         def fetch(next_cursor: str) -> SyncCursorPage[Sandbox]:
             return self.list(
@@ -1013,8 +1492,24 @@ class Sandboxes(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Sandbox:
-        """Replace the network rules of a running sandbox (``PATCH``). The
-        whole rule set is replaced. ``network=None`` opens the network."""
+        """Replace the network rules of a running sandbox.
+
+        Args:
+            sandbox_id: The sandbox id.
+            network: The new rule set, which replaces the old one as a whole.
+                None opens the network.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The sandbox with its new rules.
+
+        Raises:
+            ConflictError: the sandbox is not running.
+        """
         call = ops.sandboxes_update(sandbox_id, network=network, timeout=timeout)
         return Sandbox(
             self._client, self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
@@ -1029,11 +1524,26 @@ class Sandboxes(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Sandbox:
-        """Poll a sandbox until it runs, and return it. Raises when it ends as
-        ``failed`` or ``terminated``, or when ``timeout`` seconds pass (300 by
-        default; one poll every ``interval`` seconds, 1 by default). The same
-        as ``(sandboxes.get(id)).wait_running()``, with ``timeout``
-        bounding the first read too."""
+        """Poll a sandbox until it is running.
+
+        The same as ``(client.sandboxes.get(sandbox_id)).wait_running()``,
+        with ``timeout`` bounding the first read too.
+
+        Args:
+            sandbox_id: The sandbox id.
+            timeout: The longest wait in seconds, every poll included. No sleep or
+                poll runs past it.
+            interval: Seconds between polls.
+            max_retries: Retries for each poll, in place of the client's.
+            extra_headers: Headers for each poll. They cannot set ``Authorization``.
+
+        Returns:
+            The running sandbox.
+
+        Raises:
+            MeadowError: the sandbox ended as ``failed``, ``terminating`` or
+                ``terminated``, or it was not running when ``timeout`` passed.
+        """
         deadline = time.monotonic() + timeout
         client_limit = self._client.timeout
         bounded = client_limit is None or timeout < client_limit
@@ -1047,7 +1557,7 @@ class Sandboxes(_Resource):
         except APITimeoutError:
             if not bounded:
                 raise
-            raise MeadowError("the sandbox is still creating after the wait ended") from None
+            raise _wait_ended("creating") from None
         return sandbox.wait_running(
             timeout=max(0.0, deadline - time.monotonic()),
             interval=interval,
@@ -1063,11 +1573,21 @@ class Sandboxes(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Sandbox | None:
-        """Delete a sandbox. Returns None when it is gone (204), or the sandbox
-        in ``terminating`` when the vendor is slow (202). A 404 is not raised:
-        the sandbox is already gone."""
-        from ._exceptions import NotFoundError
+        """Delete a sandbox. A sandbox that is already gone is not an error.
 
+        Args:
+            sandbox_id: The sandbox id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            None when the sandbox is gone (204), or the sandbox in
+            ``terminating`` when the vendor is slow and Meadow finishes the
+            teardown in the background (202).
+        """
         try:
             data = self._client._run(
                 ops.sandboxes_delete(sandbox_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
@@ -1089,8 +1609,39 @@ class Sandboxes(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> ExecResult:
-        """Run a command and wait for it to end. It is sent once: a command is
-        never run twice by a retry."""
+        """Run a command and wait for it to end.
+
+        It is sent once: a retry after a 5xx, a timeout or a lost connection
+        could run the command twice. A 429 is still retried.
+
+        Args:
+            sandbox_id: The sandbox id.
+            command: The command. A string runs through ``sh -c``; a list runs as
+                given, with no shell.
+            cwd: The working directory. Left out, the image's.
+            env: Extra environment variables for this command. An empty map is
+                not sent.
+            user: The user name or uid to run as. Left out, the image's user.
+            timeout_seconds: Kill the command after this many seconds (60 by
+                default). Without ``timeout``, the client waits that long plus 30
+                seconds.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            ``exit_code``, ``stdout``, ``stderr`` and ``timed_out``.
+
+        Raises:
+            ConflictError: the sandbox is not running.
+
+        Example::
+
+            result = client.sandboxes.exec(sandbox_id, ["python", "-c", "print(6 * 7)"])
+            print(result.exit_code, result.stdout)
+        """
         body = {
             "command": ops.command_body(command),
             "cwd": cwd,
@@ -1116,8 +1667,34 @@ class Sandboxes(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Exec:
-        """Start a command and return at once with its ``id``. Read it with
-        ``get_exec``."""
+        """Start a command and return at once, while it keeps running.
+
+        Read its output with ``get_exec``, send it input with ``write_stdin`` and
+        stop it with ``kill_exec``.
+
+        Args:
+            sandbox_id: The sandbox id.
+            command: The command. A string runs through ``sh -c``; a list runs as
+                given, with no shell.
+            cwd: The working directory. Left out, the image's.
+            env: Extra environment variables for this command. An empty map is
+                not sent.
+            user: The user name or uid to run as. Left out, the image's user.
+            timeout_seconds: Kill the command after this many seconds. Left out,
+                it runs until it exits, is killed, or the sandbox ends.
+            stdin: Keep the command's stdin open for ``write_stdin``.
+            idempotency_key: The ``Idempotency-Key`` to send. Left out, the client
+                makes one, so a retry cannot start the command twice. With a
+                session token none is made.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The command, with the ``id`` to pass to ``get_exec``.
+        """
         body = {
             "command": ops.command_body(command),
             "cwd": cwd,
@@ -1142,9 +1719,38 @@ class Sandboxes(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Iterator[ExecEvent]:
-        """Run a command and yield ``stdout`` and ``stderr`` events as they
-        come, then one ``exit`` event. Raises ``ExecStreamError`` on an
-        ``error`` event or when the stream ends without ``exit``."""
+        """Run a command and yield its output as it comes.
+
+        Like ``exec``, it is not resent after a 5xx or a lost connection. It has
+        no read timeout: the stream lasts as long as the command. Closing the
+        iterator early closes the connection.
+
+        Args:
+            sandbox_id: The sandbox id.
+            command: The command. A string runs through ``sh -c``; a list runs as
+                given, with no shell.
+            cwd: The working directory. Left out, the image's.
+            env: Extra environment variables for this command. An empty map is
+                not sent.
+            user: The user name or uid to run as. Left out, the image's user.
+            timeout_seconds: Kill the command after this many seconds (60 by default).
+            max_retries: Retries for this call, in place of the client's.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Yields:
+            ``stdout`` and ``stderr`` events, then one ``exit`` event with
+            ``exit_code``.
+
+        Raises:
+            ExecStreamError: the stream sent an ``error`` event, ended without an
+                ``exit`` event, or sent a line or an event over its size limit.
+
+        Example::
+
+            for event in client.sandboxes.exec_stream(sandbox_id, "make test"):
+                if event.event == "stdout":
+                    print(event.data, end="")
+        """
         body = {
             "command": ops.command_body(command),
             "cwd": cwd,
@@ -1183,6 +1789,29 @@ class Sandboxes(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Exec:
+        """Read a background command and its output.
+
+        Output is read by offset, so a dropped connection loses nothing: pass
+        the offsets the previous read returned.
+
+        Args:
+            sandbox_id: The sandbox id.
+            exec_id: The command id from ``exec_background``.
+            stdout_offset: Return stdout from this byte on.
+            stderr_offset: Return stderr from this byte on.
+            wait_seconds: Hold the call up to this many seconds for new output or
+                the end of the command. Without ``timeout``, the client waits that
+                long plus 60 seconds.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The command: its ``status``, the output after the offsets, the next
+            offsets, and ``exit_code`` once it has ended.
+        """
         call = ops.sandboxes_get_exec(
             sandbox_id,
             exec_id,
@@ -1202,6 +1831,21 @@ class Sandboxes(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Exec:
+        """Stop a background command and the processes it left running. Calling
+        it twice, or on a command that has ended, is not an error.
+
+        Args:
+            sandbox_id: The sandbox id.
+            exec_id: The command id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The command's final state.
+        """
         return self._client._run(
             ops.sandboxes_kill_exec(sandbox_id, exec_id, timeout=timeout),
             max_retries=max_retries,
@@ -1219,8 +1863,21 @@ class Sandboxes(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> None:
-        """Send ``data`` to a background command started with ``stdin=True``.
-        It is sent once."""
+        """Send input to a background command started with ``stdin=True``.
+
+        It is sent once: a retry could deliver the input twice.
+
+        Args:
+            sandbox_id: The sandbox id.
+            exec_id: The command id.
+            data: The text to write.
+            close: Close stdin after this write.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
         self._client._run(
             ops.sandboxes_write_stdin(sandbox_id, exec_id, data=data, close=close, timeout=timeout),
             max_retries=max_retries,
@@ -1236,6 +1893,26 @@ class Sandboxes(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> PortAccess:
+        """The address of a port opened with ``create(ports=...)``.
+
+        Args:
+            sandbox_id: The sandbox id.
+            port: The port inside the sandbox, from 1 to 65535.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The ``url`` to reach the port, and the ``headers`` to send with every
+            request to it. Together they are a credential: do not log them.
+
+        Raises:
+            BadRequestError: the port was not listed in ``ports`` at create.
+            MeadowError: ``port`` is not an integer from 1 to 65535. No request
+                is sent.
+        """
         return self._client._run(
             ops.sandboxes_get_port(sandbox_id, port, timeout=timeout),
             max_retries=max_retries,
@@ -1250,6 +1927,25 @@ class Sandboxes(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> SshAccess:
+        """The SSH address and credential of a sandbox created with ``ssh=True``.
+
+        Args:
+            sandbox_id: The sandbox id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            ``host``, ``port``, ``username`` and, where the vendor uses one,
+            ``private_key``. It is a credential until ``expires_at``: do not log
+            it. Each call returns a new one.
+
+        Raises:
+            NotFoundError: the sandbox was created without ``ssh=True``
+                (``ssh_not_enabled``), or does not exist.
+        """
         return self._client._run(
             ops.sandboxes_create_ssh(sandbox_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
@@ -1265,9 +1961,24 @@ class Sandboxes(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> None:
-        """Write ``data`` (bytes, text or a binary file object) to ``path``.
-        With ``archive="tar"`` the body is a tar stream unpacked into the
-        directory ``path``."""
+        """Write a file into the sandbox.
+
+        Args:
+            sandbox_id: The sandbox id.
+            path: The absolute path in the sandbox. With ``archive="tar"``, the
+                directory to unpack into.
+            data: The content: bytes, text (sent as UTF-8) or a binary file object.
+                It is read whole before the call is sent.
+            archive: ``"tar"`` to send a tar stream that is unpacked into ``path``.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Raises:
+            MeadowError: ``data`` could not be read. The cause is on ``raw_error``.
+        """
         call = ops.sandboxes_upload_file(sandbox_id, path=path, data=data, archive=archive, timeout=timeout)
         self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
 
@@ -1281,9 +1992,25 @@ class Sandboxes(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> bytes:
-        """The bytes of the file at ``path``, held in memory and bounded by
-        ``max_download_bytes``. With ``archive="tar"`` a tar stream of the
-        directory ``path``. For a large file use ``download_file_to``."""
+        """Read a file from the sandbox into memory.
+
+        Args:
+            sandbox_id: The sandbox id.
+            path: The absolute path in the sandbox.
+            archive: ``"tar"`` to read the directory ``path`` as a tar stream.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The file's bytes.
+
+        Raises:
+            ResponseTooLargeError: the file is larger than the client's
+                ``max_download_bytes``. Use ``download_file_to`` for a large file.
+        """
         call = ops.sandboxes_download_file(sandbox_id, path=path, archive=archive, timeout=timeout)
         return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
 
@@ -1298,10 +2025,36 @@ class Sandboxes(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> int:
-        """Write the file at ``path`` to ``destination``, a binary file object,
-        chunk by chunk without holding it in memory. Returns the number of
-        bytes written. Stops with ResponseTooLargeError past
-        ``max_download_bytes``; ``timeout`` bounds each read."""
+        """Write a file from the sandbox to a binary file object, chunk by chunk.
+
+        The file is never held in memory whole. A short write is retried with
+        the rest of the chunk.
+
+        Args:
+            sandbox_id: The sandbox id.
+            path: The absolute path in the sandbox.
+            destination: A binary file object with ``write``, such as
+                ``open(name, "wb")``.
+            archive: ``"tar"`` to read the directory ``path`` as a tar stream.
+            timeout: Seconds for the connection and each read, in place of the
+                client's ``timeout``. It does not bound the whole download.
+            max_retries: Retries for this call, in place of the client's.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The number of bytes written.
+
+        Raises:
+            ResponseTooLargeError: the file is larger than ``max_download_bytes``.
+                What was read so far has been written.
+            MeadowError: ``destination`` raised, or took no bytes. The cause of a
+                raise is on ``raw_error``.
+
+        Example::
+
+            with open("results.tar", "wb") as out:
+                client.sandboxes.download_file_to(sandbox_id, "/work", out, archive="tar")
+        """
         call = ops.sandboxes_download_file(sandbox_id, path=path, archive=archive, timeout=timeout, stream=True)
         response = self._client._send(call, max_retries=max_retries, extra_headers=extra_headers)
         written = 0
@@ -1337,7 +2090,7 @@ def _io_error(error: MeadowError, err: BaseException) -> MeadowError:
     return error
 
 
-def _check_event(event: ExecEvent, client: Any, call: Call[Any]) -> bool:
+def _check_event(event: ExecEvent, client: Meadow, call: Call[Any]) -> bool:
     """True for the exit event. An error event, or an exit event without an
     integer ``exit_code`` from 0 to 255, ends the stream with ExecStreamError.
     The key is read from the client here, so no stream frame holds it."""
@@ -1352,6 +2105,8 @@ def _check_event(event: ExecEvent, client: Any, call: Call[Any]) -> bool:
 
 
 class Images(_Resource):
+    """Images built from a Dockerfile, to start sandboxes from: ``client.images``."""
+
     def create(
         self,
         *,
@@ -1368,9 +2123,37 @@ class Images(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Image:
-        """Build an image from a Dockerfile. ``build_on=[]`` builds on no
-        provider now; leaving it out builds on every provider the project can
-        use. Sent once on a 5xx: a retry could start a second build."""
+        """Build an image from a Dockerfile.
+
+        It is sent once after a 5xx, a timeout or a lost connection: a retry
+        could start a second build. A 429 is still retried.
+
+        Args:
+            dockerfile: The Dockerfile text, at most 512 KiB. Not a path.
+            name: A label for people.
+            build_context_id: The ``id`` from ``create_build_context``, for the
+                local files the Dockerfile copies.
+            registry_auth: ``{"username": ..., "password": ...}`` for a private
+                base image. An empty map is not sent.
+            rebuild: Build again even when an image with these inputs exists.
+            build_on: The vendors to build on now. ``[]`` builds on none now;
+                left out, every vendor the project can use.
+            wait: Hold the call until the builds end.
+            wait_timeout_seconds: The longest the server holds a ``wait`` call
+                (600 by default). Without ``timeout``, the client waits that long
+                plus 30 seconds.
+            idempotency_key: The ``Idempotency-Key`` to send. Left out, the client
+                makes one. With a session token none is made.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The image, with one entry in ``builds`` per vendor. Pass its ``id``
+            to ``sandboxes.create(image_id=...)``.
+        """
         body = {
             "dockerfile": dockerfile,
             "name": name,
@@ -1397,6 +2180,21 @@ class Images(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> SyncCursorPage[Image]:
+        """List the images of the key's project, newest first.
+
+        Args:
+            limit: The page size.
+            cursor: The ``next_cursor`` of the previous page.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The first page. ``for`` over it yields every image.
+        """
+
         def fetch(next_cursor: str) -> SyncCursorPage[Image]:
             return self.list(
                 limit=limit, cursor=next_cursor, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
@@ -1407,7 +2205,7 @@ class Images(_Resource):
             max_retries=max_retries,
             extra_headers=extra_headers,
         )
-        return _page(result, fetch, _same)
+        return _page(result, fetch, _unchanged)
 
     def get(
         self,
@@ -1417,6 +2215,22 @@ class Images(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Image:
+        """Read an image and its builds.
+
+        Args:
+            image_id: The image id (``img_...``).
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The image.
+
+        Raises:
+            NotFoundError: no image in this project has this id.
+        """
         return self._client._run(
             ops.images_get(image_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
@@ -1429,8 +2243,20 @@ class Images(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Image | None:
-        """Delete an image. None when it is gone (204), or the image while
-        the vendor copies are removed (202)."""
+        """Delete an image and its vendor copies.
+
+        Args:
+            image_id: The image id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            None when the image is gone (204), or the image while the vendor
+            copies are being removed (202).
+        """
         return self._client._run(
             ops.images_delete(image_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
@@ -1443,14 +2269,31 @@ class Images(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> BuildContext:
-        """Upload a gzipped tar of the files a Dockerfile copies. Pass the
-        returned ``id`` as ``build_context_id``."""
+        """Upload the local files a Dockerfile copies.
+
+        Args:
+            data: A gzipped tar of the files, as bytes or a binary file object.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The build context. Pass its ``id`` to ``create(build_context_id=...)``.
+            It expires 24 hours after its last use.
+
+        Raises:
+            MeadowError: ``data`` could not be read. The cause is on ``raw_error``.
+        """
         return self._client._run(
             ops.images_create_build_context(data, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
 
 
 class Projects(_Resource):
+    """Projects, the unit that keys, sandboxes and images belong to: ``client.projects``."""
+
     def create(
         self,
         *,
@@ -1464,9 +2307,30 @@ class Projects(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Project:
-        """Create a project. A field left as None is not sent. Sent once on a
-        5xx: a retry could make a second one."""
-        body = _fields(name=name, webhook_url=webhook_url, max_sandboxes=max_sandboxes, routing=_dict(routing))
+        """Create a project.
+
+        It is sent once after a 5xx, a timeout or a lost connection: a retry
+        could make a second project. A 429 is still retried.
+
+        Args:
+            name: A name for people. It need not be unique.
+            webhook_url: Where to send the events of sandboxes that set no
+                ``webhook_url`` of their own. It must be https.
+            max_sandboxes: The most sandboxes of this project alive at once.
+            routing: Defaults for every model request made with this project's keys.
+            idempotency_key: The ``Idempotency-Key`` to send. Left out, the client
+                makes one. With a session token none is made.
+            extra_body: Fields to add to the JSON body.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The project. Its ``webhook_secret`` is in this answer only.
+        """
+        body = _not_none(name=name, webhook_url=webhook_url, max_sandboxes=max_sandboxes, routing=_dict(routing))
         call = ops.projects_create(
             body={**body, **(extra_body or {})}, idempotency_key=idempotency_key, timeout=timeout
         )
@@ -1479,12 +2343,24 @@ class Projects(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> SyncCursorPage[Project]:
+        """List the projects of the account, oldest first.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            Every project, in one page. ``webhook_secret`` is never included.
+        """
         return _page(
             self._client._run(
                 ops.projects_list(timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
             ),
             None,
-            _same,
+            _unchanged,
         )
 
     def get(
@@ -1495,6 +2371,22 @@ class Projects(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Project:
+        """Read a project.
+
+        Args:
+            project_id: The project id (``prj_...``).
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The project.
+
+        Raises:
+            NotFoundError: no project has this id.
+        """
         return self._client._run(
             ops.projects_get(project_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
@@ -1514,15 +2406,37 @@ class Projects(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Project:
-        """Change a project. Only the fields you pass are sent. ``None`` sends
-        null for ``webhook_url`` and ``max_sandboxes``, which removes them;
-        for the other fields None means not sent. ``routing`` replaces the
-        project's routing as a whole."""
+        """Change a project. Only the fields you pass are sent.
+
+        A call that rotates the webhook secret is sent once after a 5xx, a
+        timeout or a lost connection; any other update is retried.
+
+        Args:
+            project_id: The project id.
+            name: The new name. None sends nothing.
+            webhook_url: The new webhook URL. None sends null, which removes it.
+            max_sandboxes: The new cap. None sends null, which removes it.
+            routing: The new routing, which replaces the old one as a whole.
+                None sends nothing.
+            rotate_webhook_secret: True replaces the webhook secret. The new one
+                is in this answer only, and the old one keeps working for 24 hours.
+            restricted: True shows the project only to owners, admins and the
+                people added with ``add_member``.
+            extra_body: Fields to add to the JSON body.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The project.
+        """
         body = {
-            **_fields(
+            **_not_none(
                 name=name, routing=_dict(routing), rotate_webhook_secret=rotate_webhook_secret, restricted=restricted
             ),
-            **_given(webhook_url=webhook_url, max_sandboxes=max_sandboxes),
+            **_passed(webhook_url=webhook_url, max_sandboxes=max_sandboxes),
             **(extra_body or {}),
         }
         return self._client._run(
@@ -1539,6 +2453,20 @@ class Projects(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> None:
+        """Delete a project and every API key in it. This cannot be undone.
+
+        Args:
+            project_id: The project id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Raises:
+            ConflictError: the project still has live sandboxes or images. The
+                message says what; nothing was removed.
+        """
         self._client._run(
             ops.projects_delete(project_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
@@ -1551,10 +2479,25 @@ class Projects(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> SyncCursorPage[ProjectMember]:
-        """The people added to a project, oldest first, in one page. Needs the
-        ``admin`` scope, or a session of an ``owner`` or ``admin``."""
+        """List the people added to a project, oldest first.
+
+        Needs the ``admin`` scope, or the session of an ``owner`` or ``admin``.
+
+        Args:
+            project_id: The project id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            Every member, in one page.
+        """
         call = ops.projects_list_members(project_id, timeout=timeout)
-        return _page(self._client._run(call, max_retries=max_retries, extra_headers=extra_headers), None, _same)
+        return _page(
+            self._client._run(call, max_retries=max_retries, extra_headers=extra_headers), None, _unchanged
+        )
 
     def add_member(
         self,
@@ -1565,9 +2508,26 @@ class Projects(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> ProjectMember:
-        """Add a person of the account to a project, so they see it while it
-        is restricted. Adding a person who is already there changes nothing.
-        Needs the ``admin`` scope, or a session of an ``owner`` or ``admin``."""
+        """Add a person of the account to a project, so they see it while it is
+        restricted. Adding a person who is already there changes nothing.
+
+        Needs the ``admin`` scope, or the session of an ``owner`` or ``admin``.
+
+        Args:
+            project_id: The project id.
+            user_id: The person's user id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The project member.
+
+        Raises:
+            NotFoundError: the person is not in the account (``member_not_found``).
+        """
         call = ops.projects_add_member(project_id, user_id, timeout=timeout)
         return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
 
@@ -1580,14 +2540,27 @@ class Projects(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> None:
-        """Remove a person from a project. The keys they minted in it while a
-        ``member`` or ``viewer`` are revoked with it. Needs the ``admin`` scope,
-        or a session of an ``owner`` or ``admin``."""
+        """Remove a person from a project. The keys they minted in it as a
+        ``member`` or ``viewer`` are revoked.
+
+        Needs the ``admin`` scope, or the session of an ``owner`` or ``admin``.
+
+        Args:
+            project_id: The project id.
+            user_id: The person's user id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
         call = ops.projects_remove_member(project_id, user_id, timeout=timeout)
         self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
 
 
 class Keys(_Resource):
+    """Meadow API keys: ``client.keys``."""
+
     def create(
         self,
         *,
@@ -1610,18 +2583,56 @@ class Keys(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> CreateKeyResponse201:
-        """Mint a key. ``secret`` is in this response only. A field left as
-        None is not sent: without ``scopes`` the key gets the minting key's
-        ``models`` and ``sandboxes`` scopes. An empty list is sent as an
-        empty list. Sent once on a 5xx."""
-        body = _fields(
+        """Mint a key. A field left as None is not sent; ``0`` and ``[]`` are sent
+        as written.
+
+        It is sent once after a 5xx, a timeout or a lost connection: a retry
+        could mint a second key. A 429 is still retried.
+
+        Args:
+            project_id: The project the key belongs to.
+            name: A label for people.
+            scopes: Any of ``models``, ``sandboxes`` and ``admin``. Left out, the
+                key gets the minting key's ``models`` and ``sandboxes`` scopes.
+            allowed_models: The model ids the key may call. Left out, any.
+            allowed_providers: The model providers its calls may go to. Left out, any.
+            allowed_sandbox_providers: The sandbox vendors it may use. Left out, any.
+            expires_at: When the key stops working, as a datetime or an ISO 8601
+                string. Left out, never.
+            max_requests: The most model requests per period.
+            max_tokens: The most model tokens, input plus output, per period.
+            limit: The most US dollars the key may spend per period.
+            limit_action: What happens to running sandboxes when ``limit`` is
+                spent. ``stop_sandboxes`` deletes them; left out, they keep running.
+            max_sandboxes: The most sandboxes alive at once, counting those of
+                every key minted from this one.
+            limit_reset: ``daily``, ``weekly`` or ``monthly``: when the counters go
+                back to zero. Left out, the period is the key's whole life.
+            idempotency_key: The ``Idempotency-Key`` to send. Left out, the client
+                makes one. With a session token none is made.
+            extra_body: Fields to add to the JSON body.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The key. Its ``secret`` is in this answer only: store it now.
+
+        Example::
+
+            key = client.keys.create(project_id=project_id, name="ci", scopes=["sandboxes"])
+            print(key.secret)
+        """
+        body = _not_none(
             project_id=project_id,
             name=name,
             scopes=_list(scopes),
             allowed_models=_list(allowed_models),
             allowed_providers=_list(allowed_providers),
             allowed_sandbox_providers=_list(allowed_sandbox_providers),
-            expires_at=_time(expires_at),
+            expires_at=_iso_time(expires_at),
             max_requests=max_requests,
             max_tokens=max_tokens,
             limit=limit,
@@ -1643,6 +2654,24 @@ class Keys(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> SyncCursorPage[Key]:
+        """List the keys of every project in the account, oldest first. Revoked
+        and expired keys are included unless you filter them out.
+
+        Args:
+            limit: The page size.
+            cursor: The ``next_cursor`` of the previous page.
+            include_revoked: Include revoked keys.
+            include_expired: Include expired keys.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The first page. ``for`` over it yields every key.
+        """
+
         def fetch(next_cursor: str) -> SyncCursorPage[Key]:
             return self.list(
                 limit=limit,
@@ -1661,7 +2690,9 @@ class Keys(_Resource):
             include_expired=include_expired,
             timeout=timeout,
         )
-        return _page(self._client._run(call, max_retries=max_retries, extra_headers=extra_headers), fetch, _same)
+        return _page(
+            self._client._run(call, max_retries=max_retries, extra_headers=extra_headers), fetch, _unchanged
+        )
 
     def get(
         self,
@@ -1671,6 +2702,22 @@ class Keys(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Key:
+        """Read a key. The answer never holds its secret.
+
+        Args:
+            key_id: The key id (``key_...``). It is not the secret.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The key.
+
+        Raises:
+            NotFoundError: no key has this id.
+        """
         return self._client._run(
             ops.keys_get(key_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
@@ -1682,7 +2729,18 @@ class Keys(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Key:
-        """The key this client authenticates with (``GET /v1/key``)."""
+        """Read the key this client authenticates with.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The key.
+        """
         return self._client._run(
             ops.keys_get_current(timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
@@ -1707,13 +2765,44 @@ class Keys(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Key:
-        """Change a key. Only the fields you pass are sent, so a field you
-        leave out keeps its value. ``None`` sends null, which removes that
-        limit or list. ``0`` and ``[]`` are sent as written. ``disabled``
-        cannot be null: None means not sent."""
+        """Change a key. Only the arguments you pass are sent, so a field you leave
+        out keeps its value.
+
+        None sends null, which removes that limit or list. ``0`` and ``[]`` are
+        sent as written. A limit cannot be higher than the limit of the key that
+        minted this one.
+
+        Args:
+            key_id: The key id.
+            name: The new label. None clears it.
+            disabled: True switches the key and every key minted from it off;
+                False switches them back on. None sends nothing.
+            max_requests: The new request limit.
+            max_tokens: The new token limit.
+            limit: The new dollar limit.
+            limit_action: What happens to running sandboxes when ``limit`` is spent.
+            max_sandboxes: The new cap on sandboxes alive at once.
+            limit_reset: When the counters reset.
+            allowed_models: The new list of models.
+            allowed_providers: The new list of model providers.
+            allowed_sandbox_providers: The new list of sandbox vendors.
+            extra_body: Fields to add to the JSON body.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The key.
+
+        Example::
+
+            client.keys.update(key_id, max_tokens=None)  # remove the token limit
+        """
         body = {
-            **_fields(disabled=disabled),
-            **_given(
+            **_not_none(disabled=disabled),
+            **_passed(
                 name=name,
                 max_requests=max_requests,
                 max_tokens=max_tokens,
@@ -1739,6 +2828,21 @@ class Keys(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> None:
+        """Revoke a key and every key minted from it. They stop working at once,
+        and stay in ``list`` with ``revoked_at`` set. Revoking twice is not an error.
+
+        Args:
+            key_id: The key id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Raises:
+            ConflictError: the revoke would leave the account with no usable
+                ``admin`` key. Mint another one first.
+        """
         self._client._run(
             ops.keys_revoke(key_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
@@ -1753,41 +2857,65 @@ class Keys(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> RotateKeyResponse200:
-        """Replace the key's secret. The new ``secret`` is in this response
-        only. ``grace_period_seconds`` keeps the old secret working that long.
-        It sends an ``Idempotency-Key`` (``idempotency_key=`` chooses it), and a
-        429 is retried with the same one. Sent once on a 5xx: a second rotation
-        would replace the new secret."""
+        """Replace a key's secret. The key keeps its id and settings.
+
+        It sends an ``Idempotency-Key``, and a 429 is retried with the same one.
+        It is sent once after a 5xx, a timeout or a lost connection: a second
+        rotation would replace the new secret.
+
+        Args:
+            key_id: The key id.
+            grace_period_seconds: Seconds the old secret keeps working, at most
+                604800 (7 days). Left out or 0, it stops at once.
+            idempotency_key: The ``Idempotency-Key`` to send. Left out, the client
+                makes one. With a session token none is made.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The key. Its new ``secret`` is in this answer only.
+        """
         call = ops.keys_rotate(
             key_id, grace_period_seconds=grace_period_seconds, idempotency_key=idempotency_key, timeout=timeout
         )
         return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
 
 
-def _fields(**values: Any) -> dict[str, Any]:
+def _not_none(**values: Any) -> dict[str, Any]:
     """The values that are not None. An empty list or map and a 0 stay."""
     return {k: v for k, v in values.items() if v is not None}
 
 
-def _given(**values: Any) -> dict[str, Any]:
+def _passed(**values: Any) -> dict[str, Any]:
     """The values the caller passed, None included (it is sent as null)."""
     return {k: v for k, v in values.items() if not isinstance(v, NotGiven)}
 
 
 def _list(values: Any) -> Any:
-    """A sequence as a list. None and NOT_GIVEN pass through."""
+    """A sequence as a list. None and ``NOT_GIVEN`` pass through."""
     return list(values) if values is not None and not isinstance(values, NotGiven) else values
 
 
 def _dict(values: Mapping[str, Any] | None) -> dict[str, Any] | None:
+    """A mapping as a dict. None passes through."""
     return dict(values) if values is not None else None
 
 
-def _time(value: str | datetime.datetime | None) -> str | None:
+def _iso_time(value: str | datetime.datetime | None) -> str | None:
+    """A datetime as an ISO 8601 string. A string or None passes through."""
     return value.isoformat() if isinstance(value, datetime.datetime) else value
 
 
 class ProviderKeys(_Resource):
+    """Your stored keys for model providers and sandbox vendors: ``client.provider_keys``.
+
+    Meadow checks a credential with the vendor when you store it, and never
+    returns it.
+    """
+
     def list(
         self,
         *,
@@ -1795,12 +2923,24 @@ class ProviderKeys(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> SyncCursorPage[ProviderKey]:
+        """List the stored vendor keys, without their credentials.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            Every stored key, in one page.
+        """
         return _page(
             self._client._run(
                 ops.provider_keys_list(timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
             ),
             None,
-            _same,
+            _unchanged,
         )
 
     def put(
@@ -1813,9 +2953,34 @@ class ProviderKeys(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> ProviderKey:
-        """Store a vendor credential. Meadow checks it with the vendor first and
-        never returns it. ``project_ids`` limits it to those projects: left out
-        or None, every project may use it; an empty list, no project."""
+        """Store the credential for a vendor, replacing the one stored before.
+        Meadow checks it with the vendor first, and never returns it.
+
+        Args:
+            provider: The vendor, such as ``modal``, ``daytona`` or ``anthropic``.
+            credentials: The vendor's fields. ``modal`` takes ``token_id`` and
+                ``token_secret``; most model providers take ``api_key``.
+            project_ids: The projects that may use the key. Left out or None,
+                every project; ``[]``, none.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The stored key, without its credential.
+
+        Raises:
+            BadRequestError: the vendor refused the credential. Nothing was stored.
+            InternalServerError: Meadow could not reach the vendor (502). Nothing
+                was stored; try again.
+            MeadowError: ``provider`` is not a known vendor. No request is sent.
+
+        Example::
+
+            client.provider_keys.put("modal", credentials={"token_id": "ak-...", "token_secret": "as-..."})
+        """
         body = {"credentials": dict(credentials), "project_ids": list(project_ids) if project_ids is not None else None}
         return self._client._run(
             ops.provider_keys_put(provider, body=body, timeout=timeout),
@@ -1831,6 +2996,19 @@ class ProviderKeys(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> None:
+        """Remove the stored key for a vendor.
+
+        Args:
+            provider: The vendor.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Raises:
+            MeadowError: ``provider`` is not a known vendor.
+        """
         self._client._run(
             ops.provider_keys_delete(provider, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
@@ -1843,17 +3021,36 @@ class ProviderKeys(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> ProviderKey:
-        """Check the stored credential for a vendor again, so you need not
-        send it again. When the vendor accepts it, ``verified_at`` is now;
-        when it refuses, 400 ``provider_credentials_rejected`` and nothing
-        changes. Needs the ``admin`` scope, or a session of an ``owner`` or
-        ``admin``."""
+        """Check the stored credential for a vendor again, without sending it.
+
+        Needs the ``admin`` scope, or the session of an ``owner`` or ``admin``.
+
+        Args:
+            provider: The vendor.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The stored key. When the vendor accepts the credential,
+            ``verified_at`` is now.
+
+        Raises:
+            BadRequestError: the vendor refused it (``provider_credentials_rejected``).
+                Nothing changes.
+            NotFoundError: no key is stored for this vendor.
+            MeadowError: ``provider`` is not a known vendor.
+        """
         return self._client._run(
             ops.provider_keys_verify(provider, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
 
 
 class Usage(_Resource):
+    """Usage records, totals, list prices and retention: ``client.usage``."""
+
     def get(
         self,
         *,
@@ -1869,7 +3066,27 @@ class Usage(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> UsageReport:
-        """Usage totals and series. A filter left as None is not sent."""
+        """Usage totals, and a series over time. A filter left as None is not sent.
+
+        Args:
+            from_: The start, as an ISO 8601 time. (``from`` is a Python keyword.)
+            to: The end, as an ISO 8601 time.
+            project_id: Only this project.
+            key_id: Only this key.
+            provider: Only this provider.
+            model: Only this model.
+            bucket: The series step: ``hour`` or ``day``.
+            group_by: Split the totals by ``project``, ``key``, ``provider``,
+                ``model`` or ``none``.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The usage report.
+        """
         query = {
             "from_": from_,
             "to": to,
@@ -1902,8 +3119,31 @@ class Usage(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> SyncCursorPage[UsageRequest]:
-        """One page of usage records, newest first. ``for`` over the page
-        yields every record and fetches later pages as it goes."""
+        """List usage records, one per model call, newest first. A filter left as
+        None is not sent.
+
+        Args:
+            limit: The page size.
+            cursor: The ``next_cursor`` of the previous page.
+            from_: The start, as an ISO 8601 time. (``from`` is a Python keyword.)
+            to: The end, as an ISO 8601 time.
+            project_id: Only this project.
+            key_id: Only this key.
+            provider: Only this provider.
+            model: Only this model.
+            status: ``served`` or ``failed``.
+            fell_back: Only calls that fell back to another provider (True), or
+                only calls that did not (False).
+            request_id: Only the call with this request id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The first page. ``for`` over it yields every record.
+        """
         filters: dict[str, Any] = {
             "from_": from_,
             "to": to,
@@ -1927,7 +3167,9 @@ class Usage(_Resource):
             )
 
         call = ops.usage_list_requests(query={"limit": limit, "cursor": cursor, **filters}, timeout=timeout)
-        return _page(self._client._run(call, max_retries=max_retries, extra_headers=extra_headers), fetch, _same)
+        return _page(
+            self._client._run(call, max_retries=max_retries, extra_headers=extra_headers), fetch, _unchanged
+        )
 
     def get_pricing(
         self,
@@ -1937,7 +3179,20 @@ class Usage(_Resource):
         extra_headers: Mapping[str, str] | None = None,
     ) -> PricingTable:
         """The list prices Meadow holds, for models and sandboxes. They are list
-        prices, not a bill. Needs no key; the client sends none on this call."""
+        prices, not a bill.
+
+        It needs no credential, and the client sends none on this call.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The price table.
+        """
         return self._client._run(
             ops.usage_get_pricing(timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
@@ -1949,16 +3204,29 @@ class Usage(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Retention:
-        """How many days usage records and audit log entries are kept. ``None``
-        means kept with no limit."""
+        """How many days usage records and audit log entries are kept.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The retention. A ``None`` number of days means kept with no limit.
+        """
         return self._client._run(
             ops.usage_get_retention(timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
 
 
 class Budgets(_Resource):
-    """The account's budget (``get``, ``put``, ``delete``) and a project's
-    (``get_project``, ``put_project``, ``delete_project``)."""
+    """Spending budgets: ``client.budgets``.
+
+    ``get``, ``put`` and ``delete`` act on the account's budget, and
+    ``get_project``, ``put_project`` and ``delete_project`` on a project's.
+    """
 
     def get(
         self,
@@ -1967,7 +3235,21 @@ class Budgets(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Budget:
-        """The account's budget."""
+        """Read the account's budget.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The budget, with the spend so far in this window.
+
+        Raises:
+            NotFoundError: the account has no budget.
+        """
         return self._client._run(
             ops.budgets_get(None, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
@@ -1984,9 +3266,25 @@ class Budgets(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Budget:
-        """Set the account's budget. ``hard_limit=True`` stops spend when it
-        is used up. ``alert_thresholds=[]`` sends no alerts; left out, the
-        server uses ``[50, 75, 100]``."""
+        """Set the account's budget, replacing the one before.
+
+        Args:
+            limit_usd: The amount to watch in each window, in US dollars.
+            reset_interval: The window: ``daily``, ``weekly`` or ``monthly``.
+            hard_limit: True makes ``limit_usd`` a ceiling for the window. Left
+                out, the budget only sends alerts.
+            alert_thresholds: Percentages of ``limit_usd`` that send an alert.
+                ``[]`` sends none; left out, the server uses ``[50, 75, 100]``.
+            notification_channel: Where alert emails go. Left out, no email.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The budget.
+        """
         body = _budget_body(limit_usd, reset_interval, hard_limit, alert_thresholds, notification_channel)
         return self._client._run(
             ops.budgets_put(None, body=body, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
@@ -1999,7 +3297,15 @@ class Budgets(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> None:
-        """Remove the account's budget."""
+        """Remove the account's budget.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
         self._client._run(
             ops.budgets_delete(None, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
@@ -2012,9 +3318,26 @@ class Budgets(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Budget:
-        """A project's budget."""
+        """Read a project's budget.
+
+        Args:
+            project_id: The project id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The budget, with the spend so far in this window.
+
+        Raises:
+            NotFoundError: the project has no budget.
+        """
         return self._client._run(
-            ops.budgets_get(_project(project_id), timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
+            ops.budgets_get(_require_project_id(project_id), timeout=timeout),
+            max_retries=max_retries,
+            extra_headers=extra_headers,
         )
 
     def put_project(
@@ -2030,10 +3353,29 @@ class Budgets(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Budget:
-        """Set a project's budget. The fields are the same as ``put``."""
+        """Set a project's budget, replacing the one before.
+
+        Args:
+            project_id: The project id.
+            limit_usd: The amount to watch in each window, in US dollars.
+            reset_interval: The window: ``daily``, ``weekly`` or ``monthly``.
+            hard_limit: True makes ``limit_usd`` a ceiling for the window. Left
+                out, the budget only sends alerts.
+            alert_thresholds: Percentages of ``limit_usd`` that send an alert.
+                ``[]`` sends none; left out, the server uses ``[50, 75, 100]``.
+            notification_channel: Where alert emails go. Left out, no email.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The budget.
+        """
         body = _budget_body(limit_usd, reset_interval, hard_limit, alert_thresholds, notification_channel)
         return self._client._run(
-            ops.budgets_put(_project(project_id), body=body, timeout=timeout),
+            ops.budgets_put(_require_project_id(project_id), body=body, timeout=timeout),
             max_retries=max_retries,
             extra_headers=extra_headers,
         )
@@ -2046,16 +3388,31 @@ class Budgets(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> None:
-        """Remove a project's budget."""
+        """Remove a project's budget.
+
+        Args:
+            project_id: The project id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
         self._client._run(
-            ops.budgets_delete(_project(project_id), timeout=timeout),
+            ops.budgets_delete(_require_project_id(project_id), timeout=timeout),
             max_retries=max_retries,
             extra_headers=extra_headers,
         )
 
 
-def _project(project_id: str) -> str:
+def _require_project_id(project_id: str) -> str:
     # A project id that is None must not fall through to the account budget.
+    """``project_id``, checked to be a string, so that None never reaches the
+    account's budget by mistake.
+
+    Raises:
+        TypeError: ``project_id`` is not a string.
+    """
     if not isinstance(project_id, str):
         raise TypeError("project_id must be a string")
     return project_id
@@ -2068,6 +3425,7 @@ def _budget_body(
     alert_thresholds: Sequence[float] | None,
     notification_channel: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
+    """The body of a budget write. A field left as None is not sent."""
     body: dict[str, Any] = {"limit_usd": limit_usd, "reset_interval": reset_interval}
     if hard_limit is not None:
         body["hard_limit"] = hard_limit
@@ -2079,6 +3437,8 @@ def _budget_body(
 
 
 class AuditLogs(_Resource):
+    """The audit log of changes made through the API: ``client.audit_logs``."""
+
     def list(
         self,
         *,
@@ -2091,8 +3451,23 @@ class AuditLogs(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> SyncCursorPage[AuditLog]:
-        """Changes made through the API, newest first. A filter left as None
-        is not sent."""
+        """List audit log entries, newest first. A filter left as None is not sent.
+
+        Args:
+            limit: The page size.
+            cursor: The ``next_cursor`` of the previous page.
+            type: Only entries of this type, such as ``key.created``.
+            project_id: Only entries about this project.
+            actor_key_id: Only changes made by this key.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The first page. ``for`` over it yields every entry.
+        """
         filters: dict[str, Any] = {"type": type, "project_id": project_id, "actor_key_id": actor_key_id}
 
         def fetch(next_cursor: str) -> SyncCursorPage[AuditLog]:
@@ -2106,12 +3481,17 @@ class AuditLogs(_Resource):
             )
 
         call = ops.audit_logs_list(query={"limit": limit, "cursor": cursor, **filters}, timeout=timeout)
-        return _page(self._client._run(call, max_retries=max_retries, extra_headers=extra_headers), fetch, _same)
+        return _page(
+            self._client._run(call, max_retries=max_retries, extra_headers=extra_headers), fetch, _unchanged
+        )
 
 
 class Members(_Resource):
-    """The people in the account. Every call needs a session token
-    (``session_token=``): an API key gets 403 ``scope_missing``."""
+    """The people in the account: ``client.members``.
+
+    Needs a session token (``session_token=``): an API key gets 403
+    ``scope_missing``.
+    """
 
     def list(
         self,
@@ -2120,15 +3500,27 @@ class Members(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> SyncCursorPage[Member]:
-        """Every person in the account with their role, in one page.
+        """List the people in the account, with their roles.
+
         Needs a session token (``session_token=``): an API key gets 403
-        ``scope_missing``."""
+        ``scope_missing``.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            Every member, in one page.
+        """
         return _page(
             self._client._run(
                 ops.members_list(timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
             ),
             None,
-            _same,
+            _unchanged,
         )
 
     def update(
@@ -2140,10 +3532,26 @@ class Members(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Member:
-        """Set a person's role (``owner``, ``admin``, ``member`` or ``viewer``).
+        """Set a person's role. Only an ``owner`` may call it.
+
         A lower role revokes the keys the person minted that the new role could
-        not mint. Only an ``owner`` may call it. Needs a session token (``session_token=``): an API key gets 403
-        ``scope_missing``."""
+        not mint.
+
+        Needs a session token (``session_token=``): an API key gets 403
+        ``scope_missing``.
+
+        Args:
+            user_id: The person's user id.
+            role: ``owner``, ``admin``, ``member`` or ``viewer``.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The member.
+        """
         return self._client._run(
             ops.members_update(user_id, role=role, timeout=timeout),
             max_retries=max_retries,
@@ -2158,18 +3566,32 @@ class Members(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> None:
-        """Remove a person from the account, revoking every key they minted. An
-        ``owner`` can remove anyone, and any person can remove themselves.
+        """Remove a person from the account, revoking every key they minted.
+
+        An ``owner`` can remove anyone, and any person can remove themselves.
+
         Needs a session token (``session_token=``): an API key gets 403
-        ``scope_missing``."""
+        ``scope_missing``.
+
+        Args:
+            user_id: The person's user id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
         self._client._run(
             ops.members_remove(user_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
 
 
 class Invites(_Resource):
-    """The account's invites. ``get_link`` needs no credential; the other
-    calls need a session token (``session_token=``)."""
+    """Invites to join the account: ``client.invites``.
+
+    ``get_link`` needs no credential. The other calls need a session token
+    (``session_token=``): an API key gets 403 ``scope_missing``.
+    """
 
     def list(
         self,
@@ -2178,15 +3600,27 @@ class Invites(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> SyncCursorPage[Invite]:
-        """The open invites of the account, oldest first, in one page.
+        """List the account's open invites, oldest first.
+
         Needs a session token (``session_token=``): an API key gets 403
-        ``scope_missing``."""
+        ``scope_missing``.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            Every open invite, in one page.
+        """
         return _page(
             self._client._run(
                 ops.invites_list(timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
             ),
             None,
-            _same,
+            _unchanged,
         )
 
     def create(
@@ -2198,11 +3632,27 @@ class Invites(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Invite:
-        """Invite an email address with a role. The invite lasts 7 days and
-        Meadow sends no email. Only an ``owner`` may call it.
+        """Invite an email address with a role. Only an ``owner`` may call it.
+
+        The invite lasts 7 days. Meadow sends no email: share the link yourself.
+        It is sent once after a 5xx, a timeout or a lost connection: list the
+        invites before you send it again.
+
         Needs a session token (``session_token=``): an API key gets 403
         ``scope_missing``.
-        Sent once on a 5xx: list the invites before you send it again."""
+
+        Args:
+            email: The address to invite.
+            role: ``owner``, ``admin``, ``member`` or ``viewer``.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The invite.
+        """
         return self._client._run(
             ops.invites_create(email=email, role=role, timeout=timeout),
             max_retries=max_retries,
@@ -2217,9 +3667,20 @@ class Invites(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> None:
-        """Revoke an open invite, so nobody can accept it. Only an ``owner``
-        may call it. Needs a session token (``session_token=``): an API key gets 403
-        ``scope_missing``."""
+        """Revoke an open invite, so nobody can accept it. Only an ``owner`` may
+        call it.
+
+        Needs a session token (``session_token=``): an API key gets 403
+        ``scope_missing``.
+
+        Args:
+            invite_id: The invite id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
         self._client._run(
             ops.invites_revoke(invite_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
@@ -2232,10 +3693,26 @@ class Invites(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Membership:
-        """Join the invite's account with its role. The session's email must be
-        the invited address, verified. Needs a session token (``session_token=``): an API key gets 403
+        """Join the invite's account with its role. The session's email must be the
+        invited address, verified.
+
+        It is sent once after a 5xx, a timeout or a lost connection: read
+        ``me.get()`` before you send it again.
+
+        Needs a session token (``session_token=``): an API key gets 403
         ``scope_missing``.
-        Sent once on a 5xx: read ``me.get()`` before you send it again."""
+
+        Args:
+            invite_id: The invite id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The new membership.
+        """
         return self._client._run(
             ops.invites_accept(invite_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
@@ -2248,17 +3725,36 @@ class Invites(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> InviteLink:
-        """Read an open invite from the token in its link: the account's name,
-        the role, the address with most of it hidden, and when it expires. It
-        grants nothing. Needs no key; the client sends none on this call."""
+        """Read an open invite from the token in its link. It grants nothing.
+
+        It needs no credential, and the client sends none on this call.
+
+        Args:
+            token: The token from the invite link.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The account's name, the role, the address with most of it hidden, and
+            when the invite expires.
+
+        Raises:
+            NotFoundError: no open invite has this token (``invite_not_found``).
+        """
         return self._client._run(
             ops.invites_get_link(token, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
 
 
 class Me(_Resource):
-    """The signed-in person. Every call needs a session token
-    (``session_token=``): an API key gets 403 ``scope_missing``."""
+    """The signed-in person: ``client.me``.
+
+    Needs a session token (``session_token=``): an API key gets 403
+    ``scope_missing``.
+    """
 
     def get(
         self,
@@ -2267,9 +3763,22 @@ class Me(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> MeObject:
-        """The signed-in person, their memberships, and the invites they can
-        accept. Needs a session token (``session_token=``): an API key gets 403
-        ``scope_missing``."""
+        """Read the signed-in person, their memberships, and the invites they can
+        accept.
+
+        Needs a session token (``session_token=``): an API key gets 403
+        ``scope_missing``.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The person.
+        """
         return self._client._run(
             ops.me_get(timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
@@ -2281,8 +3790,21 @@ class Me(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> UserPreferences:
-        """The person's saved dashboard layout. Needs a session token (``session_token=``): an API key gets 403
-        ``scope_missing``."""
+        """Read the person's saved dashboard layout.
+
+        Needs a session token (``session_token=``): an API key gets 403
+        ``scope_missing``.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The preferences.
+        """
         return self._client._run(
             ops.me_get_preferences(timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
@@ -2296,13 +3818,28 @@ class Me(_Resource):
         extra_headers: Mapping[str, str] | None = None,
     ) -> UserPreferences:
         """Replace the person's saved dashboard layout as a whole.
+
         Needs a session token (``session_token=``): an API key gets 403
-        ``scope_missing``."""
+        ``scope_missing``.
+
+        Args:
+            home_layout: The new layout.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The preferences.
+        """
         call = ops.me_put_preferences(home_layout=home_layout, timeout=timeout)
         return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
 
 
 class AccessRequests(_Resource):
+    """Requests for access to Meadow: ``client.access_requests``."""
+
     def create(
         self,
         *,
@@ -2315,10 +3852,27 @@ class AccessRequests(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> AccessRequestReceived:
-        """Ask for access to the private beta. ``needs`` is ``models``,
-        ``sandboxes`` or ``both``. Every valid request gets the same answer,
-        ``status`` ``received``. Needs no key; the client sends none on this
-        call. Sent once on a 5xx."""
+        """Ask for access to the private beta.
+
+        It needs no credential, and the client sends none on this call. It is
+        sent once after a 5xx, a timeout or a lost connection. Every valid
+        request gets the same answer.
+
+        Args:
+            email: The address to approve.
+            name: The name of the person asking.
+            company: Their company.
+            use_case: What they want to build, 10 to 1000 characters.
+            needs: ``models``, ``sandboxes`` or ``both``.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            ``status`` ``received``.
+        """
         body = {"email": email, "name": name, "company": company, "use_case": use_case, "needs": needs}
         return self._client._run(
             ops.access_requests_create(body=body, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
