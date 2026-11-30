@@ -109,3 +109,14 @@ def test_a_short_commit_is_refused(tmp_path: Path) -> None:
     assert (
         update_spec.main([str(source), "--commit", "1b00893e", "--no-generate", "--output", str(tmp_path / "o")]) == 2
     )
+
+
+def test_a_note_on_one_deployment_s_settings_is_left_out() -> None:
+    text = (
+        "with them unset, a session token is refused as an unknown key. On the hosted beta both\n"
+        "are unset today, so person sign-in is off there. That is a setting of the beta:\n"
+        "the People operations are part of this API."
+    )
+    out = update_spec.neutralize({"description": text})["description"]
+    assert "beta" not in out
+    assert out.endswith("unknown key. The People operations are part of this API.")

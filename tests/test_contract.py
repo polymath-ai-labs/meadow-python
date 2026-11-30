@@ -8,6 +8,14 @@ test also makes and deletes a project and a key in it, and uploads a tiny
 build context to the key's own project: there is no call to delete one,
 and it expires 24 hours after its last use. It never changes the key it
 runs with, a provider key or the account budget.
+
+The calls that need a session token are not run live, except one read
+that checks an API key gets 403 ``scope_missing``. An access request is
+never sent: it stores a row nobody can delete. ``provider_keys.verify``
+runs only on a vendor with no stored key, so it changes nothing. Set
+MEADOW_CONTRACT_USER_ID to a person of the account to add them to the test
+project and remove them; without it, adding an unknown user id must give
+404 ``member_not_found``.
 """
 
 from __future__ import annotations
@@ -21,6 +29,7 @@ from pathlib import Path
 import pytest
 
 import meadow
+import meadow.types
 
 README = Path(__file__).resolve().parent.parent / "README.md"
 NAME = "meadow-test-sdk-python"
@@ -82,6 +91,8 @@ def test_quickstart_runs() -> None:
 
 SMALLEST = {"cpu": 1, "memory_mb": 1024}
 MISSING_SANDBOX = "sbx_" + "0" * 24
+MISSING_INVITE = "inv_" + "0" * 26
+MISSING_USER = "00000000-0000-0000-0000-000000000000"
 
 
 def tiny_build_context() -> bytes:
@@ -128,6 +139,24 @@ def test_each_area_of_the_api() -> None:
         note("project", project.id)
         key_id = None
         try:
+            members = client.projects.list_members(project.id)
+            assert members.data == []
+            print("projects.list_members", members._request_id)
+            user_id = os.environ.get("MEADOW_CONTRACT_USER_ID")
+            if user_id:
+                added = client.projects.add_member(project.id, user_id)
+                assert added.user_id == user_id
+                print("projects.add_member", added._request_id)
+                assert [m.user_id for m in client.projects.list_members(project.id)] == [user_id]
+                client.projects.remove_member(project.id, user_id)
+                assert client.projects.list_members(project.id).data == []
+                print("projects.remove_member done")
+            else:
+                with pytest.raises(meadow.NotFoundError) as missing:
+                    client.projects.add_member(project.id, MISSING_USER)
+                assert missing.value.code == "member_not_found"
+                print("projects.add_member 404:", str(missing.value))
+
             renamed = client.projects.update(project.id, name=NAME + "-renamed")
             assert renamed.name == NAME + "-renamed"
             assert any(p.id == project.id for p in client.projects.list())
@@ -160,8 +189,42 @@ def test_each_area_of_the_api() -> None:
         assert len(page.data) <= 1
         logs = client.audit_logs.list(limit=1)
         assert len(logs.data) <= 1
-        assert isinstance(client.provider_keys.list().data, list)
+        stored = client.provider_keys.list()
+        assert isinstance(stored.data, list)
         assert isinstance(client.images.list(limit=1).data, list)
+
+        pricing = client.usage.get_pricing()
+        assert pricing.version
+        print("usage.get_pricing", pricing._request_id)
+        retention = client.usage.get_retention()
+        assert retention.object_ == "retention"
+        print("usage.get_retention", retention._request_id)
+
+        route = client.sandboxes.route(image="python:3.12-slim", resources=SMALLEST)
+        assert route.object_ == "sandbox_route" and isinstance(route.candidates, list)
+        print("sandboxes.route", route._request_id, [str(c.provider) for c in route.candidates])
+
+        with pytest.raises(meadow.NotFoundError) as no_invite:
+            client.invites.get_link(MISSING_INVITE)
+        assert no_invite.value.code == "invite_not_found"
+        print("invites.get_link 404:", str(no_invite.value))
+
+        # Verify only a vendor with no stored key: a check of a stored key
+        # would write its verified_at.
+        have = {str(k.provider) for k in stored.data}
+        free = sorted(str(slug.value) for slug in meadow.types.ProviderSlug if str(slug.value) not in have)
+        if free:
+            with pytest.raises(meadow.NotFoundError) as no_key:
+                client.provider_keys.verify(free[0])
+            print("provider_keys.verify 404:", str(no_key.value))
+        else:
+            print("provider_keys.verify skipped: every vendor has a stored key")
+
+        # A wiring check: members.list needs a session token, so a key gets 403.
+        with pytest.raises(meadow.PermissionDeniedError) as refused:
+            client.members.list()
+        assert refused.value.code == "scope_missing"
+        print("members.list 403:", str(refused.value))
 
         context = client.images.create_build_context(tiny_build_context())
         note("build context", context.id)

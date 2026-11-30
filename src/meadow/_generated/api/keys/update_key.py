@@ -101,7 +101,8 @@ def sync_detailed(
 ) -> Response[Error | Key]:
     """ Update an API key
 
-     Changes a key's name, its limits, its reset period, or switches it off and on.
+     Changes a key's name, its limits, its reset period, its model and provider
+    lists, or switches it off and on.
     Only the fields you send change. Send `null` for `name`, `max_requests`,
     `max_tokens`, `max_sandboxes` or `limit_reset` to clear it. OpenRouter's key update takes the same
     kind of fields (`name`, `disabled`, `limit`, `limit_reset`).
@@ -118,10 +119,24 @@ def sync_detailed(
       use still counts against this key, so a lowered limit holds for them too.
     - The usage counters do not change. A limit set below what is already used
       refuses the next call.
-    - Scopes, `allowed_models`, `expires_at` and the project cannot be changed. Mint
-      a new key for those. Sending one of them returns 400, as any unknown field
-      does.
+    - Scopes, `expires_at` and the project cannot be changed. Mint a new key for
+      those. Sending one of them returns 400, as any unknown field does.
+    - `allowed_models`, `allowed_providers` and `allowed_sandbox_providers` can be
+      changed. A new list must stay within the lists of the keys above this key and
+      of the calling key. Send `null` to remove a list, which those lists must also
+      allow.
     - A revoked key cannot be updated. The call returns 409.
+    - A key can change itself and the keys minted from it at any depth. It can
+      change another key only when it has no limit of its own (`max_requests`,
+      `max_tokens`, `max_sandboxes`, `limit`), because those count only its own
+      tree, and when the other key, as it is after the change, holds no scope,
+      model or provider the calling key lacks, expires no later, and is below
+      every key with a limit above the calling key. Narrowing another key into the
+      calling key's own lists is allowed. Every limit the request sends must also
+      be within the calling key's own, so a key cannot raise or remove its own
+      limit or give itself a `limit_reset` its own limits do not have. The call
+      returns 403 `key_grant_exceeds_parent`. A signed-in person is not held by
+      this rule: their role decides, as for minting.
 
     Scope: `admin`.
 
@@ -165,7 +180,8 @@ def sync(
 ) -> Error | Key | None:
     """ Update an API key
 
-     Changes a key's name, its limits, its reset period, or switches it off and on.
+     Changes a key's name, its limits, its reset period, its model and provider
+    lists, or switches it off and on.
     Only the fields you send change. Send `null` for `name`, `max_requests`,
     `max_tokens`, `max_sandboxes` or `limit_reset` to clear it. OpenRouter's key update takes the same
     kind of fields (`name`, `disabled`, `limit`, `limit_reset`).
@@ -182,10 +198,24 @@ def sync(
       use still counts against this key, so a lowered limit holds for them too.
     - The usage counters do not change. A limit set below what is already used
       refuses the next call.
-    - Scopes, `allowed_models`, `expires_at` and the project cannot be changed. Mint
-      a new key for those. Sending one of them returns 400, as any unknown field
-      does.
+    - Scopes, `expires_at` and the project cannot be changed. Mint a new key for
+      those. Sending one of them returns 400, as any unknown field does.
+    - `allowed_models`, `allowed_providers` and `allowed_sandbox_providers` can be
+      changed. A new list must stay within the lists of the keys above this key and
+      of the calling key. Send `null` to remove a list, which those lists must also
+      allow.
     - A revoked key cannot be updated. The call returns 409.
+    - A key can change itself and the keys minted from it at any depth. It can
+      change another key only when it has no limit of its own (`max_requests`,
+      `max_tokens`, `max_sandboxes`, `limit`), because those count only its own
+      tree, and when the other key, as it is after the change, holds no scope,
+      model or provider the calling key lacks, expires no later, and is below
+      every key with a limit above the calling key. Narrowing another key into the
+      calling key's own lists is allowed. Every limit the request sends must also
+      be within the calling key's own, so a key cannot raise or remove its own
+      limit or give itself a `limit_reset` its own limits do not have. The call
+      returns 403 `key_grant_exceeds_parent`. A signed-in person is not held by
+      this rule: their role decides, as for minting.
 
     Scope: `admin`.
 
@@ -224,7 +254,8 @@ async def asyncio_detailed(
 ) -> Response[Error | Key]:
     """ Update an API key
 
-     Changes a key's name, its limits, its reset period, or switches it off and on.
+     Changes a key's name, its limits, its reset period, its model and provider
+    lists, or switches it off and on.
     Only the fields you send change. Send `null` for `name`, `max_requests`,
     `max_tokens`, `max_sandboxes` or `limit_reset` to clear it. OpenRouter's key update takes the same
     kind of fields (`name`, `disabled`, `limit`, `limit_reset`).
@@ -241,10 +272,24 @@ async def asyncio_detailed(
       use still counts against this key, so a lowered limit holds for them too.
     - The usage counters do not change. A limit set below what is already used
       refuses the next call.
-    - Scopes, `allowed_models`, `expires_at` and the project cannot be changed. Mint
-      a new key for those. Sending one of them returns 400, as any unknown field
-      does.
+    - Scopes, `expires_at` and the project cannot be changed. Mint a new key for
+      those. Sending one of them returns 400, as any unknown field does.
+    - `allowed_models`, `allowed_providers` and `allowed_sandbox_providers` can be
+      changed. A new list must stay within the lists of the keys above this key and
+      of the calling key. Send `null` to remove a list, which those lists must also
+      allow.
     - A revoked key cannot be updated. The call returns 409.
+    - A key can change itself and the keys minted from it at any depth. It can
+      change another key only when it has no limit of its own (`max_requests`,
+      `max_tokens`, `max_sandboxes`, `limit`), because those count only its own
+      tree, and when the other key, as it is after the change, holds no scope,
+      model or provider the calling key lacks, expires no later, and is below
+      every key with a limit above the calling key. Narrowing another key into the
+      calling key's own lists is allowed. Every limit the request sends must also
+      be within the calling key's own, so a key cannot raise or remove its own
+      limit or give itself a `limit_reset` its own limits do not have. The call
+      returns 403 `key_grant_exceeds_parent`. A signed-in person is not held by
+      this rule: their role decides, as for minting.
 
     Scope: `admin`.
 
@@ -286,7 +331,8 @@ async def asyncio(
 ) -> Error | Key | None:
     """ Update an API key
 
-     Changes a key's name, its limits, its reset period, or switches it off and on.
+     Changes a key's name, its limits, its reset period, its model and provider
+    lists, or switches it off and on.
     Only the fields you send change. Send `null` for `name`, `max_requests`,
     `max_tokens`, `max_sandboxes` or `limit_reset` to clear it. OpenRouter's key update takes the same
     kind of fields (`name`, `disabled`, `limit`, `limit_reset`).
@@ -303,10 +349,24 @@ async def asyncio(
       use still counts against this key, so a lowered limit holds for them too.
     - The usage counters do not change. A limit set below what is already used
       refuses the next call.
-    - Scopes, `allowed_models`, `expires_at` and the project cannot be changed. Mint
-      a new key for those. Sending one of them returns 400, as any unknown field
-      does.
+    - Scopes, `expires_at` and the project cannot be changed. Mint a new key for
+      those. Sending one of them returns 400, as any unknown field does.
+    - `allowed_models`, `allowed_providers` and `allowed_sandbox_providers` can be
+      changed. A new list must stay within the lists of the keys above this key and
+      of the calling key. Send `null` to remove a list, which those lists must also
+      allow.
     - A revoked key cannot be updated. The call returns 409.
+    - A key can change itself and the keys minted from it at any depth. It can
+      change another key only when it has no limit of its own (`max_requests`,
+      `max_tokens`, `max_sandboxes`, `limit`), because those count only its own
+      tree, and when the other key, as it is after the change, holds no scope,
+      model or provider the calling key lacks, expires no later, and is below
+      every key with a limit above the calling key. Narrowing another key into the
+      calling key's own lists is allowed. Every limit the request sends must also
+      be within the calling key's own, so a key cannot raise or remove its own
+      limit or give itself a `limit_reset` its own limits do not have. The call
+      returns 403 `key_grant_exceeds_parent`. A signed-in person is not held by
+      this rule: their role decides, as for minting.
 
     Scope: `admin`.
 

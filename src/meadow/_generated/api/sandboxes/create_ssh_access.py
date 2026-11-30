@@ -94,7 +94,8 @@ def sync_detailed(
     (`ssh -L`) reaches any port in the sandbox.
 
     The response is a credential: anyone holding it can log in until `expires_at`.
-    Do not log it. Each call returns a new credential.
+    Do not log it. Each call returns a new credential, and the credential from the
+    previous call stops working on both vendors.
 
     The vendors differ:
 
@@ -103,8 +104,9 @@ def sync_detailed(
       `expires_at` is the token's expiry, about one hour ahead.
     - Modal. `username` is `root`, `private_key` is a new OpenSSH key and `host_key`
       is the server's public key. `port` is not 22. `expires_at` is the sandbox's
-      own `expires_at`: the key works until the sandbox ends, and there is no revoke
-      call. Meadow starts `sshd` in the sandbox. An image without `sshd` needs
+      own `expires_at`: the key works until the sandbox ends or the next call.
+      Keys already in the image's `/root/.ssh/authorized_keys` are kept. Meadow
+      starts `sshd` in the sandbox. An image without `sshd` needs
       `apt-get` and network access to install it. Put `openssh-server` in the image
       when an allow list blocks the package mirror. Modal cannot serve SSH with
       `network.block_all`, and is skipped at create for that combination.
@@ -156,7 +158,8 @@ def sync(
     (`ssh -L`) reaches any port in the sandbox.
 
     The response is a credential: anyone holding it can log in until `expires_at`.
-    Do not log it. Each call returns a new credential.
+    Do not log it. Each call returns a new credential, and the credential from the
+    previous call stops working on both vendors.
 
     The vendors differ:
 
@@ -165,8 +168,9 @@ def sync(
       `expires_at` is the token's expiry, about one hour ahead.
     - Modal. `username` is `root`, `private_key` is a new OpenSSH key and `host_key`
       is the server's public key. `port` is not 22. `expires_at` is the sandbox's
-      own `expires_at`: the key works until the sandbox ends, and there is no revoke
-      call. Meadow starts `sshd` in the sandbox. An image without `sshd` needs
+      own `expires_at`: the key works until the sandbox ends or the next call.
+      Keys already in the image's `/root/.ssh/authorized_keys` are kept. Meadow
+      starts `sshd` in the sandbox. An image without `sshd` needs
       `apt-get` and network access to install it. Put `openssh-server` in the image
       when an allow list blocks the package mirror. Modal cannot serve SSH with
       `network.block_all`, and is skipped at create for that combination.
@@ -213,7 +217,8 @@ async def asyncio_detailed(
     (`ssh -L`) reaches any port in the sandbox.
 
     The response is a credential: anyone holding it can log in until `expires_at`.
-    Do not log it. Each call returns a new credential.
+    Do not log it. Each call returns a new credential, and the credential from the
+    previous call stops working on both vendors.
 
     The vendors differ:
 
@@ -222,8 +227,9 @@ async def asyncio_detailed(
       `expires_at` is the token's expiry, about one hour ahead.
     - Modal. `username` is `root`, `private_key` is a new OpenSSH key and `host_key`
       is the server's public key. `port` is not 22. `expires_at` is the sandbox's
-      own `expires_at`: the key works until the sandbox ends, and there is no revoke
-      call. Meadow starts `sshd` in the sandbox. An image without `sshd` needs
+      own `expires_at`: the key works until the sandbox ends or the next call.
+      Keys already in the image's `/root/.ssh/authorized_keys` are kept. Meadow
+      starts `sshd` in the sandbox. An image without `sshd` needs
       `apt-get` and network access to install it. Put `openssh-server` in the image
       when an allow list blocks the package mirror. Modal cannot serve SSH with
       `network.block_all`, and is skipped at create for that combination.
@@ -273,7 +279,8 @@ async def asyncio(
     (`ssh -L`) reaches any port in the sandbox.
 
     The response is a credential: anyone holding it can log in until `expires_at`.
-    Do not log it. Each call returns a new credential.
+    Do not log it. Each call returns a new credential, and the credential from the
+    previous call stops working on both vendors.
 
     The vendors differ:
 
@@ -282,8 +289,9 @@ async def asyncio(
       `expires_at` is the token's expiry, about one hour ahead.
     - Modal. `username` is `root`, `private_key` is a new OpenSSH key and `host_key`
       is the server's public key. `port` is not 22. `expires_at` is the sandbox's
-      own `expires_at`: the key works until the sandbox ends, and there is no revoke
-      call. Meadow starts `sshd` in the sandbox. An image without `sshd` needs
+      own `expires_at`: the key works until the sandbox ends or the next call.
+      Keys already in the image's `/root/.ssh/authorized_keys` are kept. Meadow
+      starts `sshd` in the sandbox. An image without `sshd` needs
       `apt-get` and network access to install it. Put `openssh-server` in the image
       when an allow list blocks the package mirror. Modal cannot serve SSH with
       `network.block_all`, and is skipped at create for that combination.

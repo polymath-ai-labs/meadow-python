@@ -253,6 +253,14 @@ CAPTURE_PROSE = (
     (re.compile(r"\s*The examples below were\s+captured before `request_id` was added and do not show it\."), ""),
     # A pointer into the API repository's own docs means nothing here.
     (re.compile(r"\s*\(`docs/[^`]*`\)"), ""),
+    # How one Meadow deployment is set up today is not a fact about the API.
+    (
+        re.compile(
+            r"On the hosted beta both\s+are unset today, so person sign-in is off there\.\s+"
+            r"That is a setting of the beta:\s+the People operations"
+        ),
+        "The People operations",
+    ),
 )
 # Placeholders that say a value was removed, such as mdw_REPLACED.
 PLACEHOLDER = re.compile(r"REPLACED")

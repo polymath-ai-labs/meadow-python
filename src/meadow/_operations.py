@@ -29,8 +29,36 @@ from ._generated.api.budgets import (
 )
 from ._generated.api.images import create_image, delete_image, get_image, list_images
 from ._generated.api.keys import create_key, get_current_key, get_key, list_keys, revoke_key, rotate_key, update_key
-from ._generated.api.projects import create_project, delete_project, get_project, list_projects, update_project
-from ._generated.api.provider_keys import delete_provider_key, list_provider_keys, put_provider_key
+from ._generated.api.people import (
+    accept_invite,
+    create_access_request,
+    create_invite,
+    get_invite_link,
+    get_me,
+    get_my_preferences,
+    list_invites,
+    list_members,
+    put_my_preferences,
+    remove_member,
+    revoke_invite,
+    update_member,
+)
+from ._generated.api.projects import (
+    add_project_member,
+    create_project,
+    delete_project,
+    get_project,
+    list_project_members,
+    list_projects,
+    remove_project_member,
+    update_project,
+)
+from ._generated.api.provider_keys import (
+    delete_provider_key,
+    list_provider_keys,
+    put_provider_key,
+    verify_provider_key,
+)
 from ._generated.api.sandboxes import (
     create_sandbox,
     create_ssh_access,
@@ -42,12 +70,15 @@ from ._generated.api.sandboxes import (
     get_sandbox,
     kill_exec,
     list_sandboxes,
+    route_sandbox,
     update_sandbox,
     upload_file,
     write_exec_stdin,
 )
-from ._generated.api.usage import get_usage, list_usage_requests
+from ._generated.api.usage import get_pricing, get_retention, get_usage, list_usage_requests
 from ._generated.models import (
+    AccessRequestCreate,
+    AccessRequestReceived,
     Budget,
     BudgetWrite,
     BuildContext,
@@ -60,33 +91,49 @@ from ._generated.models import (
     GetUsageGroupBy,
     Image,
     ImageCreate,
+    Invite,
+    InviteCreate,
+    InviteLink,
     Key,
     KeyCreate,
     KeyRotate,
     KeyUpdate,
     ListAuditLogsResponse200,
     ListImagesResponse200,
+    ListInvitesResponse200,
     ListKeysResponse200,
+    ListMembersResponse200,
+    ListProjectMembersResponse200,
     ListProjectsResponse200,
     ListProviderKeysResponse200,
     ListSandboxesResponse200,
     ListUsageRequestsResponse200,
     ListUsageRequestsStatus,
+    Me,
+    Member,
+    Membership,
+    MemberUpdate,
     PortAccess,
+    PricingTable,
     Project,
+    ProjectCreate,
+    ProjectMember,
     ProjectUpdate,
-    ProjectWrite,
     ProviderKey,
     ProviderKeyWrite,
     ProviderSlug,
+    Retention,
     RotateKeyResponse200,
     Sandbox,
     SandboxCreate,
+    SandboxRoute,
     SandboxStatus,
     SandboxUpdate,
     SshAccess,
     UploadFileArchive,
     UsageReport,
+    UserPreferences,
+    UserPreferencesWrite,
     WriteExecStdinBody,
 )
 from ._generated.types import UNSET, File
@@ -181,6 +228,10 @@ NOT_GIVEN = NotGiven()
 Timeout = float | None | NotGiven
 
 
+AUTHORIZATION = "authorization"
+IDEMPOTENCY_KEY = "idempotency-key"
+
+
 @dataclass(repr=False)
 class Call(Generic[T]):
     method: str
@@ -194,10 +245,73 @@ class Call(Generic[T]):
     stream: bool = False
     # A file download: its body is bounded by max_download_bytes, not max_response_bytes.
     download: bool = False
+    # False for the operations that need no credential: no Authorization header is sent.
+    auth: bool = True
+    # The caller's per-call max_retries, or None for the client's.
+    max_retries: int | None = None
+    # True when the SDK made the Idempotency-Key, which a session must not send.
+    auto_idempotency: bool = False
 
     @property
     def safe(self) -> bool:
-        return replay_safe(self.method, self.path, self.json)
+        keyed = any(name.lower() == IDEMPOTENCY_KEY for name in self.headers)
+        return replay_safe(self.method, self.path, self.json, idempotency_key=keyed)
+
+    def drop_auto_idempotency(self) -> None:
+        """Remove the Idempotency-Key the SDK made. The API refuses one on a
+        session (400 ``header_invalid``); a key the caller passed stays."""
+        if self.auto_idempotency:
+            self.headers = {k: v for k, v in self.headers.items() if k.lower() != IDEMPOTENCY_KEY}
+            self.auto_idempotency = False
+
+
+def check_headers(headers: Mapping[str, str] | None, option: str) -> dict[str, str]:
+    """``headers`` as a dict, or MeadowError before any request when one of
+    them is ``Authorization``: the client sets that header from its
+    credential, and no option replaces it."""
+    out = dict(headers or {})
+    if any(name.strip().lower() == AUTHORIZATION for name in out):
+        if option == "default_headers":
+            raise MeadowError("default_headers cannot set Authorization: the client sends its own credential")
+        raise MeadowError("extra_headers cannot set Authorization: the client sends its own credential")
+    return out
+
+
+def merge_headers(*layers: Mapping[str, str]) -> dict[str, str]:
+    """The layers merged by header name, ignoring case: a later layer
+    replaces an earlier one, so no header is sent twice."""
+    out: dict[str, str] = {}
+    names: dict[str, str] = {}
+    for layer in layers:
+        for name, value in layer.items():
+            old = names.pop(name.lower(), None)
+            if old is not None:
+                del out[old]
+            names[name.lower()] = name
+            out[name] = str(value)
+    return out
+
+
+def per_call(call: Call[T], max_retries: int | None, extra_headers: Mapping[str, str] | None) -> Call[T]:
+    """``call`` with the caller's per-call options. ``extra_headers`` replace
+    the headers the SDK would send, except ``Authorization`` (refused) and an
+    ``Idempotency-Key`` from ``idempotency_key=``, which wins. A raw
+    ``Idempotency-Key`` in ``extra_headers`` is the caller's own key: it
+    replaces one the SDK made, and the call is replayed by it."""
+    if max_retries is not None:
+        if isinstance(max_retries, bool) or not isinstance(max_retries, int) or max_retries < 0:
+            raise MeadowError("max_retries must be a whole number, 0 or more")
+        call.max_retries = max_retries
+    extra = check_headers(extra_headers, "extra_headers")
+    if extra:
+        raw_key = any(name.lower() == IDEMPOTENCY_KEY for name in extra)
+        if raw_key and call.auto_idempotency:
+            call.auto_idempotency = False
+            typed: dict[str, str] = {}
+        else:
+            typed = {k: v for k, v in call.headers.items() if k.lower() == IDEMPOTENCY_KEY}
+        call.headers = merge_headers(call.headers, extra, typed)
+    return call
 
 
 def _call(
@@ -206,10 +320,11 @@ def _call(
     *,
     timeout: Timeout,
     default_timeout: float | None | NotGiven = NOT_GIVEN,
-    extra_headers: Mapping[str, str] | None = None,
     extra_body: Mapping[str, Any] | None = None,
     stream: bool = False,
     download: bool = False,
+    auth: bool = True,
+    auto_idempotency: bool = False,
 ) -> Call[T]:
     body = kwargs.get("json")
     if extra_body:
@@ -218,7 +333,6 @@ def _call(
     if content is not None and not isinstance(content, bytes):
         content = read_source(content)
     headers = {k: str(v) for k, v in kwargs.get("headers", {}).items()}
-    headers.update(extra_headers or {})
     return Call(
         method=kwargs["method"].upper(),
         path=check_path(kwargs["url"]),
@@ -230,6 +344,8 @@ def _call(
         timeout=default_timeout if isinstance(timeout, NotGiven) else timeout,
         stream=stream,
         download=download,
+        auth=auth,
+        auto_idempotency=auto_idempotency,
     )
 
 
@@ -332,7 +448,6 @@ def sandboxes_create(
     wait_timeout_seconds: int | None,
     idempotency_key: str | None,
     timeout: Timeout,
-    extra_headers: Mapping[str, str] | None,
     extra_body: Mapping[str, Any] | None,
 ) -> Call[Sandbox]:
     params: dict[str, Any] = {"body": _body(SandboxCreate, body), "wait": wait}
@@ -347,9 +462,16 @@ def sandboxes_create(
         _parser(create_sandbox, Sandbox),
         timeout=timeout,
         default_timeout=held,
-        extra_headers=extra_headers,
         extra_body=extra_body,
+        auto_idempotency=idempotency_key is None,
     )
+
+
+def sandboxes_route(
+    *, body: Mapping[str, Any], timeout: Timeout, extra_body: Mapping[str, Any] | None
+) -> Call[SandboxRoute]:
+    kwargs = route_sandbox._get_kwargs(body=_body(SandboxCreate, body))
+    return _call(kwargs, _parser(route_sandbox, SandboxRoute), timeout=timeout, extra_body=extra_body)
 
 
 def sandboxes_list(
@@ -400,7 +522,8 @@ def sandboxes_exec(
         return _call(kwargs, _raw, timeout=timeout, default_timeout=None, stream=True)
     held: float | NotGiven = NOT_GIVEN if values.get("background") else _held(values.get("timeout_seconds"), 60)
     model: type[Exec] | type[ExecResult] = Exec if values.get("background") else ExecResult
-    return _call(kwargs, _parser(exec_in_sandbox, model), timeout=timeout, default_timeout=held)
+    auto = bool(values.get("background")) and idempotency_key is None
+    return _call(kwargs, _parser(exec_in_sandbox, model), timeout=timeout, default_timeout=held, auto_idempotency=auto)
 
 
 def sandboxes_get_exec(
@@ -487,7 +610,13 @@ def images_create(
     if not wait:
         kwargs["params"].pop("wait_timeout_seconds", None)
     held = _held(wait_timeout_seconds, 600) if wait else NOT_GIVEN
-    return _call(kwargs, _parser(create_image, Image), timeout=timeout, default_timeout=held)
+    return _call(
+        kwargs,
+        _parser(create_image, Image),
+        timeout=timeout,
+        default_timeout=held,
+        auto_idempotency=idempotency_key is None,
+    )
 
 
 def images_list(*, limit: int | None, cursor: str | None, timeout: Timeout) -> Call[ListImagesResponse200]:
@@ -525,8 +654,8 @@ def images_create_build_context(data: bytes | Any, *, timeout: Timeout) -> Call[
 
 
 def projects_create(*, body: Mapping[str, Any], idempotency_key: str | None, timeout: Timeout) -> Call[Project]:
-    kwargs = create_project._get_kwargs(body=_body(ProjectWrite, body), idempotency_key=_idempotency(idempotency_key))
-    return _call(kwargs, _parser(create_project, Project), timeout=timeout)
+    kwargs = create_project._get_kwargs(body=_body(ProjectCreate, body), idempotency_key=_idempotency(idempotency_key))
+    return _call(kwargs, _parser(create_project, Project), timeout=timeout, auto_idempotency=idempotency_key is None)
 
 
 def projects_list(*, timeout: Timeout) -> Call[ListProjectsResponse200]:
@@ -546,6 +675,20 @@ def projects_delete(project_id: str, *, timeout: Timeout) -> Call[None]:
     return _call(delete_project._get_kwargs(project_id), _none, timeout=timeout)
 
 
+def projects_list_members(project_id: str, *, timeout: Timeout) -> Call[ListProjectMembersResponse200]:
+    kwargs = list_project_members._get_kwargs(project_id)
+    return _call(kwargs, _parser(list_project_members, ListProjectMembersResponse200), timeout=timeout)
+
+
+def projects_add_member(project_id: str, user_id: str, *, timeout: Timeout) -> Call[ProjectMember]:
+    kwargs = add_project_member._get_kwargs(project_id, user_id)
+    return _call(kwargs, _parser(add_project_member, ProjectMember), timeout=timeout)
+
+
+def projects_remove_member(project_id: str, user_id: str, *, timeout: Timeout) -> Call[None]:
+    return _call(remove_project_member._get_kwargs(project_id, user_id), _none, timeout=timeout)
+
+
 # Keys
 
 
@@ -553,7 +696,9 @@ def keys_create(
     *, body: Mapping[str, Any], idempotency_key: str | None, timeout: Timeout
 ) -> Call[CreateKeyResponse201]:
     kwargs = create_key._get_kwargs(body=_body(KeyCreate, body), idempotency_key=_idempotency(idempotency_key))
-    return _call(kwargs, _parser(create_key, CreateKeyResponse201), timeout=timeout)
+    return _call(
+        kwargs, _parser(create_key, CreateKeyResponse201), timeout=timeout, auto_idempotency=idempotency_key is None
+    )
 
 
 def keys_list(
@@ -587,9 +732,14 @@ def keys_revoke(key_id: str, *, timeout: Timeout) -> Call[None]:
     return _call(revoke_key._get_kwargs(key_id), _none, timeout=timeout)
 
 
-def keys_rotate(key_id: str, *, grace_period_seconds: int | None, timeout: Timeout) -> Call[RotateKeyResponse200]:
+def keys_rotate(
+    key_id: str, *, grace_period_seconds: int | None, idempotency_key: str | None, timeout: Timeout
+) -> Call[RotateKeyResponse200]:
     body = KeyRotate.from_dict(_given(grace_period_seconds=grace_period_seconds))
-    return _call(rotate_key._get_kwargs(key_id, body=body), _parser(rotate_key, RotateKeyResponse200), timeout=timeout)
+    kwargs = rotate_key._get_kwargs(key_id, body=body, idempotency_key=_idempotency(idempotency_key))
+    return _call(
+        kwargs, _parser(rotate_key, RotateKeyResponse200), timeout=timeout, auto_idempotency=idempotency_key is None
+    )
 
 
 # Budgets
@@ -654,6 +804,11 @@ def provider_keys_delete(provider: str, *, timeout: Timeout) -> Call[None]:
     return _call(delete_provider_key._get_kwargs(_provider(provider)), _none, timeout=timeout)
 
 
+def provider_keys_verify(provider: str, *, timeout: Timeout) -> Call[ProviderKey]:
+    kwargs = verify_provider_key._get_kwargs(_provider(provider))
+    return _call(kwargs, _parser(verify_provider_key, ProviderKey), timeout=timeout)
+
+
 # Usage
 
 
@@ -672,6 +827,74 @@ def usage_list_requests(*, query: Mapping[str, Any], timeout: Timeout) -> Call[L
         values["status"] = ListUsageRequestsStatus(values["status"])
     kwargs = list_usage_requests._get_kwargs(**values)
     return _call(kwargs, _parser(list_usage_requests, ListUsageRequestsResponse200), timeout=timeout)
+
+
+def usage_get_pricing(*, timeout: Timeout) -> Call[PricingTable]:
+    # Public: it needs no credential, so none is sent.
+    return _call(get_pricing._get_kwargs(), _parser(get_pricing, PricingTable), timeout=timeout, auth=False)
+
+
+def usage_get_retention(*, timeout: Timeout) -> Call[Retention]:
+    return _call(get_retention._get_kwargs(), _parser(get_retention, Retention), timeout=timeout)
+
+
+# People: the account's members, its invites, the signed-in person, and access requests
+
+
+def members_list(*, timeout: Timeout) -> Call[ListMembersResponse200]:
+    return _call(list_members._get_kwargs(), _parser(list_members, ListMembersResponse200), timeout=timeout)
+
+
+def members_update(user_id: str, *, role: str, timeout: Timeout) -> Call[Member]:
+    kwargs = update_member._get_kwargs(user_id, body=MemberUpdate.from_dict({"role": role}))
+    return _call(kwargs, _parser(update_member, Member), timeout=timeout)
+
+
+def members_remove(user_id: str, *, timeout: Timeout) -> Call[None]:
+    return _call(remove_member._get_kwargs(user_id), _none, timeout=timeout)
+
+
+def invites_list(*, timeout: Timeout) -> Call[ListInvitesResponse200]:
+    return _call(list_invites._get_kwargs(), _parser(list_invites, ListInvitesResponse200), timeout=timeout)
+
+
+def invites_create(*, email: str, role: str, timeout: Timeout) -> Call[Invite]:
+    kwargs = create_invite._get_kwargs(body=InviteCreate.from_dict({"email": email, "role": role}))
+    return _call(kwargs, _parser(create_invite, Invite), timeout=timeout)
+
+
+def invites_revoke(invite_id: str, *, timeout: Timeout) -> Call[None]:
+    return _call(revoke_invite._get_kwargs(invite_id), _none, timeout=timeout)
+
+
+def invites_accept(invite_id: str, *, timeout: Timeout) -> Call[Membership]:
+    return _call(accept_invite._get_kwargs(invite_id), _parser(accept_invite, Membership), timeout=timeout)
+
+
+def invites_get_link(token: str, *, timeout: Timeout) -> Call[InviteLink]:
+    # Public: it needs no credential, so none is sent.
+    kwargs = get_invite_link._get_kwargs(token)
+    return _call(kwargs, _parser(get_invite_link, InviteLink), timeout=timeout, auth=False)
+
+
+def me_get(*, timeout: Timeout) -> Call[Me]:
+    return _call(get_me._get_kwargs(), _parser(get_me, Me), timeout=timeout)
+
+
+def me_get_preferences(*, timeout: Timeout) -> Call[UserPreferences]:
+    return _call(get_my_preferences._get_kwargs(), _parser(get_my_preferences, UserPreferences), timeout=timeout)
+
+
+def me_put_preferences(*, home_layout: Mapping[str, Any], timeout: Timeout) -> Call[UserPreferences]:
+    body = UserPreferencesWrite.from_dict({"home_layout": dict(home_layout)})
+    kwargs = put_my_preferences._get_kwargs(body=body)
+    return _call(kwargs, _parser(put_my_preferences, UserPreferences), timeout=timeout)
+
+
+def access_requests_create(*, body: Mapping[str, Any], timeout: Timeout) -> Call[AccessRequestReceived]:
+    # Public: it needs no credential, so none is sent.
+    kwargs = create_access_request._get_kwargs(body=AccessRequestCreate.from_dict(dict(body)))
+    return _call(kwargs, _parser(create_access_request, AccessRequestReceived), timeout=timeout, auth=False)
 
 
 __all__ = ["NOT_GIVEN", "NotGiven", "Call", "UNSET"]

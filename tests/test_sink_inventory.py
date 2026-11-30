@@ -68,7 +68,7 @@ BODY_ATTRS = {"json", "content", "text"}
 # Receivers of .content/.text/.json that are not responses: the request
 # being built, and an event's own text.
 REQUEST_RECEIVERS = {"call", "self"}
-SECRET_ATTRS = {"api_key", "_key", "_headers", "_value"}
+SECRET_ATTRS = {"api_key", "session_token", "_key", "_headers", "_value"}
 LOGGING = {"print", "logging", "logger", "log", "warnings"}
 
 

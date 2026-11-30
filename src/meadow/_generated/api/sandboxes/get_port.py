@@ -106,9 +106,10 @@ def sync_detailed(
     The URL and headers together are a credential: anyone holding them can reach
     the port until `expires_at`. Do not log them. Call this again for a fresh one.
 
-    The vendors differ. Daytona returns a token header and a null `expires_at`.
-    Modal returns an `Authorization` bearer header and an `expires_at` about 24
-    hours ahead.
+    The URL and headers open this one port only. The vendors differ. Daytona
+    returns a signed link with the token in the URL, no headers, and an
+    `expires_at` 24 hours ahead. Modal returns an `Authorization` bearer header and
+    an `expires_at` about 24 hours ahead.
 
     Scope: `sandboxes`.
 
@@ -161,9 +162,10 @@ def sync(
     The URL and headers together are a credential: anyone holding them can reach
     the port until `expires_at`. Do not log them. Call this again for a fresh one.
 
-    The vendors differ. Daytona returns a token header and a null `expires_at`.
-    Modal returns an `Authorization` bearer header and an `expires_at` about 24
-    hours ahead.
+    The URL and headers open this one port only. The vendors differ. Daytona
+    returns a signed link with the token in the URL, no headers, and an
+    `expires_at` 24 hours ahead. Modal returns an `Authorization` bearer header and
+    an `expires_at` about 24 hours ahead.
 
     Scope: `sandboxes`.
 
@@ -211,9 +213,10 @@ async def asyncio_detailed(
     The URL and headers together are a credential: anyone holding them can reach
     the port until `expires_at`. Do not log them. Call this again for a fresh one.
 
-    The vendors differ. Daytona returns a token header and a null `expires_at`.
-    Modal returns an `Authorization` bearer header and an `expires_at` about 24
-    hours ahead.
+    The URL and headers open this one port only. The vendors differ. Daytona
+    returns a signed link with the token in the URL, no headers, and an
+    `expires_at` 24 hours ahead. Modal returns an `Authorization` bearer header and
+    an `expires_at` about 24 hours ahead.
 
     Scope: `sandboxes`.
 
@@ -264,9 +267,10 @@ async def asyncio(
     The URL and headers together are a credential: anyone holding them can reach
     the port until `expires_at`. Do not log them. Call this again for a fresh one.
 
-    The vendors differ. Daytona returns a token header and a null `expires_at`.
-    Modal returns an `Authorization` bearer header and an `expires_at` about 24
-    hours ahead.
+    The URL and headers open this one port only. The vendors differ. Daytona
+    returns a signed link with the token in the URL, no headers, and an
+    `expires_at` 24 hours ahead. Modal returns an `Authorization` bearer header and
+    an `expires_at` about 24 hours ahead.
 
     Scope: `sandboxes`.
 

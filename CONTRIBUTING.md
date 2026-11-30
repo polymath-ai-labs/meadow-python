@@ -37,7 +37,7 @@ The SDK is generated from a copy of Meadow's OpenAPI spec. The copy is updated b
    ```
 
    This writes `openapi.yaml` (the operations outside the Models tag, with made-up example values, and the commit in its header), then runs `make generate`. It writes nothing and exits 1 if an example value in the result does not look made up.
-3. Run `make test`. Fix the hand-written layer (`src/meadow/_async_api.py`, `src/meadow/_operations.py`) where an operation was added, removed or changed, then run `python3 scripts/make_sync.py`.
+3. Run `make test`. Fix the hand-written layer (`src/meadow/_async_api.py`, `src/meadow/_operations.py`) where an operation was added, removed or changed, then run `python3 scripts/make_sync.py`. A new operation fails `tests/test_coverage.py` until it has a method and a line in that test's table; add it to the README's method table too.
 4. Add a `CHANGELOG.md` entry under `[Unreleased]` for every change a caller can see.
 5. Open a pull request with the spec copy, the generated code and the hand-written changes together.
 

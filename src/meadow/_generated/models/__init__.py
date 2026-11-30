@@ -124,6 +124,7 @@ from .pricing_tier import PricingTier
 from .pricing_tool import PricingTool
 from .pricing_unpriced_provider import PricingUnpricedProvider
 from .project import Project
+from .project_create import ProjectCreate
 from .project_member import ProjectMember
 from .project_update import ProjectUpdate
 from .project_write import ProjectWrite
@@ -326,6 +327,7 @@ __all__ = (
     "PricingTool",
     "PricingUnpricedProvider",
     "Project",
+    "ProjectCreate",
     "ProjectMember",
     "ProjectUpdate",
     "ProjectWrite",
