@@ -1,7 +1,7 @@
 from enum import StrEnum
 
 
-class ErrorErrorOutcome(StrEnum):
+class ErrorOutcome(StrEnum):
     COMPLETED = "completed"
     NOT_STARTED = "not_started"
     PARTIAL = "partial"

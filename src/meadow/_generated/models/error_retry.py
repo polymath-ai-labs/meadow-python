@@ -1,7 +1,7 @@
 from enum import StrEnum
 
 
-class ErrorErrorRetry(StrEnum):
+class ErrorRetry(StrEnum):
     AFTER_FIX = "after_fix"
     CHECK_OUTCOME = "check_outcome"
     NEVER = "never"

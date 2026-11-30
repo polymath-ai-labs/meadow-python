@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..models.project_list_object import ProjectListObject
+from ..models.list_object import ListObject
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
@@ -20,12 +20,12 @@ T = TypeVar("T", bound="ProjectList")
 class ProjectList:
     """
     Attributes:
-        object_ (ProjectListObject | Unset): Always `list`, as on OpenAI and Stripe.
+        object_ (ListObject | Unset): Always `list`, as on OpenAI and Stripe.
         has_more (bool | Unset): Always false. This list is not paged.
         data (list[Project] | Unset): Every project of the account, oldest first.
     """
 
-    object_: ProjectListObject | Unset = UNSET
+    object_: ListObject | Unset = UNSET
     has_more: bool | Unset = UNSET
     data: list[Project] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -63,11 +63,11 @@ class ProjectList:
 
         d = dict(src_dict)
         _object_ = d.pop("object", UNSET)
-        object_: ProjectListObject | Unset
+        object_: ListObject | Unset
         if isinstance(_object_, Unset):
             object_ = UNSET
         else:
-            object_ = ProjectListObject(_object_)
+            object_ = ListObject(_object_)
 
         has_more = d.pop("has_more", UNSET)
 

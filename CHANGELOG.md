@@ -15,6 +15,7 @@ All notable changes to this project are written here. The format follows [Keep a
   - Each `List...Response200` is named for what it holds, such as `SandboxList` and `KeyList`. Their `object` enums are one `ListObject`.
   - A nullable enum is one class: `SandboxProvider`, `SandboxFailureReason`, `ExecFailureReason`, `KeyLimitAction` and `KeyLimitReset` replace the `...Type0`, `...Type1`, `...Type2Type1` and `...Type3Type1` classes. `KeyUpdate` uses `KeyAllowedProvider` and `KeyAllowedSandboxProvider`, as `KeyCreate` does.
   - `BudgetWriteNotificationChannelType0` is `BudgetNotificationChannel`.
+  - The error body's inner object is `ErrorDetail`, with `ErrorType`, `ErrorOutcome` and `ErrorRetry` (they were `ErrorError`, `ErrorErrorType`, `ErrorErrorOutcome` and `ErrorErrorRetry`).
 
 ### Added
 

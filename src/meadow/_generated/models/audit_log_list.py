@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..models.audit_log_list_object import AuditLogListObject
+from ..models.list_object import ListObject
 
 if TYPE_CHECKING:
     from ..models.audit_log import AuditLog
@@ -19,13 +19,13 @@ T = TypeVar("T", bound="AuditLogList")
 class AuditLogList:
     """
     Attributes:
-        object_ (AuditLogListObject): Always `list`, as on OpenAI and Stripe.
+        object_ (ListObject): Always `list`, as on OpenAI and Stripe.
         data (list[AuditLog]):
         has_more (bool): True when `next_cursor` is set.
         next_cursor (None | str): Pass it as `cursor` to get the next page. Null on the last page.
     """
 
-    object_: AuditLogListObject
+    object_: ListObject
     data: list[AuditLog]
     has_more: bool
     next_cursor: None | str
@@ -63,7 +63,7 @@ class AuditLogList:
         from ..models.audit_log import AuditLog  # noqa: PLC0415
 
         d = dict(src_dict)
-        object_ = AuditLogListObject(d.pop("object"))
+        object_ = ListObject(d.pop("object"))
 
         data = []
         _data = d.pop("data")

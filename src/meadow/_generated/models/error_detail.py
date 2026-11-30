@@ -6,23 +6,23 @@ from typing import TYPE_CHECKING, Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..models.error_error_outcome import ErrorErrorOutcome
-from ..models.error_error_retry import ErrorErrorRetry
-from ..models.error_error_type import ErrorErrorType
+from ..models.error_outcome import ErrorOutcome
+from ..models.error_retry import ErrorRetry
+from ..models.error_type import ErrorType
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.attempt import Attempt
 
 
-T = TypeVar("T", bound="ErrorError")
+T = TypeVar("T", bound="ErrorDetail")
 
 
 @_attrs_define
-class ErrorError:
+class ErrorDetail:
     """
     Attributes:
-        type_ (ErrorErrorType): The class of the failure.
+        type_ (ErrorType): The class of the failure.
 
             - `invalid_request`: the request is malformed or breaks a rule (400), or
               is too large (413).
@@ -57,7 +57,7 @@ class ErrorError:
             `credentials.api_key`. Set on most validation errors (400).
         attempts (list[Attempt] | Unset): The vendors Meadow tried for this request, in order. Present only when it
             tried at least one.
-        retry (ErrorErrorRetry | Unset): Whether to send the same request again. Set on routes under
+        retry (ErrorRetry | Unset): Whether to send the same request again. Set on routes under
             `/v1/sandboxes` only. The values are BoxRouter's
             (https://boxrouter.ai/docs/error-codes).
 
@@ -75,7 +75,7 @@ class ErrorError:
 
             When the response has `x-should-retry`, `retry` is `safe` exactly when the
             header is `true`.
-        outcome (ErrorErrorOutcome | Unset): What happened to the work. Set on routes under `/v1/sandboxes` only. The
+        outcome (ErrorOutcome | Unset): What happened to the work. Set on routes under `/v1/sandboxes` only. The
             values are BoxRouter's (https://boxrouter.ai/docs/error-codes).
 
             - `not_started`: nothing was changed. Every 4xx, a 501, and a 502
@@ -89,13 +89,13 @@ class ErrorError:
             `failed` and a `failure_reason`.
     """
 
-    type_: ErrorErrorType
+    type_: ErrorType
     message: str
     code: str | Unset = UNSET
     param: str | Unset = UNSET
     attempts: list[Attempt] | Unset = UNSET
-    retry: ErrorErrorRetry | Unset = UNSET
-    outcome: ErrorErrorOutcome | Unset = UNSET
+    retry: ErrorRetry | Unset = UNSET
+    outcome: ErrorOutcome | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -149,7 +149,7 @@ class ErrorError:
         from ..models.attempt import Attempt  # noqa: PLC0415
 
         d = dict(src_dict)
-        type_ = ErrorErrorType(d.pop("type"))
+        type_ = ErrorType(d.pop("type"))
 
         message = d.pop("message")
 
@@ -167,20 +167,20 @@ class ErrorError:
                 attempts.append(attempts_item)
 
         _retry = d.pop("retry", UNSET)
-        retry: ErrorErrorRetry | Unset
+        retry: ErrorRetry | Unset
         if isinstance(_retry, Unset):
             retry = UNSET
         else:
-            retry = ErrorErrorRetry(_retry)
+            retry = ErrorRetry(_retry)
 
         _outcome = d.pop("outcome", UNSET)
-        outcome: ErrorErrorOutcome | Unset
+        outcome: ErrorOutcome | Unset
         if isinstance(_outcome, Unset):
             outcome = UNSET
         else:
-            outcome = ErrorErrorOutcome(_outcome)
+            outcome = ErrorOutcome(_outcome)
 
-        error_error = cls(
+        error_detail = cls(
             type_=type_,
             message=message,
             code=code,
@@ -190,8 +190,8 @@ class ErrorError:
             outcome=outcome,
         )
 
-        error_error.additional_properties = d
-        return error_error
+        error_detail.additional_properties = d
+        return error_detail
 
     @property
     def additional_keys(self) -> list[str]:

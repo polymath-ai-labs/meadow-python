@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..models.sandbox_list_object import SandboxListObject
+from ..models.list_object import ListObject
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
@@ -21,13 +21,13 @@ class SandboxList:
     """
     Attributes:
         data (list[Sandbox]): The sandboxes on this page, newest first.
-        object_ (SandboxListObject | Unset): Always `list`, as on OpenAI and Stripe.
+        object_ (ListObject | Unset): Always `list`, as on OpenAI and Stripe.
         has_more (bool | Unset): True when another page follows. Then `next_cursor` is set.
         next_cursor (None | str | Unset): Pass as `cursor` to get the next page. `null` on the last page.
     """
 
     data: list[Sandbox]
-    object_: SandboxListObject | Unset = UNSET
+    object_: ListObject | Unset = UNSET
     has_more: bool | Unset = UNSET
     next_cursor: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -80,11 +80,11 @@ class SandboxList:
             data.append(data_item)
 
         _object_ = d.pop("object", UNSET)
-        object_: SandboxListObject | Unset
+        object_: ListObject | Unset
         if isinstance(_object_, Unset):
             object_ = UNSET
         else:
-            object_ = SandboxListObject(_object_)
+            object_ = ListObject(_object_)
 
         has_more = d.pop("has_more", UNSET)
 

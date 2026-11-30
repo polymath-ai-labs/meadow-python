@@ -15,6 +15,7 @@ from typing import Any
 import attrs
 import httpx2 as httpx
 import pytest
+import yaml
 
 import meadow
 from meadow import types
@@ -101,6 +102,14 @@ def test_no_public_type_name_carries_a_status_code_or_a_branch_number() -> None:
     name, not the API's. A new one gets a name in
     scripts/openapi-python-client.yaml (``class_overrides``)."""
     assert [name for name in types.__all__ if re.search(r"\d{3}|Type\d", name)] == []
+
+
+def test_every_class_override_names_a_public_type() -> None:
+    """An override whose generated name has changed does nothing, and the
+    generator does not say so. Its target name is then missing here."""
+    config = yaml.safe_load((ROOT / "scripts" / "openapi-python-client.yaml").read_text(encoding="utf-8"))
+    targets = {override["class_name"] for override in config["class_overrides"].values()}
+    assert sorted(targets - set(types.__all__)) == []
 
 
 def test_a_nullable_enum_is_one_class() -> None:

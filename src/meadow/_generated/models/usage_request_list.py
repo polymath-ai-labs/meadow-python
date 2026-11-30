@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..models.usage_request_list_object import UsageRequestListObject
+from ..models.list_object import ListObject
 
 if TYPE_CHECKING:
     from ..models.usage_request import UsageRequest
@@ -19,13 +19,13 @@ T = TypeVar("T", bound="UsageRequestList")
 class UsageRequestList:
     """
     Attributes:
-        object_ (UsageRequestListObject): Always `list`, as on OpenAI and Stripe.
+        object_ (ListObject): Always `list`, as on OpenAI and Stripe.
         has_more (bool): True when another page follows. Then `next_cursor` is set.
         data (list[UsageRequest]): The records on this page, newest first.
         next_cursor (None | str): Pass as `cursor` to get the next page. `null` on the last page.
     """
 
-    object_: UsageRequestListObject
+    object_: ListObject
     has_more: bool
     data: list[UsageRequest]
     next_cursor: None | str
@@ -63,7 +63,7 @@ class UsageRequestList:
         from ..models.usage_request import UsageRequest  # noqa: PLC0415
 
         d = dict(src_dict)
-        object_ = UsageRequestListObject(d.pop("object"))
+        object_ = ListObject(d.pop("object"))
 
         has_more = d.pop("has_more")
 

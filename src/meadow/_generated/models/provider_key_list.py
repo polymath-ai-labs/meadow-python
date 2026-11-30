@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..models.provider_key_list_object import ProviderKeyListObject
+from ..models.list_object import ListObject
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
@@ -20,12 +20,12 @@ T = TypeVar("T", bound="ProviderKeyList")
 class ProviderKeyList:
     """
     Attributes:
-        object_ (ProviderKeyListObject | Unset): Always `list`, as on OpenAI and Stripe.
+        object_ (ListObject | Unset): Always `list`, as on OpenAI and Stripe.
         has_more (bool | Unset): Always false. This list is not paged.
         data (list[ProviderKey] | Unset): One entry per provider with a stored credential.
     """
 
-    object_: ProviderKeyListObject | Unset = UNSET
+    object_: ListObject | Unset = UNSET
     has_more: bool | Unset = UNSET
     data: list[ProviderKey] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -63,11 +63,11 @@ class ProviderKeyList:
 
         d = dict(src_dict)
         _object_ = d.pop("object", UNSET)
-        object_: ProviderKeyListObject | Unset
+        object_: ListObject | Unset
         if isinstance(_object_, Unset):
             object_ = UNSET
         else:
-            object_ = ProviderKeyListObject(_object_)
+            object_ = ListObject(_object_)
 
         has_more = d.pop("has_more", UNSET)
 

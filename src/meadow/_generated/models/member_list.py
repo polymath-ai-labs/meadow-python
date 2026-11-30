@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..models.member_list_object import MemberListObject
+from ..models.list_object import ListObject
 
 if TYPE_CHECKING:
     from ..models.member import Member
@@ -19,11 +19,11 @@ T = TypeVar("T", bound="MemberList")
 class MemberList:
     """
     Attributes:
-        object_ (MemberListObject):
+        object_ (ListObject):
         data (list[Member]):
     """
 
-    object_: MemberListObject
+    object_: ListObject
     data: list[Member]
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
@@ -52,7 +52,7 @@ class MemberList:
         from ..models.member import Member  # noqa: PLC0415
 
         d = dict(src_dict)
-        object_ = MemberListObject(d.pop("object"))
+        object_ = ListObject(d.pop("object"))
 
         data = []
         _data = d.pop("data")
