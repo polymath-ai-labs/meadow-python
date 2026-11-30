@@ -73,8 +73,8 @@ from ._generated.models import Me as MeObject
 from ._generated.models import Sandbox as SandboxObject
 from ._generated.types import Unset
 from ._operations import NOT_GIVEN, Call, NotGiven, Timeout, parse_response
-from ._retry import DEFAULT_MAX_RETRIES, backoff, delay_before_retry, retries_status
-from ._streaming import KNOWN_EVENTS, ExecEvent, LineReader, SSEDecoder, StreamTooLarge
+from ._retry import DEFAULT_MAX_RETRIES, backoff, delay_before_retry, should_retry_status
+from ._streaming import ExecEvent, ExecStreamParser, StreamTooLarge
 from ._version import __version__
 
 T = TypeVar("T")
@@ -412,7 +412,7 @@ class AsyncMeadow:
                 return response
             raw = await self._read_error_body(response, deadline)
             error = status_error(response, raw, secret=(self._key.value, *ops.request_values(call)))
-            if can_retry and retries_status(response.status_code, error.code, response.headers, call.safe):
+            if can_retry and should_retry_status(response.status_code, error.code, response.headers, call.safe):
                 delay = delay_before_retry(attempt, response.headers)
                 if delay is not None and await self._wait_before_retry(delay, deadline):
                     attempt += 1
@@ -1155,26 +1155,16 @@ class AsyncSandboxes(_AsyncResource):
         }
         call = ops.sandboxes_exec(sandbox_id, body=body, idempotency_key=None, timeout=None, stream=True)
         response = await self._client._send(call, max_retries=max_retries, extra_headers=extra_headers)
-        lines = LineReader()
-        decoder = SSEDecoder()
+        parser = ExecStreamParser()
         exited = False
         try:
             async for chunk in _body_chunks(response, limit=None, deadline=None):
-                for line in lines.feed(chunk):
-                    for event in decoder.feed(line):
-                        if event.event not in KNOWN_EVENTS:
-                            continue
-                        exited = _check_event(event, self._client, call) or exited
-                        yield event
-            for line in lines.flush():
-                for event in decoder.feed(line):
-                    if event.event in KNOWN_EVENTS:
-                        exited = _check_event(event, self._client, call) or exited
-                        yield event
-            for event in decoder.flush():
-                if event.event in KNOWN_EVENTS:
+                for event in parser.feed(chunk):
                     exited = _check_event(event, self._client, call) or exited
                     yield event
+            for event in parser.finish():
+                exited = _check_event(event, self._client, call) or exited
+                yield event
         except StreamTooLarge as err:
             raise ExecStreamError(err.safe_message) from None
         finally:

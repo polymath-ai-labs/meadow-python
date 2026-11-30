@@ -1,7 +1,28 @@
-"""Errors raised by the Meadow client.
+"""The errors the Meadow client raises.
 
-The classes and the status they map to follow the OpenAI Python SDK, so code
-that already handles OpenAI errors reads the same way here.
+Every error is a ``MeadowError``. The classes for HTTP statuses, and the
+status each maps to, follow the OpenAI Python SDK, so code that handles
+OpenAI errors reads the same way here::
+
+    MeadowError
+        APIError
+            APIConnectionError
+                APITimeoutError
+            APIStatusError
+                BadRequestError           400
+                AuthenticationError       401
+                PermissionDeniedError     403
+                NotFoundError             404
+                ConflictError             409
+                UnprocessableEntityError  422
+                RateLimitError            429
+                InternalServerError       5xx
+            ResponseTooLargeError
+            InvalidResponseError
+        ExecStreamError
+
+Text that came from the server is sanitized before it reaches a message or
+an attribute: see ``sanitize``.
 """
 
 from __future__ import annotations
@@ -32,9 +53,13 @@ __all__ = [
     "InvalidResponseError",
 ]
 
+# The most bytes of an error answer that are read and parsed.
 MAX_ERROR_BODY = 1 << 20
+# The most characters of a server message an error shows.
 MAX_MESSAGE = 500
+# The most characters of a short field (type, code, param, request id) an error shows.
 MAX_FIELD = 128
+# Common credential shapes, redacted from server text even when the request did not send them.
 _CREDENTIALS = re.compile(
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)"
     r"|mdw_[A-Za-z0-9_-]{8,}|sk-ant-[A-Za-z0-9_-]{8,}|sk-(?:proj-)?[A-Za-z0-9_-]{16,}|Bearer\s+\S+"
@@ -43,7 +68,7 @@ _CREDENTIALS = re.compile(
 )
 _CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f]")
 
-
+# The values to redact from server text: one string, several, or none.
 Secrets = str | tuple[str, ...] | None
 
 
@@ -56,12 +81,23 @@ def _secret_values(secret: Secrets) -> list[str]:
 
 
 def sanitize(text: Any, secret: Secrets = None, limit: int = MAX_MESSAGE) -> str | None:
-    """Text from the server, safe to show: None unless it is a string; the
-    client's key and every value in ``secret`` (the values this request
-    sent, longest first) replaced by [redacted], then common credential
-    shapes, then control characters escaped, then cut to `limit`
-    characters. A secret the request did not send is caught only when it
-    has one of the known shapes."""
+    """Make text from the server safe to show.
+
+    The steps, in order: every value in ``secret`` (the client's credential
+    and the values this request sent, longest first) becomes
+    ``[redacted]``; then every common credential shape; then control
+    characters are escaped as ``\\uXXXX``; then the text is cut to
+    ``limit`` characters. A secret the request did not send is caught only
+    when it has one of the known shapes.
+
+    Args:
+        text: The server's value. Anything that is not a non-empty string gives None.
+        secret: The values to redact.
+        limit: The most characters to keep. Longer text ends with ``...``.
+
+    Returns:
+        The sanitized text, or None.
+    """
     if not isinstance(text, str) or not text:
         return None
     value: str = text
@@ -72,9 +108,16 @@ def sanitize(text: Any, secret: Secrets = None, limit: int = MAX_MESSAGE) -> str
     return value if len(value) <= limit else value[:limit] + "..."
 
 
+def safe_text(text: Any, secret: Secrets = None) -> str:
+    """The message for an error that holds any outside value: the sanitized
+    text, or ``(no message)`` when nothing is left. Every such message is
+    built here."""
+    return sanitize(text, secret) or "(no message)"
+
+
 def origin(url: str) -> str:
-    """scheme://host[:port] of a URL, with no user name, password, path or
-    query. A URL that does not parse gives a fixed phrase."""
+    """``scheme://host[:port]`` of ``url``, with no user name, password, path
+    or query. A URL that does not parse gives ``an unreadable location``."""
     try:
         parts = urllib.parse.urlsplit(url)
         hostname = parts.hostname
@@ -88,8 +131,8 @@ def origin(url: str) -> str:
 
 
 def _sanitize_attempt(attempt: dict[str, Any], secret: Secrets) -> dict[str, Any]:
-    """One entry of `error.attempts` with every text value sanitized and
-    anything that is not text, a number, a boolean or null left out."""
+    """One entry of ``error.attempts``, with every text value sanitized and
+    every value that is not text, a number, a boolean or null left out."""
     out: dict[str, Any] = {}
     for key, value in list(attempt.items())[:32]:
         name = sanitize(key, secret, MAX_FIELD)
@@ -103,11 +146,32 @@ def _sanitize_attempt(attempt: dict[str, Any], secret: Secrets) -> dict[str, Any
 
 
 class MeadowError(Exception):
-    """Base class of every error this package raises."""
+    """The base class of every error this package raises.
+
+    A ``MeadowError`` itself means the client refused to send the call, or
+    could not finish it on your side: a missing credential, an invalid
+    argument or id, a sandbox that ended while ``wait_running`` waited, or a
+    local file that could not be read or written. Such an error is raised
+    before any request when it is about the arguments.
+
+    Example::
+
+        try:
+            client.sandboxes.get(sandbox_id)
+        except meadow.NotFoundError:
+            ...  # the sandbox does not exist
+        except meadow.MeadowError as err:
+            print(err)
+    """
 
 
 class APIError(MeadowError):
-    """A call to the Meadow API failed."""
+    """A call to the Meadow API failed.
+
+    Attributes:
+        message: What went wrong, safe to log.
+        request: The request that failed, when one was sent.
+    """
 
     message: str
     request: httpx.Request | None
@@ -119,11 +183,13 @@ class APIError(MeadowError):
 
 
 class APIConnectionError(APIError):
-    """No response came back: the connection failed or was cut.
+    """No answer came back: the connection could not be opened, or it was cut.
 
-    The message names only the kind of transport error. The transport's own
-    exception, which a custom transport may fill with headers, is not
-    chained: read it from ``transport_error``."""
+    The message names only the kind of transport error, such as
+    ``Connection error (ReadError).``. The transport's own exception may
+    hold headers, so it is not chained to this one: read it from
+    ``transport_error``.
+    """
 
     def __init__(
         self,
@@ -139,7 +205,7 @@ class APIConnectionError(APIError):
 
     @property
     def transport_error(self) -> BaseException | None:
-        """The transport's exception. Unsanitized."""
+        """The transport's exception, unsanitized. Do not log it."""
         return self._transport_error
 
     def __repr__(self) -> str:
@@ -147,20 +213,36 @@ class APIConnectionError(APIError):
 
 
 class APITimeoutError(APIConnectionError):
-    """The call took longer than its timeout."""
+    """The call took longer than its ``timeout``. The limit covers every
+    attempt, the waits between them and reading the answer."""
 
     def __init__(self, *, request: httpx.Request | None = None, transport_error: BaseException | None = None) -> None:
         super().__init__("Request timed out.", request=request, transport_error=transport_error)
 
 
+def transport_error(err: BaseException, *, request: httpx.Request | None, timed_out: bool) -> APIConnectionError:
+    """The SDK error for a transport exception: ``APITimeoutError`` or
+    ``APIConnectionError``. The kind is named, and ``err`` is kept on
+    ``transport_error``, never chained."""
+    if timed_out:
+        return APITimeoutError(request=request, transport_error=err)
+    return APIConnectionError(request=request, transport_error=err)
+
+
 class ResponseTooLargeError(APIError):
-    """A response body was larger than the client's limit: ``max_response_bytes``
-    for JSON, ``max_download_bytes`` for a file. The body was not read further."""
+    """An answer was larger than the client's limit: ``max_response_bytes``
+    for JSON, ``max_download_bytes`` for a file. The rest of the body was not
+    read. Raise the limit on the client, or use ``download_file_to`` for a
+    large file."""
 
 
 class InvalidResponseError(APIError):
-    """A success answer did not match the API schema. The message never
-    quotes the answer; the parser's own exception is ``raw_error``."""
+    """A success answer did not match the API schema.
+
+    The message never quotes the answer. The parser's exception is
+    ``raw_error``. This usually means the SDK is older than the server:
+    upgrade the package.
+    """
 
     def __init__(self, *, request: httpx.Request | None = None, raw_error: BaseException | None = None) -> None:
         super().__init__("the response did not match the API schema", request=request)
@@ -168,38 +250,38 @@ class InvalidResponseError(APIError):
 
     @property
     def raw_error(self) -> BaseException | None:
-        """The parser's exception. Unsanitized."""
+        """The parser's exception, unsanitized. Do not log it."""
         return self._raw_error
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}({self.message!r})"
 
 
-def safe_text(text: Any, secret: Secrets = None) -> str:
-    """The one way a message that holds any outside value is built: the
-    sanitized text, or a fixed phrase when nothing is left."""
-    return sanitize(text, secret) or "(no message)"
-
-
-def transport_error(err: BaseException, *, request: httpx.Request | None, timed_out: bool) -> APIConnectionError:
-    """The one way a transport exception becomes an SDK error: the kind is
-    named, the raw exception is kept on ``transport_error`` and never chained."""
-    if timed_out:
-        return APITimeoutError(request=request, transport_error=err)
-    return APIConnectionError(request=request, transport_error=err)
-
-
 class APIStatusError(APIError):
-    """Meadow answered with a 3xx, 4xx or 5xx status. A redirect is never
-    followed: it is reported as this error.
+    """Meadow answered with a 3xx, 4xx or 5xx status.
 
-    The fields come from Meadow's error envelope:
+    A status with its own class raises that subclass. Any other status, such
+    as 402, raises this class. A redirect is never followed: it is raised as
+    this class and names only the scheme, host and port it pointed to.
+
+    The fields come from Meadow's error body,
     ``{"error": {"type", "code", "message", "param", "attempts"}, "request_id"}``.
-    Branch on ``status_code`` and ``code``. Every displayed field is
-    sanitized: credentials redacted, control characters escaped, then cut
-    (``message`` to 500 characters, the others to 128). The raw, unsanitized
-    response is behind the ``body``, ``headers`` and ``response`` properties;
-    nothing prints them.
+    Branch on ``status_code`` and ``code``. Every field below is sanitized:
+    credentials redacted, control characters escaped, then cut (``message``
+    to 500 characters, the others to 128). ``str(err)`` is the same text in
+    every Meadow SDK::
+
+        404 sandbox_not_found: no such sandbox (request_id: req_123)
+
+    Attributes:
+        status_code: The HTTP status.
+        type: The error's type, such as ``invalid_request``, or None.
+        code: The error's code, such as ``sandbox_not_found``, or None.
+        param: The request field the error is about, or None.
+        message: The server's message alone, or ``""`` when it sent none.
+        request_id: The ``request_id`` of the body, else the ``x-request-id``
+            header, or None. Quote it when you report a problem.
+        attempts: For a sandbox create, what happened at each vendor it tried, as dicts.
     """
 
     status_code: int
@@ -232,25 +314,24 @@ class APIStatusError(APIError):
 
     @property
     def body(self) -> Any:
-        """The raw response body, parsed as JSON when it is JSON. Unsanitized."""
+        """The response body, parsed as JSON when it is JSON. Unsanitized: do not log it."""
         return self._raw_body
 
     @property
     def response(self) -> httpx.Response:
-        """The raw response. Unsanitized."""
+        """The response. Unsanitized: do not log it."""
         return self._response
 
     @property
     def headers(self) -> httpx.Headers:
-        """The raw response headers. Unsanitized."""
+        """The response headers. Unsanitized: do not log them."""
         return self._response.headers
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}({str(self)!r})"
 
     def __str__(self) -> str:
-        # The same text in every Meadow SDK:
-        # "{status} {code}: {message} (request_id: {id})".
+        # "{status} {code}: {message} (request_id: {id})", as in the Node and Go SDKs.
         head = f"{self.status_code} {self.code}" if self.code else f"{self.status_code}"
         text = f"{head}: {self.message or '(no message)'}"
         if self.request_id:
@@ -259,15 +340,16 @@ class APIStatusError(APIError):
 
 
 class BadRequestError(APIStatusError):
-    """400: the request is malformed or breaks a rule."""
+    """400: the request is malformed or breaks a rule. ``param`` names the field."""
 
 
 class AuthenticationError(APIStatusError):
-    """401: the key is missing, unknown, revoked or expired."""
+    """401: the key or session token is missing, unknown, revoked or expired."""
 
 
 class PermissionDeniedError(APIStatusError):
-    """403: the key lacks a scope or a limit is spent."""
+    """403: the key lacks a scope, a limit is used up, or the call needs a
+    session token (``code`` ``scope_missing``)."""
 
 
 class NotFoundError(APIStatusError):
@@ -279,19 +361,29 @@ class ConflictError(APIStatusError):
 
 
 class UnprocessableEntityError(APIStatusError):
-    """422: no stored provider key can serve the request."""
+    """422: no stored provider key can serve the request. ``attempts`` says
+    what each vendor did."""
 
 
 class RateLimitError(APIStatusError):
-    """429: too many requests. The client already retried as far as it may."""
+    """429: too many requests. The client already retried as often as
+    ``max_retries`` allows."""
 
 
 class InternalServerError(APIStatusError):
-    """5xx: Meadow or the vendor failed."""
+    """5xx: Meadow or the vendor failed. A call that is safe to repeat was
+    already retried."""
 
 
 class ExecStreamError(MeadowError):
-    """A streamed command ended with an ``error`` event, or without an ``exit`` event."""
+    """A streamed command ended badly: with an ``error`` event, without an
+    ``exit`` event, with an ``exit`` event that has no valid ``exit_code``,
+    or with a line or an event over the size limit.
+
+    Attributes:
+        message: What went wrong, sanitized like an API error's message.
+        code: The ``code`` of an ``error`` event, sanitized, or None.
+    """
 
     def __init__(self, message: str, *, code: str | None = None, event: Any = None) -> None:
         super().__init__(message)
@@ -301,7 +393,7 @@ class ExecStreamError(MeadowError):
 
     @property
     def event(self) -> Any:
-        """The raw event. Unsanitized."""
+        """The ``error`` event as received, or None. Unsanitized: do not log it."""
         return self._event
 
 
@@ -316,11 +408,9 @@ _BY_STATUS: dict[int, type[APIStatusError]] = {
 }
 
 
-def _str(value: Any) -> str | None:
-    return value if isinstance(value, str) and value else None
-
-
 def parse_error_body(raw: bytes) -> Any:
+    """The first ``MAX_ERROR_BODY`` bytes of an error answer, as JSON, or as
+    text when they are not JSON."""
     try:
         return json.loads(raw[:MAX_ERROR_BODY])
     except (ValueError, UnicodeDecodeError):
@@ -328,7 +418,13 @@ def parse_error_body(raw: bytes) -> Any:
 
 
 def status_error(response: httpx.Response, raw: bytes, secret: Secrets = None) -> APIStatusError:
-    """The typed error for a response with a 3xx, 4xx or 5xx status."""
+    """The typed error for an answer with a 3xx, 4xx or 5xx status.
+
+    Args:
+        response: The answer. Its body is not read here.
+        raw: The bytes of the body that were read.
+        secret: The values to redact from the server's text.
+    """
     body = parse_error_body(raw)
     message: str | None = None
     if 300 <= response.status_code < 400:
@@ -352,7 +448,7 @@ def status_error(response: httpx.Response, raw: bytes, secret: Secrets = None) -
 
 
 def stream_error(event: Any, secret: Secrets = None) -> ExecStreamError:
-    """The error for an `error` event of a streamed command, sanitized like a status error."""
+    """The error for an ``error`` event of a streamed command, sanitized like a status error."""
     data = getattr(event, "data", None)
     error = data.get("error") if isinstance(data, dict) else None
     error = error if isinstance(error, dict) else {}

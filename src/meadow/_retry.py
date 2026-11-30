@@ -1,9 +1,16 @@
 """When to send a call again, and how long to wait first.
 
-At most three sends. A 429 is retried for every call. A 5xx, a timeout or a
-lost connection is retried only for a call that is safe to repeat, and a
-503 that the server marks safe (``x-should-retry: true`` with
-``server_restarting`` or ``database_unavailable``) is retried for every call.
+A call is sent at most ``1 + max_retries`` times (3 by default):
+
+- A 429 is retried for every call.
+- A 5xx, a timeout or a lost connection is retried only for a call that is
+  safe to repeat (``replay_safe``).
+- A 503 that the server marks safe (``x-should-retry: true`` with the code
+  ``server_restarting`` or ``database_unavailable``) is retried for every call.
+
+The wait is the server's ``retry-after`` when it sent one, else an
+exponential backoff with jitter. A ``retry-after`` over 60 seconds is not
+waited for: the error is raised instead.
 """
 
 from __future__ import annotations
@@ -20,6 +27,7 @@ DEFAULT_MAX_RETRIES = 2
 INITIAL_DELAY = 0.5
 MAX_DELAY = 60.0
 
+# The calls a second send could repeat a side effect of.
 _UNSAFE = (
     ("POST", re.compile(r"^/v1/keys$")),
     ("POST", re.compile(r"^/v1/keys/[^/]+/rotate$")),
@@ -37,16 +45,31 @@ _SERVER_SAYS_RETRY = frozenset({"server_restarting", "database_unavailable"})
 
 
 def replay_safe(method: str, path: str, body: Any = None, *, idempotency_key: bool = True) -> bool:
-    """False for the calls that are sent once after an ambiguous failure,
-    because a second send could repeat a side effect: minting or rotating a
-    key, creating a project, creating an image (a failed create is not saved
-    for replay, so a retry can start a second build), rotating a project's
-    webhook secret, running a command, writing stdin, creating or accepting
-    an invite, and asking for access. A sandbox create is safe: the server
-    replays it by its Idempotency-Key, so without one (a session token sends
-    none) it is sent once too. A route preview, a provider key check
-    and the people calls that set a value (a role, a project member, the
-    preferences) are safe to repeat."""
+    """Whether a call may be sent again after a 5xx, a timeout or a lost connection.
+
+    These are sent once, because a second send could repeat a side effect:
+
+    - minting or rotating a key;
+    - creating a project;
+    - creating an image (the server does not keep a failed create for
+      replay, so a retry could start a second build);
+    - a project update that rotates the webhook secret;
+    - running a command, and writing to its stdin;
+    - creating or accepting an invite;
+    - an access request;
+    - a sandbox create without an ``Idempotency-Key``. With one, the server
+      replays the first create, so a retry is safe.
+
+    Everything else is safe to repeat, including a route preview, a provider
+    key check and the people calls that set a value (a role, a project
+    member, the preferences).
+
+    Args:
+        method: The HTTP method.
+        path: The request path, such as ``/v1/keys``.
+        body: The JSON body, read for ``rotate_webhook_secret``.
+        idempotency_key: Whether the request carries an ``Idempotency-Key``.
+    """
     method = method.upper()
     if any(method == m and pattern.match(path) for m, pattern in _UNSAFE):
         return False
@@ -57,7 +80,15 @@ def replay_safe(method: str, path: str, body: Any = None, *, idempotency_key: bo
     return True
 
 
-def retries_status(status: int, code: str | None, headers: Mapping[str, str], safe: bool) -> bool:
+def should_retry_status(status: int, code: str | None, headers: Mapping[str, str], safe: bool) -> bool:
+    """Whether an answer with this status may be retried.
+
+    Args:
+        status: The HTTP status.
+        code: The ``error.code`` of the answer, or None.
+        headers: The answer's headers, read for ``x-should-retry``.
+        safe: Whether the call is safe to repeat (``replay_safe``).
+    """
     if status == 429:
         return True
     if status < 500:
@@ -68,9 +99,15 @@ def retries_status(status: int, code: str | None, headers: Mapping[str, str], sa
 
 
 def retry_after(headers: Mapping[str, str], now: float | None = None) -> float | None:
-    """Seconds from the ``retry-after`` header, in seconds or as an HTTP date.
-    None when the header is missing or cannot be read, so the caller backs
-    off on its own."""
+    """The seconds the ``retry-after`` header asks for, as a number of
+    seconds or an HTTP date. None when the header is missing or cannot be
+    read, so the caller backs off on its own.
+
+    Args:
+        headers: The answer's headers.
+        now: The current time for an HTTP date, in seconds since the epoch.
+            Defaults to ``time.time()``.
+    """
     value = (headers.get("retry-after") or "").strip()
     if not value:
         return None
@@ -88,15 +125,17 @@ def retry_after(headers: Mapping[str, str], now: float | None = None) -> float |
 
 
 def backoff(attempt: int, rng: random.Random | None = None) -> float:
-    """0.5 seconds doubled per try, at most 60, then a point in its upper half."""
+    """The wait after try ``attempt`` (0 for the first) when the server named
+    none: 0.5 seconds doubled per try, at most 60, then a random point in the
+    upper half of that."""
     delay = min(INITIAL_DELAY * 2.0 ** min(attempt, 16), MAX_DELAY)
     draw = rng.random() if rng is not None else random.random()
     return delay / 2 + draw * delay / 2
 
 
 def delay_before_retry(attempt: int, headers: Mapping[str, str]) -> float | None:
-    """The wait before try ``attempt + 1``, or None when the server asked for
-    more than 60 seconds, so the error is returned instead."""
+    """The wait before the next try, or None when the server asked for more
+    than 60 seconds, so the error is raised instead of waited out."""
     asked = retry_after(headers)
     if asked is None:
         return backoff(attempt)

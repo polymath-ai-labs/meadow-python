@@ -1,7 +1,9 @@
-"""One function per API operation: it builds the request with the generated
-code in ``meadow._generated`` and says how to read the answer.
+"""One function per API operation. Each builds a ``Call``: the request, made
+with the generated code in ``meadow._generated``, and how to read the answer.
 
-Nothing here sends a request. ``_async_api`` and ``_sync_api`` send them.
+Nothing here sends a request: ``_async_api`` and ``_sync_api`` do. Every id
+that goes into a URL path is checked here (``check_path``), and every upload
+source is read here (``read_source``).
 """
 
 from __future__ import annotations
@@ -136,28 +138,111 @@ from ._generated.models import (
     UserPreferencesWrite,
     WriteExecStdinBody,
 )
-from ._generated.types import UNSET, File
+from ._generated.types import File
 from ._retry import replay_safe
 
 T = TypeVar("T")
 
+# Seconds a call may take, unless the client or the call says otherwise.
 DEFAULT_TIMEOUT = 60.0
+# Seconds added to a wait the server holds a call for, so the client does not give up first.
 WAIT_MARGIN = 30.0
+# Seconds an upload, a download or a build context upload may take by default.
+FILE_TRANSFER_TIMEOUT = 600.0
+# The server's defaults for how long it holds a call: a sandbox create and an
+# image create with ``wait``, and a command's ``timeout_seconds``.
+SANDBOX_WAIT_SECONDS = 300
+IMAGE_WAIT_SECONDS = 600
+EXEC_TIMEOUT_SECONDS = 60
+# A sent value at least this long is redacted from the error text of its answer.
+MIN_SENT_SECRET = 8
+
 # The generated parsers read only this flag from the client they are given.
 # The generated network client is not used and cannot be built (see
 # scripts/stub_client.py).
 _PARSER = SimpleNamespace(raise_on_unexpected_status=False)
 _SEGMENT = re.compile(r"[A-Za-z0-9._:-]{1,256}")
 
+AUTHORIZATION = "authorization"
+IDEMPOTENCY_KEY = "idempotency-key"
 
-MIN_SENT_SECRET = 8
+
+class NotGiven:
+    """The type of ``NOT_GIVEN``, the default of an argument where None has a
+    meaning of its own.
+
+    In ``keys.update`` and ``projects.update``, None sends null, which
+    removes a limit, while leaving the argument out (``NOT_GIVEN``) sends
+    nothing. For ``timeout``, None means no limit and ``NOT_GIVEN`` means the
+    client's default. ``NOT_GIVEN`` is falsy.
+
+    Example::
+
+        client.keys.update(key_id, max_tokens=None)  # remove the token limit
+        client.keys.update(key_id, name="ci")        # leave max_tokens as it is
+    """
+
+    def __bool__(self) -> bool:
+        return False
+
+    def __repr__(self) -> str:
+        return "NOT_GIVEN"
+
+
+NOT_GIVEN = NotGiven()
+# A per-call ``timeout``: seconds, None for no limit, or NOT_GIVEN for the client's.
+Timeout = float | None | NotGiven
+
+
+@dataclass(repr=False)
+class Call(Generic[T]):
+    """One request to send, and how to read its answer.
+
+    ``repr`` is off: the fields hold credentials and request bodies.
+    """
+
+    method: str
+    # The path below the base URL, such as ``/v1/sandboxes``. Checked by ``check_path``.
+    path: str
+    # Turns a bounded success answer into the result.
+    parse: Callable[[httpx.Response], T]
+    params: dict[str, Any] = field(default_factory=dict, repr=False)
+    json: Any = field(default=None, repr=False)
+    content: bytes | None = field(default=None, repr=False)
+    headers: dict[str, str] = field(default_factory=dict, repr=False)
+    # The call's own timeout, or NOT_GIVEN for the client's.
+    timeout: float | None | NotGiven = NOT_GIVEN
+    # The answer is returned open, for the caller to read: a command stream or a download to a file.
+    stream: bool = False
+    # A file download: its body is bounded by max_download_bytes, not max_response_bytes.
+    download: bool = False
+    # False for the operations that need no credential: no Authorization header is sent.
+    auth: bool = True
+    # The caller's per-call max_retries, or None for the client's.
+    max_retries: int | None = None
+    # True when the SDK made the Idempotency-Key, which a session must not send.
+    auto_idempotency: bool = False
+
+    @property
+    def safe(self) -> bool:
+        """Whether the call may be sent again after an ambiguous failure (``_retry.replay_safe``)."""
+        keyed = any(name.lower() == IDEMPOTENCY_KEY for name in self.headers)
+        return replay_safe(self.method, self.path, self.json, idempotency_key=keyed)
+
+    def drop_auto_idempotency(self) -> None:
+        """Remove the Idempotency-Key the SDK made. The API refuses one on a
+        session (400 ``header_invalid``); a key the caller passed stays."""
+        if self.auto_idempotency:
+            self.headers = {k: v for k, v in self.headers.items() if k.lower() != IDEMPOTENCY_KEY}
+            self.auto_idempotency = False
 
 
 def request_values(call: Call[Any]) -> tuple[str, ...]:
-    """Every string of 8 or more characters this request sent: body fields at
-    any depth (provider credentials, registry passwords, env values,
-    commands), header values and query values. An error built from the
-    answer redacts each of them, since a server may echo what it was sent."""
+    """Every string of ``MIN_SENT_SECRET`` or more characters this request
+    sent: body fields at any depth (provider credentials, registry
+    passwords, env values, commands), header values and query values. An
+    error built from the answer redacts each of them, since a server may
+    echo what it was sent."""
     found: list[str] = []
 
     def walk(node: Any) -> None:
@@ -178,9 +263,13 @@ def request_values(call: Call[Any]) -> tuple[str, ...]:
 
 
 def read_source(source: Any) -> bytes:
-    """The one reader of an upload source (a file object or bytes-like). A
-    failure becomes a fixed-message MeadowError; the raw exception is on
-    ``raw_error`` and never chained."""
+    """The bytes of an upload source: a binary file object, bytes-like data
+    or text (sent as UTF-8). Every upload source is read here.
+
+    Raises:
+        MeadowError: the source could not be read. The message is fixed;
+            the source's exception is on ``raw_error`` and is not chained.
+    """
     try:
         data = source.read() if hasattr(source, "read") else source
         if isinstance(data, str):
@@ -194,16 +283,21 @@ def read_source(source: Any) -> bytes:
 
 def check_id(value: str) -> bool:
     """True when an id may go into a URL path: 1 to 256 characters of
-    letters, digits, `.`, `_`, `:` and `-`, and not `.` or `..`."""
+    letters, digits, ``.``, ``_``, ``:`` and ``-``, and not ``.`` or ``..``."""
     return value not in (".", "..") and _SEGMENT.fullmatch(value) is not None
 
 
 def check_path(path: str) -> str:
-    """Refuse a path whose ids could reach another route. The generated code
-    encodes each id once with ``quote(id, safe="")``, so decoding a segment
-    once gives back exactly the id the caller passed: that raw id is what is
-    checked. An id with a slash, a percent sign, a space, a non-ASCII
-    character or a control character fails, before any request is sent."""
+    """``path``, after checking that no id in it could reach another route.
+
+    The generated code encodes each id once with ``quote(id, safe="")``, so
+    decoding a segment once gives back exactly the id the caller passed:
+    that id is what ``check_id`` checks. An id with a slash, a percent sign,
+    a space, a non-ASCII character or a control character fails.
+
+    Raises:
+        MeadowError: an id is invalid. No request is sent.
+    """
     for segment in path.split("/")[1:]:
         try:
             raw = urllib.parse.unquote(segment, errors="strict")
@@ -214,61 +308,17 @@ def check_path(path: str) -> str:
     return path
 
 
-class NotGiven:
-    """Marks an argument the caller did not pass, where None has a meaning."""
-
-    def __bool__(self) -> bool:
-        return False
-
-    def __repr__(self) -> str:
-        return "NOT_GIVEN"
-
-
-NOT_GIVEN = NotGiven()
-Timeout = float | None | NotGiven
-
-
-AUTHORIZATION = "authorization"
-IDEMPOTENCY_KEY = "idempotency-key"
-
-
-@dataclass(repr=False)
-class Call(Generic[T]):
-    method: str
-    path: str
-    parse: Callable[[httpx.Response], T]
-    params: dict[str, Any] = field(default_factory=dict, repr=False)
-    json: Any = field(default=None, repr=False)
-    content: bytes | None = field(default=None, repr=False)
-    headers: dict[str, str] = field(default_factory=dict, repr=False)
-    timeout: float | None | NotGiven = NOT_GIVEN
-    stream: bool = False
-    # A file download: its body is bounded by max_download_bytes, not max_response_bytes.
-    download: bool = False
-    # False for the operations that need no credential: no Authorization header is sent.
-    auth: bool = True
-    # The caller's per-call max_retries, or None for the client's.
-    max_retries: int | None = None
-    # True when the SDK made the Idempotency-Key, which a session must not send.
-    auto_idempotency: bool = False
-
-    @property
-    def safe(self) -> bool:
-        keyed = any(name.lower() == IDEMPOTENCY_KEY for name in self.headers)
-        return replay_safe(self.method, self.path, self.json, idempotency_key=keyed)
-
-    def drop_auto_idempotency(self) -> None:
-        """Remove the Idempotency-Key the SDK made. The API refuses one on a
-        session (400 ``header_invalid``); a key the caller passed stays."""
-        if self.auto_idempotency:
-            self.headers = {k: v for k, v in self.headers.items() if k.lower() != IDEMPOTENCY_KEY}
-            self.auto_idempotency = False
-
-
 def check_headers(headers: Mapping[str, str] | None, option: str) -> dict[str, str]:
-    """``headers`` as a dict, or MeadowError before any request when one of
-    them is ``Authorization``: the client sets that header from its
-    credential, and no option replaces it."""
+    """``headers`` as a dict.
+
+    Args:
+        headers: The caller's ``default_headers`` or ``extra_headers``.
+        option: The option's name, for the error message.
+
+    Raises:
+        MeadowError: one of the headers is ``Authorization``. The client sets
+            that header from its credential, and no option replaces it.
+    """
     out = dict(headers or {})
     if any(name.strip().lower() == AUTHORIZATION for name in out):
         if option == "default_headers":
@@ -278,7 +328,7 @@ def check_headers(headers: Mapping[str, str] | None, option: str) -> dict[str, s
 
 
 def merge_headers(*layers: Mapping[str, str]) -> dict[str, str]:
-    """The layers merged by header name, ignoring case: a later layer
+    """The layers merged by header name, ignoring case. A later layer
     replaces an earlier one, so no header is sent twice."""
     out: dict[str, str] = {}
     names: dict[str, str] = {}
@@ -293,11 +343,18 @@ def merge_headers(*layers: Mapping[str, str]) -> dict[str, str]:
 
 
 def per_call(call: Call[T], max_retries: int | None, extra_headers: Mapping[str, str] | None) -> Call[T]:
-    """``call`` with the caller's per-call options. ``extra_headers`` replace
-    the headers the SDK would send, except ``Authorization`` (refused) and an
-    ``Idempotency-Key`` from ``idempotency_key=``, which wins. A raw
-    ``Idempotency-Key`` in ``extra_headers`` is the caller's own key: it
-    replaces one the SDK made, and the call is replayed by it."""
+    """``call`` with the caller's per-call options applied.
+
+    ``extra_headers`` replace the headers the SDK would send, with two
+    exceptions: ``Authorization`` is refused, and an ``Idempotency-Key``
+    from ``idempotency_key=`` wins. An ``Idempotency-Key`` in
+    ``extra_headers`` is the caller's own key: it replaces one the SDK made,
+    and the call may be replayed by it.
+
+    Raises:
+        MeadowError: ``max_retries`` is not a whole number of 0 or more, or
+            ``extra_headers`` sets ``Authorization``.
+    """
     if max_retries is not None:
         if isinstance(max_retries, bool) or not isinstance(max_retries, int) or max_retries < 0:
             raise MeadowError("max_retries must be a whole number, 0 or more")
@@ -326,6 +383,17 @@ def _call(
     auth: bool = True,
     auto_idempotency: bool = False,
 ) -> Call[T]:
+    """The ``Call`` for the request a generated ``_get_kwargs`` describes.
+    Every ``Call`` is built here, so every path goes through ``check_path``.
+
+    Args:
+        kwargs: What the generated ``_get_kwargs`` returned.
+        parse: Reads the success answer.
+        timeout: The caller's ``timeout``.
+        default_timeout: The timeout when the caller gave none, in place of
+            the client's. Calls the server holds open use a longer one.
+        extra_body: Fields merged over the JSON body.
+    """
     body = kwargs.get("json")
     if extra_body:
         body = {**(body or {}), **extra_body}
@@ -350,10 +418,12 @@ def _call(
 
 
 def parse_response(call: Call[T], response: httpx.Response, secret: Secrets = None) -> T:
-    """The one boundary between a bounded success answer and the caller: a
-    parse failure becomes InvalidResponseError, which quotes nothing. A
-    model that comes back carries the answer's ``x-request-id`` as
-    ``_request_id``."""
+    """The result of a bounded success answer. A model that comes back
+    carries the answer's ``x-request-id`` as ``_request_id``.
+
+    Raises:
+        InvalidResponseError: the answer does not parse. It quotes nothing.
+    """
     try:
         result = call.parse(response)
     except MeadowError:
@@ -397,24 +467,31 @@ def _maybe(module: Any, model: type[T]) -> Callable[[httpx.Response], T | None]:
 
 
 def _none(_: httpx.Response) -> None:
+    """The parser for a call that answers with no body."""
     return None
 
 
 def _raw(response: httpx.Response) -> httpx.Response:
+    """The parser for a stream: the open response itself."""
     return response
 
 
 def _bytes(response: httpx.Response) -> bytes:
+    """The parser for a file download."""
     return response.content
 
 
-def _given(**values: Any) -> dict[str, Any]:
+def _not_none(**values: Any) -> dict[str, Any]:
+    """The values that are not None."""
     return {k: v for k, v in values.items() if v is not None}
 
 
 def _idempotency(key: str | None) -> str:
-    """The caller's Idempotency-Key, or a new one when none was passed. An
-    empty key is refused: it is never replaced by a random one."""
+    """The caller's Idempotency-Key, or a new UUID when none was passed.
+
+    Raises:
+        MeadowError: the key is empty. It is never replaced by a random one.
+    """
     if key is None:
         return str(uuid.uuid4())
     if not key:
@@ -422,17 +499,28 @@ def _idempotency(key: str | None) -> str:
     return key
 
 
-def _held(seconds: int | None, default: int) -> float:
-    """How long the client waits for a call the server holds for ``seconds``
-    (its default when None), plus a margin. A 0 stays 0."""
-    return (default if seconds is None else seconds) + WAIT_MARGIN
+def _held_timeout(seconds: int | None, server_default: int) -> float:
+    """The client timeout for a call the server holds open for ``seconds``
+    (``server_default`` when None), plus ``WAIT_MARGIN``. A 0 is not
+    replaced by the default."""
+    return (server_default if seconds is None else seconds) + WAIT_MARGIN
+
+
+def _send_wait_timeout_only_with_wait(kwargs: dict[str, Any], wait: bool) -> None:
+    """The generated code always puts ``wait_timeout_seconds`` in the query
+    of a create, with a default of its own. It means something only with
+    ``wait``, so it is sent only then."""
+    if not wait:
+        kwargs["params"].pop("wait_timeout_seconds", None)
 
 
 def _body(model: Any, values: Mapping[str, Any]) -> Any:
-    return model.from_dict(_given(**values))
+    """The generated request ``model`` from the values that are not None."""
+    return model.from_dict(_not_none(**values))
 
 
 def command_body(command: str | Sequence[str]) -> str | list[str]:
+    """A command as the API takes it: a string runs through ``sh -c``, a list runs as given."""
     if isinstance(command, str):
         return command
     return list(command)
@@ -450,13 +538,14 @@ def sandboxes_create(
     timeout: Timeout,
     extra_body: Mapping[str, Any] | None,
 ) -> Call[Sandbox]:
-    params: dict[str, Any] = {"body": _body(SandboxCreate, body), "wait": wait}
-    if wait_timeout_seconds is not None:
-        params["wait_timeout_seconds"] = wait_timeout_seconds
-    kwargs = create_sandbox._get_kwargs(**params, idempotency_key=_idempotency(idempotency_key))
-    if not wait:
-        kwargs["params"].pop("wait_timeout_seconds", None)
-    held: float | NotGiven = _held(wait_timeout_seconds, 300) if wait else NOT_GIVEN
+    kwargs = create_sandbox._get_kwargs(
+        body=_body(SandboxCreate, body),
+        wait=wait,
+        idempotency_key=_idempotency(idempotency_key),
+        **_not_none(wait_timeout_seconds=wait_timeout_seconds),
+    )
+    _send_wait_timeout_only_with_wait(kwargs, wait)
+    held: float | NotGiven = _held_timeout(wait_timeout_seconds, SANDBOX_WAIT_SECONDS) if wait else NOT_GIVEN
     return _call(
         kwargs,
         _parser(create_sandbox, Sandbox),
@@ -478,7 +567,7 @@ def sandboxes_list(
     *, status: str | None, label: Sequence[str] | None, limit: int | None, cursor: str | None, timeout: Timeout
 ) -> Call[ListSandboxesResponse200]:
     kwargs = list_sandboxes._get_kwargs(
-        **_given(
+        **_not_none(
             status=SandboxStatus(status) if status else None,
             label=list(label) if label is not None else None,
             limit=limit,
@@ -511,19 +600,30 @@ def sandboxes_exec(
     timeout: Timeout,
     stream: bool = False,
 ) -> Call[Any]:
-    values = dict(body)
-    if stream:
-        values["stream"] = True
-    request = ExecRequest.from_dict(_given(**values))
-    key = _idempotency(idempotency_key) if values.get("background") else idempotency_key
-    kwargs = exec_in_sandbox._get_kwargs(sandbox_id, body=request, **_given(idempotency_key=key))
+    """``POST /v1/sandboxes/{id}/exec`` in one of its three modes.
+
+    - Wait (the default): the answer is an ``ExecResult``, and the client
+      waits for the command's ``timeout_seconds`` plus ``WAIT_MARGIN``.
+    - Background (``body["background"]``): the answer is an ``Exec``. It
+      always sends an ``Idempotency-Key``, so a retry cannot start the
+      command twice.
+    - Stream (``stream=True``): the answer is the open event stream, with
+      no read timeout.
+    """
+    values = {**body, "stream": True} if stream else dict(body)
+    background = bool(values.get("background"))
+    key = _idempotency(idempotency_key) if background else idempotency_key
+    kwargs = exec_in_sandbox._get_kwargs(
+        sandbox_id, body=ExecRequest.from_dict(_not_none(**values)), **_not_none(idempotency_key=key)
+    )
     if stream:
         kwargs.setdefault("headers", {})["Accept"] = "text/event-stream"
         return _call(kwargs, _raw, timeout=timeout, default_timeout=None, stream=True)
-    held: float | NotGiven = NOT_GIVEN if values.get("background") else _held(values.get("timeout_seconds"), 60)
-    model: type[Exec] | type[ExecResult] = Exec if values.get("background") else ExecResult
-    auto = bool(values.get("background")) and idempotency_key is None
-    return _call(kwargs, _parser(exec_in_sandbox, model), timeout=timeout, default_timeout=held, auto_idempotency=auto)
+    if background:
+        parse_exec = _parser(exec_in_sandbox, Exec)
+        return _call(kwargs, parse_exec, timeout=timeout, auto_idempotency=idempotency_key is None)
+    held = _held_timeout(values.get("timeout_seconds"), EXEC_TIMEOUT_SECONDS)
+    return _call(kwargs, _parser(exec_in_sandbox, ExecResult), timeout=timeout, default_timeout=held)
 
 
 def sandboxes_get_exec(
@@ -538,13 +638,14 @@ def sandboxes_get_exec(
     kwargs = get_exec._get_kwargs(
         sandbox_id,
         exec_id,
-        **_given(stdout_offset=stdout_offset, stderr_offset=stderr_offset, wait_seconds=wait_seconds),
+        **_not_none(stdout_offset=stdout_offset, stderr_offset=stderr_offset, wait_seconds=wait_seconds),
     )
     return _call(
         kwargs,
         _parser(get_exec, Exec),
         timeout=timeout,
-        default_timeout=(wait_seconds if wait_seconds is not None else 0) + DEFAULT_TIMEOUT,
+        # The server holds the read for up to wait_seconds before it answers.
+        default_timeout=(wait_seconds or 0) + DEFAULT_TIMEOUT,
     )
 
 
@@ -555,7 +656,7 @@ def sandboxes_kill_exec(sandbox_id: str, exec_id: str, *, timeout: Timeout) -> C
 def sandboxes_write_stdin(
     sandbox_id: str, exec_id: str, *, data: str, close: bool | None, timeout: Timeout
 ) -> Call[None]:
-    body = WriteExecStdinBody.from_dict(_given(data=data, close=close))
+    body = WriteExecStdinBody.from_dict(_not_none(data=data, close=close))
     return _call(write_exec_stdin._get_kwargs(sandbox_id, exec_id, body=body), _none, timeout=timeout)
 
 
@@ -572,13 +673,14 @@ def sandboxes_create_ssh(sandbox_id: str, *, timeout: Timeout) -> Call[SshAccess
 def sandboxes_upload_file(
     sandbox_id: str, *, path: str, data: bytes | str | Any, archive: str | None, timeout: Timeout
 ) -> Call[None]:
-    # The source is read here, through read_source, so a failing file object
-    # gives a fixed-message error before any request is sent.
+    # Read the source now, so a failing file object gives a fixed-message
+    # error before any request is sent.
     payload = io.BytesIO(read_source(data))
     params: dict[str, Any] = {"body": File(payload=payload), "path": path}
     if archive:
         params["archive"] = UploadFileArchive(archive)
-    return _call(upload_file._get_kwargs(sandbox_id, **params), _none, timeout=timeout, default_timeout=600.0)
+    kwargs = upload_file._get_kwargs(sandbox_id, **params)
+    return _call(kwargs, _none, timeout=timeout, default_timeout=FILE_TRANSFER_TIMEOUT)
 
 
 def sandboxes_download_file(
@@ -589,7 +691,7 @@ def sandboxes_download_file(
         params["archive"] = DownloadFileArchive(archive)
     kwargs = download_file._get_kwargs(sandbox_id, **params)
     kwargs.setdefault("headers", {})["Accept"] = "application/octet-stream"
-    return _call(kwargs, _bytes, timeout=timeout, default_timeout=600.0, stream=stream, download=True)
+    return _call(kwargs, _bytes, timeout=timeout, default_timeout=FILE_TRANSFER_TIMEOUT, stream=stream, download=True)
 
 
 # Images
@@ -603,13 +705,14 @@ def images_create(
     idempotency_key: str | None,
     timeout: Timeout,
 ) -> Call[Image]:
-    params: dict[str, Any] = {"body": _body(ImageCreate, body), "wait": wait}
-    if wait_timeout_seconds is not None:
-        params["wait_timeout_seconds"] = wait_timeout_seconds
-    kwargs = create_image._get_kwargs(**params, idempotency_key=_idempotency(idempotency_key))
-    if not wait:
-        kwargs["params"].pop("wait_timeout_seconds", None)
-    held = _held(wait_timeout_seconds, 600) if wait else NOT_GIVEN
+    kwargs = create_image._get_kwargs(
+        body=_body(ImageCreate, body),
+        wait=wait,
+        idempotency_key=_idempotency(idempotency_key),
+        **_not_none(wait_timeout_seconds=wait_timeout_seconds),
+    )
+    _send_wait_timeout_only_with_wait(kwargs, wait)
+    held = _held_timeout(wait_timeout_seconds, IMAGE_WAIT_SECONDS) if wait else NOT_GIVEN
     return _call(
         kwargs,
         _parser(create_image, Image),
@@ -620,7 +723,7 @@ def images_create(
 
 
 def images_list(*, limit: int | None, cursor: str | None, timeout: Timeout) -> Call[ListImagesResponse200]:
-    kwargs = list_images._get_kwargs(**_given(limit=limit, cursor=cursor))
+    kwargs = list_images._get_kwargs(**_not_none(limit=limit, cursor=cursor))
     return _call(kwargs, _parser(list_images, ListImagesResponse200), timeout=timeout)
 
 
@@ -633,8 +736,8 @@ def images_delete(image_id: str, *, timeout: Timeout) -> Call[Image | None]:
 
 
 def images_create_build_context(data: bytes | Any, *, timeout: Timeout) -> Call[BuildContext]:
-    """POST /v1/build-contexts. The generator skips this operation because its
-    body is a gzip stream, so the request is written here."""
+    """``POST /v1/build-contexts``. The generator skips this operation, because
+    its body is a gzip stream, so the request is written here."""
     if not isinstance(data, bytes | bytearray):
         data = read_source(data)
     kwargs = {
@@ -647,7 +750,7 @@ def images_create_build_context(data: bytes | Any, *, timeout: Timeout) -> Call[
     def parse(response: httpx.Response) -> BuildContext:
         return BuildContext.from_dict(response.json())
 
-    return _call(kwargs, parse, timeout=timeout, default_timeout=600.0)
+    return _call(kwargs, parse, timeout=timeout, default_timeout=FILE_TRANSFER_TIMEOUT)
 
 
 # Projects
@@ -710,7 +813,7 @@ def keys_list(
     timeout: Timeout,
 ) -> Call[ListKeysResponse200]:
     kwargs = list_keys._get_kwargs(
-        **_given(limit=limit, cursor=cursor, include_revoked=include_revoked, include_expired=include_expired)
+        **_not_none(limit=limit, cursor=cursor, include_revoked=include_revoked, include_expired=include_expired)
     )
     return _call(kwargs, _parser(list_keys, ListKeysResponse200), timeout=timeout)
 
@@ -735,7 +838,7 @@ def keys_revoke(key_id: str, *, timeout: Timeout) -> Call[None]:
 def keys_rotate(
     key_id: str, *, grace_period_seconds: int | None, idempotency_key: str | None, timeout: Timeout
 ) -> Call[RotateKeyResponse200]:
-    body = KeyRotate.from_dict(_given(grace_period_seconds=grace_period_seconds))
+    body = KeyRotate.from_dict(_not_none(grace_period_seconds=grace_period_seconds))
     kwargs = rotate_key._get_kwargs(key_id, body=body, idempotency_key=_idempotency(idempotency_key))
     return _call(
         kwargs, _parser(rotate_key, RotateKeyResponse200), timeout=timeout, auto_idempotency=idempotency_key is None
@@ -769,7 +872,7 @@ def budgets_delete(project_id: str | None, *, timeout: Timeout) -> Call[None]:
 
 
 def audit_logs_list(*, query: Mapping[str, Any], timeout: Timeout) -> Call[ListAuditLogsResponse200]:
-    values = _given(**query)
+    values = _not_none(**query)
     if "type" in values:
         values["type_"] = values.pop("type")
     return _call(
@@ -813,7 +916,7 @@ def provider_keys_verify(provider: str, *, timeout: Timeout) -> Call[ProviderKey
 
 
 def usage_get(*, query: Mapping[str, Any], timeout: Timeout) -> Call[UsageReport]:
-    values = _given(**query)
+    values = _not_none(**query)
     if "bucket" in values:
         values["bucket"] = GetUsageBucket(values["bucket"])
     if "group_by" in values:
@@ -822,7 +925,7 @@ def usage_get(*, query: Mapping[str, Any], timeout: Timeout) -> Call[UsageReport
 
 
 def usage_list_requests(*, query: Mapping[str, Any], timeout: Timeout) -> Call[ListUsageRequestsResponse200]:
-    values = _given(**query)
+    values = _not_none(**query)
     if "status" in values:
         values["status"] = ListUsageRequestsStatus(values["status"])
     kwargs = list_usage_requests._get_kwargs(**values)
@@ -897,4 +1000,4 @@ def access_requests_create(*, body: Mapping[str, Any], timeout: Timeout) -> Call
     return _call(kwargs, _parser(create_access_request, AccessRequestReceived), timeout=timeout, auth=False)
 
 
-__all__ = ["NOT_GIVEN", "NotGiven", "Call", "UNSET"]
+__all__ = ["NOT_GIVEN", "NotGiven", "Call"]
