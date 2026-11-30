@@ -105,13 +105,13 @@ def test_a_read_key_names_its_scopes_for_what_they_hold() -> None:
 
 
 def test_public_methods_name_their_types() -> None:
-    """No public method of a resource returns Any or a page of Any."""
-    resources = [meadow.Meadow, meadow.AsyncMeadow]
+    """No public method of a resource group returns Any or a page of Any."""
     found: list[str] = []
-    for client in resources:
-        for group in ("sandboxes", "images", "projects", "keys", "provider_keys", "usage", "budgets", "audit_logs"):
-            cls = inspect.signature(client.__init__)  # noqa: F841 - the groups are set in __init__
-            resource = type(getattr(client(api_key=API_KEY), group))
+    for client_class in (meadow.Meadow, meadow.AsyncMeadow):
+        client = client_class(api_key=API_KEY)
+        groups = [group for name, group in vars(client).items() if hasattr(group, "_client")]
+        assert len(groups) == 12
+        for resource in map(type, groups):
             for name, fn in inspect.getmembers(resource, inspect.isfunction):
                 if name.startswith("_"):
                     continue

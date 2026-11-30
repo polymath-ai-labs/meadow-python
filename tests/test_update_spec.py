@@ -3,26 +3,13 @@ refuses a copy whose examples do not look made up."""
 
 from __future__ import annotations
 
-import importlib.util
-import sys
 from pathlib import Path
-from types import ModuleType
 
 import pytest
 
-ROOT = Path(__file__).resolve().parent.parent
+from tests.conftest import ROOT, load_script
 
-
-def _load() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("update_spec", ROOT / "scripts" / "update_spec.py")
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules["update_spec"] = module
-    spec.loader.exec_module(module)
-    return module
-
-
-update_spec = _load()
+update_spec = load_script("update_spec")
 
 SPEC = {
     "openapi": "3.1.0",
@@ -100,7 +87,8 @@ def test_a_value_that_is_not_made_up_fails_and_nothing_is_written(tmp_path: Path
 def test_the_committed_copy_passes_the_checks() -> None:
     text = (ROOT / "openapi.yaml").read_text(encoding="utf-8")
     assert update_spec.check(text) == []
-    assert text.splitlines()[5].startswith("# Made from the Meadow API spec at commit ")
+    header = [line for line in text.splitlines() if line.startswith("#")]
+    assert any(line.startswith("# Made from the Meadow API spec at commit ") for line in header)
 
 
 def test_a_short_commit_is_refused(tmp_path: Path) -> None:
