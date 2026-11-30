@@ -8,7 +8,7 @@ import httpx2 as httpx
 import pytest
 
 import meadow
-from tests.conftest import API_KEY, BASE_URL, Recorder, client_for, fixture, reply
+from tests.conftest import API_KEY, BASE_URL, Recorder, async_client_for, client_for, fixture, reply
 
 
 def test_needs_a_key(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -108,6 +108,28 @@ def test_delete_of_a_gone_sandbox_is_not_an_error() -> None:
     gone = {"error": {"type": "not_found", "code": "sandbox_not_found", "message": "sandbox not found"}}
     recorder = Recorder(reply(404, gone))
     assert client_for(recorder).sandboxes.delete("sbx_0000000000000000000000a1") is None
+
+
+async def test_delete_of_a_gone_sandbox_is_not_an_error_on_the_async_client() -> None:
+    gone = {"error": {"type": "not_found", "code": "sandbox_not_found", "message": "sandbox not found"}}
+    client = async_client_for(Recorder(reply(404, gone)))
+    assert await client.sandboxes.delete("sbx_0000000000000000000000a1") is None
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"error": {"type": "not_found", "code": "route_not_found", "message": "no such route"}},
+        {"error": {"type": "not_found", "message": "not found"}},
+        "<html>404</html>",
+    ],
+)
+async def test_delete_raises_a_404_that_does_not_say_the_sandbox_is_gone(body: object) -> None:
+    # A wrong base_url path answers 404 too. Only sandbox_not_found means gone.
+    with pytest.raises(meadow.NotFoundError):
+        client_for(Recorder(reply(404, body))).sandboxes.delete("sbx_0000000000000000000000a1")
+    with pytest.raises(meadow.NotFoundError):
+        await async_client_for(Recorder(reply(404, body))).sandboxes.delete("sbx_0000000000000000000000a1")
 
 
 def test_list_iterates_every_page() -> None:

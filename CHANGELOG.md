@@ -4,6 +4,16 @@ All notable changes to this project are written here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Added
+
+- `raw_error` is declared on every `MeadowError`, so typed code reads it without `type: ignore`. It is `None` unless a local failure, such as reading an upload source or writing a download, caused the error.
+
+### Fixed
+
+- `sandboxes.delete` and `Sandbox.delete` return `None` for a 404 only when its code is `sandbox_not_found`. Any other 404, such as one for a wrong `base_url` path, raises `NotFoundError`.
+- `Meadow` and `AsyncMeadow` refuse a bad `max_retries` with the same `MeadowError` a single call raises. They also refuse a `timeout` that is not a finite number of seconds above 0 or `None`, and a `max_response_bytes` or `max_download_bytes` that is not a whole number above 0.
+- `wait_running` refuses an `interval` that is not above 0, before any request. An `interval` of 0 polled with no pause.
+
 ## [0.1.0] - 2026-11-29
 
 The first release.

@@ -168,6 +168,50 @@ def test_a_bad_max_retries_is_refused_before_any_request(value: Any) -> None:
     assert recorder.requests == []
 
 
+# The client's own options are checked like a call's
+
+
+@pytest.mark.parametrize("owner", [meadow.Meadow, meadow.AsyncMeadow])
+@pytest.mark.parametrize(
+    ("option", "value"),
+    [
+        ("max_retries", -1),
+        ("max_retries", True),
+        ("max_retries", 1.5),
+        ("timeout", 0),
+        ("timeout", -1.0),
+        ("timeout", float("nan")),
+        ("timeout", float("inf")),
+        ("timeout", True),
+        ("timeout", "10"),
+        ("max_response_bytes", 0),
+        ("max_response_bytes", -1),
+        ("max_response_bytes", 1.5),
+        ("max_response_bytes", True),
+        ("max_download_bytes", 0),
+        ("max_download_bytes", -1),
+        ("max_download_bytes", None),
+    ],
+)
+def test_a_bad_client_option_is_refused(owner: Any, option: str, value: Any) -> None:
+    with pytest.raises(meadow.MeadowError, match=option):
+        owner(api_key=API_KEY, base_url=BASE_URL, **{option: value})
+
+
+@pytest.mark.parametrize("owner", [meadow.Meadow, meadow.AsyncMeadow])
+def test_the_client_takes_every_good_option_value(owner: Any) -> None:
+    owner(api_key=API_KEY, base_url=BASE_URL, max_retries=0, timeout=None, max_response_bytes=1, max_download_bytes=1)
+    owner(api_key=API_KEY, base_url=BASE_URL, max_retries=5, timeout=0.2, max_response_bytes=10**9)
+
+
+def test_the_client_and_a_call_refuse_max_retries_with_one_message() -> None:
+    with pytest.raises(meadow.MeadowError) as on_client:
+        meadow.Meadow(api_key=API_KEY, base_url=BASE_URL, max_retries=-1)
+    with pytest.raises(meadow.MeadowError) as on_call:
+        client_for(Recorder()).sandboxes.get(SANDBOX, max_retries=-1)
+    assert str(on_client.value) == str(on_call.value)
+
+
 def test_the_sandbox_handle_passes_the_options_on() -> None:
     recorder = Recorder(reply(200, fixture("sandbox_running.json")), reply(204))
     sandbox = client_for(recorder).sandboxes.get(SANDBOX)
@@ -194,6 +238,23 @@ def test_wait_running_waits_300_seconds_and_polls_every_second() -> None:
             params = inspect.signature(method).parameters
             assert params["timeout"].default == 300.0
             assert params["interval"].default == 1.0
+
+
+@pytest.mark.parametrize("interval", [0, -1.0, float("nan")])
+async def test_wait_running_refuses_an_interval_that_is_not_above_zero(interval: float) -> None:
+    creating = {**fixture("sandbox_running.json"), "status": "creating"}
+    recorder = Recorder()
+    sync_client = client_for(recorder)
+    async_client = async_client_for(recorder)
+    with pytest.raises(meadow.MeadowError, match="interval"):
+        sync_client.sandboxes.wait_running(SANDBOX, interval=interval)
+    with pytest.raises(meadow.MeadowError, match="interval"):
+        meadow.Sandbox(sync_client, types.Sandbox.from_dict(creating)).wait_running(interval=interval)
+    with pytest.raises(meadow.MeadowError, match="interval"):
+        await async_client.sandboxes.wait_running(SANDBOX, interval=interval)
+    with pytest.raises(meadow.MeadowError, match="interval"):
+        await meadow.AsyncSandbox(async_client, types.Sandbox.from_dict(creating)).wait_running(interval=interval)
+    assert recorder.requests == []
 
 
 def _handle(client: Any) -> Any:

@@ -168,6 +168,17 @@ class MeadowError(Exception):
             print(err)
     """
 
+    def __init__(self, *args: object, raw_error: BaseException | None = None) -> None:
+        super().__init__(*args)
+        self._raw_error = raw_error
+
+    @property
+    def raw_error(self) -> BaseException | None:
+        """The exception behind a local failure, such as reading an upload
+        source or writing a download, or None. Unsanitized, and never
+        chained."""
+        return self._raw_error
+
 
 class APIError(MeadowError):
     """A call to the Meadow API failed.
