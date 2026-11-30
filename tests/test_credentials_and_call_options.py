@@ -326,3 +326,80 @@ def test_an_http_client_s_own_authorization_never_reaches_a_request(http_options
     public, keyed = recorder.requests
     assert "authorization" not in public.headers
     assert keyed.headers.get_list("authorization") == [f"Bearer {API_KEY}"]
+
+
+# Whitespace and line breaks in a credential
+
+PADDED = [f"{API_KEY}\n", f"{API_KEY}\r\n", f"  {API_KEY}\t", f"\n{API_KEY} \n"]
+
+
+@pytest.mark.parametrize("value", PADDED)
+def test_whitespace_at_the_ends_of_a_key_option_is_dropped(value: str) -> None:
+    recorder = Recorder(reply(200, {"object": "list", "data": []}))
+    client = meadow.Meadow(
+        api_key=value, base_url=BASE_URL, http_client=httpx.Client(transport=httpx.MockTransport(recorder))
+    )
+    assert client.api_key == API_KEY
+    client.members.list()
+    assert recorder.requests[0].headers["authorization"] == f"Bearer {API_KEY}"
+
+
+@pytest.mark.parametrize("value", PADDED)
+def test_whitespace_at_the_ends_of_the_key_variable_is_dropped(value: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MEADOW_API_KEY", value)
+    assert meadow.Meadow(base_url=BASE_URL).api_key == API_KEY
+    assert meadow.AsyncMeadow(base_url=BASE_URL).api_key == API_KEY
+
+
+def test_whitespace_at_the_ends_of_a_session_token_is_dropped() -> None:
+    assert meadow.Meadow(session_token=f" {SESSION}\n", base_url=BASE_URL).session_token == SESSION
+
+
+@pytest.mark.parametrize("option", ["session_token", "api_key"])
+def test_a_credential_of_only_whitespace_in_code_is_empty(option: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MEADOW_API_KEY", API_KEY)
+    with pytest.raises(meadow.MeadowError, match="api_key client option must be set"):
+        meadow.Meadow(**{option: " \t\r\n"})
+
+
+def test_a_key_variable_of_only_whitespace_is_missing(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MEADOW_API_KEY", "\n")
+    with pytest.raises(meadow.MeadowError, match="api_key client option must be set"):
+        meadow.Meadow()
+
+
+def test_a_key_and_a_session_token_of_only_whitespace_are_not_both() -> None:
+    assert meadow.Meadow(api_key=" ", session_token=SESSION, base_url=BASE_URL).session_token == SESSION
+
+
+SECRET = "mdw_live_0000secret0000"
+
+
+@pytest.mark.parametrize("inside", ["\r", "\n", "\0", "\r\n"])
+@pytest.mark.parametrize(
+    ("option", "source"),
+    [
+        ("api_key", "api_key option"),
+        ("session_token", "session_token option"),
+        (None, "MEADOW_API_KEY environment variable"),
+    ],
+)
+def test_a_line_break_or_nul_inside_a_credential_is_refused_without_quoting_it(
+    inside: str, option: str | None, source: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    if option is None and "\0" in inside:
+        pytest.skip("an environment variable cannot hold NUL")
+    value = f"{SECRET[:8]}{inside}{SECRET[8:]}"
+    monkeypatch.delenv("MEADOW_API_KEY", raising=False)
+    options: dict[str, Any] = {"base_url": BASE_URL}
+    if option is None:
+        monkeypatch.setenv("MEADOW_API_KEY", value)
+    else:
+        options[option] = value
+    for make in (meadow.Meadow, meadow.AsyncMeadow):
+        with pytest.raises(meadow.MeadowError) as caught:
+            make(**options)
+        text = f"{caught.value!s} {caught.value!r} {caught.value.args!r}"
+        assert source in str(caught.value)
+        assert SECRET[:8] not in text and SECRET[8:] not in text
+        assert caught.value.__cause__ is None and caught.value.__context__ is None

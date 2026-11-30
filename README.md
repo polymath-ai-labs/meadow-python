@@ -289,7 +289,7 @@ An empty list is sent as written where the API reads it differently from a missi
 
 | Option | Default | What it does |
 | --- | --- | --- |
-| `api_key` | `MEADOW_API_KEY` | Your Meadow key. Required unless you pass `session_token`. |
+| `api_key` | `MEADOW_API_KEY` | Your Meadow key. Required unless you pass `session_token`. Spaces, tabs and line breaks at either end are dropped, so a key read from a file works; a line break or NUL inside it raises `MeadowError` when the client is made. |
 | `session_token` | none | A signed-in person's session token, in place of `api_key`. Passing both is an error. |
 | `base_url` | `MEADOW_BASE_URL`, then `https://api.usemeadow.ai` | Where calls go. Must be `https` except for a loopback host. |
 | `timeout` | `60.0` | Seconds for a whole call. `None` for no limit. |
