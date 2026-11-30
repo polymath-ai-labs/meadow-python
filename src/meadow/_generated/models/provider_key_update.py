@@ -18,7 +18,8 @@ class ProviderKeyUpdate:
     Attributes:
         name (str | Unset): A new name. Routing keeps working, since projects store the key's id.
         disabled (bool | Unset):
-        project_ids (list[str] | None | Unset): Null lets every project use the key.
+        project_ids (list[str] | None | Unset): The projects that may use the key, replacing the ones it has. Null and
+            an empty list return 400.
         allowed_models (list[str] | None | Unset): Null lets the key serve every model.
         position (int | Unset):
     """

@@ -1,13 +1,11 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..models.sandbox_routing_only_item import SandboxRoutingOnlyItem
-from ..models.sandbox_routing_order_item import SandboxRoutingOrderItem
 from ..models.sandbox_routing_sort import SandboxRoutingSort
 from ..types import UNSET, Unset
 
@@ -27,9 +25,9 @@ class SandboxRouting:
     rule, private registry) is skipped and recorded in `attempts` as `unsupported`.
 
         Attributes:
-            order (list[SandboxRoutingOrderItem] | Unset): Providers to try, in this order. Default is the project's order,
-                else `daytona` then `modal`.
-            only (list[SandboxRoutingOnlyItem] | Unset): Use only these providers.
+            order (list[str] | Unset): Providers to try, in this order. Default is the project's order, else `daytona` then
+                `modal`.
+            only (list[str] | Unset): Use only these providers.
             allow_fallbacks (bool | Unset): When false, only the first provider is tried. Default: True.
             sort (SandboxRoutingSort | Unset): Order the providers by a measure instead of by `order`. The values are
                 OpenRouter's (https://openrouter.ai/docs/guides/routing/provider-selection.md).
@@ -80,8 +78,8 @@ class SandboxRouting:
                 rules, cannot be set here.
     """
 
-    order: list[SandboxRoutingOrderItem] | Unset = UNSET
-    only: list[SandboxRoutingOnlyItem] | Unset = UNSET
+    order: list[str] | Unset = UNSET
+    only: list[str] | Unset = UNSET
     allow_fallbacks: bool | Unset = True
     sort: SandboxRoutingSort | Unset = UNSET
     create_timeout_seconds: int | Unset = 300
@@ -92,17 +90,11 @@ class SandboxRouting:
     def to_dict(self) -> dict[str, Any]:
         order: list[str] | Unset = UNSET
         if not isinstance(self.order, Unset):
-            order = []
-            for order_item_data in self.order:
-                order_item = order_item_data.value
-                order.append(order_item)
+            order = self.order
 
         only: list[str] | Unset = UNSET
         if not isinstance(self.only, Unset):
-            only = []
-            for only_item_data in self.only:
-                only_item = only_item_data.value
-                only.append(only_item)
+            only = self.only
 
         allow_fallbacks = self.allow_fallbacks
 
@@ -139,23 +131,9 @@ class SandboxRouting:
         from ..models.sandbox_routing_options import SandboxRoutingOptions  # noqa: PLC0415
 
         d = dict(src_dict)
-        _order = d.pop("order", UNSET)
-        order: list[SandboxRoutingOrderItem] | Unset = UNSET
-        if _order is not UNSET:
-            order = []
-            for order_item_data in _order:
-                order_item = SandboxRoutingOrderItem(order_item_data)
+        order = cast(list[str], d.pop("order", UNSET))
 
-                order.append(order_item)
-
-        _only = d.pop("only", UNSET)
-        only: list[SandboxRoutingOnlyItem] | Unset = UNSET
-        if _only is not UNSET:
-            only = []
-            for only_item_data in _only:
-                only_item = SandboxRoutingOnlyItem(only_item_data)
-
-                only.append(only_item)
+        only = cast(list[str], d.pop("only", UNSET))
 
         allow_fallbacks = d.pop("allow_fallbacks", UNSET)
 

@@ -97,6 +97,11 @@ def sync_detailed(
      Sets `position` for every key of the provider. `order` names each key once.
     The first key is the one the provider-level routes act on.
 
+    A name in `order` that is no key of the provider returns 404
+    `provider_key_not_found`, and the message names it. So does a provider
+    with no key. An `order` that leaves a key out or names one twice returns
+    400 `parameter_invalid`.
+
     Scope: `admin`. People: `owner` and `admin`.
 
     ```bash
@@ -144,6 +149,11 @@ def sync(
      Sets `position` for every key of the provider. `order` names each key once.
     The first key is the one the provider-level routes act on.
 
+    A name in `order` that is no key of the provider returns 404
+    `provider_key_not_found`, and the message names it. So does a provider
+    with no key. An `order` that leaves a key out or names one twice returns
+    400 `parameter_invalid`.
+
     Scope: `admin`. People: `owner` and `admin`.
 
     ```bash
@@ -185,6 +195,11 @@ async def asyncio_detailed(
 
      Sets `position` for every key of the provider. `order` names each key once.
     The first key is the one the provider-level routes act on.
+
+    A name in `order` that is no key of the provider returns 404
+    `provider_key_not_found`, and the message names it. So does a provider
+    with no key. An `order` that leaves a key out or names one twice returns
+    400 `parameter_invalid`.
 
     Scope: `admin`. People: `owner` and `admin`.
 
@@ -230,6 +245,11 @@ async def asyncio(
 
      Sets `position` for every key of the provider. `order` names each key once.
     The first key is the one the provider-level routes act on.
+
+    A name in `order` that is no key of the provider returns 404
+    `provider_key_not_found`, and the message names it. So does a provider
+    with no key. An `order` that leaves a key out or names one twice returns
+    400 `parameter_invalid`.
 
     Scope: `admin`. People: `owner` and `admin`.
 

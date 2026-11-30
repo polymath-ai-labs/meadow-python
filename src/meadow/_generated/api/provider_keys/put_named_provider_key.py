@@ -109,13 +109,13 @@ def sync_detailed(
 
      Stores a credential under a key name. When the provider has no key by that
     name, it is a new key, last in the order unless `position` says otherwise.
-    Otherwise it replaces that key's credential and `project_ids`, and the
-    settings the body sends. Meadow checks the credential with the vendor first,
+    Otherwise it replaces that key's credential, its `project_ids` when the body
+    sends them, and the settings the body sends. Meadow checks the credential with the vendor first,
     as `PUT /v1/provider-keys/{provider}` does.
 
-    A model provider holds up to 10 keys: an 11th returns 400
-    `provider_key_limit_reached`. `daytona` and `modal` hold one key: a second
-    returns 400 `provider_single_key_only`.
+    Every provider, `daytona` and `modal` included, holds up to 10 keys: an 11th
+    returns 400 `provider_key_limit_reached`. A sandbox or image keeps the key
+    that made it for its whole life (see `SandboxRouting`).
 
     Scope: `admin`. People: `owner` and `admin`.
 
@@ -170,13 +170,13 @@ def sync(
 
      Stores a credential under a key name. When the provider has no key by that
     name, it is a new key, last in the order unless `position` says otherwise.
-    Otherwise it replaces that key's credential and `project_ids`, and the
-    settings the body sends. Meadow checks the credential with the vendor first,
+    Otherwise it replaces that key's credential, its `project_ids` when the body
+    sends them, and the settings the body sends. Meadow checks the credential with the vendor first,
     as `PUT /v1/provider-keys/{provider}` does.
 
-    A model provider holds up to 10 keys: an 11th returns 400
-    `provider_key_limit_reached`. `daytona` and `modal` hold one key: a second
-    returns 400 `provider_single_key_only`.
+    Every provider, `daytona` and `modal` included, holds up to 10 keys: an 11th
+    returns 400 `provider_key_limit_reached`. A sandbox or image keeps the key
+    that made it for its whole life (see `SandboxRouting`).
 
     Scope: `admin`. People: `owner` and `admin`.
 
@@ -226,13 +226,13 @@ async def asyncio_detailed(
 
      Stores a credential under a key name. When the provider has no key by that
     name, it is a new key, last in the order unless `position` says otherwise.
-    Otherwise it replaces that key's credential and `project_ids`, and the
-    settings the body sends. Meadow checks the credential with the vendor first,
+    Otherwise it replaces that key's credential, its `project_ids` when the body
+    sends them, and the settings the body sends. Meadow checks the credential with the vendor first,
     as `PUT /v1/provider-keys/{provider}` does.
 
-    A model provider holds up to 10 keys: an 11th returns 400
-    `provider_key_limit_reached`. `daytona` and `modal` hold one key: a second
-    returns 400 `provider_single_key_only`.
+    Every provider, `daytona` and `modal` included, holds up to 10 keys: an 11th
+    returns 400 `provider_key_limit_reached`. A sandbox or image keeps the key
+    that made it for its whole life (see `SandboxRouting`).
 
     Scope: `admin`. People: `owner` and `admin`.
 
@@ -285,13 +285,13 @@ async def asyncio(
 
      Stores a credential under a key name. When the provider has no key by that
     name, it is a new key, last in the order unless `position` says otherwise.
-    Otherwise it replaces that key's credential and `project_ids`, and the
-    settings the body sends. Meadow checks the credential with the vendor first,
+    Otherwise it replaces that key's credential, its `project_ids` when the body
+    sends them, and the settings the body sends. Meadow checks the credential with the vendor first,
     as `PUT /v1/provider-keys/{provider}` does.
 
-    A model provider holds up to 10 keys: an 11th returns 400
-    `provider_key_limit_reached`. `daytona` and `modal` hold one key: a second
-    returns 400 `provider_single_key_only`.
+    Every provider, `daytona` and `modal` included, holds up to 10 keys: an 11th
+    returns 400 `provider_key_limit_reached`. A sandbox or image keeps the key
+    that made it for its whole life (see `SandboxRouting`).
 
     Scope: `admin`. People: `owner` and `admin`.
 

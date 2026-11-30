@@ -39,9 +39,10 @@ class ProviderKey:
             allowed_models (list[str] | None | Unset): The models the key may serve, written as in a Meadow key's
                 `allowed_models`. Null means every model.
             last4 (str | Unset): The last four characters of the stored key (for `modal`, of the token id).
-            project_ids (list[str] | None | Unset): The projects that may use the credential. Null means every project. An
-                empty list means no project may use it: every project it was limited to has been deleted. Store it again with
-                `project_ids` or `null` to use it.
+            project_ids (list[str] | None | Unset): The projects that may use the credential. A key serves only the projects
+                it names, and a project made later is not added. An empty list means no project may use it: every project it
+                named has been deleted. Add projects with `PATCH .../keys/{name}` to use it again. Null is a key stored before
+                2026-12-01 that every project may use; the next migration turns it into a list.
             verified_at (datetime.datetime | None | Unset): When Meadow last checked the credential against the vendor.
             sandbox_health (SandboxProviderHealth | Unset): What Meadow remembers about recent sandbox creates on this
                 provider with this

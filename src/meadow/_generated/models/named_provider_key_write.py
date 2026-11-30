@@ -24,7 +24,9 @@ class NamedProviderKeyWrite:
         Attributes:
             credentials (NamedProviderKeyWriteCredentials): The vendor credential. Its fields depend on the provider, as on
                 `PUT /v1/provider-keys/{provider}`.
-            project_ids (list[str] | None | Unset): Limit the key to these projects. Null or left out means every project.
+            project_ids (list[str] | None | Unset): The projects that may use the key. Left out on a new key: the calling
+                API key's project, or the project in `x-meadow-project`, else 400. Left out on a replace: the key keeps its
+                projects. Null and an empty list return 400.
             allowed_models (list[str] | None | Unset): The models the key may serve. Null means every model. Left out keeps
                 the value on a replace and means every model on a create.
             disabled (bool | Unset): True stores the key switched off.

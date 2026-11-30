@@ -66,8 +66,11 @@ class ProviderKeyWrite:
             `aiplatform.endpoints.predict` on `project`. A stored `bedrock` or `azure`
             credential can still be refused at call time by an account that may not
             invoke models.
-        project_ids (list[str] | None | Unset): Limit the credential to these projects. Null or left out means every
-            project. An empty list returns 400.
+        project_ids (list[str] | None | Unset): The projects that may use the credential. A key serves only the projects
+            it
+            names. Left out on a new key: the calling API key's project, or the project in
+            `x-meadow-project` for a signed-in person, else 400. Left out on a replace: the
+            key keeps its projects. Null and an empty list return 400.
     """
 
     credentials: ProviderKeyWriteCredentials = _attrs_field(repr=False)

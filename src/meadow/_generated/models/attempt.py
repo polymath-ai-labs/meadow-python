@@ -33,9 +33,11 @@ class Attempt:
             - `timeout`: the vendor did not answer in time.
             - `rate_limited`: the vendor answered 429.
             - `error`: any other failure.
-        provider_key (str | Unset): The name of the stored key this try used. Present on a model call when the
-            provider has more than one usable key, because each key is tried in turn
-            (`GET /v1/provider-keys`).
+        provider_key (str | Unset): The name of the stored key this try used, at the time of the try. Present on
+            a model call when the provider has more than one usable key, because each
+            key is tried in turn (`GET /v1/provider-keys`). Present on every sandbox
+            create try that reached the provider with a key, because the sandbox stays
+            on that key for its whole life.
         reason (AttemptReason | Unset): A stable code for why the try ended as it did. It is narrower than
             `outcome`, and it is the code to branch on or to count. More values can be
             added: treat one you do not know like `vendor_error`.

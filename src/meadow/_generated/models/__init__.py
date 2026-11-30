@@ -154,10 +154,8 @@ from .sandbox_route_object import SandboxRouteObject
 from .sandbox_route_route_source import SandboxRouteRouteSource
 from .sandbox_route_sort import SandboxRouteSort
 from .sandbox_routing import SandboxRouting
-from .sandbox_routing_only_item import SandboxRoutingOnlyItem
 from .sandbox_routing_options import SandboxRoutingOptions
 from .sandbox_routing_options_additional_property import SandboxRoutingOptionsAdditionalProperty
-from .sandbox_routing_order_item import SandboxRoutingOrderItem
 from .sandbox_routing_sort import SandboxRoutingSort
 from .sandbox_status import SandboxStatus
 from .sandbox_update import SandboxUpdate
@@ -345,10 +343,8 @@ __all__ = (
     "SandboxRouteRouteSource",
     "SandboxRouteSort",
     "SandboxRouting",
-    "SandboxRoutingOnlyItem",
     "SandboxRoutingOptions",
     "SandboxRoutingOptionsAdditionalProperty",
-    "SandboxRoutingOrderItem",
     "SandboxRoutingSort",
     "SandboxStatus",
     "SandboxUpdate",

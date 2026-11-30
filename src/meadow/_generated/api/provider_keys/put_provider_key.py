@@ -161,9 +161,12 @@ def sync_detailed(
     - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
       `deepseek`: the check is `GET https://api.deepseek.com/models`.
     - `anthropic`: a Claude Code login token is accepted as `api_key`.
-    - `project_ids` limits the credential to those projects. Left out or `null`
-      means every project. Always send it for a credential that should be scoped.
-      An id that does not exist returns 404.
+    - `project_ids` names the projects that may use the credential. A key serves
+      only the projects it names, and a new project starts with no provider key.
+      Left out on a new key, it is the calling API key's project, or the project
+      in `x-meadow-project` for a signed-in person; with neither it returns 400.
+      Left out on a replace, the key keeps its projects. `null` and `[]` return
+      400. An id that does not exist returns 404.
     - After a Modal credential is replaced or deleted, the old token can stay in use
       for up to 5 minutes.
 
@@ -268,9 +271,12 @@ def sync(
     - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
       `deepseek`: the check is `GET https://api.deepseek.com/models`.
     - `anthropic`: a Claude Code login token is accepted as `api_key`.
-    - `project_ids` limits the credential to those projects. Left out or `null`
-      means every project. Always send it for a credential that should be scoped.
-      An id that does not exist returns 404.
+    - `project_ids` names the projects that may use the credential. A key serves
+      only the projects it names, and a new project starts with no provider key.
+      Left out on a new key, it is the calling API key's project, or the project
+      in `x-meadow-project` for a signed-in person; with neither it returns 400.
+      Left out on a replace, the key keeps its projects. `null` and `[]` return
+      400. An id that does not exist returns 404.
     - After a Modal credential is replaced or deleted, the old token can stay in use
       for up to 5 minutes.
 
@@ -370,9 +376,12 @@ async def asyncio_detailed(
     - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
       `deepseek`: the check is `GET https://api.deepseek.com/models`.
     - `anthropic`: a Claude Code login token is accepted as `api_key`.
-    - `project_ids` limits the credential to those projects. Left out or `null`
-      means every project. Always send it for a credential that should be scoped.
-      An id that does not exist returns 404.
+    - `project_ids` names the projects that may use the credential. A key serves
+      only the projects it names, and a new project starts with no provider key.
+      Left out on a new key, it is the calling API key's project, or the project
+      in `x-meadow-project` for a signed-in person; with neither it returns 400.
+      Left out on a replace, the key keeps its projects. `null` and `[]` return
+      400. An id that does not exist returns 404.
     - After a Modal credential is replaced or deleted, the old token can stay in use
       for up to 5 minutes.
 
@@ -475,9 +484,12 @@ async def asyncio(
     - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
       `deepseek`: the check is `GET https://api.deepseek.com/models`.
     - `anthropic`: a Claude Code login token is accepted as `api_key`.
-    - `project_ids` limits the credential to those projects. Left out or `null`
-      means every project. Always send it for a credential that should be scoped.
-      An id that does not exist returns 404.
+    - `project_ids` names the projects that may use the credential. A key serves
+      only the projects it names, and a new project starts with no provider key.
+      Left out on a new key, it is the calling API key's project, or the project
+      in `x-meadow-project` for a signed-in person; with neither it returns 400.
+      Left out on a replace, the key keeps its projects. `null` and `[]` return
+      400. An id that does not exist returns 404.
     - After a Modal credential is replaced or deleted, the old token can stay in use
       for up to 5 minutes.
 
