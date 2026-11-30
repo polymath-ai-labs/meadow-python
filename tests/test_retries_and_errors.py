@@ -58,8 +58,13 @@ def test_max_retries_zero_sends_once(no_sleep: list[float]) -> None:
         lambda c: c.projects.create(name="evals"),
         lambda c: c.sandboxes.write_stdin(SANDBOX, "exe_0000000000000000000000e1", "y\n"),
         lambda c: c.keys.rotate("key_0000000000000000000000k1"),
+        lambda c: c.invites.create(email="grace@example.com", role="member"),
+        lambda c: c.invites.accept("inv_0000000000000000000000v1"),
+        lambda c: c.access_requests.create(
+            email="ada@example.com", name="Ada", company="Engines", use_case="Agents that run tests", needs="both"
+        ),
     ],
-    ids=["exec", "create key", "create project", "stdin", "rotate key"],
+    ids=["exec", "create key", "create project", "stdin", "rotate key", "invite", "accept", "access request"],
 )
 def test_an_unsafe_call_is_not_resent_after_a_5xx(call, no_sleep: list[float]) -> None:
     recorder = Recorder(reply(502, ERRORS["internal"]))
@@ -154,6 +159,7 @@ def test_retry_after_reads_an_http_date() -> None:
 
 
 # The error text is the same in every Meadow SDK: these four cases are shared.
+# ``message`` is the server's text alone; str() of the error is the full text.
 ERROR_TEXT_CASES = [
     (
         404,
@@ -162,30 +168,34 @@ ERROR_TEXT_CASES = [
             "request_id": "req_123",
         },
         None,
+        "no such sandbox",
         "404 sandbox_not_found: no such sandbox (request_id: req_123)",
     ),
     (
         409,
         {"error": {"type": "conflict", "message": "sandbox is not running"}},
         "req_9",
+        "sandbox is not running",
         "409: sandbox is not running (request_id: req_9)",
     ),
     (
         500,
         {"error": {"type": "api_error", "code": "internal_error", "message": "boom"}},
         None,
+        "boom",
         "500 internal_error: boom",
     ),
-    (502, {"error": {"type": "api_error"}}, None, "502: (no message)"),
+    (502, {"error": {"type": "api_error"}}, None, "", "502: (no message)"),
 ]
 
 
-@pytest.mark.parametrize(("status", "body", "header", "text"), ERROR_TEXT_CASES, ids=lambda v: str(v)[:12])
+@pytest.mark.parametrize(("status", "body", "header", "message", "text"), ERROR_TEXT_CASES, ids=lambda v: str(v)[:12])
 def test_the_error_text_is_status_code_message_and_request_id(
-    status: int, body: dict, header: str | None, text: str
+    status: int, body: dict, header: str | None, message: str, text: str
 ) -> None:
     headers = {"x-request-id": header} if header else {}
     response = httpx.Response(status, json=body, headers=headers)
     with pytest.raises(meadow.APIStatusError) as caught:
         client_for(Recorder(response), max_retries=0).sandboxes.get(SANDBOX)
+    assert caught.value.message == message
     assert str(caught.value) == text

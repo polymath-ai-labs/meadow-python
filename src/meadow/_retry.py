@@ -27,6 +27,9 @@ _UNSAFE = (
     ("POST", re.compile(r"^/v1/images$")),
     ("POST", re.compile(r"^/v1/sandboxes/[^/]+/exec$")),
     ("POST", re.compile(r"^/v1/sandboxes/[^/]+/execs/[^/]+/stdin$")),
+    ("POST", re.compile(r"^/v1/invites$")),
+    ("POST", re.compile(r"^/v1/invites/[^/]+/accept$")),
+    ("POST", re.compile(r"^/v1/access-requests$")),
 )
 _PROJECT = re.compile(r"^/v1/projects/[^/]+$")
 _SERVER_SAYS_RETRY = frozenset({"server_restarting", "database_unavailable"})
@@ -37,8 +40,11 @@ def replay_safe(method: str, path: str, body: Any = None) -> bool:
     because a second send could repeat a side effect: minting or rotating a
     key, creating a project, creating an image (a failed create is not saved
     for replay, so a retry can start a second build), rotating a project's
-    webhook secret, running a command and writing stdin. A sandbox create is
-    safe: the server replays it by its Idempotency-Key."""
+    webhook secret, running a command, writing stdin, creating or accepting
+    an invite, and asking for access. A sandbox create is safe: the server
+    replays it by its Idempotency-Key. A route preview, a provider key check
+    and the people calls that set a value (a role, a project member, the
+    preferences) are safe to repeat."""
     method = method.upper()
     if any(method == m and pattern.match(path) for m, pattern in _UNSAFE):
         return False

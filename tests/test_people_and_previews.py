@@ -1,0 +1,384 @@
+"""The people, invites, project members, route preview, provider key check,
+pricing and retention calls. Each case runs on the sync and the async
+client and reads the request the fake server received: method, path, body,
+and whether a credential was sent."""
+
+from __future__ import annotations
+
+import inspect
+import json
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+import meadow
+from meadow import types
+from tests.conftest import API_KEY, Recorder, async_client_for, client_for, reply
+
+SPEC = yaml.safe_load((Path(__file__).resolve().parent.parent / "openapi.yaml").read_text(encoding="utf-8"))
+T0 = "2026-01-01T00:00:00Z"
+PROJECT = "prj_0000000000000000000000p1"
+USER = "usr_0000000000000000000000u1"
+INVITE = "inv_0000000000000000000000v1"
+PROJECT_MEMBER = {"user_id": USER, "email": "grace@example.com", "added_at": T0}
+MEMBER = {
+    "user_id": USER,
+    "email": "grace@example.com",
+    "role": "admin",
+    "created_at": T0,
+    "invited_by": None,
+    "last_seen_at": T0,
+}
+INVITE_BODY = {
+    "id": INVITE,
+    "email": "grace@example.com",
+    "role": "member",
+    "invited_by": USER,
+    "created_at": T0,
+    "expires_at": T0,
+}
+MEMBERSHIP = {"account_id": "acc_0000000000000000000000c1", "account_name": "Engines", "role": "member"}
+PREFERENCES = {"object": "user_preferences", "home_layout": {"modules": []}, "updated_at": None}
+
+
+def example(operation_id: str, status: str) -> Any:
+    """The first example the spec gives for an operation's answer."""
+    for item in SPEC["paths"].values():
+        for operation in item.values():
+            if isinstance(operation, dict) and operation.get("operationId") == operation_id:
+                content = operation["responses"][status]["content"]["application/json"]
+                return next(iter(content["examples"].values()))["value"]
+    raise KeyError(operation_id)
+
+
+def listed(*items: Any) -> dict[str, Any]:
+    return {"object": "list", "data": list(items)}
+
+
+async def _call(client: Any, call: Callable[[Any], Any]) -> Any:
+    result = call(client)
+    return await result if inspect.isawaitable(result) else result
+
+
+# (id, the call, status and body of the answer, method, path, body sent or
+# None, credential sent, the model the call returns or None)
+CASES: list[tuple[str, Callable[[Any], Any], int, Any, str, str, Any, bool, type | None]] = [
+    (
+        "sandboxes.route",
+        lambda c: c.sandboxes.route(image="python:3.12-slim", resources={"cpu": 1, "memory_mb": 1024}),
+        200,
+        example("routeSandbox", "200"),
+        "POST",
+        "/v1/sandboxes/route",
+        {"image": "python:3.12-slim", "resources": {"cpu": 1, "memory_mb": 1024}},
+        True,
+        types.SandboxRoute,
+    ),
+    (
+        "provider_keys.verify",
+        lambda c: c.provider_keys.verify("modal"),
+        200,
+        {"provider": "modal", "created_at": T0, "verified_at": T0},
+        "POST",
+        "/v1/provider-keys/modal/verify",
+        None,
+        True,
+        types.ProviderKey,
+    ),
+    (
+        "usage.get_pricing",
+        lambda c: c.usage.get_pricing(),
+        200,
+        example("getPricing", "200"),
+        "GET",
+        "/v1/pricing",
+        None,
+        False,
+        types.PricingTable,
+    ),
+    (
+        "usage.get_retention",
+        lambda c: c.usage.get_retention(),
+        200,
+        example("getRetention", "200"),
+        "GET",
+        "/v1/retention",
+        None,
+        True,
+        types.Retention,
+    ),
+    (
+        "projects.list_members",
+        lambda c: c.projects.list_members(PROJECT),
+        200,
+        listed(PROJECT_MEMBER),
+        "GET",
+        f"/v1/projects/{PROJECT}/members",
+        None,
+        True,
+        None,
+    ),
+    (
+        "projects.add_member",
+        lambda c: c.projects.add_member(PROJECT, USER),
+        200,
+        PROJECT_MEMBER,
+        "PUT",
+        f"/v1/projects/{PROJECT}/members/{USER}",
+        None,
+        True,
+        types.ProjectMember,
+    ),
+    (
+        "projects.remove_member",
+        lambda c: c.projects.remove_member(PROJECT, USER),
+        204,
+        None,
+        "DELETE",
+        f"/v1/projects/{PROJECT}/members/{USER}",
+        None,
+        True,
+        None,
+    ),
+    (
+        "members.list",
+        lambda c: c.members.list(),
+        200,
+        example("listMembers", "200"),
+        "GET",
+        "/v1/members",
+        None,
+        True,
+        None,
+    ),
+    (
+        "members.update",
+        lambda c: c.members.update(USER, role="admin"),
+        200,
+        MEMBER,
+        "PATCH",
+        f"/v1/members/{USER}",
+        {"role": "admin"},
+        True,
+        types.Member,
+    ),
+    (
+        "members.remove",
+        lambda c: c.members.remove(USER),
+        204,
+        None,
+        "DELETE",
+        f"/v1/members/{USER}",
+        None,
+        True,
+        None,
+    ),
+    (
+        "invites.list",
+        lambda c: c.invites.list(),
+        200,
+        listed(INVITE_BODY),
+        "GET",
+        "/v1/invites",
+        None,
+        True,
+        None,
+    ),
+    (
+        "invites.create",
+        lambda c: c.invites.create(email="grace@example.com", role="member"),
+        201,
+        INVITE_BODY,
+        "POST",
+        "/v1/invites",
+        {"email": "grace@example.com", "role": "member"},
+        True,
+        types.Invite,
+    ),
+    (
+        "invites.revoke",
+        lambda c: c.invites.revoke(INVITE),
+        204,
+        None,
+        "DELETE",
+        f"/v1/invites/{INVITE}",
+        None,
+        True,
+        None,
+    ),
+    (
+        "invites.accept",
+        lambda c: c.invites.accept(INVITE),
+        200,
+        MEMBERSHIP,
+        "POST",
+        f"/v1/invites/{INVITE}/accept",
+        None,
+        True,
+        types.Membership,
+    ),
+    (
+        "invites.get_link",
+        lambda c: c.invites.get_link(INVITE),
+        200,
+        example("getInviteLink", "200"),
+        "GET",
+        f"/v1/invite-links/{INVITE}",
+        None,
+        False,
+        types.InviteLink,
+    ),
+    (
+        "me.get",
+        lambda c: c.me.get(),
+        200,
+        example("getMe", "200"),
+        "GET",
+        "/v1/me",
+        None,
+        True,
+        types.Me,
+    ),
+    (
+        "me.get_preferences",
+        lambda c: c.me.get_preferences(),
+        200,
+        PREFERENCES,
+        "GET",
+        "/v1/me/preferences",
+        None,
+        True,
+        types.UserPreferences,
+    ),
+    (
+        "me.put_preferences",
+        lambda c: c.me.put_preferences(home_layout={"modules": []}),
+        200,
+        PREFERENCES,
+        "PUT",
+        "/v1/me/preferences",
+        {"home_layout": {"modules": []}},
+        True,
+        types.UserPreferences,
+    ),
+    (
+        "access_requests.create",
+        lambda c: c.access_requests.create(
+            email="ada@example.com",
+            name="Ada",
+            company="Analytical Engines",
+            use_case="Agents that run tests in sandboxes",
+            needs="both",
+        ),
+        202,
+        {"status": "received"},
+        "POST",
+        "/v1/access-requests",
+        {
+            "email": "ada@example.com",
+            "name": "Ada",
+            "company": "Analytical Engines",
+            "use_case": "Agents that run tests in sandboxes",
+            "needs": "both",
+        },
+        False,
+        types.AccessRequestReceived,
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("call", "status", "answer", "method", "path", "body", "auth", "model"),
+    [case[1:] for case in CASES],
+    ids=[case[0] for case in CASES],
+)
+async def test_each_call_sends_its_request_and_reads_the_answer(
+    call: Callable[[Any], Any],
+    status: int,
+    answer: Any,
+    method: str,
+    path: str,
+    body: Any,
+    auth: bool,
+    model: type | None,
+) -> None:
+    for make in (client_for, async_client_for):
+        recorder = Recorder(reply(status, answer))
+        result = await _call(make(recorder), call)
+        request = recorder.requests[0]
+        assert (request.method, request.url.path) == (method, path)
+        if body is None:
+            assert request.content == b""
+        else:
+            assert json.loads(request.content) == body
+        if auth:
+            assert request.headers["authorization"] == f"Bearer {API_KEY}"
+        else:
+            assert "authorization" not in request.headers
+        if model is not None:
+            assert isinstance(result, model)
+            assert result._request_id == "req_000000000000000000000001"
+        elif status == 204:
+            assert result is None
+
+
+@pytest.mark.parametrize(
+    ("call", "answer", "field"),
+    [
+        (lambda c: c.projects.list_members(PROJECT), listed(PROJECT_MEMBER), "user_id"),
+        (lambda c: c.members.list(), listed(MEMBER), "role"),
+        (lambda c: c.invites.list(), listed(INVITE_BODY), "id"),
+    ],
+    ids=["project members", "members", "invites"],
+)
+async def test_the_unpaginated_lists_are_one_page(call: Callable[[Any], Any], answer: Any, field: str) -> None:
+    for make in (client_for, async_client_for):
+        page = await _call(make(Recorder(reply(200, answer))), call)
+        assert page.has_more is False and page.has_next_page() is False
+        assert getattr(page.data[0], field) == answer["data"][0][field]
+        assert page._request_id == "req_000000000000000000000001"
+
+
+def test_a_route_preview_takes_the_create_fields_and_extra_body() -> None:
+    recorder = Recorder(reply(200, example("routeSandbox", "200")))
+    route = client_for(recorder).sandboxes.route(
+        image="alpine", env={}, labels={}, provider={"order": ["modal"]}, extra_body={"new_field": 1}
+    )
+    assert json.loads(recorder.requests[0].content) == {
+        "image": "alpine",
+        "provider": {"order": ["modal"]},
+        "new_field": 1,
+    }
+    assert route.object_ == "sandbox_route"
+    assert isinstance(route.candidates, list)
+
+
+def test_a_session_only_call_shows_the_server_s_refusal() -> None:
+    error = {
+        "error": {"type": "permission_error", "code": "scope_missing", "message": "this route needs a session"},
+        "request_id": "req_000000000000000000000002",
+    }
+    with pytest.raises(meadow.PermissionDeniedError) as caught:
+        client_for(Recorder(reply(403, error))).members.list()
+    assert caught.value.code == "scope_missing"
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda c: c.members.update("../keys", role="admin"),
+        lambda c: c.invites.get_link("a/b"),
+        lambda c: c.projects.add_member(PROJECT, "u%2Fx"),
+        lambda c: c.provider_keys.verify("nope"),
+    ],
+    ids=["member", "invite link", "project member", "provider"],
+)
+async def test_an_id_that_could_reach_another_route_is_refused(call: Callable[[Any], Any]) -> None:
+    for make in (client_for, async_client_for):
+        recorder = Recorder()
+        with pytest.raises(meadow.MeadowError, match="invalid id"):
+            await _call(make(recorder), call)
+        assert recorder.requests == []
