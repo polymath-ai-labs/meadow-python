@@ -20,9 +20,9 @@ from pathlib import Path
 
 STUB = '''"""Not a network client. Use `meadow.Meadow` or `meadow.AsyncMeadow`.
 
-The generated client that used to live here is replaced at generation time
-(scripts/stub_client.py), so every request goes through the SDK's client and
-its safety rules: https only, no redirects, retries, redacted errors.
+scripts/stub_client.py writes this file in place of the generator's network
+client, so every request goes through the SDK's client and its safety rules:
+https only, no redirects, retries, redacted errors.
 """
 
 from typing import Any, NoReturn

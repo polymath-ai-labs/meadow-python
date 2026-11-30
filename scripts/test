@@ -30,5 +30,6 @@ uv run "${args[@]}" ruff check src tests examples scripts
 uv run "${args[@]}" ruff format --check src tests examples scripts
 uv run "${args[@]}" mypy
 uv run "${args[@]}" mypy --strict examples
+uv run "${args[@]}" mypy --strict scripts/*.py
 uv run "${args[@]}" python scripts/make_sync.py --check
 uv run "${args[@]}" pytest -q
