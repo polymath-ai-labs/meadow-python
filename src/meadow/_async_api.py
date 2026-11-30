@@ -165,7 +165,13 @@ def _settings(
     session token passed in code means ``MEADOW_API_KEY`` is not read."""
     if api_key and session_token:
         raise MeadowError("pass api_key or session_token to the client, not both")
-    credential = session_token or api_key or os.environ.get("MEADOW_API_KEY")
+    # An empty value passed in code is refused: it never falls back to MEADOW_API_KEY.
+    if session_token is not None:
+        credential = session_token
+    elif api_key is not None:
+        credential = api_key
+    else:
+        credential = os.environ.get("MEADOW_API_KEY") or ""
     if not credential:
         raise MeadowError(
             "The api_key client option must be set either by passing api_key to the client"
@@ -173,7 +179,7 @@ def _settings(
             " A signed-in person's session token can be passed as session_token instead"
         )
     base_url = base_url or os.environ.get("MEADOW_BASE_URL") or DEFAULT_BASE_URL
-    return credential, bool(session_token), check_base_url(base_url, allow_insecure_http)
+    return credential, session_token is not None, check_base_url(base_url, allow_insecure_http)
 
 
 def user_agent() -> str:
@@ -312,9 +318,10 @@ class AsyncMeadow:
         return httpx.Timeout(seconds)
 
     def _request(self, call: Call[Any], deadline: float | None = None) -> httpx.Request:
-        # A call that needs no credential sends none.
+        # A call that needs no credential sends none, also when the caller's
+        # http_client has a default Authorization header.
         auth = {"Authorization": f"Bearer {self._key.value}"} if call.auth else {}
-        return self._http.build_request(
+        request = self._http.build_request(
             call.method,
             self.base_url + call.path,
             params=call.params or None,
@@ -323,6 +330,9 @@ class AsyncMeadow:
             headers=ops.merge_headers(self._headers, call.headers, auth),
             timeout=self._timeout(call, deadline),
         )
+        if not call.auth:
+            request.headers.pop("Authorization", None)
+        return request
 
     def _deadline(self, call: Call[Any]) -> float | None:
         """The monotonic time by which a call that is not a stream must be
@@ -382,7 +392,9 @@ class AsyncMeadow:
             request = self._request(call, deadline)
             can_retry = attempt < retries
             try:
-                response = await self._http.send(request, stream=True, follow_redirects=False)
+                # auth=None: the client's credential is the only Authorization,
+                # so an http_client's own auth= never adds or replaces it.
+                response = await self._http.send(request, stream=True, auth=None, follow_redirects=False)
             except httpx.TransportError as err:
                 timed_out = isinstance(err, httpx.TimeoutException)
                 never_sent = isinstance(err, httpx.ConnectTimeout | httpx.ConnectError)

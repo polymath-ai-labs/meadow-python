@@ -118,7 +118,7 @@ asyncio.run(main())
 ## What the client does for you
 
 - Retries. A call is sent at most 3 times. A 429 is retried after the `retry-after` the server sent, or with exponential backoff and jitter. A 5xx, a timeout or a lost connection is retried only for calls that are safe to repeat. These are sent once: creating a project or an image, a project update that rotates the webhook secret, minting or rotating a key, running a command, writing stdin, creating or accepting an invite, and an access request. A 503 with `error.code` `server_restarting` or `database_unavailable` and `x-should-retry: true` is retried for every call. Change the count with `Meadow(max_retries=...)`, or `max_retries=` on one call.
-- Per-call options. Every method takes `timeout=`, `max_retries=` and `extra_headers=`. `extra_headers` replace `default_headers` and the SDK's own headers of the same name, except `Authorization`, which neither may set: the call raises `meadow.MeadowError` before any request. `idempotency_key=` wins over an `Idempotency-Key` in `extra_headers`.
+- Per-call options. Every method takes `max_retries=` and `extra_headers=`, and every method except `exec_stream` takes `timeout=`. `extra_headers` replace `default_headers` and the SDK's own headers of the same name, except `Authorization`, which neither may set: the call raises `meadow.MeadowError` before any request. An `Idempotency-Key` in `extra_headers` is used as your key, and `idempotency_key=` wins over it.
 - Idempotency. Creating a sandbox, an image, a project or a key, rotating a key, and starting a background command, send an `Idempotency-Key`. Every retry sends the same one, so a retry cannot start a second sandbox. Pass `idempotency_key=` to choose it. With a session token the client sends none of its own (see [Signed-in people](#signed-in-people)).
 - Timeouts. A call times out after 60 seconds by default (`Meadow(timeout=...)`, or `timeout=` on a call). `wait_running` waits 300 seconds and polls every second unless you pass `timeout=` and `interval=`. The limit covers the whole call: every attempt, the waits between retries, and reading every answer, so a slow trickle of bytes also ends it. A command waits for its `timeout_seconds` plus 30 seconds, and a create with `wait=True` for its `wait_timeout_seconds` plus 30. A stream has no read timeout.
 - Size limits. A JSON answer larger than 32 MiB after decompression raises `meadow.ResponseTooLargeError` (`Meadow(max_response_bytes=...)`). `download_file` holds the file in memory up to 2 GiB (`max_download_bytes=`). `download_file_to(sandbox_id, path, file)` writes to a binary file object chunk by chunk, under the same 2 GiB limit; a short write is retried, and a writer that takes nothing or returns no count fails the download.
@@ -208,7 +208,7 @@ The method names are the same in the Python, Node and Go SDKs, in each language'
 
 ### Signed-in people
 
-The `members`, `invites` and `me` calls act for a signed-in person, not a key. Pass that person's session token instead of a key; an API key gets 403 `scope_missing` on them:
+The `members` and `me` calls, and every `invites` call except `get_link`, act for a signed-in person, not a key. Pass that person's session token instead of a key; an API key gets 403 `scope_missing` on them:
 
 ```python
 from meadow import Meadow

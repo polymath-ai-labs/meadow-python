@@ -295,14 +295,21 @@ def merge_headers(*layers: Mapping[str, str]) -> dict[str, str]:
 def per_call(call: Call[T], max_retries: int | None, extra_headers: Mapping[str, str] | None) -> Call[T]:
     """``call`` with the caller's per-call options. ``extra_headers`` replace
     the headers the SDK would send, except ``Authorization`` (refused) and an
-    ``Idempotency-Key`` the SDK sets from ``idempotency_key=``, which wins."""
+    ``Idempotency-Key`` from ``idempotency_key=``, which wins. A raw
+    ``Idempotency-Key`` in ``extra_headers`` is the caller's own key: it
+    replaces one the SDK made, and the call is replayed by it."""
     if max_retries is not None:
         if isinstance(max_retries, bool) or not isinstance(max_retries, int) or max_retries < 0:
             raise MeadowError("max_retries must be a whole number, 0 or more")
         call.max_retries = max_retries
     extra = check_headers(extra_headers, "extra_headers")
     if extra:
-        typed = {k: v for k, v in call.headers.items() if k.lower() == IDEMPOTENCY_KEY}
+        raw_key = any(name.lower() == IDEMPOTENCY_KEY for name in extra)
+        if raw_key and call.auto_idempotency:
+            call.auto_idempotency = False
+            typed: dict[str, str] = {}
+        else:
+            typed = {k: v for k, v in call.headers.items() if k.lower() == IDEMPOTENCY_KEY}
         call.headers = merge_headers(call.headers, extra, typed)
     return call
 

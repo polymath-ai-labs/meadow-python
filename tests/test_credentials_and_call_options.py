@@ -230,3 +230,38 @@ def test_every_public_method_takes_max_retries_and_extra_headers() -> None:
         if not {"max_retries", "extra_headers"} <= set(inspect.signature(method).parameters)
     ]
     assert missing == []
+
+
+# Review fixes: empty credentials, a raw Idempotency-Key, and an http_client's own Authorization
+
+
+@pytest.mark.parametrize("option", ["session_token", "api_key"])
+def test_an_empty_credential_passed_in_code_never_falls_back_to_the_key_variable(
+    option: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("MEADOW_API_KEY", API_KEY)
+    with pytest.raises(meadow.MeadowError, match="api_key client option must be set"):
+        meadow.Meadow(**{option: ""})
+
+
+def test_a_raw_idempotency_key_replaces_the_generated_one_and_makes_the_create_replayable(
+    no_sleep: list[float],
+) -> None:
+    recorder = Recorder(reply(503, INTERNAL), reply(202, fixture("sandbox_running.json")))
+    session_client(recorder).sandboxes.create(image="alpine", extra_headers={"Idempotency-Key": "raw-1"})
+    assert [r.headers.get_list("idempotency-key") for r in recorder.requests] == [["raw-1"], ["raw-1"]]
+    recorder = Recorder(reply(202, fixture("sandbox_running.json")))
+    client_for(recorder).sandboxes.create(image="alpine", extra_headers={"idempotency-key": "raw-2"})
+    assert recorder.requests[0].headers.get_list("idempotency-key") == ["raw-2"]
+
+
+@pytest.mark.parametrize("http_options", [{"headers": {"Authorization": "Bearer inherited"}}, {"auth": ("u", "p")}])
+def test_an_http_client_s_own_authorization_never_reaches_a_request(http_options: dict[str, Any]) -> None:
+    recorder = Recorder(reply(202, {"status": "received"}), reply(200, fixture("sandbox_running.json")))
+    http = httpx.Client(transport=httpx.MockTransport(recorder), **http_options)
+    client = meadow.Meadow(api_key=API_KEY, base_url=BASE_URL, http_client=http)
+    client.access_requests.create(email="a@example.com", name="A", company="C", use_case="Agents testing", needs="both")
+    client.sandboxes.get(SANDBOX)
+    public, keyed = recorder.requests
+    assert "authorization" not in public.headers
+    assert keyed.headers.get_list("authorization") == [f"Bearer {API_KEY}"]
