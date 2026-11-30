@@ -228,6 +228,10 @@ NOT_GIVEN = NotGiven()
 Timeout = float | None | NotGiven
 
 
+AUTHORIZATION = "authorization"
+IDEMPOTENCY_KEY = "idempotency-key"
+
+
 @dataclass(repr=False)
 class Call(Generic[T]):
     method: str
@@ -245,14 +249,20 @@ class Call(Generic[T]):
     auth: bool = True
     # The caller's per-call max_retries, or None for the client's.
     max_retries: int | None = None
+    # True when the SDK made the Idempotency-Key, which a session must not send.
+    auto_idempotency: bool = False
 
     @property
     def safe(self) -> bool:
-        return replay_safe(self.method, self.path, self.json)
+        keyed = any(name.lower() == IDEMPOTENCY_KEY for name in self.headers)
+        return replay_safe(self.method, self.path, self.json, idempotency_key=keyed)
 
-
-AUTHORIZATION = "authorization"
-IDEMPOTENCY_KEY = "idempotency-key"
+    def drop_auto_idempotency(self) -> None:
+        """Remove the Idempotency-Key the SDK made. The API refuses one on a
+        session (400 ``header_invalid``); a key the caller passed stays."""
+        if self.auto_idempotency:
+            self.headers = {k: v for k, v in self.headers.items() if k.lower() != IDEMPOTENCY_KEY}
+            self.auto_idempotency = False
 
 
 def check_headers(headers: Mapping[str, str] | None, option: str) -> dict[str, str]:
@@ -307,6 +317,7 @@ def _call(
     stream: bool = False,
     download: bool = False,
     auth: bool = True,
+    auto_idempotency: bool = False,
 ) -> Call[T]:
     body = kwargs.get("json")
     if extra_body:
@@ -327,6 +338,7 @@ def _call(
         stream=stream,
         download=download,
         auth=auth,
+        auto_idempotency=auto_idempotency,
     )
 
 
@@ -444,6 +456,7 @@ def sandboxes_create(
         timeout=timeout,
         default_timeout=held,
         extra_body=extra_body,
+        auto_idempotency=idempotency_key is None,
     )
 
 
@@ -502,7 +515,8 @@ def sandboxes_exec(
         return _call(kwargs, _raw, timeout=timeout, default_timeout=None, stream=True)
     held: float | NotGiven = NOT_GIVEN if values.get("background") else _held(values.get("timeout_seconds"), 60)
     model: type[Exec] | type[ExecResult] = Exec if values.get("background") else ExecResult
-    return _call(kwargs, _parser(exec_in_sandbox, model), timeout=timeout, default_timeout=held)
+    auto = bool(values.get("background")) and idempotency_key is None
+    return _call(kwargs, _parser(exec_in_sandbox, model), timeout=timeout, default_timeout=held, auto_idempotency=auto)
 
 
 def sandboxes_get_exec(
@@ -589,7 +603,13 @@ def images_create(
     if not wait:
         kwargs["params"].pop("wait_timeout_seconds", None)
     held = _held(wait_timeout_seconds, 600) if wait else NOT_GIVEN
-    return _call(kwargs, _parser(create_image, Image), timeout=timeout, default_timeout=held)
+    return _call(
+        kwargs,
+        _parser(create_image, Image),
+        timeout=timeout,
+        default_timeout=held,
+        auto_idempotency=idempotency_key is None,
+    )
 
 
 def images_list(*, limit: int | None, cursor: str | None, timeout: Timeout) -> Call[ListImagesResponse200]:
@@ -628,7 +648,7 @@ def images_create_build_context(data: bytes | Any, *, timeout: Timeout) -> Call[
 
 def projects_create(*, body: Mapping[str, Any], idempotency_key: str | None, timeout: Timeout) -> Call[Project]:
     kwargs = create_project._get_kwargs(body=_body(ProjectCreate, body), idempotency_key=_idempotency(idempotency_key))
-    return _call(kwargs, _parser(create_project, Project), timeout=timeout)
+    return _call(kwargs, _parser(create_project, Project), timeout=timeout, auto_idempotency=idempotency_key is None)
 
 
 def projects_list(*, timeout: Timeout) -> Call[ListProjectsResponse200]:
@@ -669,7 +689,9 @@ def keys_create(
     *, body: Mapping[str, Any], idempotency_key: str | None, timeout: Timeout
 ) -> Call[CreateKeyResponse201]:
     kwargs = create_key._get_kwargs(body=_body(KeyCreate, body), idempotency_key=_idempotency(idempotency_key))
-    return _call(kwargs, _parser(create_key, CreateKeyResponse201), timeout=timeout)
+    return _call(
+        kwargs, _parser(create_key, CreateKeyResponse201), timeout=timeout, auto_idempotency=idempotency_key is None
+    )
 
 
 def keys_list(
@@ -708,7 +730,9 @@ def keys_rotate(
 ) -> Call[RotateKeyResponse200]:
     body = KeyRotate.from_dict(_given(grace_period_seconds=grace_period_seconds))
     kwargs = rotate_key._get_kwargs(key_id, body=body, idempotency_key=_idempotency(idempotency_key))
-    return _call(kwargs, _parser(rotate_key, RotateKeyResponse200), timeout=timeout)
+    return _call(
+        kwargs, _parser(rotate_key, RotateKeyResponse200), timeout=timeout, auto_idempotency=idempotency_key is None
+    )
 
 
 # Budgets

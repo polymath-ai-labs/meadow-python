@@ -372,6 +372,8 @@ class AsyncMeadow:
         deadline. A stream comes back open: the caller closes it.
         ``max_retries`` and ``extra_headers`` are the caller's per-call
         options."""
+        if self._is_session:
+            call.drop_auto_idempotency()
         ops.per_call(call, max_retries, extra_headers)
         retries = self.max_retries if call.max_retries is None else call.max_retries
         attempt = 0

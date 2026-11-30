@@ -71,6 +71,39 @@ def test_a_session_token_the_server_echoes_is_redacted() -> None:
     assert "[redacted]" in caught.value.message
 
 
+def test_a_session_sends_no_automatic_idempotency_key_and_sends_a_create_once(no_sleep: list[float]) -> None:
+    restarting = {"error": {"type": "api_error", "code": "internal_error", "message": "busy"}}
+    recorder = Recorder(reply(503, restarting))
+    with pytest.raises(meadow.InternalServerError):
+        session_client(recorder).sandboxes.create(image="alpine")
+    assert len(recorder.requests) == 1
+    assert "idempotency-key" not in recorder.requests[0].headers
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda c: c.images.create(dockerfile="FROM alpine"),
+        lambda c: c.projects.create(name="p"),
+        lambda c: c.keys.create(project_id="prj_0000000000000000000000p1"),
+        lambda c: c.keys.rotate("key_0000000000000000000000k1"),
+        lambda c: c.sandboxes.exec_background(SANDBOX, "true"),
+    ],
+    ids=["image", "project", "key", "rotation", "background exec"],
+)
+def test_a_session_sends_no_automatic_idempotency_key_on_any_call(call: Any) -> None:
+    recorder = Recorder(reply(400, {"error": {"type": "invalid_request_error", "code": "x", "message": "x"}}))
+    with pytest.raises(meadow.BadRequestError):
+        call(session_client(recorder))
+    assert "idempotency-key" not in recorder.requests[0].headers
+
+
+def test_a_session_still_sends_an_idempotency_key_the_caller_passed() -> None:
+    recorder = Recorder(reply(202, fixture("sandbox_running.json")))
+    session_client(recorder).sandboxes.create(image="alpine", idempotency_key="mine-1")
+    assert recorder.requests[0].headers["idempotency-key"] == "mine-1"
+
+
 # The header rule
 
 
