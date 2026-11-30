@@ -5,7 +5,7 @@ import httpx2
 
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
-from ...models.list_projects_response_200 import ListProjectsResponse200
+from ...models.project_list import ProjectList
 from ...types import Response
 
 
@@ -19,11 +19,9 @@ def _get_kwargs() -> dict[str, Any]:
     return _kwargs
 
 
-def _parse_response(
-    *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Error | ListProjectsResponse200:
+def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Error | ProjectList:
     if response.status_code == 200:
-        response_200 = ListProjectsResponse200.from_dict(response.json())
+        response_200 = ProjectList.from_dict(response.json())
 
         return response_200
 
@@ -54,7 +52,7 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Response[Error | ListProjectsResponse200]:
+) -> Response[Error | ProjectList]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -66,7 +64,7 @@ def _build_response(
 def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Error | ListProjectsResponse200]:
+) -> Response[Error | ProjectList]:
     """List projects
 
      Returns every project of the account, oldest first, in one response. The list is
@@ -79,7 +77,7 @@ def sync_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | ListProjectsResponse200]
+        Response[Error | ProjectList]
     """
 
     kwargs = _get_kwargs()
@@ -94,7 +92,7 @@ def sync_detailed(
 def sync(
     *,
     client: AuthenticatedClient | Client,
-) -> Error | ListProjectsResponse200 | None:
+) -> Error | ProjectList | None:
     """List projects
 
      Returns every project of the account, oldest first, in one response. The list is
@@ -107,7 +105,7 @@ def sync(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | ListProjectsResponse200
+        Error | ProjectList
     """
 
     return sync_detailed(
@@ -118,7 +116,7 @@ def sync(
 async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Error | ListProjectsResponse200]:
+) -> Response[Error | ProjectList]:
     """List projects
 
      Returns every project of the account, oldest first, in one response. The list is
@@ -131,7 +129,7 @@ async def asyncio_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | ListProjectsResponse200]
+        Response[Error | ProjectList]
     """
 
     kwargs = _get_kwargs()
@@ -144,7 +142,7 @@ async def asyncio_detailed(
 async def asyncio(
     *,
     client: AuthenticatedClient | Client,
-) -> Error | ListProjectsResponse200 | None:
+) -> Error | ProjectList | None:
     """List projects
 
      Returns every project of the account, oldest first, in one response. The list is
@@ -157,7 +155,7 @@ async def asyncio(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | ListProjectsResponse200
+        Error | ProjectList
     """
 
     return (

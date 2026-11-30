@@ -4,8 +4,8 @@ from typing import Any
 import httpx2
 
 from ...client import AuthenticatedClient, Client
+from ...models.audit_log_list import AuditLogList
 from ...models.error import Error
-from ...models.list_audit_logs_response_200 import ListAuditLogsResponse200
 from ...types import UNSET, Response, Unset
 
 
@@ -41,11 +41,9 @@ def _get_kwargs(
     return _kwargs
 
 
-def _parse_response(
-    *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Error | ListAuditLogsResponse200:
+def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> AuditLogList | Error:
     if response.status_code == 200:
-        response_200 = ListAuditLogsResponse200.from_dict(response.json())
+        response_200 = AuditLogList.from_dict(response.json())
 
         return response_200
 
@@ -81,7 +79,7 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Response[Error | ListAuditLogsResponse200]:
+) -> Response[AuditLogList | Error]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -98,7 +96,7 @@ def sync_detailed(
     type_: str | Unset = UNSET,
     project_id: str | Unset = UNSET,
     actor_key_id: str | Unset = UNSET,
-) -> Response[Error | ListAuditLogsResponse200]:
+) -> Response[AuditLogList | Error]:
     """List changes made to the account
 
      Returns the record of changes made through the API to keys, projects, provider
@@ -128,7 +126,7 @@ def sync_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | ListAuditLogsResponse200]
+        Response[AuditLogList | Error]
     """
 
     kwargs = _get_kwargs(
@@ -154,7 +152,7 @@ def sync(
     type_: str | Unset = UNSET,
     project_id: str | Unset = UNSET,
     actor_key_id: str | Unset = UNSET,
-) -> Error | ListAuditLogsResponse200 | None:
+) -> AuditLogList | Error | None:
     """List changes made to the account
 
      Returns the record of changes made through the API to keys, projects, provider
@@ -184,7 +182,7 @@ def sync(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | ListAuditLogsResponse200
+        AuditLogList | Error
     """
 
     return sync_detailed(
@@ -205,7 +203,7 @@ async def asyncio_detailed(
     type_: str | Unset = UNSET,
     project_id: str | Unset = UNSET,
     actor_key_id: str | Unset = UNSET,
-) -> Response[Error | ListAuditLogsResponse200]:
+) -> Response[AuditLogList | Error]:
     """List changes made to the account
 
      Returns the record of changes made through the API to keys, projects, provider
@@ -235,7 +233,7 @@ async def asyncio_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | ListAuditLogsResponse200]
+        Response[AuditLogList | Error]
     """
 
     kwargs = _get_kwargs(
@@ -259,7 +257,7 @@ async def asyncio(
     type_: str | Unset = UNSET,
     project_id: str | Unset = UNSET,
     actor_key_id: str | Unset = UNSET,
-) -> Error | ListAuditLogsResponse200 | None:
+) -> AuditLogList | Error | None:
     """List changes made to the account
 
      Returns the record of changes made through the API to keys, projects, provider
@@ -289,7 +287,7 @@ async def asyncio(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | ListAuditLogsResponse200
+        AuditLogList | Error
     """
 
     return (

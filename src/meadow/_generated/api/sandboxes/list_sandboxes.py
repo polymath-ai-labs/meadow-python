@@ -5,7 +5,7 @@ import httpx2
 
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
-from ...models.list_sandboxes_response_200 import ListSandboxesResponse200
+from ...models.sandbox_list import SandboxList
 from ...models.sandbox_status import SandboxStatus
 from ...types import UNSET, Response, Unset
 
@@ -47,11 +47,9 @@ def _get_kwargs(
     return _kwargs
 
 
-def _parse_response(
-    *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Error | ListSandboxesResponse200:
+def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Error | SandboxList:
     if response.status_code == 200:
-        response_200 = ListSandboxesResponse200.from_dict(response.json())
+        response_200 = SandboxList.from_dict(response.json())
 
         return response_200
 
@@ -87,7 +85,7 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Response[Error | ListSandboxesResponse200]:
+) -> Response[Error | SandboxList]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -103,7 +101,7 @@ def sync_detailed(
     label: list[str] | Unset = UNSET,
     limit: int | Unset = 50,
     cursor: str | Unset = UNSET,
-) -> Response[Error | ListSandboxesResponse200]:
+) -> Response[Error | SandboxList]:
     """List sandboxes
 
      Returns the sandboxes of the key's project, newest first, including ones that
@@ -129,7 +127,7 @@ def sync_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | ListSandboxesResponse200]
+        Response[Error | SandboxList]
     """
 
     kwargs = _get_kwargs(
@@ -153,7 +151,7 @@ def sync(
     label: list[str] | Unset = UNSET,
     limit: int | Unset = 50,
     cursor: str | Unset = UNSET,
-) -> Error | ListSandboxesResponse200 | None:
+) -> Error | SandboxList | None:
     """List sandboxes
 
      Returns the sandboxes of the key's project, newest first, including ones that
@@ -179,7 +177,7 @@ def sync(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | ListSandboxesResponse200
+        Error | SandboxList
     """
 
     return sync_detailed(
@@ -198,7 +196,7 @@ async def asyncio_detailed(
     label: list[str] | Unset = UNSET,
     limit: int | Unset = 50,
     cursor: str | Unset = UNSET,
-) -> Response[Error | ListSandboxesResponse200]:
+) -> Response[Error | SandboxList]:
     """List sandboxes
 
      Returns the sandboxes of the key's project, newest first, including ones that
@@ -224,7 +222,7 @@ async def asyncio_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | ListSandboxesResponse200]
+        Response[Error | SandboxList]
     """
 
     kwargs = _get_kwargs(
@@ -246,7 +244,7 @@ async def asyncio(
     label: list[str] | Unset = UNSET,
     limit: int | Unset = 50,
     cursor: str | Unset = UNSET,
-) -> Error | ListSandboxesResponse200 | None:
+) -> Error | SandboxList | None:
     """List sandboxes
 
      Returns the sandboxes of the key's project, newest first, including ones that
@@ -272,7 +270,7 @@ async def asyncio(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | ListSandboxesResponse200
+        Error | SandboxList
     """
 
     return (

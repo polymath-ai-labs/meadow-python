@@ -5,7 +5,7 @@ import httpx2
 
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
-from ...models.list_members_response_200 import ListMembersResponse200
+from ...models.member_list import MemberList
 from ...types import Response
 
 
@@ -19,11 +19,9 @@ def _get_kwargs() -> dict[str, Any]:
     return _kwargs
 
 
-def _parse_response(
-    *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Error | ListMembersResponse200:
+def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Error | MemberList:
     if response.status_code == 200:
-        response_200 = ListMembersResponse200.from_dict(response.json())
+        response_200 = MemberList.from_dict(response.json())
 
         return response_200
 
@@ -47,9 +45,7 @@ def _parse_response(
     return response_default
 
 
-def _build_response(
-    *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Response[Error | ListMembersResponse200]:
+def _build_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Response[Error | MemberList]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -61,7 +57,7 @@ def _build_response(
 def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Error | ListMembersResponse200]:
+) -> Response[Error | MemberList]:
     """List the people in the account
 
      Every person in the account with their role, newest last.
@@ -77,7 +73,7 @@ def sync_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | ListMembersResponse200]
+        Response[Error | MemberList]
     """
 
     kwargs = _get_kwargs()
@@ -92,7 +88,7 @@ def sync_detailed(
 def sync(
     *,
     client: AuthenticatedClient | Client,
-) -> Error | ListMembersResponse200 | None:
+) -> Error | MemberList | None:
     """List the people in the account
 
      Every person in the account with their role, newest last.
@@ -108,7 +104,7 @@ def sync(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | ListMembersResponse200
+        Error | MemberList
     """
 
     return sync_detailed(
@@ -119,7 +115,7 @@ def sync(
 async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
-) -> Response[Error | ListMembersResponse200]:
+) -> Response[Error | MemberList]:
     """List the people in the account
 
      Every person in the account with their role, newest last.
@@ -135,7 +131,7 @@ async def asyncio_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | ListMembersResponse200]
+        Response[Error | MemberList]
     """
 
     kwargs = _get_kwargs()
@@ -148,7 +144,7 @@ async def asyncio_detailed(
 async def asyncio(
     *,
     client: AuthenticatedClient | Client,
-) -> Error | ListMembersResponse200 | None:
+) -> Error | MemberList | None:
     """List the people in the account
 
      Every person in the account with their role, newest last.
@@ -164,7 +160,7 @@ async def asyncio(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | ListMembersResponse200
+        Error | MemberList
     """
 
     return (

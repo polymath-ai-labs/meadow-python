@@ -7,7 +7,7 @@ import httpx2
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.key_rotate import KeyRotate
-from ...models.rotate_key_response_200 import RotateKeyResponse200
+from ...models.rotated_key import RotatedKey
 from ...types import UNSET, Response, Unset
 
 
@@ -37,9 +37,9 @@ def _get_kwargs(
     return _kwargs
 
 
-def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Error | RotateKeyResponse200:
+def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Error | RotatedKey:
     if response.status_code == 200:
-        response_200 = RotateKeyResponse200.from_dict(response.json())
+        response_200 = RotatedKey.from_dict(response.json())
 
         return response_200
 
@@ -83,9 +83,7 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
     return response_default
 
 
-def _build_response(
-    *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Response[Error | RotateKeyResponse200]:
+def _build_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Response[Error | RotatedKey]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -100,7 +98,7 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     body: KeyRotate | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
-) -> Response[Error | RotateKeyResponse200]:
+) -> Response[Error | RotatedKey]:
     """Give a key a new secret
 
      Replaces the key's secret and returns the new one. Shown once. The key id, its
@@ -150,7 +148,7 @@ def sync_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | RotateKeyResponse200]
+        Response[Error | RotatedKey]
     """
 
     kwargs = _get_kwargs(
@@ -172,7 +170,7 @@ def sync(
     client: AuthenticatedClient | Client,
     body: KeyRotate | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
-) -> Error | RotateKeyResponse200 | None:
+) -> Error | RotatedKey | None:
     """Give a key a new secret
 
      Replaces the key's secret and returns the new one. Shown once. The key id, its
@@ -222,7 +220,7 @@ def sync(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | RotateKeyResponse200
+        Error | RotatedKey
     """
 
     return sync_detailed(
@@ -239,7 +237,7 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     body: KeyRotate | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
-) -> Response[Error | RotateKeyResponse200]:
+) -> Response[Error | RotatedKey]:
     """Give a key a new secret
 
      Replaces the key's secret and returns the new one. Shown once. The key id, its
@@ -289,7 +287,7 @@ async def asyncio_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | RotateKeyResponse200]
+        Response[Error | RotatedKey]
     """
 
     kwargs = _get_kwargs(
@@ -309,7 +307,7 @@ async def asyncio(
     client: AuthenticatedClient | Client,
     body: KeyRotate | Unset = UNSET,
     idempotency_key: str | Unset = UNSET,
-) -> Error | RotateKeyResponse200 | None:
+) -> Error | RotatedKey | None:
     """Give a key a new secret
 
      Replaces the key's secret and returns the new one. Shown once. The key id, its
@@ -359,7 +357,7 @@ async def asyncio(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | RotateKeyResponse200
+        Error | RotatedKey
     """
 
     return (

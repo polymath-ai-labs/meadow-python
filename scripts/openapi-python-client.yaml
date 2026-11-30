@@ -14,3 +14,145 @@ class_overrides:
   KeyCreateAllowedSandboxProvidersItem:
     class_name: KeyAllowedSandboxProvider
     module_name: key_allowed_sandbox_provider
+  # A response type is named for what it holds. The generator's default names
+  # carry the status code (CreateKeyResponse201) or the operation
+  # (ListKeysResponse200); a public name has neither.
+  CreateKeyResponse201:
+    class_name: CreatedKey
+    module_name: created_key
+  RotateKeyResponse200:
+    class_name: RotatedKey
+    module_name: rotated_key
+  ListAuditLogsResponse200:
+    class_name: AuditLogList
+    module_name: audit_log_list
+  ListAuditLogsResponse200Object:
+    class_name: ListObject
+    module_name: list_object
+  ListImagesResponse200:
+    class_name: ImageList
+    module_name: image_list
+  ListImagesResponse200Object:
+    class_name: ListObject
+    module_name: list_object
+  ListInvitesResponse200:
+    class_name: InviteList
+    module_name: invite_list
+  ListInvitesResponse200Object:
+    class_name: ListObject
+    module_name: list_object
+  ListKeysResponse200:
+    class_name: KeyList
+    module_name: key_list
+  ListKeysResponse200Object:
+    class_name: ListObject
+    module_name: list_object
+  ListMembersResponse200:
+    class_name: MemberList
+    module_name: member_list
+  ListMembersResponse200Object:
+    class_name: ListObject
+    module_name: list_object
+  ListProjectMembersResponse200:
+    class_name: ProjectMemberList
+    module_name: project_member_list
+  ListProjectMembersResponse200Object:
+    class_name: ListObject
+    module_name: list_object
+  ListProjectsResponse200:
+    class_name: ProjectList
+    module_name: project_list
+  ListProjectsResponse200Object:
+    class_name: ListObject
+    module_name: list_object
+  ListProviderKeysResponse200:
+    class_name: ProviderKeyList
+    module_name: provider_key_list
+  ListProviderKeysResponse200Object:
+    class_name: ListObject
+    module_name: list_object
+  ListSandboxesResponse200:
+    class_name: SandboxList
+    module_name: sandbox_list
+  ListSandboxesResponse200Object:
+    class_name: ListObject
+    module_name: list_object
+  ListUsageRequestsResponse200:
+    class_name: UsageRequestList
+    module_name: usage_request_list
+  ListUsageRequestsResponse200Object:
+    class_name: ListObject
+    module_name: list_object
+  # A nullable enum or object comes out as one class per branch of its type
+  # (ExecFailureReasonType1, ...Type2Type1, ...Type3Type1), all with the same
+  # values. Pointing every branch at one name makes one class, and a key's
+  # create and update share the same enums.
+  BudgetWriteNotificationChannelType0:
+    class_name: BudgetNotificationChannel
+    module_name: budget_notification_channel
+  BudgetWriteNotificationChannelType0Type:
+    class_name: BudgetNotificationChannelType
+    module_name: budget_notification_channel_type
+  SandboxProviderType0:
+    class_name: SandboxProvider
+    module_name: sandbox_provider
+  ExecFailureReasonType1:
+    class_name: ExecFailureReason
+    module_name: exec_failure_reason
+  ExecFailureReasonType2Type1:
+    class_name: ExecFailureReason
+    module_name: exec_failure_reason
+  ExecFailureReasonType3Type1:
+    class_name: ExecFailureReason
+    module_name: exec_failure_reason
+  SandboxFailureReasonType1:
+    class_name: SandboxFailureReason
+    module_name: sandbox_failure_reason
+  SandboxFailureReasonType2Type1:
+    class_name: SandboxFailureReason
+    module_name: sandbox_failure_reason
+  SandboxFailureReasonType3Type1:
+    class_name: SandboxFailureReason
+    module_name: sandbox_failure_reason
+  KeyCreateLimitActionType1:
+    class_name: KeyLimitAction
+    module_name: key_limit_action
+  KeyCreateLimitActionType2Type1:
+    class_name: KeyLimitAction
+    module_name: key_limit_action
+  KeyCreateLimitActionType3Type1:
+    class_name: KeyLimitAction
+    module_name: key_limit_action
+  KeyCreateLimitResetType1:
+    class_name: KeyLimitReset
+    module_name: key_limit_reset
+  KeyCreateLimitResetType2Type1:
+    class_name: KeyLimitReset
+    module_name: key_limit_reset
+  KeyCreateLimitResetType3Type1:
+    class_name: KeyLimitReset
+    module_name: key_limit_reset
+  KeyUpdateLimitActionType1:
+    class_name: KeyLimitAction
+    module_name: key_limit_action
+  KeyUpdateLimitActionType2Type1:
+    class_name: KeyLimitAction
+    module_name: key_limit_action
+  KeyUpdateLimitActionType3Type1:
+    class_name: KeyLimitAction
+    module_name: key_limit_action
+  KeyUpdateLimitResetType1:
+    class_name: KeyLimitReset
+    module_name: key_limit_reset
+  KeyUpdateLimitResetType2Type1:
+    class_name: KeyLimitReset
+    module_name: key_limit_reset
+  KeyUpdateLimitResetType3Type1:
+    class_name: KeyLimitReset
+    module_name: key_limit_reset
+  KeyUpdateAllowedProvidersType0Item:
+    class_name: KeyAllowedProvider
+    module_name: key_allowed_provider
+  KeyUpdateAllowedSandboxProvidersType0Item:
+    class_name: KeyAllowedSandboxProvider
+    module_name: key_allowed_sandbox_provider

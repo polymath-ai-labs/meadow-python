@@ -82,10 +82,11 @@ from ._generated.api.usage import get_pricing, get_retention, get_usage, list_us
 from ._generated.models import (
     AccessRequestCreate,
     AccessRequestReceived,
+    AuditLogList,
     Budget,
     BudgetWrite,
     BuildContext,
-    CreateKeyResponse201,
+    CreatedKey,
     DownloadFileArchive,
     Exec,
     ExecRequest,
@@ -94,47 +95,46 @@ from ._generated.models import (
     GetUsageGroupBy,
     Image,
     ImageCreate,
+    ImageList,
     Invite,
     InviteCreate,
     InviteLink,
+    InviteList,
     Key,
     KeyCreate,
+    KeyList,
     KeyRotate,
     KeyUpdate,
-    ListAuditLogsResponse200,
-    ListImagesResponse200,
-    ListInvitesResponse200,
-    ListKeysResponse200,
-    ListMembersResponse200,
-    ListProjectMembersResponse200,
-    ListProjectsResponse200,
-    ListProviderKeysResponse200,
-    ListSandboxesResponse200,
-    ListUsageRequestsResponse200,
     ListUsageRequestsStatus,
     Me,
     Member,
+    MemberList,
     Membership,
     MemberUpdate,
     PortAccess,
     PricingTable,
     Project,
     ProjectCreate,
+    ProjectList,
     ProjectMember,
+    ProjectMemberList,
     ProjectUpdate,
     ProviderKey,
+    ProviderKeyList,
     ProviderKeyWrite,
     ProviderSlug,
     Retention,
-    RotateKeyResponse200,
+    RotatedKey,
     Sandbox,
     SandboxCreate,
+    SandboxList,
     SandboxRoute,
     SandboxStatus,
     SandboxUpdate,
     SshAccess,
     UploadFileArchive,
     UsageReport,
+    UsageRequestList,
     UserPreferences,
     UserPreferencesWrite,
     WriteExecStdinBody,
@@ -586,7 +586,7 @@ def sandboxes_preview_route(
 
 def sandboxes_list(
     *, status: str | None, label: Sequence[str] | None, limit: int | None, cursor: str | None, timeout: Timeout
-) -> Call[ListSandboxesResponse200]:
+) -> Call[SandboxList]:
     kwargs = list_sandboxes._get_kwargs(
         **_not_none(
             status=SandboxStatus(status) if status else None,
@@ -595,7 +595,7 @@ def sandboxes_list(
             cursor=cursor,
         )
     )
-    return _call(kwargs, _parser(list_sandboxes, ListSandboxesResponse200), timeout=timeout)
+    return _call(kwargs, _parser(list_sandboxes, SandboxList), timeout=timeout)
 
 
 def sandboxes_get(sandbox_id: str, *, timeout: Timeout) -> Call[Sandbox]:
@@ -745,9 +745,9 @@ def images_create(
     )
 
 
-def images_list(*, limit: int | None, cursor: str | None, timeout: Timeout) -> Call[ListImagesResponse200]:
+def images_list(*, limit: int | None, cursor: str | None, timeout: Timeout) -> Call[ImageList]:
     kwargs = list_images._get_kwargs(**_not_none(limit=limit, cursor=cursor))
-    return _call(kwargs, _parser(list_images, ListImagesResponse200), timeout=timeout)
+    return _call(kwargs, _parser(list_images, ImageList), timeout=timeout)
 
 
 def images_get(image_id: str, *, timeout: Timeout) -> Call[Image]:
@@ -784,8 +784,8 @@ def projects_create(*, body: Mapping[str, Any], idempotency_key: str | None, tim
     return _call(kwargs, _parser(create_project, Project), timeout=timeout, auto_idempotency=idempotency_key is None)
 
 
-def projects_list(*, timeout: Timeout) -> Call[ListProjectsResponse200]:
-    return _call(list_projects._get_kwargs(), _parser(list_projects, ListProjectsResponse200), timeout=timeout)
+def projects_list(*, timeout: Timeout) -> Call[ProjectList]:
+    return _call(list_projects._get_kwargs(), _parser(list_projects, ProjectList), timeout=timeout)
 
 
 def projects_get(project_id: str, *, timeout: Timeout) -> Call[Project]:
@@ -801,9 +801,9 @@ def projects_delete(project_id: str, *, timeout: Timeout) -> Call[None]:
     return _call(delete_project._get_kwargs(project_id), _none, timeout=timeout)
 
 
-def projects_list_members(project_id: str, *, timeout: Timeout) -> Call[ListProjectMembersResponse200]:
+def projects_list_members(project_id: str, *, timeout: Timeout) -> Call[ProjectMemberList]:
     kwargs = list_project_members._get_kwargs(project_id)
-    return _call(kwargs, _parser(list_project_members, ListProjectMembersResponse200), timeout=timeout)
+    return _call(kwargs, _parser(list_project_members, ProjectMemberList), timeout=timeout)
 
 
 def projects_add_member(project_id: str, user_id: str, *, timeout: Timeout) -> Call[ProjectMember]:
@@ -818,13 +818,9 @@ def projects_remove_member(project_id: str, user_id: str, *, timeout: Timeout) -
 # Keys
 
 
-def keys_create(
-    *, body: Mapping[str, Any], idempotency_key: str | None, timeout: Timeout
-) -> Call[CreateKeyResponse201]:
+def keys_create(*, body: Mapping[str, Any], idempotency_key: str | None, timeout: Timeout) -> Call[CreatedKey]:
     kwargs = create_key._get_kwargs(body=_body(KeyCreate, body), idempotency_key=_idempotency(idempotency_key))
-    return _call(
-        kwargs, _parser(create_key, CreateKeyResponse201), timeout=timeout, auto_idempotency=idempotency_key is None
-    )
+    return _call(kwargs, _parser(create_key, CreatedKey), timeout=timeout, auto_idempotency=idempotency_key is None)
 
 
 def keys_list(
@@ -834,11 +830,11 @@ def keys_list(
     include_revoked: bool | None,
     include_expired: bool | None,
     timeout: Timeout,
-) -> Call[ListKeysResponse200]:
+) -> Call[KeyList]:
     kwargs = list_keys._get_kwargs(
         **_not_none(limit=limit, cursor=cursor, include_revoked=include_revoked, include_expired=include_expired)
     )
-    return _call(kwargs, _parser(list_keys, ListKeysResponse200), timeout=timeout)
+    return _call(kwargs, _parser(list_keys, KeyList), timeout=timeout)
 
 
 def keys_get(key_id: str, *, timeout: Timeout) -> Call[Key]:
@@ -860,12 +856,10 @@ def keys_revoke(key_id: str, *, timeout: Timeout) -> Call[None]:
 
 def keys_rotate(
     key_id: str, *, grace_period_seconds: int | None, idempotency_key: str | None, timeout: Timeout
-) -> Call[RotateKeyResponse200]:
+) -> Call[RotatedKey]:
     body = KeyRotate.from_dict(_not_none(grace_period_seconds=grace_period_seconds))
     kwargs = rotate_key._get_kwargs(key_id, body=body, idempotency_key=_idempotency(idempotency_key))
-    return _call(
-        kwargs, _parser(rotate_key, RotateKeyResponse200), timeout=timeout, auto_idempotency=idempotency_key is None
-    )
+    return _call(kwargs, _parser(rotate_key, RotatedKey), timeout=timeout, auto_idempotency=idempotency_key is None)
 
 
 # Budgets
@@ -894,13 +888,11 @@ def budgets_delete(project_id: str | None, *, timeout: Timeout) -> Call[None]:
 # Audit log
 
 
-def audit_logs_list(*, query: Mapping[str, Any], timeout: Timeout) -> Call[ListAuditLogsResponse200]:
+def audit_logs_list(*, query: Mapping[str, Any], timeout: Timeout) -> Call[AuditLogList]:
     values = _not_none(**query)
     if "type" in values:
         values["type_"] = values.pop("type")
-    return _call(
-        list_audit_logs._get_kwargs(**values), _parser(list_audit_logs, ListAuditLogsResponse200), timeout=timeout
-    )
+    return _call(list_audit_logs._get_kwargs(**values), _parser(list_audit_logs, AuditLogList), timeout=timeout)
 
 
 # Provider keys
@@ -915,10 +907,8 @@ def _provider(provider: str) -> ProviderSlug:
         raise MeadowError("invalid id in the request path: not a known provider") from None
 
 
-def provider_keys_list(*, timeout: Timeout) -> Call[ListProviderKeysResponse200]:
-    return _call(
-        list_provider_keys._get_kwargs(), _parser(list_provider_keys, ListProviderKeysResponse200), timeout=timeout
-    )
+def provider_keys_list(*, timeout: Timeout) -> Call[ProviderKeyList]:
+    return _call(list_provider_keys._get_kwargs(), _parser(list_provider_keys, ProviderKeyList), timeout=timeout)
 
 
 def provider_keys_set(provider: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[ProviderKey]:
@@ -947,12 +937,12 @@ def usage_get(*, query: Mapping[str, Any], timeout: Timeout) -> Call[UsageReport
     return _call(get_usage._get_kwargs(**values), _parser(get_usage, UsageReport), timeout=timeout)
 
 
-def usage_list_requests(*, query: Mapping[str, Any], timeout: Timeout) -> Call[ListUsageRequestsResponse200]:
+def usage_list_requests(*, query: Mapping[str, Any], timeout: Timeout) -> Call[UsageRequestList]:
     values = _not_none(**query)
     if "status" in values:
         values["status"] = ListUsageRequestsStatus(values["status"])
     kwargs = list_usage_requests._get_kwargs(**values)
-    return _call(kwargs, _parser(list_usage_requests, ListUsageRequestsResponse200), timeout=timeout)
+    return _call(kwargs, _parser(list_usage_requests, UsageRequestList), timeout=timeout)
 
 
 def usage_get_pricing(*, timeout: Timeout) -> Call[PricingTable]:
@@ -967,8 +957,8 @@ def usage_get_retention(*, timeout: Timeout) -> Call[Retention]:
 # People: the account's members, its invites, the signed-in person, and access requests
 
 
-def members_list(*, timeout: Timeout) -> Call[ListMembersResponse200]:
-    return _call(list_members._get_kwargs(), _parser(list_members, ListMembersResponse200), timeout=timeout)
+def members_list(*, timeout: Timeout) -> Call[MemberList]:
+    return _call(list_members._get_kwargs(), _parser(list_members, MemberList), timeout=timeout)
 
 
 def members_update(user_id: str, *, role: str, timeout: Timeout) -> Call[Member]:
@@ -980,8 +970,8 @@ def members_remove(user_id: str, *, timeout: Timeout) -> Call[None]:
     return _call(remove_member._get_kwargs(user_id), _none, timeout=timeout)
 
 
-def invites_list(*, timeout: Timeout) -> Call[ListInvitesResponse200]:
-    return _call(list_invites._get_kwargs(), _parser(list_invites, ListInvitesResponse200), timeout=timeout)
+def invites_list(*, timeout: Timeout) -> Call[InviteList]:
+    return _call(list_invites._get_kwargs(), _parser(list_invites, InviteList), timeout=timeout)
 
 
 def invites_create(*, email: str, role: str, timeout: Timeout) -> Call[Invite]:

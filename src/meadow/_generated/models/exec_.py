@@ -7,9 +7,7 @@ from typing import Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..models.exec_failure_reason_type_1 import ExecFailureReasonType1
-from ..models.exec_failure_reason_type_2_type_1 import ExecFailureReasonType2Type1
-from ..models.exec_failure_reason_type_3_type_1 import ExecFailureReasonType3Type1
+from ..models.exec_failure_reason import ExecFailureReason
 from ..models.exec_status import ExecStatus
 from ..types import UNSET, Unset
 
@@ -31,8 +29,7 @@ class Exec:
               says why. This value is new (2026-11-24): a client with a fixed list of
               statuses must add it, and should treat any status other than `running` as
               final.
-        failure_reason (ExecFailureReasonType1 | ExecFailureReasonType2Type1 | ExecFailureReasonType3Type1 | None |
-            Unset): Set when `status` is `failed`.
+        failure_reason (ExecFailureReason | None | Unset): Set when `status` is `failed`.
 
             - `state_lost`: the command's state inside the sandbox (its files under
               `/tmp/.meadow-exec`, or the process that supervises it) was gone for more
@@ -66,9 +63,7 @@ class Exec:
 
     id: str
     status: ExecStatus
-    failure_reason: (
-        ExecFailureReasonType1 | ExecFailureReasonType2Type1 | ExecFailureReasonType3Type1 | None | Unset
-    ) = UNSET
+    failure_reason: ExecFailureReason | None | Unset = UNSET
     exit_code: int | None | Unset = UNSET
     stdout: str | Unset = _attrs_field(default=UNSET, repr=False)
     stderr: str | Unset = _attrs_field(default=UNSET, repr=False)
@@ -89,11 +84,7 @@ class Exec:
         failure_reason: None | str | Unset
         if isinstance(self.failure_reason, Unset):
             failure_reason = UNSET
-        elif isinstance(self.failure_reason, ExecFailureReasonType1):
-            failure_reason = self.failure_reason.value
-        elif isinstance(self.failure_reason, ExecFailureReasonType2Type1):
-            failure_reason = self.failure_reason.value
-        elif isinstance(self.failure_reason, ExecFailureReasonType3Type1):
+        elif isinstance(self.failure_reason, ExecFailureReason):
             failure_reason = self.failure_reason.value
         else:
             failure_reason = self.failure_reason
@@ -166,9 +157,7 @@ class Exec:
 
         status = ExecStatus(d.pop("status"))
 
-        def _parse_failure_reason(
-            data: object,
-        ) -> ExecFailureReasonType1 | ExecFailureReasonType2Type1 | ExecFailureReasonType3Type1 | None | Unset:
+        def _parse_failure_reason(data: object) -> ExecFailureReason | None | Unset:
             if data is None:
                 return data
             if isinstance(data, Unset):
@@ -176,30 +165,12 @@ class Exec:
             try:
                 if not isinstance(data, str):
                     raise TypeError()
-                failure_reason_type_1 = ExecFailureReasonType1(data)
+                failure_reason_type_1 = ExecFailureReason(data)
 
                 return failure_reason_type_1
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
-            try:
-                if not isinstance(data, str):
-                    raise TypeError()
-                failure_reason_type_2_type_1 = ExecFailureReasonType2Type1(data)
-
-                return failure_reason_type_2_type_1
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            try:
-                if not isinstance(data, str):
-                    raise TypeError()
-                failure_reason_type_3_type_1 = ExecFailureReasonType3Type1(data)
-
-                return failure_reason_type_3_type_1
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            return cast(
-                ExecFailureReasonType1 | ExecFailureReasonType2Type1 | ExecFailureReasonType3Type1 | None | Unset, data
-            )
+            return cast(ExecFailureReason | None | Unset, data)
 
         failure_reason = _parse_failure_reason(d.pop("failure_reason", UNSET))
 

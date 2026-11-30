@@ -10,6 +10,11 @@ All notable changes to this project are written here. The format follows [Keep a
   - `sandboxes.route` is `sandboxes.preview_route`, and `sandboxes.get_port` is `sandboxes.get_port_access`.
   - The methods that store a value are named `set`: `budgets.set`, `budgets.set_project`, `provider_keys.set` and `me.set_preferences` (they were `put`, `put_project`, `put` and `put_preferences`).
 - `meadow.check_base_url` is no longer exported. The client checks `base_url` itself.
+- No type in `meadow.types` carries a status code or a generator branch number in its name:
+  - `CreateKeyResponse201` is `CreatedKey`, and `RotateKeyResponse200` is `RotatedKey`.
+  - Each `List...Response200` is named for what it holds, such as `SandboxList` and `KeyList`. Their `object` enums are one `ListObject`.
+  - A nullable enum is one class: `SandboxProvider`, `SandboxFailureReason`, `ExecFailureReason`, `KeyLimitAction` and `KeyLimitReset` replace the `...Type0`, `...Type1`, `...Type2Type1` and `...Type3Type1` classes. `KeyUpdate` uses `KeyAllowedProvider` and `KeyAllowedSandboxProvider`, as `KeyCreate` does.
+  - `BudgetWriteNotificationChannelType0` is `BudgetNotificationChannel`.
 
 ### Added
 

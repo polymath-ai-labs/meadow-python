@@ -9,12 +9,8 @@ from attrs import field as _attrs_field
 
 from ..models.key_allowed_provider import KeyAllowedProvider
 from ..models.key_allowed_sandbox_provider import KeyAllowedSandboxProvider
-from ..models.key_create_limit_action_type_1 import KeyCreateLimitActionType1
-from ..models.key_create_limit_action_type_2_type_1 import KeyCreateLimitActionType2Type1
-from ..models.key_create_limit_action_type_3_type_1 import KeyCreateLimitActionType3Type1
-from ..models.key_create_limit_reset_type_1 import KeyCreateLimitResetType1
-from ..models.key_create_limit_reset_type_2_type_1 import KeyCreateLimitResetType2Type1
-from ..models.key_create_limit_reset_type_3_type_1 import KeyCreateLimitResetType3Type1
+from ..models.key_limit_action import KeyLimitAction
+from ..models.key_limit_reset import KeyLimitReset
 from ..models.key_scope import KeyScope
 from ..types import UNSET, Unset
 
@@ -114,8 +110,8 @@ class Key:
             A minted key does not need a `limit` of its own. It spends from what the
             keys above it have left. When it has one, it cannot be higher than the
             minting key's.
-        limit_action (KeyCreateLimitActionType1 | KeyCreateLimitActionType2Type1 | KeyCreateLimitActionType3Type1 | None
-            | Unset): What happens to running sandboxes when this key's `limit` is spent. The
+        limit_action (KeyLimitAction | None | Unset): What happens to running sandboxes when this key's `limit` is
+            spent. The
             `limit` counts model spend only, so only model calls can spend it. Null
             or left out, the default, leaves them running: only new sandboxes and
             model calls are refused. `stop_sandboxes` also deletes every running
@@ -134,8 +130,8 @@ class Key:
             count and the create are one database transaction, so two creates sent
             together cannot both take the last place. A create past the cap returns
             403 `key_sandbox_limit_exceeded`. It counts sandboxes, not dollars.
-        limit_reset (KeyCreateLimitResetType1 | KeyCreateLimitResetType2Type1 | KeyCreateLimitResetType3Type1 | None |
-            Unset): When the key's `max_requests`, `max_tokens` and `limit` counters go back to zero. The
+        limit_reset (KeyLimitReset | None | Unset): When the key's `max_requests`, `max_tokens` and `limit` counters go
+            back to zero. The
             name, the values and the clock are OpenRouter's `limit_reset`: `daily` resets
             at midnight UTC, `weekly` on Monday at midnight UTC (weeks run Monday to
             Sunday), `monthly` on the first of the month at midnight UTC. Null or left
@@ -225,13 +221,9 @@ class Key:
     max_requests: int | None | Unset = UNSET
     max_tokens: int | None | Unset = UNSET
     limit: float | None | Unset = UNSET
-    limit_action: (
-        KeyCreateLimitActionType1 | KeyCreateLimitActionType2Type1 | KeyCreateLimitActionType3Type1 | None | Unset
-    ) = UNSET
+    limit_action: KeyLimitAction | None | Unset = UNSET
     max_sandboxes: int | None | Unset = UNSET
-    limit_reset: (
-        KeyCreateLimitResetType1 | KeyCreateLimitResetType2Type1 | KeyCreateLimitResetType3Type1 | None | Unset
-    ) = UNSET
+    limit_reset: KeyLimitReset | None | Unset = UNSET
     last4: str | Unset = UNSET
     disabled: bool | Unset = UNSET
     requests_used: int | Unset = UNSET
@@ -312,11 +304,7 @@ class Key:
         limit_action: None | str | Unset
         if isinstance(self.limit_action, Unset):
             limit_action = UNSET
-        elif isinstance(self.limit_action, KeyCreateLimitActionType1):
-            limit_action = self.limit_action.value
-        elif isinstance(self.limit_action, KeyCreateLimitActionType2Type1):
-            limit_action = self.limit_action.value
-        elif isinstance(self.limit_action, KeyCreateLimitActionType3Type1):
+        elif isinstance(self.limit_action, KeyLimitAction):
             limit_action = self.limit_action.value
         else:
             limit_action = self.limit_action
@@ -330,11 +318,7 @@ class Key:
         limit_reset: None | str | Unset
         if isinstance(self.limit_reset, Unset):
             limit_reset = UNSET
-        elif isinstance(self.limit_reset, KeyCreateLimitResetType1):
-            limit_reset = self.limit_reset.value
-        elif isinstance(self.limit_reset, KeyCreateLimitResetType2Type1):
-            limit_reset = self.limit_reset.value
-        elif isinstance(self.limit_reset, KeyCreateLimitResetType3Type1):
+        elif isinstance(self.limit_reset, KeyLimitReset):
             limit_reset = self.limit_reset.value
         else:
             limit_reset = self.limit_reset
@@ -563,9 +547,7 @@ class Key:
 
         limit = _parse_limit(d.pop("limit", UNSET))
 
-        def _parse_limit_action(
-            data: object,
-        ) -> KeyCreateLimitActionType1 | KeyCreateLimitActionType2Type1 | KeyCreateLimitActionType3Type1 | None | Unset:
+        def _parse_limit_action(data: object) -> KeyLimitAction | None | Unset:
             if data is None:
                 return data
             if isinstance(data, Unset):
@@ -573,35 +555,12 @@ class Key:
             try:
                 if not isinstance(data, str):
                     raise TypeError()
-                limit_action_type_1 = KeyCreateLimitActionType1(data)
+                limit_action_type_1 = KeyLimitAction(data)
 
                 return limit_action_type_1
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
-            try:
-                if not isinstance(data, str):
-                    raise TypeError()
-                limit_action_type_2_type_1 = KeyCreateLimitActionType2Type1(data)
-
-                return limit_action_type_2_type_1
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            try:
-                if not isinstance(data, str):
-                    raise TypeError()
-                limit_action_type_3_type_1 = KeyCreateLimitActionType3Type1(data)
-
-                return limit_action_type_3_type_1
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            return cast(
-                KeyCreateLimitActionType1
-                | KeyCreateLimitActionType2Type1
-                | KeyCreateLimitActionType3Type1
-                | None
-                | Unset,
-                data,
-            )
+            return cast(KeyLimitAction | None | Unset, data)
 
         limit_action = _parse_limit_action(d.pop("limit_action", UNSET))
 
@@ -614,9 +573,7 @@ class Key:
 
         max_sandboxes = _parse_max_sandboxes(d.pop("max_sandboxes", UNSET))
 
-        def _parse_limit_reset(
-            data: object,
-        ) -> KeyCreateLimitResetType1 | KeyCreateLimitResetType2Type1 | KeyCreateLimitResetType3Type1 | None | Unset:
+        def _parse_limit_reset(data: object) -> KeyLimitReset | None | Unset:
             if data is None:
                 return data
             if isinstance(data, Unset):
@@ -624,31 +581,12 @@ class Key:
             try:
                 if not isinstance(data, str):
                     raise TypeError()
-                limit_reset_type_1 = KeyCreateLimitResetType1(data)
+                limit_reset_type_1 = KeyLimitReset(data)
 
                 return limit_reset_type_1
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
-            try:
-                if not isinstance(data, str):
-                    raise TypeError()
-                limit_reset_type_2_type_1 = KeyCreateLimitResetType2Type1(data)
-
-                return limit_reset_type_2_type_1
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            try:
-                if not isinstance(data, str):
-                    raise TypeError()
-                limit_reset_type_3_type_1 = KeyCreateLimitResetType3Type1(data)
-
-                return limit_reset_type_3_type_1
-            except (TypeError, ValueError, AttributeError, KeyError):
-                pass
-            return cast(
-                KeyCreateLimitResetType1 | KeyCreateLimitResetType2Type1 | KeyCreateLimitResetType3Type1 | None | Unset,
-                data,
-            )
+            return cast(KeyLimitReset | None | Unset, data)
 
         limit_reset = _parse_limit_reset(d.pop("limit_reset", UNSET))
 

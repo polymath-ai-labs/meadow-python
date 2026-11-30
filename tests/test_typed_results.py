@@ -28,6 +28,7 @@ SANDBOX = "sbx_0000000000000000000000a1"
 REQUEST_ID = "req_000000000000000000000001"
 T0 = "2026-01-01T00:00:00Z"
 KEY_BODY = {"id": "key_0000000000000000000000k1", "project_id": "prj_0000000000000000000000p1", "created_at": T0}
+SANDBOX_BODY = {"id": SANDBOX, "status": "failed", "project_id": "prj_0000000000000000000000p1", "created_at": T0}
 
 
 # Request id on success
@@ -93,6 +94,22 @@ def test_every_generated_model_has_the_request_id_field() -> None:
         if attrs.has(getattr(types, name)) and "_request_id" not in attrs.fields_dict(getattr(types, name))
     ]
     assert [name for name in missing if not name.endswith(("Create", "Update", "Write"))] == []
+
+
+def test_no_public_type_name_carries_a_status_code_or_a_branch_number() -> None:
+    """``CreateKeyResponse201`` or ``SandboxProviderType0`` is the generator's
+    name, not the API's. A new one gets a name in
+    scripts/openapi-python-client.yaml (``class_overrides``)."""
+    assert [name for name in types.__all__ if re.search(r"\d{3}|Type\d", name)] == []
+
+
+def test_a_nullable_enum_is_one_class() -> None:
+    sandbox = types.Sandbox.from_dict({**SANDBOX_BODY, "failure_reason": "timeout", "provider": "modal"})
+    assert sandbox.failure_reason is types.SandboxFailureReason.TIMEOUT
+    assert sandbox.provider is types.SandboxProvider.MODAL
+    unknown = types.Sandbox.from_dict({**SANDBOX_BODY, "failure_reason": "brand_new", "provider": None})
+    assert (unknown.failure_reason, unknown.provider) == ("brand_new", None)
+    assert types.KeyUpdate.from_dict({"limit_reset": "daily"}).limit_reset is types.KeyLimitReset.DAILY
 
 
 # Typed results
