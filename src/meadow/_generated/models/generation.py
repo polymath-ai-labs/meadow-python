@@ -97,6 +97,9 @@ class Generation:
             cost_status (None | str): Meadow. How the cost was found, as on `GET /v1/usage/requests`: `price_table`,
                 `provider_reported`, `price_estimated`, `price_unknown` and so on. Example: price_table.
             cost_reason (None | str): Meadow. Why the cost is unknown or an estimate, as on `GET /v1/usage/requests`.
+            error_code (None | str): Meadow. The `error.code` Meadow answered with when it refused or failed the call, such
+                as `key_request_limit_exceeded` or `budget_exceeded`. `null` for a served call, for a provider error passed
+                through as written, and for calls before 2026-11-30.
     """
 
     id: str
@@ -154,6 +157,7 @@ class Generation:
     first_byte_ms: int | None
     cost_status: None | str
     cost_reason: None | str
+    error_code: None | str
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -308,6 +312,9 @@ class Generation:
         cost_reason: None | str
         cost_reason = self.cost_reason
 
+        error_code: None | str
+        error_code = self.error_code
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -367,6 +374,7 @@ class Generation:
                 "first_byte_ms": first_byte_ms,
                 "cost_status": cost_status,
                 "cost_reason": cost_reason,
+                "error_code": error_code,
             }
         )
 
@@ -687,6 +695,13 @@ class Generation:
 
         cost_reason = _parse_cost_reason(d.pop("cost_reason"))
 
+        def _parse_error_code(data: object) -> None | str:
+            if data is None:
+                return data
+            return cast(None | str, data)
+
+        error_code = _parse_error_code(d.pop("error_code"))
+
         generation = cls(
             id=id,
             upstream_id=upstream_id,
@@ -743,6 +758,7 @@ class Generation:
             first_byte_ms=first_byte_ms,
             cost_status=cost_status,
             cost_reason=cost_reason,
+            error_code=error_code,
         )
 
         generation.additional_properties = d

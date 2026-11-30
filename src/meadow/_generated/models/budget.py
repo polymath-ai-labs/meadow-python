@@ -43,11 +43,13 @@ class Budget:
         updated_at (datetime.datetime): When it was last replaced.
         hard_limit (bool | Unset): False, the default: the budget only alerts and never refuses a call. True
             makes `limit_usd` a ceiling for the window. The dollars counted are model
-            spend as it happens, at list price, and sandbox spend once the vendor has
-            reported it after the sandbox ended (Daytona and Modal). Once
-            they reach it, model calls and sandbox creates in its scope are refused
-            with 402 `budget_exceeded`, and a call whose reserved estimate does not fit
-            what is left is refused the same way. A key in the scope of a hard budget is
+            spend as it happens, at list price, and sandbox spend: a sandbox create
+            holds the most the sandbox can cost, and when it ends it is charged the
+            provider's figure, or its list rate times the seconds it ran until the
+            provider reports one. Once they reach it, model calls and sandbox creates
+            in its scope are refused with 402 `budget_exceeded`, and a call or a
+            sandbox whose held estimate does not fit what is left is refused the same
+            way. A key in the scope of a hard budget is
             held to the rules of a key with a dollar `limit`: a model call must send an
             output cap, and a route that includes a provider with no price is refused
             with 403 `key_spend_price_unknown`.

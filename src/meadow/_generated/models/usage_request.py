@@ -93,6 +93,12 @@ class UsageRequest:
             byte. `null` on every other record and when the call held nothing.
         held_tokens (int | None | Unset): Tokens the call held against the key's token limit, on the same records as
             `held_usd`. Charged to the limit when the hold ends. `null` otherwise.
+        error_code (None | str | Unset): The `error.code` Meadow answered with when it refused or failed the call, the
+            same code as in the error body: for example `key_request_limit_exceeded` (the key reached `max_requests`),
+            `key_token_limit_exceeded`, `key_spend_limit_exceeded`, `budget_exceeded`, `no_provider_key` or
+            `all_providers_failed`. The codes are listed in the errors guide. `null` for a served call, for a provider error
+            passed through as written (read `status`), on an `abandoned_attempt`, and on records written before 2026-11-30.
+            Example: key_request_limit_exceeded.
     """
 
     id: str
@@ -127,6 +133,7 @@ class UsageRequest:
     provider_request_id: None | str | Unset = UNSET
     held_usd: float | None | Unset = UNSET
     held_tokens: int | None | Unset = UNSET
+    error_code: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -279,6 +286,12 @@ class UsageRequest:
         else:
             held_tokens = self.held_tokens
 
+        error_code: None | str | Unset
+        if isinstance(self.error_code, Unset):
+            error_code = UNSET
+        else:
+            error_code = self.error_code
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -339,6 +352,8 @@ class UsageRequest:
             field_dict["held_usd"] = held_usd
         if held_tokens is not UNSET:
             field_dict["held_tokens"] = held_tokens
+        if error_code is not UNSET:
+            field_dict["error_code"] = error_code
 
         return field_dict
 
@@ -556,6 +571,15 @@ class UsageRequest:
 
         held_tokens = _parse_held_tokens(d.pop("held_tokens", UNSET))
 
+        def _parse_error_code(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        error_code = _parse_error_code(d.pop("error_code", UNSET))
+
         usage_request = cls(
             id=id,
             occurred_at=occurred_at,
@@ -589,6 +613,7 @@ class UsageRequest:
             provider_request_id=provider_request_id,
             held_usd=held_usd,
             held_tokens=held_tokens,
+            error_code=error_code,
         )
 
         usage_request.additional_properties = d
