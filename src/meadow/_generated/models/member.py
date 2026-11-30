@@ -24,7 +24,7 @@ class Member:
             Read-only): every read. The dashboard labels `viewer` "Read-only".
         created_at (datetime.datetime): When the person joined the account.
         invited_by (None | str): The user id of the person who sent the invite. Null for the first owner.
-        last_seen_at (datetime.datetime): The person's last request
+        last_seen_at (datetime.datetime): The person's last request, written at most every 5 minutes.
     """
 
     user_id: str

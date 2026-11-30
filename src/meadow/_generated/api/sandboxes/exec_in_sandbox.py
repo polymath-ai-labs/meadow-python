@@ -139,6 +139,11 @@ def sync_detailed(
     **Stream.** The response is server-sent events. The same 60 second default
     timeout applies.
 
+    A foreground or streamed command keeps running when the client disconnects,
+    until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
+    killed, and sending the call again runs the command a second time. Run a
+    command you may need to stop with `background: true`.
+
     | Event | `data` | When |
     | --- | --- | --- |
     | `stdout` | A JSON string with a chunk of output | Zero or more times. |
@@ -277,6 +282,11 @@ def sync(
     **Stream.** The response is server-sent events. The same 60 second default
     timeout applies.
 
+    A foreground or streamed command keeps running when the client disconnects,
+    until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
+    killed, and sending the call again runs the command a second time. Run a
+    command you may need to stop with `background: true`.
+
     | Event | `data` | When |
     | --- | --- | --- |
     | `stdout` | A JSON string with a chunk of output | Zero or more times. |
@@ -409,6 +419,11 @@ async def asyncio_detailed(
 
     **Stream.** The response is server-sent events. The same 60 second default
     timeout applies.
+
+    A foreground or streamed command keeps running when the client disconnects,
+    until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
+    killed, and sending the call again runs the command a second time. Run a
+    command you may need to stop with `background: true`.
 
     | Event | `data` | When |
     | --- | --- | --- |
@@ -545,6 +560,11 @@ async def asyncio(
 
     **Stream.** The response is server-sent events. The same 60 second default
     timeout applies.
+
+    A foreground or streamed command keeps running when the client disconnects,
+    until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
+    killed, and sending the call again runs the command a second time. Run a
+    command you may need to stop with `background: true`.
 
     | Event | `data` | When |
     | --- | --- | --- |

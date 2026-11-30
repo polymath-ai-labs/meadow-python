@@ -20,7 +20,8 @@ T = TypeVar("T", bound="Project")
 class Project:
     """
     Attributes:
-        name (str): A name for people. Required on create. Must not be empty. It need not be unique.
+        name (str): A name for people. Required on create. Must not be empty, and at most 128 characters after trimming.
+            It need not be unique.
         id (str): The project id.
         restricted (bool): When true, a `member` or `viewer` sees the project only after `addProjectMember`. Owners,
             admins and keys are not affected.

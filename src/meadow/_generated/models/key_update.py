@@ -20,7 +20,8 @@ class KeyUpdate:
     """The fields of a key that can be changed. Every field is optional. A field left out is not changed.
 
     Attributes:
-        name (None | str | Unset): A label for people. Null clears it.
+        name (None | str | Unset): A label for people, at most 128 characters after trimming. Null, or only spaces,
+            clears it.
         disabled (bool | Unset): True switches the key off: it and every key minted from it return 401 until it is set
             to false. Cannot be null.
         max_requests (int | None | Unset): The new request limit. Null removes the limit. It cannot be higher than the

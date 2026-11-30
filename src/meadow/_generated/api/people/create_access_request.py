@@ -83,7 +83,7 @@ def sync_detailed(
      It needs no key and no session, and it is the only public write.
     The Meadow website calls it from its server when someone fills in the access
     form. It stores the request for Meadow's operators, who approve it with
-    `meadow access approve`. It grants nothing, sends no email, and writes no audit
+    `meadowd access approve`. It grants nothing, sends no email, and writes no audit
     entry. An approval is audited.
 
     Every valid request gets the same answer, 202 `{"status":"received"}`, whether
@@ -135,7 +135,7 @@ def sync(
      It needs no key and no session, and it is the only public write.
     The Meadow website calls it from its server when someone fills in the access
     form. It stores the request for Meadow's operators, who approve it with
-    `meadow access approve`. It grants nothing, sends no email, and writes no audit
+    `meadowd access approve`. It grants nothing, sends no email, and writes no audit
     entry. An approval is audited.
 
     Every valid request gets the same answer, 202 `{"status":"received"}`, whether
@@ -182,7 +182,7 @@ async def asyncio_detailed(
      It needs no key and no session, and it is the only public write.
     The Meadow website calls it from its server when someone fills in the access
     form. It stores the request for Meadow's operators, who approve it with
-    `meadow access approve`. It grants nothing, sends no email, and writes no audit
+    `meadowd access approve`. It grants nothing, sends no email, and writes no audit
     entry. An approval is audited.
 
     Every valid request gets the same answer, 202 `{"status":"received"}`, whether
@@ -232,7 +232,7 @@ async def asyncio(
      It needs no key and no session, and it is the only public write.
     The Meadow website calls it from its server when someone fills in the access
     form. It stores the request for Meadow's operators, who approve it with
-    `meadow access approve`. It grants nothing, sends no email, and writes no audit
+    `meadowd access approve`. It grants nothing, sends no email, and writes no audit
     entry. An approval is audited.
 
     Every valid request gets the same answer, 202 `{"status":"received"}`, whether

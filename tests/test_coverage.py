@@ -66,6 +66,7 @@ WRAPPED = {
     "listUsageRequests": "usage.list_requests",
     "getPricing": "usage.get_pricing",
     "getRetention": "usage.get_retention",
+    "getGeneration": "usage.get_generation",
     "listMembers": "members.list",
     "updateMember": "members.update",
     "removeMember": "members.remove",

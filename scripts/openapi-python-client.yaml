@@ -172,3 +172,17 @@ class_overrides:
   ErrorDetailRetry:
     class_name: ErrorRetry
     module_name: error_retry
+  # ModelRouting.sort is a strategy name, or an object with the strategy in
+  # `by`. The two enums hold the same names, so they are one class.
+  ModelRoutingSortType0:
+    class_name: ModelRoutingSortBy
+    module_name: model_routing_sort_by
+  ModelRoutingSortType1:
+    class_name: ModelRoutingSortOptions
+    module_name: model_routing_sort_options
+  ModelRoutingSortOptionsBy:
+    class_name: ModelRoutingSortBy
+    module_name: model_routing_sort_by
+  ModelRoutingSortOptionsPartition:
+    class_name: ModelRoutingSortPartition
+    module_name: model_routing_sort_partition

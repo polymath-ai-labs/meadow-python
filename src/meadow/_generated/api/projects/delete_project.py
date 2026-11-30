@@ -79,11 +79,20 @@ def sync_detailed(
 ) -> Response[Any | Error]:
     """Delete a project
 
-     Deletes the project and every API key in it. This cannot be undone.
+     Deletes the project and revokes every API key in it. This cannot be undone.
+    The project is gone for every route: reading, changing or deleting it again
+    returns 404, and no key can be minted into it. Its keys are kept as revoked
+    keys: `GET /v1/keys/{key_id}` and `GET /v1/keys` still return them, with
+    `revoked_at` set and `project_id` naming the deleted project, and their
+    secrets get 401 `api_key_revoked` like any revoked key. A key revoked before
+    keeps its first `revoked_at`. Each key that was not revoked gets an
+    `api_key.deleted` audit entry with `reason` `project.deleted`.
 
     The call returns 409, with a message that names the reason, while any of these
     holds. A refused delete removes nothing.
 
+    - The project is the account's last one: `error.code` is `last_project`. An
+      account keeps at least one project. Create another project first.
     - The project has sandboxes that are not `terminated` or `failed`, or sandboxes
       Meadow is still removing at the vendor. A sandbox whose create failed without
       a clear answer from the vendor can block the delete until that sandbox's own
@@ -128,11 +137,20 @@ def sync(
 ) -> Any | Error | None:
     """Delete a project
 
-     Deletes the project and every API key in it. This cannot be undone.
+     Deletes the project and revokes every API key in it. This cannot be undone.
+    The project is gone for every route: reading, changing or deleting it again
+    returns 404, and no key can be minted into it. Its keys are kept as revoked
+    keys: `GET /v1/keys/{key_id}` and `GET /v1/keys` still return them, with
+    `revoked_at` set and `project_id` naming the deleted project, and their
+    secrets get 401 `api_key_revoked` like any revoked key. A key revoked before
+    keeps its first `revoked_at`. Each key that was not revoked gets an
+    `api_key.deleted` audit entry with `reason` `project.deleted`.
 
     The call returns 409, with a message that names the reason, while any of these
     holds. A refused delete removes nothing.
 
+    - The project is the account's last one: `error.code` is `last_project`. An
+      account keeps at least one project. Create another project first.
     - The project has sandboxes that are not `terminated` or `failed`, or sandboxes
       Meadow is still removing at the vendor. A sandbox whose create failed without
       a clear answer from the vendor can block the delete until that sandbox's own
@@ -172,11 +190,20 @@ async def asyncio_detailed(
 ) -> Response[Any | Error]:
     """Delete a project
 
-     Deletes the project and every API key in it. This cannot be undone.
+     Deletes the project and revokes every API key in it. This cannot be undone.
+    The project is gone for every route: reading, changing or deleting it again
+    returns 404, and no key can be minted into it. Its keys are kept as revoked
+    keys: `GET /v1/keys/{key_id}` and `GET /v1/keys` still return them, with
+    `revoked_at` set and `project_id` naming the deleted project, and their
+    secrets get 401 `api_key_revoked` like any revoked key. A key revoked before
+    keeps its first `revoked_at`. Each key that was not revoked gets an
+    `api_key.deleted` audit entry with `reason` `project.deleted`.
 
     The call returns 409, with a message that names the reason, while any of these
     holds. A refused delete removes nothing.
 
+    - The project is the account's last one: `error.code` is `last_project`. An
+      account keeps at least one project. Create another project first.
     - The project has sandboxes that are not `terminated` or `failed`, or sandboxes
       Meadow is still removing at the vendor. A sandbox whose create failed without
       a clear answer from the vendor can block the delete until that sandbox's own
@@ -219,11 +246,20 @@ async def asyncio(
 ) -> Any | Error | None:
     """Delete a project
 
-     Deletes the project and every API key in it. This cannot be undone.
+     Deletes the project and revokes every API key in it. This cannot be undone.
+    The project is gone for every route: reading, changing or deleting it again
+    returns 404, and no key can be minted into it. Its keys are kept as revoked
+    keys: `GET /v1/keys/{key_id}` and `GET /v1/keys` still return them, with
+    `revoked_at` set and `project_id` naming the deleted project, and their
+    secrets get 401 `api_key_revoked` like any revoked key. A key revoked before
+    keeps its first `revoked_at`. Each key that was not revoked gets an
+    `api_key.deleted` audit entry with `reason` `project.deleted`.
 
     The call returns 409, with a message that names the reason, while any of these
     holds. A refused delete removes nothing.
 
+    - The project is the account's last one: `error.code` is `last_project`. An
+      account keeps at least one project. Create another project first.
     - The project has sandboxes that are not `terminated` or `failed`, or sandboxes
       Meadow is still removing at the vendor. A sandbox whose create failed without
       a clear answer from the vendor can block the delete until that sandbox's own

@@ -17,7 +17,7 @@ class Invite:
     """
     Attributes:
         id (str): The invite id (`inv_...`), 130 random bits.
-        email (str): The invited address
+        email (str): The invited address, lowercased.
         role (Role): A person's role in the account. `owner`: everything, and people. `admin`:
             everything except people. `member`: keys without the `admin` scope that they
             minted, stopping sandboxes, deleting images, and every read. `viewer` (shown as

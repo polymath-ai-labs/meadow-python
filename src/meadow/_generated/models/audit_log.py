@@ -32,8 +32,9 @@ class AuditLog:
                 | `api_key.created` | A key was minted. |
                 | `api_key.updated` | A key's name, limits, `limit_action` or `disabled` changed. |
                 | `api_key.deleted` | A key was revoked, with every key minted from it. When a person's removal, lower role or
-                lost project access revoked it, `details` holds `reason` (`member.removed`, `member.updated`, `access.revoked`,
-                `project_member.removed` or `project.updated`) and the `user_id` of the person who minted it. |
+                lost project access revoked it, or its project was deleted, `details` holds `reason` (`member.removed`,
+                `member.updated`, `access.revoked`, `project_member.removed`, `project.updated` or `project.deleted`) and the
+                `user_id` of the person who minted it. |
                 | `api_key.rotated` | A key's secret was replaced. `details` holds `grace_period_seconds` when the request sent
                 it. Never a secret. |
                 | `project.created` | A project was created. |
@@ -63,7 +64,8 @@ class AuditLog:
                 `stop_sandboxes` spent its `limit`. |
             effective_at (datetime.datetime): When the change was made.
             actor (AuditLogActor): Who made the change.
-            project_id (None | str): The project the change is about. Null for a change to the account
+            project_id (None | str): The project the change is about. Null for a change to the account, such as a provider
+                key or the account budget.
             resource_id (None | str): The id of what changed: a key id, a project id, a provider name, a budget id or a
                 sandbox id.
             request_id (None | str): The `x-request-id` of the request that made the change. Null when `actor.type` is

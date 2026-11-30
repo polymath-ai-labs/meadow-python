@@ -42,6 +42,7 @@ from ._generated.models import (
     CreatedKey,
     Exec,
     ExecResult,
+    Generation,
     Image,
     Invite,
     InviteLink,
@@ -2319,7 +2320,13 @@ class AsyncProjects(_AsyncResource):
             webhook_url: Where to send the events of sandboxes that set no
                 ``webhook_url`` of their own. It must be https.
             max_sandboxes: The most sandboxes of this project alive at once.
-            routing: Defaults for every model request made with this project's keys.
+            routing: Defaults for every request made with this project's keys,
+                such as ``{"models": {"sort": "price", "max_price": {"prompt": 1,
+                "completion": 4}}}``. ``models`` takes the fields of a model
+                call's ``provider`` (``order``, ``only``, ``ignore``,
+                ``allow_fallbacks``, ``sort``, ``max_price`` in US dollars per
+                million tokens) and ``per_model`` overrides; ``sandboxes`` and
+                ``lock`` are the sandbox defaults and the lock.
             idempotency_key: The ``Idempotency-Key`` to send. Left out, the client
                 makes one. With a session token none is made.
             extra_body: Fields to add to the JSON body.
@@ -2419,6 +2426,7 @@ class AsyncProjects(_AsyncResource):
             webhook_url: The new webhook URL. None sends null, which removes it.
             max_sandboxes: The new cap. None sends null, which removes it.
             routing: The new routing, which replaces the old one as a whole.
+                It takes the fields of ``create``'s ``routing``.
                 None sends nothing.
             rotate_webhook_secret: True replaces the webhook secret. The new one
                 is in this answer only, and the old one keeps working for 24 hours.
@@ -2963,7 +2971,8 @@ class AsyncProviderKeys(_AsyncResource):
             credentials: The vendor's fields. ``modal`` takes ``token_id`` and
                 ``token_secret``; most model providers take ``api_key``.
             project_ids: The projects that may use the key. Left out or None,
-                every project; ``[]``, none.
+                every project. ``[]`` is sent as written and the API refuses it
+                with ``BadRequestError``.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
             max_retries: Retries for this call, in place of the client's ``max_retries``.
@@ -3051,7 +3060,7 @@ class AsyncProviderKeys(_AsyncResource):
 
 
 class AsyncUsage(_AsyncResource):
-    """Usage records, totals, list prices and retention: ``client.usage``."""
+    """Usage records, totals, single model calls, list prices and retention: ``client.usage``."""
 
     async def get(
         self,
@@ -3220,6 +3229,50 @@ class AsyncUsage(_AsyncResource):
         """
         return await self._client._run(
             ops.usage_get_retention(timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    async def get_generation(
+        self,
+        generation_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Generation:
+        """One model call, in OpenRouter's generation shape: the provider, the
+        model, the tokens, the latency and the cost. Meadow stores no prompt
+        and no answer, so neither is here.
+
+        A key with the ``admin`` scope reads any call in the account, any
+        other key only its own calls. The record is written when the call
+        ends, so a lookup right after the answer can raise ``NotFoundError``
+        for a moment.
+
+        Args:
+            generation_id: Meadow's request id (the ``x-request-id`` of the
+                model call, ``req_...``), or the ``id`` in the provider's answer,
+                such as ``chatcmpl-...``, ``resp_...`` or ``msg_...``. At most
+                128 characters. An id that matches several calls returns the
+                newest.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The call. ``total_cost`` is the provider's charge as Meadow measured
+            or estimated it (``cost_status`` says which), or None when unknown.
+
+        Raises:
+            NotFoundError: no call with that id that this key may read (code
+                ``generation_not_found``).
+            BadRequestError: the id is empty or longer than 128 characters.
+        """
+        return await self._client._run(
+            ops.usage_get_generation(generation_id, timeout=timeout),
+            max_retries=max_retries,
+            extra_headers=extra_headers,
         )
 
 

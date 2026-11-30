@@ -199,6 +199,10 @@ def test_each_area_of_the_api() -> None:
         retention = client.usage.get_retention()
         assert retention.object_ == "retention"
         print("usage.get_retention", retention._request_id)
+        with pytest.raises(meadow.NotFoundError) as no_generation:
+            client.usage.get_generation("req_000000000000000000000000")
+        assert no_generation.value.code == "generation_not_found"
+        print("usage.get_generation 404:", str(no_generation.value))
 
         route = client.sandboxes.preview_route(image="python:3.12-slim", resources=SMALLEST)
         assert route.object_ == "sandbox_route" and isinstance(route.candidates, list)

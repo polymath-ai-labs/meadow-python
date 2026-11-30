@@ -1,5 +1,5 @@
 """The people, invites, project members, route preview, provider key check,
-pricing and retention calls. Each case runs on the sync and the async
+generation lookup, pricing and retention calls. Each case runs on the sync and the async
 client and reads the request the fake server received: method, path, body,
 and whether a credential was sent."""
 
@@ -23,6 +23,7 @@ T0 = "2026-01-01T00:00:00Z"
 PROJECT = "prj_0000000000000000000000p1"
 USER = "usr_0000000000000000000000u1"
 INVITE = "inv_0000000000000000000000v1"
+GENERATION = "req_000000000000000000000138"
 PROJECT_MEMBER = {"user_id": USER, "email": "grace@example.com", "added_at": T0}
 MEMBER = {
     "user_id": USER,
@@ -109,6 +110,17 @@ CASES: list[tuple[str, Callable[[Any], Any], int, Any, str, str, Any, bool, type
         None,
         True,
         types.Retention,
+    ),
+    (
+        "usage.get_generation",
+        lambda c: c.usage.get_generation(GENERATION),
+        200,
+        example("getGeneration", "200"),
+        "GET",
+        "/v1/generation",
+        None,
+        True,
+        types.Generation,
     ),
     (
         "projects.list_members",
@@ -354,6 +366,30 @@ def test_a_route_preview_takes_the_create_fields_and_extra_body() -> None:
     }
     assert route.object_ == "sandbox_route"
     assert isinstance(route.candidates, list)
+
+
+async def test_a_generation_is_looked_up_by_id_in_the_query() -> None:
+    answer = example("getGeneration", "200")
+    for make in (client_for, async_client_for):
+        recorder = Recorder(reply(200, answer))
+        generation = await _call(make(recorder), lambda c: c.usage.get_generation("chatcmpl-0000 a/b"))
+        request = recorder.requests[0]
+        assert request.url.path == "/v1/generation"
+        assert dict(request.url.params) == {"id": "chatcmpl-0000 a/b"}
+        assert generation.id == answer["data"]["id"]
+        assert generation.provider_name == "anthropic"
+        assert generation.total_cost == answer["data"]["total_cost"]
+        assert generation.is_byok is True
+
+
+def test_an_unknown_generation_raises_not_found() -> None:
+    error = {
+        "error": {"type": "not_found", "code": "generation_not_found", "message": "generation not found"},
+        "request_id": "req_000000000000000000000002",
+    }
+    with pytest.raises(meadow.NotFoundError) as caught:
+        client_for(Recorder(reply(404, error))).usage.get_generation(GENERATION)
+    assert caught.value.code == "generation_not_found"
 
 
 def test_a_session_only_call_shows_the_server_s_refusal() -> None:

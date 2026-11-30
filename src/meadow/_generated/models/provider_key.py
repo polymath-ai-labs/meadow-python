@@ -28,7 +28,9 @@ class ProviderKey:
         created_at (datetime.datetime): When a credential for this provider was first stored. Replacing it does not
             change this.
         last4 (str | Unset): The last four characters of the stored key (for `modal`, of the token id).
-        project_ids (list[str] | None | Unset): The projects that may use the credential. Null means every project.
+        project_ids (list[str] | None | Unset): The projects that may use the credential. Null means every project. An
+            empty list means no project may use it: every project it was limited to has been deleted. Store it again with
+            `project_ids` or `null` to use it.
         verified_at (datetime.datetime | None | Unset): When Meadow last checked the credential against the vendor.
         sandbox_health (SandboxProviderHealth | Unset): What Meadow remembers about recent sandbox creates on this
             provider with this

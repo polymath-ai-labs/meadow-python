@@ -6,10 +6,13 @@ from typing import TYPE_CHECKING, Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.model_routing_sort_by import ModelRoutingSortBy
 from ..models.provider_slug import ProviderSlug
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
+    from ..models.model_routing_max_price import ModelRoutingMaxPrice
+    from ..models.model_routing_sort_options import ModelRoutingSortOptions
     from ..models.project_write_routing_models_per_model import ProjectWriteRoutingModelsPerModel
 
 
@@ -30,6 +33,37 @@ class ProjectWriteRoutingModels:
         ignore (list[ProviderSlug] | Unset): Never use these providers.
         allow_fallbacks (bool | Unset): When false, only the first provider is tried, and the ids in `models` are not
             tried. Default: True.
+        sort (ModelRoutingSortBy | ModelRoutingSortOptions | Unset): Order the providers by list price, cheapest first,
+            as OpenRouter's `sort`
+            does (https://openrouter.ai/docs/guides/routing/provider-selection.md). Send
+            `"price"`, or the object form `{"by": "price", "partition": "model"}`. The
+            price of a provider is the sum of its input and output list prices per million
+            tokens for the model, from `GET /v1/pricing`. A provider with no list price
+            goes last. Ties keep the default order.
+
+            `partition` `model` (the default) sorts each model's providers and keeps the
+            ids in `models` after the first model. `none` sorts the providers of every
+            model together, so a cheaper fallback model can go first.
+
+            As on OpenRouter, `sort` applies when `order` is not set. An `order` on the
+            request drops any `sort`. An `order` on the project drops the project's
+            `sort`, and a `sort` on the request still applies.
+
+            `throughput`, `latency` and `exacto` return 400 with `param`
+            `provider.sort`: Meadow holds no throughput, latency or tool-quality figures.
+             Example: price.
+        max_price (ModelRoutingMaxPrice | Unset): The highest list price a provider may charge for the model, in US
+            dollars per
+            million tokens, as OpenRouter's `max_price` does
+            (https://openrouter.ai/docs/guides/routing/provider-selection.md#max-price).
+            A provider above either cap is skipped, and so is a provider with no list
+            price in `GET /v1/pricing` (OpenRouter's own provider among them), since
+            Meadow cannot tell it is under the cap. It filters by unit price and does not
+            cap what the whole call costs: use a key's `limit` for that.
+
+            When no provider is left, the call returns 404 `no_provider_under_max_price`
+            and no provider is called. OpenRouter's `request`, `image` and `audio` caps
+            return 400 naming the field: Meadow has no such prices.
         per_model (ProjectWriteRoutingModelsPerModel | Unset): Overrides for one model, keyed by model id. A field set
             here replaces the same project-wide field for that model.
     """
@@ -38,6 +72,8 @@ class ProjectWriteRoutingModels:
     only: list[ProviderSlug] | Unset = UNSET
     ignore: list[ProviderSlug] | Unset = UNSET
     allow_fallbacks: bool | Unset = True
+    sort: ModelRoutingSortBy | ModelRoutingSortOptions | Unset = UNSET
+    max_price: ModelRoutingMaxPrice | Unset = UNSET
     per_model: ProjectWriteRoutingModelsPerModel | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
@@ -66,6 +102,18 @@ class ProjectWriteRoutingModels:
 
         allow_fallbacks = self.allow_fallbacks
 
+        sort: dict[str, Any] | str | Unset
+        if isinstance(self.sort, Unset):
+            sort = UNSET
+        elif isinstance(self.sort, ModelRoutingSortBy):
+            sort = self.sort.value
+        else:
+            sort = self.sort.to_dict()
+
+        max_price: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.max_price, Unset):
+            max_price = self.max_price.to_dict()
+
         per_model: dict[str, Any] | Unset = UNSET
         if not isinstance(self.per_model, Unset):
             per_model = self.per_model.to_dict()
@@ -81,6 +129,10 @@ class ProjectWriteRoutingModels:
             field_dict["ignore"] = ignore
         if allow_fallbacks is not UNSET:
             field_dict["allow_fallbacks"] = allow_fallbacks
+        if sort is not UNSET:
+            field_dict["sort"] = sort
+        if max_price is not UNSET:
+            field_dict["max_price"] = max_price
         if per_model is not UNSET:
             field_dict["per_model"] = per_model
 
@@ -88,6 +140,8 @@ class ProjectWriteRoutingModels:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.model_routing_max_price import ModelRoutingMaxPrice  # noqa: PLC0415
+        from ..models.model_routing_sort_options import ModelRoutingSortOptions  # noqa: PLC0415
         from ..models.project_write_routing_models_per_model import ProjectWriteRoutingModelsPerModel  # noqa: PLC0415
 
         d = dict(src_dict)
@@ -120,6 +174,32 @@ class ProjectWriteRoutingModels:
 
         allow_fallbacks = d.pop("allow_fallbacks", UNSET)
 
+        def _parse_sort(data: object) -> ModelRoutingSortBy | ModelRoutingSortOptions | Unset:
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                sort_type_0 = ModelRoutingSortBy(data)
+
+                return sort_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            if not isinstance(data, dict):
+                raise TypeError()
+            sort_type_1 = ModelRoutingSortOptions.from_dict(data)
+
+            return sort_type_1
+
+        sort = _parse_sort(d.pop("sort", UNSET))
+
+        _max_price = d.pop("max_price", UNSET)
+        max_price: ModelRoutingMaxPrice | Unset
+        if isinstance(_max_price, Unset):
+            max_price = UNSET
+        else:
+            max_price = ModelRoutingMaxPrice.from_dict(_max_price)
+
         _per_model = d.pop("per_model", UNSET)
         per_model: ProjectWriteRoutingModelsPerModel | Unset
         if isinstance(_per_model, Unset):
@@ -132,6 +212,8 @@ class ProjectWriteRoutingModels:
             only=only,
             ignore=ignore,
             allow_fallbacks=allow_fallbacks,
+            sort=sort,
+            max_price=max_price,
             per_model=per_model,
         )
 

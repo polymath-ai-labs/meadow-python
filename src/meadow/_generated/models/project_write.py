@@ -19,7 +19,8 @@ T = TypeVar("T", bound="ProjectWrite")
 class ProjectWrite:
     """
     Attributes:
-        name (str | Unset): A name for people. Required on create. Must not be empty. It need not be unique.
+        name (str | Unset): A name for people. Required on create. Must not be empty, and at most 128 characters after
+            trimming. It need not be unique.
         webhook_url (None | str | Unset): Where to send sandbox events for sandboxes that set no `webhook_url` of their
             own. Must be `https` and resolve to a public address. `null` removes it.
         max_sandboxes (int | None | Unset): The most sandboxes of this project that may be alive at once, whichever key
