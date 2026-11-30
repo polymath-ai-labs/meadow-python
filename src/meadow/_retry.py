@@ -7,6 +7,8 @@ A call is sent at most ``1 + max_retries`` times (3 by default):
   safe to repeat (``replay_safe``).
 - A 503 that the server marks safe (``x-should-retry: true`` with the code
   ``server_restarting`` or ``database_unavailable``) is retried for every call.
+- A connection that could not be opened is retried for every call, since
+  nothing was sent.
 
 The wait is the server's ``retry-after`` when it sent one, else an
 exponential backoff with jitter. A ``retry-after`` over 60 seconds is not
@@ -47,7 +49,10 @@ _SERVER_SAYS_RETRY = frozenset({"server_restarting", "database_unavailable"})
 def replay_safe(method: str, path: str, body: Any = None, *, idempotency_key: bool = True) -> bool:
     """Whether a call may be sent again after a 5xx, a timeout or a lost connection.
 
-    These are sent once, because a second send could repeat a side effect:
+    These are not sent again after such a failure, because a second send
+    could repeat a side effect. Like every call, they are still retried
+    after a 429, a 503 the server marks safe, and a connection that could
+    not be opened:
 
     - minting or rotating a key;
     - creating a project;
