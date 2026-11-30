@@ -26,6 +26,13 @@ PROJECT_BODY = {"id": PROJECT, "name": "p", "restricted": False, "created_at": T
 EXEC_RESULT = {"exit_code": 0, "stdout": "", "stderr": "", "timed_out": False}
 EXEC_BODY = {"id": EXEC, "status": "running"}
 ABSENT = object()
+SORTED_ROUTING = {
+    "models": {
+        "sort": "price",
+        "max_price": {"prompt": 1, "completion": "0.5"},
+        "per_model": {"claude-haiku-4-5": {"sort": {"by": "price", "partition": "none"}}},
+    }
+}
 
 # (name, the call, a maker of the answer, the body fields it must send;
 # ABSENT means the field must not be in the body)
@@ -43,7 +50,7 @@ CASES: list[tuple[str, Callable[[Any], Any], Callable[[], Any], dict[str, Any]]]
         {"project_ids": ABSENT},
     ),
     (
-        "project_ids []: no project",
+        "project_ids [] is sent, so the server can refuse it",
         lambda c: c.provider_keys.set("modal", credentials={"token_id": "t"}, project_ids=[]),
         lambda: reply(200, PROVIDER_KEY),
         {"project_ids": []},
@@ -123,6 +130,12 @@ CASES: list[tuple[str, Callable[[Any], Any], Callable[[], Any], dict[str, Any]]]
         lambda c: c.projects.update(PROJECT, routing={}),
         lambda: reply(200, PROJECT_BODY),
         {"routing": {}},
+    ),
+    (
+        "project routing sort and max_price are sent as written",
+        lambda c: c.projects.update(PROJECT, routing=SORTED_ROUTING),
+        lambda: reply(200, {**PROJECT_BODY, "routing": SORTED_ROUTING}),
+        {"routing": SORTED_ROUTING},
     ),
     (
         "key update sends only what was passed",

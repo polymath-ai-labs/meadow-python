@@ -19,10 +19,14 @@ All notable changes to this project are written here. The format follows [Keep a
 
 ### Added
 
+- `usage.get_generation(generation_id)` reads one model call, by Meadow's request id or by the `id` in the provider's answer, in OpenRouter's generation shape. It returns a `Generation`, and raises `NotFoundError` with code `generation_not_found` for an id it cannot read.
+- `ModelRouting` has `sort` (`ModelRoutingSortBy`, or `ModelRoutingSortOptions` with `by` and `partition`) and `max_price` (`ModelRoutingMaxPrice`), for a project's `routing.models`.
+- `openapi.yaml` is the API spec as of commit 4cc9cb95fe3f051eea2bdeb4423167460018b93f.
 - `raw_error` is declared on every `MeadowError`, so typed code reads it without `type: ignore`. It is `None` unless a local failure, such as reading an upload source or writing a download, caused the error.
 
 ### Fixed
 
+- The docs of `provider_keys.set` say that `project_ids=[]` is refused with a 400. It used to limit the key to no project.
 - `sandboxes.delete` and `Sandbox.delete` return `None` for a 404 only when its code is `sandbox_not_found`. Any other 404, such as one for a wrong `base_url` path, raises `NotFoundError`.
 - `Meadow` and `AsyncMeadow` refuse a bad `max_retries` with the same `MeadowError` a single call raises. They also refuse a `timeout` that is not a finite number of seconds above 0 or `None`, and a `max_response_bytes` or `max_download_bytes` that is not a whole number above 0.
 - `wait_running` refuses an `interval` that is not above 0, before any request. An `interval` of 0 polled with no pause.

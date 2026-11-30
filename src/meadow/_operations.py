@@ -78,7 +78,7 @@ from ._generated.api.sandboxes import (
     upload_file,
     write_exec_stdin,
 )
-from ._generated.api.usage import get_pricing, get_retention, get_usage, list_usage_requests
+from ._generated.api.usage import get_generation, get_pricing, get_retention, get_usage, list_usage_requests
 from ._generated.models import (
     AccessRequestCreate,
     AccessRequestReceived,
@@ -91,6 +91,8 @@ from ._generated.models import (
     Exec,
     ExecRequest,
     ExecResult,
+    Generation,
+    GenerationResponse,
     GetUsageBucket,
     GetUsageGroupBy,
     Image,
@@ -952,6 +954,13 @@ def usage_get_pricing(*, timeout: Timeout) -> Call[PricingTable]:
 
 def usage_get_retention(*, timeout: Timeout) -> Call[Retention]:
     return _call(get_retention._get_kwargs(), _parser(get_retention, Retention), timeout=timeout)
+
+
+def usage_get_generation(generation_id: str, *, timeout: Timeout) -> Call[Generation]:
+    # The answer is {"data": Generation} and holds nothing else, so the call
+    # returns the Generation, which then carries the request id.
+    parse = _parser(get_generation, GenerationResponse)
+    return _call(get_generation._get_kwargs(id=generation_id), lambda r: parse(r).data, timeout=timeout)
 
 
 # People: the account's members, its invites, the signed-in person, and access requests

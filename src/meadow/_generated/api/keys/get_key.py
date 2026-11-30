@@ -78,7 +78,8 @@ def sync_detailed(
 
      Returns one key of the account, from any project, with its limits and its usage
     in the current period. The secret is never returned. A revoked or expired key
-    is still returned.
+    is still returned, and so is a key of a deleted project: it is revoked and
+    its `project_id` names the deleted project.
 
     Scope: `admin`.
 
@@ -117,7 +118,8 @@ def sync(
 
      Returns one key of the account, from any project, with its limits and its usage
     in the current period. The secret is never returned. A revoked or expired key
-    is still returned.
+    is still returned, and so is a key of a deleted project: it is revoked and
+    its `project_id` names the deleted project.
 
     Scope: `admin`.
 
@@ -151,7 +153,8 @@ async def asyncio_detailed(
 
      Returns one key of the account, from any project, with its limits and its usage
     in the current period. The secret is never returned. A revoked or expired key
-    is still returned.
+    is still returned, and so is a key of a deleted project: it is revoked and
+    its `project_id` names the deleted project.
 
     Scope: `admin`.
 
@@ -188,7 +191,8 @@ async def asyncio(
 
      Returns one key of the account, from any project, with its limits and its usage
     in the current period. The secret is never returned. A revoked or expired key
-    is still returned.
+    is still returned, and so is a key of a deleted project: it is revoked and
+    its `project_id` names the deleted project.
 
     Scope: `admin`.
 

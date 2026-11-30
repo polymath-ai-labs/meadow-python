@@ -44,7 +44,7 @@ class Budget:
         hard_limit (bool | Unset): False, the default: the budget only alerts and never refuses a call. True
             makes `limit_usd` a ceiling for the window. The dollars counted are model
             spend as it happens, at list price, and sandbox spend once the vendor has
-            reported it after the sandbox ended (Daytona; Modal reports none). Once
+            reported it after the sandbox ended (Daytona and Modal). Once
             they reach it, model calls and sandbox creates in its scope are refused
             with 402 `budget_exceeded`, and a call whose reserved estimate does not fit
             what is left is refused the same way. A key in the scope of a hard budget is
@@ -61,7 +61,7 @@ class Budget:
             them. Whole numbers from 1 to 100, no repeats. Left out, `[50, 75, 100]`. An empty list sends no alerts.
         notification_channel (BudgetNotificationChannel | None | Unset): Where alert emails go, shaped as on OpenAI
             spend alerts. Null or left out sends no email. Webhook events are sent either way.
-        project_id (None | str | Unset): The project
+        project_id (None | str | Unset): The project, for a project budget. Null for the account budget.
         enforced_spend_usd (float | None | Unset): The dollars counted against a budget with `hard_limit` in the current
             window: the number the 402 is decided on. Null when `hard_limit` is false. It can be above `spend_usd`: a call
             whose cost could not be measured is counted at the estimate that was held for it, and the usage records arrive a

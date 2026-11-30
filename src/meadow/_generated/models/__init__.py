@@ -40,6 +40,10 @@ from .exec_request import ExecRequest
 from .exec_request_env import ExecRequestEnv
 from .exec_result import ExecResult
 from .exec_status import ExecStatus
+from .generation import Generation
+from .generation_api_type import GenerationApiType
+from .generation_data_region import GenerationDataRegion
+from .generation_response import GenerationResponse
 from .get_usage_bucket import GetUsageBucket
 from .get_usage_group_by import GetUsageGroupBy
 from .image import Image
@@ -78,6 +82,10 @@ from .member_list import MemberList
 from .member_update import MemberUpdate
 from .membership import Membership
 from .model_routing import ModelRouting
+from .model_routing_max_price import ModelRoutingMaxPrice
+from .model_routing_sort_by import ModelRoutingSortBy
+from .model_routing_sort_options import ModelRoutingSortOptions
+from .model_routing_sort_partition import ModelRoutingSortPartition
 from .network_rules import NetworkRules
 from .open_invite import OpenInvite
 from .port_access import PortAccess
@@ -218,6 +226,10 @@ __all__ = (
     "ExecRequestEnv",
     "ExecResult",
     "ExecStatus",
+    "Generation",
+    "GenerationApiType",
+    "GenerationDataRegion",
+    "GenerationResponse",
     "GetUsageBucket",
     "GetUsageGroupBy",
     "Image",
@@ -256,6 +268,10 @@ __all__ = (
     "MeObject",
     "MeUser",
     "ModelRouting",
+    "ModelRoutingMaxPrice",
+    "ModelRoutingSortBy",
+    "ModelRoutingSortOptions",
+    "ModelRoutingSortPartition",
     "NetworkRules",
     "OpenInvite",
     "PortAccess",

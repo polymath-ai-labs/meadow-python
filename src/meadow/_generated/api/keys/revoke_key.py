@@ -87,6 +87,14 @@ def sync_detailed(
     tree. Before 2026-11-24 the minted keys stayed alive. A minted key that was live
     under a key revoked before that date is still live: revoke it by its own id.
 
+    Sandboxes the key made keep running. A sandbox belongs to its project, so it
+    runs until its timeout or a delete, and any other key of the project with the
+    `sandboxes` scope can still run commands in it or delete it. After revoking a
+    leaked key, list the project's sandboxes with `GET /v1/sandboxes?status=running`
+    and delete the ones you do not expect. Switching a key off with `disabled` leaves
+    its sandboxes running too. Only `limit_action: stop_sandboxes` stops them, and
+    only when a limit is spent.
+
     Returns 409 when the revoke would leave the account with no admin key that is
     neither revoked nor expired. That counts the admin keys below this one, which
     would be revoked with it. Mint another admin key from a key that stays first.
@@ -136,6 +144,14 @@ def sync(
     tree. Before 2026-11-24 the minted keys stayed alive. A minted key that was live
     under a key revoked before that date is still live: revoke it by its own id.
 
+    Sandboxes the key made keep running. A sandbox belongs to its project, so it
+    runs until its timeout or a delete, and any other key of the project with the
+    `sandboxes` scope can still run commands in it or delete it. After revoking a
+    leaked key, list the project's sandboxes with `GET /v1/sandboxes?status=running`
+    and delete the ones you do not expect. Switching a key off with `disabled` leaves
+    its sandboxes running too. Only `limit_action: stop_sandboxes` stops them, and
+    only when a limit is spent.
+
     Returns 409 when the revoke would leave the account with no admin key that is
     neither revoked nor expired. That counts the admin keys below this one, which
     would be revoked with it. Mint another admin key from a key that stays first.
@@ -179,6 +195,14 @@ async def asyncio_detailed(
     minted, the keys those minted, and so on. `parent_key_id` on a key shows the
     tree. Before 2026-11-24 the minted keys stayed alive. A minted key that was live
     under a key revoked before that date is still live: revoke it by its own id.
+
+    Sandboxes the key made keep running. A sandbox belongs to its project, so it
+    runs until its timeout or a delete, and any other key of the project with the
+    `sandboxes` scope can still run commands in it or delete it. After revoking a
+    leaked key, list the project's sandboxes with `GET /v1/sandboxes?status=running`
+    and delete the ones you do not expect. Switching a key off with `disabled` leaves
+    its sandboxes running too. Only `limit_action: stop_sandboxes` stops them, and
+    only when a limit is spent.
 
     Returns 409 when the revoke would leave the account with no admin key that is
     neither revoked nor expired. That counts the admin keys below this one, which
@@ -226,6 +250,14 @@ async def asyncio(
     minted, the keys those minted, and so on. `parent_key_id` on a key shows the
     tree. Before 2026-11-24 the minted keys stayed alive. A minted key that was live
     under a key revoked before that date is still live: revoke it by its own id.
+
+    Sandboxes the key made keep running. A sandbox belongs to its project, so it
+    runs until its timeout or a delete, and any other key of the project with the
+    `sandboxes` scope can still run commands in it or delete it. After revoking a
+    leaked key, list the project's sandboxes with `GET /v1/sandboxes?status=running`
+    and delete the ones you do not expect. Switching a key off with `disabled` leaves
+    its sandboxes running too. Only `limit_action: stop_sandboxes` stops them, and
+    only when a limit is spent.
 
     Returns 409 when the revoke would leave the account with no admin key that is
     neither revoked nor expired. That counts the admin keys below this one, which

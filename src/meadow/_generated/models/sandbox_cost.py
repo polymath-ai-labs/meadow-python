@@ -22,17 +22,17 @@ class SandboxCost:
     for a sandbox: no list price times time, and nothing while the sandbox runs.
 
     - `provider_reported`: `cost` is the sum of what the vendor billed, read from
-      the vendor after the sandbox ended. Daytona reports dollars per sandbox.
-      `cost_reason` is `vendor_never_started` when the vendor billed nothing
+      the vendor after the sandbox ended. Daytona and Modal report dollars per
+      sandbox. `cost_reason` is `vendor_never_started` when the vendor billed nothing
       because no sandbox started there.
     - `price_unknown`: `cost` is null. Unknown never means free. `cost_reason`
       says why: `running` (the sandbox has not ended), `awaiting_vendor` (it has
-      ended and Meadow has not yet read the vendor's figure: Daytona's is usually
-      readable within minutes), `vendor_window_unavailable` (it has ended and
+      ended and Meadow has not yet read the vendor's figure: Daytona's and
+      Modal's are usually readable within minutes), `vendor_window_unavailable` (it has ended and
       Meadow can no longer read the vendor's figure: the account stores no key for
       the vendor, or the sandbox ended more than 4 days ago),
       `vendor_reports_no_sandbox_cost` (the vendor bills per app and hour, not per
-      sandbox: Modal), or `not_recorded` (no usage
+      sandbox: no current vendor), or `not_recorded` (no usage
       record exists yet, or the create never reached a vendor). When one vendor
       sandbox of the create has no cost, `cost` is null for the whole sandbox.
 

@@ -49,7 +49,8 @@ class ProviderKeyWriteCredentials:
     - `daytona`: `{api_key}`, and optionally `organization_id`.
     - `modal`: `{token_id, token_secret}`, and optionally `environment`.
 
-    Any other field returns 400.
+    Any other field returns 400. A string field longer than 8192 bytes returns
+    400 `parameter_invalid` naming it, before any call to the vendor.
 
     Each credential is checked when it is stored: one read call for the API key
     providers and Azure (its model list), STS `GetCallerIdentity` for `bedrock`,

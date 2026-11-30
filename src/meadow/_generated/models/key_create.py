@@ -21,8 +21,10 @@ T = TypeVar("T", bound="KeyCreate")
 class KeyCreate:
     """
     Attributes:
-        project_id (str): The project the key belongs to. It can be any project of the account.
-        name (str | Unset): A label for people. Absent from responses when not given.
+        project_id (str): The project the key belongs to. It can be any project of the account. A key read back after
+            its project was deleted still names that project, and is revoked.
+        name (str | Unset): A label for people, at most 128 characters after trimming. Absent from responses when not
+            given or only spaces.
         scopes (list[KeyScope] | Unset): What the key may do. `models` covers model calls. `sandboxes` covers
             sandboxes, images, and build contexts. `admin` covers projects, keys, and
             provider keys. When left out, the new key gets the minting key's scopes among
@@ -98,7 +100,11 @@ class KeyCreate:
             cost (its estimated tokens at the model's highest price) and refuses the
             call with 402 `key_spend_limit_exceeded` when that does not fit. After the
             call it charges what the call cost. One call can end above the limit, and
-            every later call is refused until the limit resets or is raised.
+            every later call is refused until the limit resets or is raised. For
+            sandboxes the limit counts as spent from the first model call it refuses
+            with 402, also while `usage` is below `limit`: sandbox creates are then
+            refused until the limit resets or is raised above what it was at that
+            refusal.
 
             A key with this limit, or under a key with one, must send an output cap on
             every model request. It can only call models Meadow holds a price for at
@@ -114,7 +120,10 @@ class KeyCreate:
             or left out, the default, leaves them running: only new sandboxes and
             model calls are refused. `stop_sandboxes` also deletes every running
             sandbox made with this key or with a key minted from it, within about a
-            minute of model calls spending the limit. It is the same delete as
+            minute of the first model call this key's `limit` refuses with 402, also
+            while `usage` is below `limit`. One such refusal is enough, also one for a
+            single request with a large output cap. Stopped sandboxes are not
+            restarted when the limit resets or is raised. It is the same delete as
             `DELETE /v1/sandboxes/{sandbox_id}`: the sandbox ends as `terminated`, its
             `sandbox.terminated` webhook event is sent, and work in it is lost.
 

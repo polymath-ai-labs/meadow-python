@@ -27,7 +27,7 @@ class BudgetWrite:
         hard_limit (bool | Unset): False, the default: the budget only alerts and never refuses a call. True
             makes `limit_usd` a ceiling for the window. The dollars counted are model
             spend as it happens, at list price, and sandbox spend once the vendor has
-            reported it after the sandbox ended (Daytona; Modal reports none). Once
+            reported it after the sandbox ended (Daytona and Modal). Once
             they reach it, model calls and sandbox creates in its scope are refused
             with 402 `budget_exceeded`, and a call whose reserved estimate does not fit
             what is left is refused the same way. A key in the scope of a hard budget is

@@ -18,7 +18,7 @@ class SandboxRouteExclusion:
     Attributes:
         provider (SandboxRouteExclusionProvider):
         reason (str): `no_provider_key` or `unsupported`, as in `attempts[].reason`.
-        detail (None | str | Unset): What the vendor cannot meet
+        detail (None | str | Unset): What the vendor cannot meet, for `unsupported`.
     """
 
     provider: SandboxRouteExclusionProvider

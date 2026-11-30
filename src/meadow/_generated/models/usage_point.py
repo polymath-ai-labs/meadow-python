@@ -45,13 +45,12 @@ class UsagePoint:
             while both held it. `sandbox_cost` can cover fewer seconds: see there. Example: 5000.
         gpu_seconds (float): Seconds times GPUs, for sandboxes with a GPU. Example: 0.
         sandbox_cost (float): What the vendors reported billing for the sandboxes that ended inside the range, each
-            counted whole in the range that holds its end. Daytona reports dollars per sandbox. A Modal sandbox and a
-            sandbox still running add nothing here. A create attempt the vendor reports no usage for costs 0. Example: 0.2.
+            counted whole in the range that holds its end. Daytona and Modal report dollars per sandbox. A sandbox still
+            running adds nothing here. A create attempt the vendor reports no usage for costs 0. Example: 0.2.
         cost (float): `model_cost` plus `sandbox_cost`. Example: 0.4.
         unknown_cost_records (int): Records with no cost: served model calls with no price or no measured tokens,
-            unmeasured attempts, and sandboxes that ended inside the range with no cost from the vendor (every Modal
-            sandbox, and a Daytona sandbox whose figure Meadow has not read yet). When this is above 0, `cost` is lower than
-            what you were billed. Example: 2.
+            unmeasured attempts, and sandboxes that ended inside the range with no cost from the vendor (a sandbox whose
+            figure Meadow has not read yet). When this is above 0, `cost` is lower than what you were billed. Example: 2.
         start (datetime.datetime): Start of the bucket, UTC. Example: 2026-01-01T00:28:00Z.
         group (str): The value of the `group_by` field for this point: a project id, key id, provider or model. Empty
             when `group_by` is `none`. Example: anthropic.

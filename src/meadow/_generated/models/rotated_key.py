@@ -21,11 +21,13 @@ T = TypeVar("T", bound="RotatedKey")
 class RotatedKey:
     """
     Attributes:
-        project_id (str): The project the key belongs to. It can be any project of the account.
+        project_id (str): The project the key belongs to. It can be any project of the account. A key read back after
+            its project was deleted still names that project, and is revoked.
         id (str): The key id (`key_...`). Use it to read, update or revoke the key. It is not the secret.
         created_at (datetime.datetime): When the key was minted.
         secret (str): The new secret, starting with `mdw_`. Shown once.
-        name (str | Unset): A label for people. Absent from responses when not given.
+        name (str | Unset): A label for people, at most 128 characters after trimming. Absent from responses when not
+            given or only spaces.
         scopes (list[KeyScope] | Unset): What the key may do. `models` covers model calls. `sandboxes` covers
             sandboxes, images, and build contexts. `admin` covers projects, keys, and
             provider keys. When left out, the new key gets the minting key's scopes among
@@ -101,7 +103,11 @@ class RotatedKey:
             cost (its estimated tokens at the model's highest price) and refuses the
             call with 402 `key_spend_limit_exceeded` when that does not fit. After the
             call it charges what the call cost. One call can end above the limit, and
-            every later call is refused until the limit resets or is raised.
+            every later call is refused until the limit resets or is raised. For
+            sandboxes the limit counts as spent from the first model call it refuses
+            with 402, also while `usage` is below `limit`: sandbox creates are then
+            refused until the limit resets or is raised above what it was at that
+            refusal.
 
             A key with this limit, or under a key with one, must send an output cap on
             every model request. It can only call models Meadow holds a price for at
@@ -117,7 +123,10 @@ class RotatedKey:
             or left out, the default, leaves them running: only new sandboxes and
             model calls are refused. `stop_sandboxes` also deletes every running
             sandbox made with this key or with a key minted from it, within about a
-            minute of model calls spending the limit. It is the same delete as
+            minute of the first model call this key's `limit` refuses with 402, also
+            while `usage` is below `limit`. One such refusal is enough, also one for a
+            single request with a large output cap. Stopped sandboxes are not
+            restarted when the limit resets or is raised. It is the same delete as
             `DELETE /v1/sandboxes/{sandbox_id}`: the sandbox ends as `terminated`, its
             `sandbox.terminated` webhook event is sent, and work in it is lost.
 
@@ -200,7 +209,8 @@ class RotatedKey:
         parent_key_id (None | str | Unset): The key that minted this one. Null for a key no other key minted, such as
             the first admin key. Follow it upward to see the tree: revoking a key
             revokes every key below it.
-        revoked_at (datetime.datetime | None | Unset): When the key was revoked. Null while it is live.
+        revoked_at (datetime.datetime | None | Unset): When the key was revoked, by a revoke or by the delete of its
+            project. Null while it is live.
         previous_secret_expires_at (datetime.datetime | None | Unset): When the secret replaced by `POST
             /v1/keys/{key_id}/rotate` stops working. Null when the key has one secret: it was never rotated, it was rotated
             with no grace period, or the grace period is over.

@@ -88,13 +88,15 @@ def test_a_missing_request_id_is_none() -> None:
 
 
 def test_every_generated_model_has_the_request_id_field() -> None:
-    """Except request bodies that allow no unknown fields: no call returns one."""
+    """Except request bodies and nested objects that allow no unknown fields:
+    no call returns one as its whole answer."""
+    nested = {"ModelRoutingMaxPrice", "ModelRoutingSortOptions"}
     missing = [
         name
         for name in types.__all__
         if attrs.has(getattr(types, name)) and "_request_id" not in attrs.fields_dict(getattr(types, name))
     ]
-    assert [name for name in missing if not name.endswith(("Create", "Update", "Write"))] == []
+    assert [name for name in missing if not name.endswith(("Create", "Update", "Write")) and name not in nested] == []
 
 
 def test_no_public_type_name_carries_a_status_code_or_a_branch_number() -> None:

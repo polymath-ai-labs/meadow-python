@@ -30,7 +30,7 @@ class PricingTable:
             version (str): The table's version. The same string as `price_version` on `GET /v1/usage`. Example:
                 2026-11-28.5.
             currency (PricingTableCurrency):
-            unit (str): The unit of the prices
+            unit (str): The unit of the prices, in words.
             prices_as_of (PricingTablePricesAsOf): For each vendor, the day (`YYYY-MM-DD`) every one of its entries was last
                 compared with its pricing page. Example: {'anthropic': '2026-11-28', 'daytona': '2026-11-28'}.
             stale_after_days (int): The age in days after which a vendor's `prices_as_of` counts as stale. Example: 30.
