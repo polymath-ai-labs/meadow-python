@@ -109,7 +109,7 @@ jobs:
               python3 - <<'PY'
           import hashlib, json, pathlib
           on_pypi = {f["filename"]: f["digests"]["sha256"] for f in json.load(open("/tmp/pypi.json"))["urls"]}
-          for path in sorted(pathlib.Path("dist").iterdir()):
+          for path in sorted([*pathlib.Path("dist").glob("*.whl"), *pathlib.Path("dist").glob("*.tar.gz")]):
               ours = hashlib.sha256(path.read_bytes()).hexdigest()
               if on_pypi.get(path.name) == ours:
                   print(f"::notice::{path.name} is on PyPI with the same SHA-256")
