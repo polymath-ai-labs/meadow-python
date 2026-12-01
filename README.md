@@ -22,7 +22,7 @@ The API reference and guides are at [docs.usemeadow.ai](https://docs.usemeadow.a
 pip install meadow-python
 ```
 
-The import name is `meadow`. Until the first release is on PyPI, install from GitHub: `pip install "meadow-python @ git+https://github.com/polymath-ai-labs/meadow-python.git"`.
+The distribution is [`meadow-python` on PyPI](https://pypi.org/project/meadow-python/), and the import name is `meadow`.
 
 ## Usage
 
