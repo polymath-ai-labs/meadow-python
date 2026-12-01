@@ -132,12 +132,7 @@ CASES: list[tuple[str, Callable[[Any], Any], int, Any, str, str, Any, bool, type
         NAMED_KEY,
         "PUT",
         "/v1/provider-keys/anthropic/keys/batch",
-        {
-            "credentials": {"api_key": "sk-0000"},
-            "project_ids": None,
-            "allowed_models": ["claude-haiku-4-5"],
-            "position": 2,
-        },
+        {"credentials": {"api_key": "sk-0000"}, "allowed_models": ["claude-haiku-4-5"], "position": 2},
         True,
         types.ProviderKey,
     ),
@@ -448,7 +443,7 @@ def test_a_route_preview_takes_the_create_fields_and_extra_body() -> None:
         (lambda c: c.provider_keys.update_key("openai", "a"), {}),
         (
             lambda c: c.provider_keys.update_key("openai", "a", project_ids=None, allowed_models=None),
-            {"project_ids": None, "allowed_models": None},
+            {"allowed_models": None},
         ),
         (
             lambda c: c.provider_keys.update_key("openai", "a", project_ids=["prj_1"], position=1, disabled=False),
@@ -456,14 +451,25 @@ def test_a_route_preview_takes_the_create_fields_and_extra_body() -> None:
         ),
         (
             lambda c: c.provider_keys.set_key("openai", "a", credentials={"api_key": "k"}, allowed_models=None),
-            {"credentials": {"api_key": "k"}, "project_ids": None, "allowed_models": None},
+            {"credentials": {"api_key": "k"}, "allowed_models": None},
         ),
         (
             lambda c: c.provider_keys.set_key("openai", "a", credentials={"api_key": "k"}, project_ids=("prj_1",)),
             {"credentials": {"api_key": "k"}, "project_ids": ["prj_1"]},
         ),
+        (
+            lambda c: c.provider_keys.set_key("openai", "a", credentials={"api_key": "k"}, project_ids=None),
+            {"credentials": {"api_key": "k"}},
+        ),
     ],
-    ids=["update nothing", "update to null", "update values", "set_key null models", "set_key projects"],
+    ids=[
+        "update nothing",
+        "update models to null",
+        "update values",
+        "set_key null models",
+        "set_key projects",
+        "set_key projects None not sent",
+    ],
 )
 async def test_a_named_key_call_sends_only_what_was_passed(call: Callable[[Any], Any], body: Any) -> None:
     for make in (client_for, async_client_for):

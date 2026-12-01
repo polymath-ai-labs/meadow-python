@@ -2971,8 +2971,9 @@ class ProviderKeys(_Resource):
         extra_headers: Mapping[str, str] | None = None,
     ) -> SyncCursorPage[ProviderKey]:
         """List the stored vendor keys, without their credentials: one entry per
-        key, sorted by provider and then by ``position``. A model provider can
-        hold up to 10 named keys, so a provider can appear more than once.
+        key, sorted by provider and then by ``position``. A provider can hold
+        several named keys, so it can appear more than once. ``project_ids``
+        lists the projects each key serves.
 
         Args:
             timeout: Seconds for this call, in place of the client's ``timeout``.
@@ -3011,8 +3012,10 @@ class ProviderKeys(_Resource):
             provider: The vendor, such as ``modal``, ``daytona`` or ``anthropic``.
             credentials: The vendor's fields. ``modal`` takes ``token_id`` and
                 ``token_secret``; most model providers take ``api_key``.
-            project_ids: The projects that may use the key. Left out or None,
-                every project. ``[]`` is sent as written and the API refuses it
+            project_ids: The projects that may use the key; a key serves only
+                the projects it names. Left out or None, it is not sent: a new
+                key gets the calling API key's project, and a replace keeps the
+                key's projects. ``[]`` is sent as written and the API refuses it
                 with ``BadRequestError``.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
@@ -3120,15 +3123,17 @@ class ProviderKeys(_Resource):
         you pass. Meadow checks the credential with the vendor first, and never
         returns it.
 
-        A model provider holds up to 10 keys; ``daytona`` and ``modal`` hold one.
+        Every provider, ``daytona`` and ``modal`` included, holds up to 10 keys.
         Needs the ``admin`` scope, or the session of an ``owner`` or ``admin``.
 
         Args:
             provider: The vendor, such as ``anthropic``.
             name: The key's name: 1 to 64 of ``a-z``, ``0-9``, ``_`` and ``-``.
             credentials: The vendor's fields, as for ``set``.
-            project_ids: The projects that may use the key. Left out or None,
-                every project.
+            project_ids: The projects that may use the key; a key serves only
+                the projects it names. Left out or None, it is not sent: a new
+                key gets the calling API key's project, and a replace keeps the
+                key's projects.
             allowed_models: The models the key may serve. None sends null, which
                 means every model. Left out, a replace keeps the key's list and a
                 new key serves every model.
@@ -3145,8 +3150,8 @@ class ProviderKeys(_Resource):
 
         Raises:
             BadRequestError: the vendor refused the credential, or the vendor
-                holds its most keys (``provider_key_limit_reached``,
-                ``provider_single_key_only``). Nothing was stored.
+                holds its most keys (``provider_key_limit_reached``). Nothing was
+                stored.
             InternalServerError: Meadow could not reach the vendor (502). Nothing
                 was stored; try again.
             MeadowError: ``provider`` is not a known vendor, or ``name`` cannot go
@@ -3160,8 +3165,7 @@ class ProviderKeys(_Resource):
         """
         body = {
             "credentials": dict(credentials),
-            "project_ids": _list(project_ids),
-            **_not_none(disabled=disabled, position=position),
+            **_not_none(project_ids=_list(project_ids), disabled=disabled, position=position),
             **_passed(allowed_models=_list(allowed_models)),
         }
         return self._client._run(
@@ -3177,7 +3181,7 @@ class ProviderKeys(_Resource):
         *,
         new_name: str | NotGiven = NOT_GIVEN,
         disabled: bool | None = None,
-        project_ids: Sequence[str] | None | NotGiven = NOT_GIVEN,
+        project_ids: Sequence[str] | None = None,
         allowed_models: Sequence[str] | None | NotGiven = NOT_GIVEN,
         position: int | None = None,
         timeout: Timeout = NOT_GIVEN,
@@ -3196,8 +3200,8 @@ class ProviderKeys(_Resource):
             name: The key's current name.
             new_name: A new name for the key (the API's ``name`` field).
             disabled: True switches the key off, False on. None is not sent.
-            project_ids: The projects that may use the key. None sends null,
-                which lets every project use it.
+            project_ids: The projects that may use the key, replacing the ones
+                it has. Left out or None, not sent.
             allowed_models: The models the key may serve. None sends null, which
                 lets it serve every model.
             position: Where the key goes among the vendor's keys, from 1.
@@ -3222,8 +3226,8 @@ class ProviderKeys(_Resource):
             client.provider_keys.update_key("anthropic", "batch", new_name="team-a", disabled=True)
         """
         body = {
-            **_not_none(disabled=disabled, position=position),
-            **_passed(name=new_name, project_ids=_list(project_ids), allowed_models=_list(allowed_models)),
+            **_not_none(disabled=disabled, position=position, project_ids=_list(project_ids)),
+            **_passed(name=new_name, allowed_models=_list(allowed_models)),
         }
         return self._client._run(
             ops.provider_keys_update_key(provider, name, body=body, timeout=timeout),

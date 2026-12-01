@@ -38,13 +38,13 @@ SORTED_ROUTING = {
 # ABSENT means the field must not be in the body)
 CASES: list[tuple[str, Callable[[Any], Any], Callable[[], Any], dict[str, Any]]] = [
     (
-        "project_ids left out: every project",
+        "project_ids left out is not sent",
         lambda c: c.provider_keys.set("modal", credentials={"token_id": "t"}),
         lambda: reply(200, PROVIDER_KEY),
         {"project_ids": ABSENT},
     ),
     (
-        "project_ids None: every project",
+        "project_ids None is not sent: the API refuses null",
         lambda c: c.provider_keys.set("modal", credentials={"token_id": "t"}, project_ids=None),
         lambda: reply(200, PROVIDER_KEY),
         {"project_ids": ABSENT},

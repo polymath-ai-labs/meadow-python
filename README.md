@@ -283,7 +283,7 @@ print(key._request_id)
 
 Each method returns the generated model for its answer, such as `meadow.types.Key`, and each list returns a page of them. The models are attrs classes with `to_dict()`, and fields a newer server sends are kept in `additional_properties`. A sandbox is a `meadow.Sandbox` handle, which has a typed property for each field of the API's object and adds `exec`, `exec_background`, `exec_stream`, `upload_file`, `download_file`, `download_file_to`, `refresh`, `wait_running` and `delete`. The package ships `py.typed`, so mypy and editors check field names and types.
 
-An empty list is sent as written where the API reads it differently from a missing field: `provider_keys.set(..., project_ids=[])` sends `[]`, which the API refuses with a 400 (leaving `project_ids` out allows every project), and `images.create(..., build_on=[])` builds on no provider now. `0` is always sent as `0`. In `keys.update` and `projects.update` only the arguments you pass are sent, and `None` sends null, which removes that limit (`meadow.NOT_GIVEN` is the default that sends nothing).
+An empty list is sent as written where the API reads it differently from a missing field: `provider_keys.set(..., project_ids=[])` sends `[]`, which the API refuses with a 400 (leaving `project_ids` out gives a new key the calling key's project), and `images.create(..., build_on=[])` builds on no provider now. `0` is always sent as `0`. In `keys.update` and `projects.update` only the arguments you pass are sent, and `None` sends null, which removes that limit (`meadow.NOT_GIVEN` is the default that sends nothing).
 
 ## Client options
 
@@ -302,7 +302,7 @@ An empty list is sent as written where the API reads it differently from a missi
 
 ## Provider keys
 
-Meadow calls model providers and sandbox vendors with your own keys. A model provider holds up to 10 named keys, tried in `position` order on each model call; `daytona` and `modal` hold one. `set`, `delete` and `verify` act on a provider's first key, and the `_key` methods act on one key by name:
+Meadow calls model providers and sandbox vendors with your own keys. A provider holds up to 10 named keys, tried in `position` order, and each key serves only the projects in its `project_ids` (left out on a new key, the calling key's project). `set`, `delete` and `verify` act on a provider's first key, and the `_key` methods act on one key by name:
 
 ```python
 from meadow import Meadow
@@ -319,7 +319,7 @@ for key in client.provider_keys.list():
     print(key.provider, key.name, key.position, key.disabled)
 ```
 
-`list()` has one entry per key, so a provider can appear more than once. `update_key` sends only the arguments you pass; `new_name=` renames the key and keeps its `id`, so project routing that names it keeps working. `verify_key` checks one key with the vendor again, and `delete_key` removes it. In routing, `order`, `only` and `ignore` take a provider (`anthropic`) or one of its keys (`anthropic:batch`).
+`list()` has one entry per key, so a provider can appear more than once. `update_key` sends only the arguments you pass; `new_name=` renames the key and keeps its `id`, so project routing that names it keeps working. `verify_key` checks one key with the vendor again, and `delete_key` removes it. In model routing, `order`, `only` and `ignore` take a provider (`anthropic`) or one of its keys (`anthropic:batch`). Sandbox routing has no `ignore`; its `order` and `only` take the same forms (`daytona:team-b`).
 
 ## The rest of the API
 
