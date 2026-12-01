@@ -1014,6 +1014,8 @@ class AsyncSandbox:
                 ``exit`` event, or sent a line or an event over its size limit.
             ExecStreamTimeoutError: the stream sent nothing for ``idle_timeout``
                 seconds. The command may still be running.
+            APITimeoutError: the response headers did not come within
+                ``idle_timeout`` seconds.
 
         Example::
 
@@ -1922,6 +1924,8 @@ class AsyncSandboxes(_AsyncResource):
                 ``exit`` event, or sent a line or an event over its size limit.
             ExecStreamTimeoutError: the stream sent nothing for ``idle_timeout``
                 seconds. The command may still be running.
+            APITimeoutError: the response headers did not come within
+                ``idle_timeout`` seconds.
 
         Example::
 
@@ -2059,7 +2063,10 @@ class AsyncSandboxes(_AsyncResource):
             sandbox_id: The sandbox id.
             exec_id: The command id from ``exec_background``.
             timeout: The longest wait in seconds, every read included. None for
-                no limit. The last read can end up to a second after it.
+                no limit. The last read can end up to a second after it. A read
+                that fails after the client's retries ends the wait with its
+                error, so a stalled connection is bounded by the client's
+                ``timeout`` for each read.
             max_retries: Retries for each read, in place of the client's.
             extra_headers: Headers for each read. They cannot set ``Authorization``.
 
@@ -2089,7 +2096,9 @@ class AsyncSandboxes(_AsyncResource):
         while True:
             wait = ops.EXEC_WAIT_SECONDS
             if deadline is not None:
-                wait = max(0, min(ops.EXEC_WAIT_SECONDS, int(deadline - time.monotonic())))
+                # At least 1, so the server holds each read and the last
+                # second before the deadline is not a busy loop.
+                wait = max(1, min(ops.EXEC_WAIT_SECONDS, int(deadline - time.monotonic())))
             current = await self.get_exec(
                 sandbox_id,
                 exec_id,

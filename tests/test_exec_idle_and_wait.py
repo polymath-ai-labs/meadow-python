@@ -150,13 +150,16 @@ def test_wait_exec_keeps_a_truncated_flag_from_any_read() -> None:
 
 def test_wait_exec_raises_when_the_command_outlives_the_timeout() -> None:
     def running(request: Any) -> Any:
-        time.sleep(0.05)
+        # The server holds each read; 0.3 s stands in for its wait_seconds.
+        time.sleep(0.3)
         return reply(200, exec_state("running", "", 0))
 
     recorder = Recorder(*[running] * 20)
     with pytest.raises(meadow.MeadowError, match="still running"):
-        client_for(recorder).sandboxes.wait_exec(SANDBOX, EXEC_ID, timeout=0.1)
-    assert dict(recorder.requests[0].url.params)["wait_seconds"] == "0"
+        client_for(recorder).sandboxes.wait_exec(SANDBOX, EXEC_ID, timeout=0.5)
+    # Under a second left still asks the server to hold the read, so the
+    # end of the wait is not a busy loop.
+    assert [dict(r.url.params)["wait_seconds"] for r in recorder.requests] == ["1", "1"]
 
 
 async def test_the_sandbox_handle_reads_waits_for_and_kills_a_command() -> None:
