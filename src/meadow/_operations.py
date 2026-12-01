@@ -43,6 +43,7 @@ from ._generated.api.people import (
     list_members,
     put_my_preferences,
     remove_member,
+    resend_invite,
     revoke_invite,
     update_member,
 )
@@ -57,6 +58,7 @@ from ._generated.api.projects import (
     update_project,
 )
 from ._generated.api.provider_keys import (
+    copy_provider_keys,
     delete_named_provider_key,
     delete_provider_key,
     list_provider_keys,
@@ -128,6 +130,8 @@ from ._generated.models import (
     ProjectMemberList,
     ProjectUpdate,
     ProviderKey,
+    ProviderKeyCopy,
+    ProviderKeyCopyList,
     ProviderKeyList,
     ProviderKeyOrder,
     ProviderKeyOrderList,
@@ -961,6 +965,11 @@ def provider_keys_verify_key(provider: str, name: str, *, timeout: Timeout) -> C
     return _call(kwargs, _parser(verify_named_provider_key, ProviderKey), timeout=timeout)
 
 
+def provider_keys_copy(project_id: str, key_ids: Sequence[str], *, timeout: Timeout) -> Call[ProviderKeyCopyList]:
+    kwargs = copy_provider_keys._get_kwargs(project_id, body=ProviderKeyCopy(key_ids=list(key_ids)))
+    return _call(kwargs, _parser(copy_provider_keys, ProviderKeyCopyList), timeout=timeout)
+
+
 def provider_keys_reorder(provider: str, names: Sequence[str], *, timeout: Timeout) -> Call[ProviderKeyOrderList]:
     kwargs = reorder_provider_keys._get_kwargs(_provider(provider), body=ProviderKeyOrder(order=list(names)))
     return _call(kwargs, _parser(reorder_provider_keys, ProviderKeyOrderList), timeout=timeout)
@@ -1029,6 +1038,10 @@ def invites_create(*, email: str, role: str, timeout: Timeout) -> Call[Invite]:
 
 def invites_revoke(invite_id: str, *, timeout: Timeout) -> Call[None]:
     return _call(revoke_invite._get_kwargs(invite_id), _none, timeout=timeout)
+
+
+def invites_resend(invite_id: str, *, timeout: Timeout) -> Call[Invite]:
+    return _call(resend_invite._get_kwargs(invite_id), _parser(resend_invite, Invite), timeout=timeout)
 
 
 def invites_accept(invite_id: str, *, timeout: Timeout) -> Call[Membership]:

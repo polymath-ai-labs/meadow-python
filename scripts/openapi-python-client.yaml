@@ -194,3 +194,10 @@ class_overrides:
   ProviderKeyOrderListObject:
     class_name: ListObject
     module_name: list_object
+  # The answer of copyProviderKeys is a list of the copies, in the order asked.
+  CopyProviderKeysResponse200:
+    class_name: ProviderKeyCopyList
+    module_name: provider_key_copy_list
+  ProviderKeyCopyListObject:
+    class_name: ListObject
+    module_name: list_object

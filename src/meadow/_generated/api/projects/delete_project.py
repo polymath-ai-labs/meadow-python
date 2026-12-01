@@ -85,8 +85,10 @@ def sync_detailed(
     keys: `GET /v1/keys/{key_id}` and `GET /v1/keys` still return them, with
     `revoked_at` set and `project_id` naming the deleted project, and their
     secrets get 401 `api_key_revoked` like any revoked key. A key revoked before
-    keeps its first `revoked_at`. Each key that was not revoked gets an
-    `api_key.deleted` audit entry with `reason` `project.deleted`.
+    keeps its first `revoked_at`. The keys minted from the project's keys are
+    revoked too, in every project, as `DELETE /v1/keys/{key_id}` revokes the keys
+    minted from a key. Each key that was not revoked gets an `api_key.deleted`
+    audit entry with `reason` `project.deleted` and the key's own `project_id`.
 
     The call returns 409, with a message that names the reason, while any of these
     holds. A refused delete removes nothing.
@@ -101,8 +103,10 @@ def sync_detailed(
       vendor. Delete the images first.
     - The project has build contexts that have not expired. They expire 24 hours
       after their last use and cannot be deleted by hand.
-    - The project holds every admin key of the account that is neither revoked nor
-      expired. Mint an admin key in another project first.
+    - The project's keys and the keys minted from them hold every admin key of the
+      account that is neither revoked nor expired: `error.code` is
+      `last_admin_key`. An admin key that an API key mints is minted from that
+      key, so create the new admin key in another project from the dashboard.
     - A key in the project has a limit, and a live key in another project counts
       against it. Revoke those keys first.
 
@@ -143,8 +147,10 @@ def sync(
     keys: `GET /v1/keys/{key_id}` and `GET /v1/keys` still return them, with
     `revoked_at` set and `project_id` naming the deleted project, and their
     secrets get 401 `api_key_revoked` like any revoked key. A key revoked before
-    keeps its first `revoked_at`. Each key that was not revoked gets an
-    `api_key.deleted` audit entry with `reason` `project.deleted`.
+    keeps its first `revoked_at`. The keys minted from the project's keys are
+    revoked too, in every project, as `DELETE /v1/keys/{key_id}` revokes the keys
+    minted from a key. Each key that was not revoked gets an `api_key.deleted`
+    audit entry with `reason` `project.deleted` and the key's own `project_id`.
 
     The call returns 409, with a message that names the reason, while any of these
     holds. A refused delete removes nothing.
@@ -159,8 +165,10 @@ def sync(
       vendor. Delete the images first.
     - The project has build contexts that have not expired. They expire 24 hours
       after their last use and cannot be deleted by hand.
-    - The project holds every admin key of the account that is neither revoked nor
-      expired. Mint an admin key in another project first.
+    - The project's keys and the keys minted from them hold every admin key of the
+      account that is neither revoked nor expired: `error.code` is
+      `last_admin_key`. An admin key that an API key mints is minted from that
+      key, so create the new admin key in another project from the dashboard.
     - A key in the project has a limit, and a live key in another project counts
       against it. Revoke those keys first.
 
@@ -196,8 +204,10 @@ async def asyncio_detailed(
     keys: `GET /v1/keys/{key_id}` and `GET /v1/keys` still return them, with
     `revoked_at` set and `project_id` naming the deleted project, and their
     secrets get 401 `api_key_revoked` like any revoked key. A key revoked before
-    keeps its first `revoked_at`. Each key that was not revoked gets an
-    `api_key.deleted` audit entry with `reason` `project.deleted`.
+    keeps its first `revoked_at`. The keys minted from the project's keys are
+    revoked too, in every project, as `DELETE /v1/keys/{key_id}` revokes the keys
+    minted from a key. Each key that was not revoked gets an `api_key.deleted`
+    audit entry with `reason` `project.deleted` and the key's own `project_id`.
 
     The call returns 409, with a message that names the reason, while any of these
     holds. A refused delete removes nothing.
@@ -212,8 +222,10 @@ async def asyncio_detailed(
       vendor. Delete the images first.
     - The project has build contexts that have not expired. They expire 24 hours
       after their last use and cannot be deleted by hand.
-    - The project holds every admin key of the account that is neither revoked nor
-      expired. Mint an admin key in another project first.
+    - The project's keys and the keys minted from them hold every admin key of the
+      account that is neither revoked nor expired: `error.code` is
+      `last_admin_key`. An admin key that an API key mints is minted from that
+      key, so create the new admin key in another project from the dashboard.
     - A key in the project has a limit, and a live key in another project counts
       against it. Revoke those keys first.
 
@@ -252,8 +264,10 @@ async def asyncio(
     keys: `GET /v1/keys/{key_id}` and `GET /v1/keys` still return them, with
     `revoked_at` set and `project_id` naming the deleted project, and their
     secrets get 401 `api_key_revoked` like any revoked key. A key revoked before
-    keeps its first `revoked_at`. Each key that was not revoked gets an
-    `api_key.deleted` audit entry with `reason` `project.deleted`.
+    keeps its first `revoked_at`. The keys minted from the project's keys are
+    revoked too, in every project, as `DELETE /v1/keys/{key_id}` revokes the keys
+    minted from a key. Each key that was not revoked gets an `api_key.deleted`
+    audit entry with `reason` `project.deleted` and the key's own `project_id`.
 
     The call returns 409, with a message that names the reason, while any of these
     holds. A refused delete removes nothing.
@@ -268,8 +282,10 @@ async def asyncio(
       vendor. Delete the images first.
     - The project has build contexts that have not expired. They expire 24 hours
       after their last use and cannot be deleted by hand.
-    - The project holds every admin key of the account that is neither revoked nor
-      expired. Mint an admin key in another project first.
+    - The project's keys and the keys minted from them hold every admin key of the
+      account that is neither revoked nor expired: `error.code` is
+      `last_admin_key`. An admin key that an API key mints is minted from that
+      key, so create the new admin key in another project from the dashboard.
     - A key in the project has a limit, and a live key in another project counts
       against it. Revoke those keys first.
 

@@ -49,6 +49,11 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
 
         return response_404
 
+    if response.status_code == 409:
+        response_409 = Error.from_dict(response.json())
+
+        return response_409
+
     if response.status_code == 429:
         response_429 = Error.from_dict(response.json())
 
@@ -82,8 +87,15 @@ def sync_detailed(
 
      Removes the provider's first key (the key at position 1). The provider's other
     keys stay and move up. Model calls and new sandboxes stop using that key at
-    once. Sandboxes already running on it are not
-    stopped by this call.
+    once.
+
+    A `daytona` or `modal` key that still has sandboxes starting, running or
+    stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
+    the message says how many. Disable the key instead (`PATCH
+    /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
+    sandbox starts on it and the running ones stay reachable. Delete it once they
+    have ended. Images built with the key do not block the delete, and stop working
+    once the key is deleted.
 
     Returns 404 when no credential is stored for the provider.
 
@@ -123,8 +135,15 @@ def sync(
 
      Removes the provider's first key (the key at position 1). The provider's other
     keys stay and move up. Model calls and new sandboxes stop using that key at
-    once. Sandboxes already running on it are not
-    stopped by this call.
+    once.
+
+    A `daytona` or `modal` key that still has sandboxes starting, running or
+    stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
+    the message says how many. Disable the key instead (`PATCH
+    /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
+    sandbox starts on it and the running ones stay reachable. Delete it once they
+    have ended. Images built with the key do not block the delete, and stop working
+    once the key is deleted.
 
     Returns 404 when no credential is stored for the provider.
 
@@ -159,8 +178,15 @@ async def asyncio_detailed(
 
      Removes the provider's first key (the key at position 1). The provider's other
     keys stay and move up. Model calls and new sandboxes stop using that key at
-    once. Sandboxes already running on it are not
-    stopped by this call.
+    once.
+
+    A `daytona` or `modal` key that still has sandboxes starting, running or
+    stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
+    the message says how many. Disable the key instead (`PATCH
+    /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
+    sandbox starts on it and the running ones stay reachable. Delete it once they
+    have ended. Images built with the key do not block the delete, and stop working
+    once the key is deleted.
 
     Returns 404 when no credential is stored for the provider.
 
@@ -198,8 +224,15 @@ async def asyncio(
 
      Removes the provider's first key (the key at position 1). The provider's other
     keys stay and move up. Model calls and new sandboxes stop using that key at
-    once. Sandboxes already running on it are not
-    stopped by this call.
+    once.
+
+    A `daytona` or `modal` key that still has sandboxes starting, running or
+    stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
+    the message says how many. Disable the key instead (`PATCH
+    /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
+    sandbox starts on it and the running ones stay reachable. Delete it once they
+    have ended. Images built with the key do not block the delete, and stop working
+    once the key is deleted.
 
     Returns 404 when no credential is stored for the provider.
 

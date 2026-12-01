@@ -2,6 +2,33 @@
 
 All notable changes to this project are written here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Until 1.0.0 a minor version can break the API.
 
+## [0.2.0] - 2026-12-01
+
+Generated from the Meadow API spec at commit cf878d5cc4f61e6dcbbc835722b8755e0f63724d. Meadow's API changed so that a provider key belongs to one project.
+
+### Added
+
+- `provider_keys.copy(project_id, key_ids)` copies provider keys of other projects into a project, as new keys of that project with the same credential. It returns the copies in one page. It needs a session token.
+- `invites.resend(invite_id)` emails an open invite again and returns the invite.
+- `project_id=` on `provider_keys.set` and `provider_keys.set_key`: the project the key belongs to. Left out, it is not sent, and a new key belongs to the calling API key's project.
+- `ProviderKey.project_id`, the project a key belongs to.
+- `Invite.email_status`, `email_sent_at` and `email_error`: Meadow now emails an invite when it is made, and these say what happened to the email.
+- `format_conversion` in a project's routing (`ProjectWriteRoutingFormatConversion`, `on` or `off`).
+- `meadow.types.ProviderKeyCopy` and `ProviderKeyCopyList`.
+
+### Changed
+
+- `Invite` requires `email_status`, `email_sent_at` and `email_error`, which Meadow sends from 2026-12-01. An answer without them raises `InvalidResponseError`.
+- The provider key calls that name a key by provider or by name act on the keys of the project in context: the API key's project, or the project a session token sends in `x-meadow-project`. With a session token, pass that header with `default_headers=` or `extra_headers=`; without it these calls get 400 `parameter_missing`. `list` with a session token and no header lists every key of the projects the person may see.
+- `provider_keys.delete` and `delete_key` raise `ConflictError` with code `provider_key_in_use` while a `daytona` or `modal` key still has sandboxes on it. The docstrings say to switch the key off with `update_key(..., disabled=True)` instead.
+- The docstrings of `invites.create` and of the provider key calls, and the README, describe the API as of this spec.
+
+### Deprecated
+
+- `project_ids=` on `provider_keys.set` and `set_key`. Pass `project_id=`. The API takes `project_ids` only as a list of one project, and refuses a list of more than one with a 400.
+- `project_ids=` on `provider_keys.update_key`. A key cannot move to another project: the API accepts only the key's own project. Use `provider_keys.copy` to give another project the same credential.
+- `ProviderKey.project_ids`. Read `project_id`.
+
 ## [0.1.0] - 2026-12-01
 
 The first release.

@@ -62,6 +62,18 @@ CASES: list[tuple[str, Callable[[Any], Any], Callable[[], Any], dict[str, Any]]]
         {"project_ids": [PROJECT, "prj_00b2"]},
     ),
     (
+        "project_id left out is not sent",
+        lambda c: c.provider_keys.set("modal", credentials={"token_id": "t"}),
+        lambda: reply(200, PROVIDER_KEY),
+        {"project_id": ABSENT},
+    ),
+    (
+        "project_id sent as given",
+        lambda c: c.provider_keys.set("modal", credentials={"token_id": "t"}, project_id=PROJECT),
+        lambda: reply(200, PROVIDER_KEY),
+        {"project_id": PROJECT, "project_ids": ABSENT},
+    ),
+    (
         "build_on []: build on no provider now",
         lambda c: c.images.create(dockerfile="FROM alpine", build_on=[]),
         lambda: reply(202, IMAGE),

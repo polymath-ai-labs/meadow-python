@@ -2961,7 +2961,12 @@ class AsyncProviderKeys(_AsyncResource):
     """Your stored keys for model providers and sandbox vendors: ``client.provider_keys``.
 
     Meadow checks a credential with the vendor when you store it, and never
-    returns it.
+    returns it. A provider key belongs to one project. The calls that name a
+    key by provider and name act on the keys of the project in context: the
+    API key's own project, or, for a session token, the project you send in
+    an ``x-meadow-project`` header (``default_headers=`` or ``extra_headers=``).
+    A session token without it gets 400 ``parameter_missing`` on every call
+    here except ``list`` and ``copy``.
     """
 
     async def list(
@@ -2973,8 +2978,12 @@ class AsyncProviderKeys(_AsyncResource):
     ) -> AsyncCursorPage[ProviderKey]:
         """List the stored vendor keys, without their credentials: one entry per
         key, sorted by provider and then by ``position``. A provider can hold
-        several named keys, so it can appear more than once. ``project_ids``
-        lists the projects each key serves.
+        several named keys, so it can appear more than once. ``project_id`` is
+        the project each key belongs to.
+
+        An API key sees the keys of its own project. A session token sees the
+        keys of the project in its ``x-meadow-project`` header, or, without
+        one, every key of the projects the person may see.
 
         Args:
             timeout: Seconds for this call, in place of the client's ``timeout``.
@@ -2999,12 +3008,14 @@ class AsyncProviderKeys(_AsyncResource):
         provider: str,
         *,
         credentials: Mapping[str, Any],
+        project_id: str | None = None,
         project_ids: Sequence[str] | None = None,
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> ProviderKey:
-        """Store the credential of a vendor's first key (``position`` 1), replacing
+        """Store the credential of a vendor's first key (``position`` 1) in the
+        project in context, replacing
         the one stored before. A vendor with no key gets one named ``default``;
         its other keys stay as they are (``set_key`` stores one by name).
         Meadow checks it with the vendor first, and never returns it.
@@ -3013,11 +3024,16 @@ class AsyncProviderKeys(_AsyncResource):
             provider: The vendor, such as ``modal``, ``daytona`` or ``anthropic``.
             credentials: The vendor's fields. ``modal`` takes ``token_id`` and
                 ``token_secret``; most model providers take ``api_key``.
-            project_ids: The projects that may use the key; a key serves only
-                the projects it names. Left out or None, it is not sent: a new
-                key gets the calling API key's project, and a replace keeps the
-                key's projects. ``[]`` is sent as written and the API refuses it
-                with ``BadRequestError``.
+            project_id: The project the key belongs to. Left out or None, it is
+                not sent: a new key belongs to the calling API key's project, or
+                to the project in ``x-meadow-project`` for a session token, and a
+                replace keeps the key in its project. When one of those is there,
+                this must name the same project.
+            project_ids: Deprecated: pass ``project_id``. The older form of
+                ``project_id``, a list of one project. Pass one of the two.
+                Left out or None, it is not sent. ``[]`` or a list of more than
+                one is sent as written and the API refuses it with
+                ``BadRequestError``.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
             max_retries: Retries for this call, in place of the client's ``max_retries``.
@@ -3028,7 +3044,10 @@ class AsyncProviderKeys(_AsyncResource):
             The stored key, without its credential.
 
         Raises:
-            BadRequestError: the vendor refused the credential. Nothing was stored.
+            BadRequestError: the vendor refused the credential, or ``project_id``
+                names another project than the one in context. Nothing was stored.
+            NotFoundError: the project does not exist or is hidden from you
+                (``project_not_found``).
             InternalServerError: Meadow could not reach the vendor (502). Nothing
                 was stored; try again.
             MeadowError: ``provider`` is not a known vendor. No request is sent.
@@ -3037,7 +3056,11 @@ class AsyncProviderKeys(_AsyncResource):
 
             await client.provider_keys.set("modal", credentials={"token_id": "ak-...", "token_secret": "as-..."})
         """
-        body = {"credentials": dict(credentials), "project_ids": list(project_ids) if project_ids is not None else None}
+        body = {
+            "credentials": dict(credentials),
+            "project_id": project_id,
+            "project_ids": list(project_ids) if project_ids is not None else None,
+        }
         return await self._client._run(
             ops.provider_keys_set(provider, body=body, timeout=timeout),
             max_retries=max_retries,
@@ -3052,8 +3075,13 @@ class AsyncProviderKeys(_AsyncResource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> None:
-        """Remove a vendor's first key (``position`` 1). Its other keys stay and
-        move up; ``delete_key`` removes one by name.
+        """Remove a vendor's first key (``position`` 1) in the project in context.
+        Its other keys stay and move up; ``delete_key`` removes one by name.
+
+        A ``daytona`` or ``modal`` key that still has sandboxes starting,
+        running or stopping on it is not deleted. Switch it off with
+        ``update_key(provider, name, disabled=True)`` instead, and delete it once
+        they have ended.
 
         Args:
             provider: The vendor.
@@ -3064,6 +3092,9 @@ class AsyncProviderKeys(_AsyncResource):
                 name, and cannot set ``Authorization``.
 
         Raises:
+            NotFoundError: no key is stored for this vendor.
+            ConflictError: sandboxes still run on the key (``provider_key_in_use``).
+                Nothing was deleted.
             MeadowError: ``provider`` is not a known vendor.
         """
         await self._client._run(
@@ -3110,6 +3141,7 @@ class AsyncProviderKeys(_AsyncResource):
         name: str,
         *,
         credentials: Mapping[str, Any],
+        project_id: str | None = None,
         project_ids: Sequence[str] | None = None,
         allowed_models: Sequence[str] | None | NotGiven = NOT_GIVEN,
         disabled: bool | None = None,
@@ -3118,23 +3150,25 @@ class AsyncProviderKeys(_AsyncResource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> ProviderKey:
-        """Store a credential under a key name. A new name adds a key, last in
-        the order unless ``position`` says otherwise. A name the vendor already
-        has replaces that key's credential and ``project_ids``, and the settings
-        you pass. Meadow checks the credential with the vendor first, and never
-        returns it.
+        """Store a credential under a key name in the project in context. A new
+        name adds a key, last in the order unless ``position`` says otherwise. A
+        name the vendor already has in the project replaces that key's
+        credential and the settings you pass. Meadow checks the credential with
+        the vendor first, and never returns it.
 
-        Every provider, ``daytona`` and ``modal`` included, holds up to 10 keys.
+        A project holds up to 10 keys of each provider, ``daytona`` and
+        ``modal`` included.
         Needs the ``admin`` scope, or the session of an ``owner`` or ``admin``.
 
         Args:
             provider: The vendor, such as ``anthropic``.
             name: The key's name: 1 to 64 of ``a-z``, ``0-9``, ``_`` and ``-``.
             credentials: The vendor's fields, as for ``set``.
-            project_ids: The projects that may use the key; a key serves only
-                the projects it names. Left out or None, it is not sent: a new
-                key gets the calling API key's project, and a replace keeps the
-                key's projects.
+            project_id: The project the key belongs to, as for ``set``. Left out
+                or None, it is not sent.
+            project_ids: Deprecated: pass ``project_id``. The older form of
+                ``project_id``, a list of one project. Left out or None, it is
+                not sent.
             allowed_models: The models the key may serve. None sends null, which
                 means every model. Left out, a replace keeps the key's list and a
                 new key serves every model.
@@ -3150,9 +3184,10 @@ class AsyncProviderKeys(_AsyncResource):
             The stored key, without its credential.
 
         Raises:
-            BadRequestError: the vendor refused the credential, or the vendor
-                holds its most keys (``provider_key_limit_reached``). Nothing was
-                stored.
+            BadRequestError: the vendor refused the credential, the project holds
+                its most keys of the vendor (``provider_key_limit_reached``), or
+                ``project_id`` names another project than the one in context.
+                Nothing was stored.
             InternalServerError: Meadow could not reach the vendor (502). Nothing
                 was stored; try again.
             MeadowError: ``provider`` is not a known vendor, or ``name`` cannot go
@@ -3166,7 +3201,7 @@ class AsyncProviderKeys(_AsyncResource):
         """
         body = {
             "credentials": dict(credentials),
-            **_not_none(project_ids=_list(project_ids), disabled=disabled, position=position),
+            **_not_none(project_id=project_id, project_ids=_list(project_ids), disabled=disabled, position=position),
             **_passed(allowed_models=_list(allowed_models)),
         }
         return await self._client._run(
@@ -3201,8 +3236,11 @@ class AsyncProviderKeys(_AsyncResource):
             name: The key's current name.
             new_name: A new name for the key (the API's ``name`` field).
             disabled: True switches the key off, False on. None is not sent.
-            project_ids: The projects that may use the key, replacing the ones
-                it has. Left out or None, not sent.
+            project_ids: Deprecated: a key cannot move between projects, so
+                leave it out (``copy`` gives another project the same
+                credential). The API accepts only the key's own project, as a
+                list of one, and refuses anything else with ``BadRequestError``.
+                Left out or None, not sent.
             allowed_models: The models the key may serve. None sends null, which
                 lets it serve every model.
             position: Where the key goes among the vendor's keys, from 1.
@@ -3216,9 +3254,10 @@ class AsyncProviderKeys(_AsyncResource):
             The changed key.
 
         Raises:
-            NotFoundError: the vendor has no key by that name.
-            ConflictError: another key of the vendor has ``new_name``
-                (``provider_key_name_taken``).
+            NotFoundError: the vendor has no key by that name in the project in
+                context.
+            ConflictError: another key of the vendor in the project has
+                ``new_name`` (``provider_key_name_taken``).
             MeadowError: ``provider`` is not a known vendor, or ``name`` cannot go
                 into a URL. No request is sent.
 
@@ -3245,8 +3284,14 @@ class AsyncProviderKeys(_AsyncResource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> None:
-        """Delete one named key. The keys after it move up one position, model
-        calls stop using it at once, and project routing that names it skips it.
+        """Delete one named key of the project in context. The keys after it move
+        up one position, model calls stop using it at once, and project routing
+        that names it skips it.
+
+        A ``daytona`` or ``modal`` key that still has sandboxes starting,
+        running or stopping on it is not deleted. Switch it off with
+        ``update_key(provider, name, disabled=True)`` instead, and delete it once
+        they have ended.
 
         Needs the ``admin`` scope, or the session of an ``owner`` or ``admin``.
 
@@ -3261,6 +3306,8 @@ class AsyncProviderKeys(_AsyncResource):
 
         Raises:
             NotFoundError: the vendor has no key by that name.
+            ConflictError: sandboxes still run on the key (``provider_key_in_use``).
+                Nothing was deleted.
             MeadowError: ``provider`` is not a known vendor, or ``name`` cannot go
                 into a URL. No request is sent.
         """
@@ -3317,8 +3364,8 @@ class AsyncProviderKeys(_AsyncResource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> AsyncCursorPage[ProviderKey]:
-        """Set the order a vendor's keys are tried in. The first key is the one
-        ``set``, ``delete`` and ``verify`` act on.
+        """Set the order a vendor's keys in the project in context are tried in.
+        The first key is the one ``set``, ``delete`` and ``verify`` act on.
 
         Needs the ``admin`` scope, or the session of an ``owner`` or ``admin``.
 
@@ -3345,6 +3392,62 @@ class AsyncProviderKeys(_AsyncResource):
         return _page(
             await self._client._run(
                 ops.provider_keys_reorder(provider, names, timeout=timeout),
+                max_retries=max_retries,
+                extra_headers=extra_headers,
+            ),
+            None,
+            _unchanged,
+        )
+
+    async def copy(
+        self,
+        project_id: str,
+        key_ids: Sequence[str],
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> AsyncCursorPage[ProviderKey]:
+        """Copy provider keys of other projects into a project, as new keys that
+        belong to it alone. Each copy gets a new ``id`` and the same credential,
+        ``disabled`` and ``allowed_models``. It keeps its name when the project
+        has no key of that provider by it, and goes last among the project's
+        keys of its provider. The project the key came from does not change.
+
+        All or nothing: when one key cannot be copied, none is.
+
+        Needs a session token (``session_token=``) of an ``owner`` or ``admin``:
+        an API key gets 403. It is sent once after a 5xx, a timeout or a lost
+        connection: list the keys before you send it again.
+
+        Args:
+            project_id: The project that gets the copies.
+            key_ids: The ``id`` of each key to copy, from ``list``: 1 to 100 keys
+                of other projects.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The copies, in the order asked, in one page.
+
+        Raises:
+            BadRequestError: the project already has one of the keys
+                (``parameter_invalid``), or a provider would pass 10 keys in it
+                (``provider_key_limit_reached``). Nothing was copied.
+            NotFoundError: a key does not exist or is hidden from you
+                (``provider_key_not_found``). Nothing was copied.
+            MeadowError: ``project_id`` cannot go into a URL. No request is sent.
+
+        Example::
+
+            await client.provider_keys.copy("prj_...", ["pk_..."])
+        """
+        return _page(
+            await self._client._run(
+                ops.provider_keys_copy(project_id, key_ids, timeout=timeout),
                 max_retries=max_retries,
                 extra_headers=extra_headers,
             ),
@@ -3983,9 +4086,10 @@ class AsyncInvites(_AsyncResource):
     ) -> Invite:
         """Invite an email address with a role. Only an ``owner`` may call it.
 
-        The invite lasts 7 days. Meadow sends no email: share the link yourself.
-        It is sent once after a 5xx, a timeout or a lost connection: list the
-        invites before you send it again.
+        The invite lasts 7 days. Meadow emails it after it is saved; the email
+        never makes the invite fail, and ``email_status`` says what happened
+        (``resend`` emails it again). It is sent once after a 5xx, a timeout or
+        a lost connection: list the invites before you send it again.
 
         Needs a session token (``session_token=``): an API key gets 403
         ``scope_missing``.
@@ -4032,6 +4136,47 @@ class AsyncInvites(_AsyncResource):
         """
         await self._client._run(
             ops.invites_revoke(invite_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    async def resend(
+        self,
+        invite_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Invite:
+        """Email an open invite to its address again. The link and the expiry
+        stay the same. Only an ``owner`` may call it.
+
+        One invite may be emailed again 3 times, at least 10 minutes after its
+        last email. It is sent once after a 5xx, a timeout or a lost connection.
+
+        Needs a session token (``session_token=``): an API key gets 403
+        ``scope_missing``.
+
+        Args:
+            invite_id: The invite id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The invite, with the result of the new email in ``email_status``.
+
+        Raises:
+            NotFoundError: no open invite has this id (``invite_not_found``).
+            ConflictError: an email for the invite is still pending
+                (``invite_email_pending``), or the server sends no email
+                (``email_not_configured``).
+            RateLimitError: the invite or the account was emailed too often
+                (``invite_email_rate_limited``).
+            MeadowError: ``invite_id`` cannot go into a URL. No request is sent.
+        """
+        return await self._client._run(
+            ops.invites_resend(invite_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
 
     async def accept(

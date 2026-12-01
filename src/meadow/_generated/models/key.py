@@ -224,8 +224,8 @@ class Key:
             with no grace period, or the grace period is over.
         created_by_user_id (None | str | Unset): The signed-in person who minted this key in the dashboard. Null for a
             key
-            another key minted. A person with the `member` role sees only the keys
-            they minted.
+            another key minted. A person with the `member` role changes, rotates and
+            revokes only the keys they minted, and reads every key.
     """
 
     project_id: str

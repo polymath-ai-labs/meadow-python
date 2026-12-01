@@ -39,6 +39,8 @@ _UNSAFE = (
     ("POST", re.compile(r"^/v1/sandboxes/[^/]+/execs/[^/]+/stdin$")),
     ("POST", re.compile(r"^/v1/invites$")),
     ("POST", re.compile(r"^/v1/invites/[^/]+/accept$")),
+    ("POST", re.compile(r"^/v1/invites/[^/]+/resend$")),
+    ("POST", re.compile(r"^/v1/projects/[^/]+/provider-keys/copy$")),
     ("POST", re.compile(r"^/v1/access-requests$")),
 )
 _PROJECT = re.compile(r"^/v1/projects/[^/]+$")
@@ -60,7 +62,9 @@ def replay_safe(method: str, path: str, body: Any = None, *, idempotency_key: bo
       replay, so a retry could start a second build);
     - a project update that rotates the webhook secret;
     - running a command, and writing to its stdin;
-    - creating or accepting an invite;
+    - creating, accepting or emailing again an invite;
+    - copying provider keys into a project (a second send is refused, as
+      the project already has the copies);
     - an access request;
     - a sandbox create without an ``Idempotency-Key``. With one, the server
       replays the first create, so a retry is safe.

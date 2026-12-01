@@ -25,10 +25,13 @@ class SandboxRouting:
     rule, private registry) is skipped and recorded in `attempts` as `unsupported`.
 
         Attributes:
-            order (list[str] | Unset): Providers to try, in this order. Default is the project's order, else `daytona` then
-                `modal`.
+            order (list[str] | Unset): Providers to try, in this order. Default is the project's order, else
+                `daytona` then `modal`. Providers not named are never tried, with or without
+                `allow_fallbacks`. A named provider with no usable key is skipped. When no
+                named provider has one, the create returns 422 `no_provider_key`.
             only (list[str] | Unset): Use only these providers.
-            allow_fallbacks (bool | Unset): When false, only the first provider is tried. Default: True.
+            allow_fallbacks (bool | Unset): When false, only the first provider in the route that has a usable key is tried.
+                Default: True.
             sort (SandboxRoutingSort | Unset): Order the providers by a measure instead of by `order`. The values are
                 OpenRouter's (https://openrouter.ai/docs/guides/routing/provider-selection.md).
 
