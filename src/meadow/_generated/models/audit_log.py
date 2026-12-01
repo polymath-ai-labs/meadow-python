@@ -54,7 +54,8 @@ class AuditLog:
                 | `provider_key.reordered` | The order of a provider's keys changed. `resource_id` is the provider for `PUT
                 /v1/provider-keys/{provider}/order`, and `provider:name` for a `PATCH` of `position`. |
                 | `provider_key.verified` | A stored provider credential was checked again and the provider accepted it. |
-                | `provider_key.copied` | A provider key was copied into the project in `project_id`. |
+                | `provider_key.copied` | A provider key was copied into the project in `project_id`. Written until 2026-12-01,
+                when copying keys between projects was removed; older entries keep it. |
                 | `provider_key.deleted` | A provider key was deleted. |
                 | `provider_key.updated` | A `PATCH` of a provider key that changed nothing, or only its projects. Before
                 2026-12-01, every provider key change but a check and a delete, with a null `project_id`. |

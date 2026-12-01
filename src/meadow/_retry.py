@@ -40,7 +40,6 @@ _UNSAFE = (
     ("POST", re.compile(r"^/v1/invites$")),
     ("POST", re.compile(r"^/v1/invites/[^/]+/accept$")),
     ("POST", re.compile(r"^/v1/invites/[^/]+/resend$")),
-    ("POST", re.compile(r"^/v1/projects/[^/]+/provider-keys/copy$")),
     ("POST", re.compile(r"^/v1/access-requests$")),
 )
 _PROJECT = re.compile(r"^/v1/projects/[^/]+$")

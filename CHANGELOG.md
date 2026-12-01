@@ -4,17 +4,15 @@ All notable changes to this project are written here. The format follows [Keep a
 
 ## [0.2.0] - 2026-12-01
 
-Generated from the Meadow API spec at commit cf878d5cc4f61e6dcbbc835722b8755e0f63724d. Meadow's API changed so that a provider key belongs to one project.
+Generated from the Meadow API spec at commit c09b841c2bf696d9ddc374509170953de38dd6b2. Meadow's API changed so that a provider key belongs to one project.
 
 ### Added
 
-- `provider_keys.copy(project_id, key_ids)` copies provider keys of other projects into a project, as new keys of that project with the same credential. It returns the copies in one page. It needs a session token.
 - `invites.resend(invite_id)` emails an open invite again and returns the invite.
 - `project_id=` on `provider_keys.set` and `provider_keys.set_key`: the project the key belongs to. Left out, it is not sent, and a new key belongs to the calling API key's project.
 - `ProviderKey.project_id`, the project a key belongs to.
 - `Invite.email_status`, `email_sent_at` and `email_error`: Meadow now emails an invite when it is made, and these say what happened to the email.
 - `format_conversion` in a project's routing (`ProjectWriteRoutingFormatConversion`, `on` or `off`).
-- `meadow.types.ProviderKeyCopy` and `ProviderKeyCopyList`.
 
 ### Changed
 
@@ -26,7 +24,7 @@ Generated from the Meadow API spec at commit cf878d5cc4f61e6dcbbc835722b8755e0f6
 ### Deprecated
 
 - `project_ids=` on `provider_keys.set` and `set_key`. Pass `project_id=`. The API takes `project_ids` only as a list of one project, and refuses a list of more than one with a 400.
-- `project_ids=` on `provider_keys.update_key`. A key cannot move to another project: the API accepts only the key's own project. Use `provider_keys.copy` to give another project the same credential.
+- `project_ids=` on `provider_keys.update_key`. A key cannot move to another project: the API accepts only the key's own project. To use the same credential in another project, store it there with `set_key`.
 - `ProviderKey.project_ids`. Read `project_id`.
 
 ## [0.1.0] - 2026-12-01

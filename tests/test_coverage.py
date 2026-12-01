@@ -66,7 +66,6 @@ WRAPPED = {
     "deleteNamedProviderKey": "provider_keys.delete_key",
     "verifyNamedProviderKey": "provider_keys.verify_key",
     "reorderProviderKeys": "provider_keys.reorder",
-    "copyProviderKeys": "provider_keys.copy",
     "listAuditLogs": "audit_logs.list",
     "getUsage": "usage.get",
     "listUsageRequests": "usage.list_requests",
