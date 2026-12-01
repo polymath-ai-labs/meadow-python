@@ -185,17 +185,6 @@ CASES: list[tuple[str, Callable[[Any], Any], int, Any, str, str, Any, bool, type
         None,
     ),
     (
-        "provider_keys.copy",
-        lambda c: c.provider_keys.copy(PROJECT, ["pk_00000000000000000000000000000001"]),
-        200,
-        {"object": "list", "has_more": False, "data": [NAMED_KEY]},
-        "POST",
-        f"/v1/projects/{PROJECT}/provider-keys/copy",
-        {"key_ids": ["pk_00000000000000000000000000000001"]},
-        True,
-        None,
-    ),
-    (
         "usage.get_generation",
         lambda c: c.usage.get_generation(GENERATION),
         200,

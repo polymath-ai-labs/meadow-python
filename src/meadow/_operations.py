@@ -58,7 +58,6 @@ from ._generated.api.projects import (
     update_project,
 )
 from ._generated.api.provider_keys import (
-    copy_provider_keys,
     delete_named_provider_key,
     delete_provider_key,
     list_provider_keys,
@@ -130,8 +129,6 @@ from ._generated.models import (
     ProjectMemberList,
     ProjectUpdate,
     ProviderKey,
-    ProviderKeyCopy,
-    ProviderKeyCopyList,
     ProviderKeyList,
     ProviderKeyOrder,
     ProviderKeyOrderList,
@@ -963,11 +960,6 @@ def provider_keys_delete_key(provider: str, name: str, *, timeout: Timeout) -> C
 def provider_keys_verify_key(provider: str, name: str, *, timeout: Timeout) -> Call[ProviderKey]:
     kwargs = verify_named_provider_key._get_kwargs(_provider(provider), name)
     return _call(kwargs, _parser(verify_named_provider_key, ProviderKey), timeout=timeout)
-
-
-def provider_keys_copy(project_id: str, key_ids: Sequence[str], *, timeout: Timeout) -> Call[ProviderKeyCopyList]:
-    kwargs = copy_provider_keys._get_kwargs(project_id, body=ProviderKeyCopy(key_ids=list(key_ids)))
-    return _call(kwargs, _parser(copy_provider_keys, ProviderKeyCopyList), timeout=timeout)
 
 
 def provider_keys_reorder(provider: str, names: Sequence[str], *, timeout: Timeout) -> Call[ProviderKeyOrderList]:

@@ -319,7 +319,7 @@ for key in client.provider_keys.list():
     print(key.provider, key.name, key.position, key.disabled)
 ```
 
-`list()` has one entry per key, so a provider can appear more than once. A session token has no project of its own: send the project in an `x-meadow-project` header (`default_headers=` or `extra_headers=`) on every provider key call but `list` and `copy`. `copy(project_id, key_ids)` gives a project its own copies of other projects' keys, with the same credential; it needs a session token. A `daytona` or `modal` key that still has sandboxes on it cannot be deleted (`ConflictError`, code `provider_key_in_use`): switch it off with `update_key(..., disabled=True)` first. `update_key` sends only the arguments you pass; `new_name=` renames the key and keeps its `id`, so project routing that names it keeps working. `verify_key` checks one key with the vendor again, and `delete_key` removes it. In model routing, `order`, `only` and `ignore` take a provider (`anthropic`) or one of its keys (`anthropic:batch`). Sandbox routing has no `ignore`; its `order` and `only` take the same forms (`daytona:team-b`).
+`list()` has one entry per key, so a provider can appear more than once. A session token has no project of its own: send the project in an `x-meadow-project` header (`default_headers=` or `extra_headers=`) on every provider key call but `list`. To use a credential in another project, store it there with `set_key`. A `daytona` or `modal` key that still has sandboxes on it cannot be deleted (`ConflictError`, code `provider_key_in_use`): switch it off with `update_key(..., disabled=True)` first. `update_key` sends only the arguments you pass; `new_name=` renames the key and keeps its `id`, so project routing that names it keeps working. `verify_key` checks one key with the vendor again, and `delete_key` removes it. In model routing, `order`, `only` and `ignore` take a provider (`anthropic`) or one of its keys (`anthropic:batch`). Sandbox routing has no `ignore`; its `order` and `only` take the same forms (`daytona:team-b`).
 
 ## The rest of the API
 
@@ -329,7 +329,7 @@ for key in client.provider_keys.list():
 | `client.images` | `create`, `list`, `get`, `delete`, `create_build_context` |
 | `client.projects` | `create`, `list`, `get`, `update`, `delete`, `list_members`, `add_member`, `remove_member` |
 | `client.keys` | `create`, `list`, `get`, `get_current`, `update`, `revoke`, `rotate` |
-| `client.provider_keys` | `list`, `set`, `delete`, `verify`, `set_key`, `update_key`, `delete_key`, `verify_key`, `reorder`, `copy` (session token only) |
+| `client.provider_keys` | `list`, `set`, `delete`, `verify`, `set_key`, `update_key`, `delete_key`, `verify_key`, `reorder` |
 | `client.usage` | `get`, `list_requests`, `get_generation`, `get_pricing`, `get_retention` |
 | `client.budgets` | `get`, `set`, `delete` for the account; `get_project`, `set_project`, `delete_project` for a project |
 | `client.audit_logs` | `list` |

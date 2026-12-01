@@ -61,7 +61,6 @@ def test_max_retries_zero_sends_once(no_sleep: list[float]) -> None:
         lambda c: c.invites.create(email="grace@example.com", role="member"),
         lambda c: c.invites.accept("inv_0000000000000000000000v1"),
         lambda c: c.invites.resend("inv_0000000000000000000000v1"),
-        lambda c: c.provider_keys.copy("prj_0000000000000000000000p1", ["pk_00000000000000000000000000000001"]),
         lambda c: c.access_requests.create(
             email="ada@example.com", name="Ada", company="Engines", use_case="Agents that run tests", needs="both"
         ),
@@ -75,7 +74,6 @@ def test_max_retries_zero_sends_once(no_sleep: list[float]) -> None:
         "invite",
         "accept",
         "resend invite",
-        "copy provider keys",
         "access request",
     ],
 )

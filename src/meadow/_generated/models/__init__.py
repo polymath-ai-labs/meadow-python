@@ -118,8 +118,6 @@ from .project_write_routing_format_conversion import ProjectWriteRoutingFormatCo
 from .project_write_routing_models import ProjectWriteRoutingModels
 from .project_write_routing_models_per_model import ProjectWriteRoutingModelsPerModel
 from .provider_key import ProviderKey
-from .provider_key_copy import ProviderKeyCopy
-from .provider_key_copy_list import ProviderKeyCopyList
 from .provider_key_list import ProviderKeyList
 from .provider_key_order import ProviderKeyOrder
 from .provider_key_order_list import ProviderKeyOrderList
@@ -311,8 +309,6 @@ __all__ = (
     "ProjectWriteRoutingModels",
     "ProjectWriteRoutingModelsPerModel",
     "ProviderKey",
-    "ProviderKeyCopy",
-    "ProviderKeyCopyList",
     "ProviderKeyList",
     "ProviderKeyOrder",
     "ProviderKeyOrderList",

@@ -3399,62 +3399,6 @@ class AsyncProviderKeys(_AsyncResource):
             _unchanged,
         )
 
-    async def copy(
-        self,
-        project_id: str,
-        key_ids: Sequence[str],
-        *,
-        timeout: Timeout = NOT_GIVEN,
-        max_retries: int | None = None,
-        extra_headers: Mapping[str, str] | None = None,
-    ) -> AsyncCursorPage[ProviderKey]:
-        """Copy provider keys of other projects into a project, as new keys that
-        belong to it alone. Each copy gets a new ``id`` and the same credential,
-        ``disabled`` and ``allowed_models``. It keeps its name when the project
-        has no key of that provider by it, and goes last among the project's
-        keys of its provider. The project the key came from does not change.
-
-        All or nothing: when one key cannot be copied, none is.
-
-        Needs a session token (``session_token=``) of an ``owner`` or ``admin``:
-        an API key gets 403. It is sent once after a 5xx, a timeout or a lost
-        connection: list the keys before you send it again.
-
-        Args:
-            project_id: The project that gets the copies.
-            key_ids: The ``id`` of each key to copy, from ``list``: 1 to 100 keys
-                of other projects.
-            timeout: Seconds for this call, in place of the client's ``timeout``.
-                None for no limit.
-            max_retries: Retries for this call, in place of the client's ``max_retries``.
-            extra_headers: Headers for this call. They replace headers of the same
-                name, and cannot set ``Authorization``.
-
-        Returns:
-            The copies, in the order asked, in one page.
-
-        Raises:
-            BadRequestError: the project already has one of the keys
-                (``parameter_invalid``), or a provider would pass 10 keys in it
-                (``provider_key_limit_reached``). Nothing was copied.
-            NotFoundError: a key does not exist or is hidden from you
-                (``provider_key_not_found``). Nothing was copied.
-            MeadowError: ``project_id`` cannot go into a URL. No request is sent.
-
-        Example::
-
-            await client.provider_keys.copy("prj_...", ["pk_..."])
-        """
-        return _page(
-            await self._client._run(
-                ops.provider_keys_copy(project_id, key_ids, timeout=timeout),
-                max_retries=max_retries,
-                extra_headers=extra_headers,
-            ),
-            None,
-            _unchanged,
-        )
-
 
 class AsyncUsage(_AsyncResource):
     """Usage records, totals, single model calls, list prices and retention: ``client.usage``."""
