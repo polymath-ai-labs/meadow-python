@@ -21,6 +21,10 @@
 #   version under the distribution name. It has no publish permission.
 # - publish holds the only OIDC permission, runs in the `pypi` environment,
 #   and uploads the files build made without installing or running them.
+#   It is skipped when the tag's version is already on PyPI (a version that
+#   was uploaded another way, such as 0.1.0, which was uploaded by hand):
+#   PyPI never accepts a version twice. build then compares the files it
+#   made with PyPI's by SHA-256 and says whether they match.
 #
 # The distribution name is read from pyproject.toml, so renaming the
 # package on PyPI changes no line here.
@@ -65,6 +69,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       distribution: ${{ steps.name.outputs.distribution }}
+      published: ${{ steps.pypi.outputs.published }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -90,6 +95,30 @@ jobs:
           uv pip install --quiet --python /tmp/wheel-check/bin/python dist/*.whl
           test "v$(/tmp/wheel-check/bin/python -c 'import meadow; print(meadow.__version__)')" = "${GITHUB_REF_NAME}"
           /tmp/wheel-check/bin/python -c 'import os, meadow, importlib.metadata as m; assert m.version(os.environ["DISTRIBUTION"]) == meadow.__version__'
+      - name: Is this version already on PyPI?
+        id: pypi
+        env:
+          DISTRIBUTION: ${{ steps.name.outputs.distribution }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          code="$(curl -sS -o /tmp/pypi.json -w '%{http_code}' "https://pypi.org/pypi/${DISTRIBUTION}/${version}/json")"
+          case "$code" in
+            404) echo "published=false" >> "$GITHUB_OUTPUT" ;;
+            200)
+              echo "published=true" >> "$GITHUB_OUTPUT"
+              python3 - <<'PY'
+          import hashlib, json, pathlib
+          on_pypi = {f["filename"]: f["digests"]["sha256"] for f in json.load(open("/tmp/pypi.json"))["urls"]}
+          for path in sorted(pathlib.Path("dist").iterdir()):
+              ours = hashlib.sha256(path.read_bytes()).hexdigest()
+              if on_pypi.get(path.name) == ours:
+                  print(f"::notice::{path.name} is on PyPI with the same SHA-256")
+              else:
+                  print(f"::warning::{path.name} differs from the file on PyPI or is not there; the PyPI file stays")
+          PY
+              ;;
+            *) echo "PyPI answered $code" >&2; exit 1 ;;
+          esac
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist
@@ -97,6 +126,7 @@ jobs:
 
   publish:
     needs: build
+    if: needs.build.outputs.published == 'false'
     runs-on: ubuntu-latest
     environment:
       name: pypi
