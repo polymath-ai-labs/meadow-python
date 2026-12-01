@@ -412,6 +412,25 @@ class ExecStreamError(MeadowError):
         return self._event
 
 
+class ExecStreamTimeoutError(ExecStreamError):
+    """A streamed command sent nothing for ``idle_timeout`` seconds, so the
+    stream was closed. The connection or the server may be gone. The command
+    may still be running in the sandbox, up to its ``timeout_seconds``, and
+    it has no id to stop it by: run a command you may need to stop with
+    ``exec_background``.
+
+    Attributes:
+        idle_timeout: The seconds the stream was quiet.
+    """
+
+    def __init__(self, *, idle_timeout: float) -> None:
+        super().__init__(
+            f"the exec stream sent nothing for {idle_timeout:g} seconds; "
+            "the command may still be running until its timeout_seconds"
+        )
+        self.idle_timeout = idle_timeout
+
+
 _BY_STATUS: dict[int, type[APIStatusError]] = {
     400: BadRequestError,
     401: AuthenticationError,

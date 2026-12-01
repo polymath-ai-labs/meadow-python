@@ -163,11 +163,9 @@ class FakeMeadow:
 
     def get_exec(self, request: httpx.Request, sandbox_id: str, exec_id: str) -> httpx.Response:
         output = "step 1\nstep 2\n"
-        return self.json(
-            200,
-            {"id": exec_id, "object": "exec", "status": "exited", "exit_code": 0, "stdout": output, "stderr": ""}
-            | {"stdout_offset": len(output), "stderr_offset": 0},
-        )
+        offset = int(request.url.params.get("stdout_offset", "0"))
+        state = {"id": exec_id, "object": "exec", "status": "exited", "exit_code": 0, "stderr": ""}
+        return self.json(200, state | {"stdout": output[offset:], "stdout_offset": len(output), "stderr_offset": 0})
 
     def upload_file(self, request: httpx.Request, sandbox_id: str) -> httpx.Response:
         self.files[(sandbox_id, request.url.params["path"])] = request.content

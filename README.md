@@ -177,7 +177,7 @@ Each status error has `status_code`, `type`, `code`, `param`, `message`, `reques
 
 With no error code the text is `409: sandbox is not running (request_id: req_9)`, with no request id the parenthesis is left out, and with no message it reads `(no message)`.
 
-A `MeadowError` that is not an `APIError` comes from your side of the call: a missing credential, an invalid argument or id (raised before any request), a sandbox that ended while `wait_running` waited, or a local file that could not be read or written. A streamed command that ends with an `error` event, or without an `exit` event, raises `meadow.ExecStreamError`. An answer that does not match the API schema raises `meadow.InvalidResponseError`, which usually means the SDK is older than the server.
+A `MeadowError` that is not an `APIError` comes from your side of the call: a missing credential, an invalid argument or id (raised before any request), a sandbox that ended while `wait_running` waited, or a local file that could not be read or written. A streamed command that ends with an `error` event, or without an `exit` event, raises `meadow.ExecStreamError`, and one that sends nothing for `idle_timeout` seconds raises its subclass `meadow.ExecStreamTimeoutError`. An answer that does not match the API schema raises `meadow.InvalidResponseError`, which usually means the SDK is older than the server.
 
 ## Pagination
 
@@ -224,9 +224,25 @@ with Meadow() as client:
                 print("exit code", event.exit_code)
 ```
 
-It yields `meadow.ExecEvent` objects with the API's field names: `event` (`stdout`, `stderr` or `exit`), `data` (the output text of a `stdout` or `stderr` event), and `exit_code` and `timed_out` on the `exit` event. Unknown event types are skipped. The stream has no read timeout, and closing the iterator before the `exit` event closes the connection. It raises `meadow.ExecStreamError` on an `error` event, when it ends without an `exit` event, when the `exit` event has no integer `exit_code` from 0 to 255, or when a line is over 1 MiB or an event over 4 MiB.
+It yields `meadow.ExecEvent` objects with the API's field names: `event` (`stdout`, `stderr` or `exit`), `data` (the output text of a `stdout` or `stderr` event), and `exit_code` and `timed_out` on the `exit` event. Unknown event types and keepalive comments are skipped. The stream lasts as long as the command, but it may not go quiet for longer than `idle_timeout`, which is 120 seconds, or `timeout_seconds` plus 30 when that is longer; `None` turns it off. Meadow sends a keepalive after 15 quiet seconds, so a longer silence means the connection or the server is gone, and the stream raises `meadow.ExecStreamTimeoutError`. The command may then still be running until its `timeout_seconds`: a streamed command has no id to stop it by. Closing the iterator before the `exit` event closes the connection. It raises `meadow.ExecStreamError` on an `error` event, when it ends without an `exit` event, when the `exit` event has no integer `exit_code` from 0 to 255, or when a line is over 1 MiB or an event over 4 MiB.
 
-For a command that outlives one connection, start it with `exec_background` and read its output by offset with `get_exec`; [`examples/background_command.py`](examples/background_command.py) shows how.
+For a command that outlives one connection, or that you may need to stop, start it with `exec_background`. `wait_exec` reads it by offset until it ends and returns it with all of its output, `get_exec` reads it once, and `kill_exec` stops it. Each is on the client and on the sandbox handle:
+
+```python
+from meadow import Meadow, MeadowError
+
+with Meadow() as client:
+    with client.sandboxes.create(image="python:3.12-slim", wait=True) as sandbox:
+        started = sandbox.exec_background("make test", timeout_seconds=1800)
+        try:
+            done = sandbox.wait_exec(started.id, timeout=1800)
+        except MeadowError:
+            sandbox.kill_exec(started.id)
+            raise
+        print(done.status, done.exit_code, done.stdout)
+```
+
+`wait_exec` waits 300 seconds unless you pass `timeout=` (`None` for no limit), and then raises `meadow.MeadowError` while the command keeps running. Any status but `running` is final. [`examples/background_command.py`](examples/background_command.py) reads the output by offset as it comes.
 
 ## Retries
 
@@ -257,7 +273,7 @@ client = Meadow(timeout=20.0)
 key = client.keys.get_current(timeout=5.0)
 ```
 
-`timeout=None` means no limit. Calls the server holds open get a longer default: a command waits for its `timeout_seconds` plus 30 seconds, a create with `wait=True` for its `wait_timeout_seconds` plus 30, and an upload or a download 600 seconds. `wait_running` waits 300 seconds and polls every second unless you pass `timeout=` and `interval=`. A stream has no read timeout, and `download_file_to`'s `timeout` bounds each read.
+`timeout=None` means no limit. Calls the server holds open get a longer default: a command waits for its `timeout_seconds` plus 30 seconds, a create with `wait=True` for its `wait_timeout_seconds` plus 30, and an upload or a download 600 seconds. `wait_running` waits 300 seconds and polls every second unless you pass `timeout=` and `interval=`. A stream's `idle_timeout` bounds each wait for more bytes, and `download_file_to`'s `timeout` bounds each read.
 
 ## Idempotency
 
@@ -281,7 +297,7 @@ print(key._request_id)
 
 ## Types
 
-Each method returns the generated model for its answer, such as `meadow.types.Key`, and each list returns a page of them. The models are attrs classes with `to_dict()`, and fields a newer server sends are kept in `additional_properties`. A sandbox is a `meadow.Sandbox` handle, which has a typed property for each field of the API's object and adds `exec`, `exec_background`, `exec_stream`, `upload_file`, `download_file`, `download_file_to`, `refresh`, `wait_running` and `delete`. The package ships `py.typed`, so mypy and editors check field names and types.
+Each method returns the generated model for its answer, such as `meadow.types.Key`, and each list returns a page of them. The models are attrs classes with `to_dict()`, and fields a newer server sends are kept in `additional_properties`. A sandbox is a `meadow.Sandbox` handle, which has a typed property for each field of the API's object and adds `exec`, `exec_background`, `exec_stream`, `get_exec`, `wait_exec`, `kill_exec`, `upload_file`, `download_file`, `download_file_to`, `refresh`, `wait_running` and `delete`. The package ships `py.typed`, so mypy and editors check field names and types.
 
 An empty list is sent as written where the API reads it differently from a missing field: `images.create(..., build_on=[])` builds on no provider now, and the deprecated `provider_keys.set(..., project_ids=[])` sends `[]`, which the API refuses with a 400. `0` is always sent as `0`. In `keys.update` and `projects.update` only the arguments you pass are sent, and `None` sends null, which removes that limit (`meadow.NOT_GIVEN` is the default that sends nothing).
 
@@ -325,7 +341,7 @@ for key in client.provider_keys.list():
 
 | Group | Methods |
 | --- | --- |
-| `client.sandboxes` | `create`, `preview_route`, `get`, `list`, `update`, `delete`, `wait_running`, `exec`, `exec_background`, `exec_stream`, `get_exec`, `kill_exec`, `write_stdin`, `upload_file`, `download_file`, `download_file_to`, `get_port_access`, `create_ssh_access` |
+| `client.sandboxes` | `create`, `preview_route`, `get`, `list`, `update`, `delete`, `wait_running`, `exec`, `exec_background`, `exec_stream`, `get_exec`, `wait_exec`, `kill_exec`, `write_stdin`, `upload_file`, `download_file`, `download_file_to`, `get_port_access`, `create_ssh_access` |
 | `client.images` | `create`, `list`, `get`, `delete`, `create_build_context` |
 | `client.projects` | `create`, `list`, `get`, `update`, `delete`, `list_members`, `add_member`, `remove_member` |
 | `client.keys` | `create`, `list`, `get`, `get_current`, `update`, `revoke`, `rotate` |

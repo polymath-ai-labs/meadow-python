@@ -13,9 +13,13 @@ Generated from the Meadow API spec at commit c09b841c2bf696d9ddc374509170953de38
 - `ProviderKey.project_id`, the project a key belongs to.
 - `Invite.email_status`, `email_sent_at` and `email_error`: Meadow now emails an invite when it is made, and these say what happened to the email.
 - `format_conversion` in a project's routing (`ProjectWriteRoutingFormatConversion`, `on` or `off`).
+- `idle_timeout=` on `exec_stream`: the longest the stream may send nothing before `meadow.ExecStreamTimeoutError`, a subclass of `ExecStreamError`. Left out, it is 120 seconds, or `timeout_seconds` plus 30 when that is longer. `None` turns it off. Meadow sends a keepalive comment after 15 quiet seconds, and the parser skips it.
+- `wait_exec(exec_id, timeout=300.0)` on `client.sandboxes` and on the sandbox handle: reads a background command with `wait_seconds` until it ends, and returns it with all of its output. It raises `MeadowError` when `timeout` passes, and the command keeps running.
+- `get_exec` and `kill_exec` on the sandbox handle.
 
 ### Changed
 
+- `exec_stream` had no read timeout, so a stream that went quiet could block forever. It now has `idle_timeout` (see Added).
 - `Invite` requires `email_status`, `email_sent_at` and `email_error`, which Meadow sends from 2026-12-01. An answer without them raises `InvalidResponseError`.
 - The provider key calls that name a key by provider or by name act on the keys of the project in context: the API key's project, or the project a session token sends in `x-meadow-project`. With a session token, pass that header with `default_headers=` or `extra_headers=`; without it these calls get 400 `parameter_missing`. `list` with a session token and no header lists every key of the projects the person may see.
 - `provider_keys.delete` and `delete_key` raise `ConflictError` with code `provider_key_in_use` while a `daytona` or `modal` key still has sandboxes on it. The docstrings say to switch the key off with `update_key(..., disabled=True)` instead.

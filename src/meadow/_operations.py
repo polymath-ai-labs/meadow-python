@@ -167,6 +167,8 @@ FILE_TRANSFER_TIMEOUT = 600.0
 SANDBOX_WAIT_SECONDS = 300
 IMAGE_WAIT_SECONDS = 600
 EXEC_TIMEOUT_SECONDS = 60
+# The longest the server holds a read of a background command (wait_seconds).
+EXEC_WAIT_SECONDS = 60
 # A sent value at least this long is redacted from the error text of its answer.
 MIN_SENT_SECRET = 8
 
@@ -229,6 +231,8 @@ class Call(Generic[T]):
     timeout: float | None | NotGiven = NOT_GIVEN
     # The answer is returned open, for the caller to read: a command stream or a download to a file.
     stream: bool = False
+    # A command stream's longest wait for the next bytes, or None for no limit.
+    read_timeout: float | None = None
     # A file download: its body is bounded by max_download_bytes, not max_response_bytes.
     download: bool = False
     # False for the operations that need no credential: no Authorization header is sent.
@@ -361,6 +365,25 @@ def check_max_retries(value: int) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or value < 0:
         raise MeadowError("max_retries must be a whole number, 0 or more")
     return value
+
+
+# A command stream's default longest quiet time. A server that sends
+# keepalives sends one after 15 quiet seconds.
+STREAM_IDLE_TIMEOUT = 120.0
+
+
+def stream_idle_timeout(idle_timeout: float | None | NotGiven, timeout_seconds: Any) -> float | None:
+    """The longest a command stream may send nothing. Left out, it is
+    ``STREAM_IDLE_TIMEOUT``, or the command's ``timeout_seconds`` plus
+    ``WAIT_MARGIN`` when that is longer: a server that sends no keepalives
+    stays quiet until it kills the command. None means no limit."""
+    if isinstance(idle_timeout, NotGiven):
+        valid = isinstance(timeout_seconds, int) and not isinstance(timeout_seconds, bool)
+        held = timeout_seconds if valid else EXEC_TIMEOUT_SECONDS
+        return max(STREAM_IDLE_TIMEOUT, held + WAIT_MARGIN)
+    if idle_timeout is None:
+        return None
+    return check_seconds(idle_timeout, "idle_timeout")
 
 
 def check_seconds(value: float, option: str) -> float:
@@ -632,6 +655,7 @@ def sandboxes_exec(
     idempotency_key: str | None,
     timeout: Timeout,
     stream: bool = False,
+    read_timeout: float | None = None,
 ) -> Call[Any]:
     """``POST /v1/sandboxes/{id}/exec`` in one of its three modes.
 
@@ -642,8 +666,8 @@ def sandboxes_exec(
       none, so a retry cannot start the command twice. A session-token
       client drops a key made here (``Call.drop_auto_idempotency``), since
       the API refuses one on a session.
-    - Stream (``stream=True``): the answer is the open event stream, with
-      no read timeout.
+    - Stream (``stream=True``): the answer is the open event stream. It has
+      no overall timeout; ``read_timeout`` bounds each wait for more bytes.
     """
     values = {**body, "stream": True} if stream else dict(body)
     background = bool(values.get("background"))
@@ -653,7 +677,9 @@ def sandboxes_exec(
     )
     if stream:
         kwargs.setdefault("headers", {})["Accept"] = "text/event-stream"
-        return _call(kwargs, _raw, timeout=timeout, default_timeout=None, stream=True)
+        call = _call(kwargs, _raw, timeout=timeout, default_timeout=None, stream=True)
+        call.read_timeout = read_timeout
+        return call
     if background:
         parse_exec = _parser(exec_in_sandbox, Exec)
         return _call(kwargs, parse_exec, timeout=timeout, auto_idempotency=idempotency_key is None)

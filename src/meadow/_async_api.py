@@ -15,6 +15,7 @@ from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from types import TracebackType
 from typing import TYPE_CHECKING, Any, Generic, TypeVar, cast
 
+import attrs
 import httpx2 as httpx
 
 from . import _deadline
@@ -24,6 +25,7 @@ from ._exceptions import (
     APIConnectionError,
     APITimeoutError,
     ExecStreamError,
+    ExecStreamTimeoutError,
     MeadowError,
     NotFoundError,
     ResponseTooLargeError,
@@ -71,7 +73,7 @@ from ._generated.models import (
 )
 from ._generated.models import Me as MeObject
 from ._generated.models import Sandbox as SandboxObject
-from ._generated.types import Unset
+from ._generated.types import UNSET, Unset
 from ._operations import NOT_GIVEN, Call, NotGiven, Timeout, parse_response
 from ._retry import DEFAULT_MAX_RETRIES, backoff, delay_before_retry, should_retry_status
 from ._streaming import ExecEvent, ExecStreamParser, StreamTooLarge
@@ -418,12 +420,13 @@ class AsyncMeadow:
         await self.close()
 
     def _timeout(self, call: Call[Any], deadline: float | None) -> httpx.Timeout:
-        """The httpx timeout of one attempt of ``call``. A stream has no read
-        timeout. Any other call gets the time left before ``deadline``.
+        """The httpx timeout of one attempt of ``call``. A command stream's
+        read timeout is its ``read_timeout``, a limit on each wait for more
+        bytes. Any other call gets the time left before ``deadline``.
         """
         seconds = self.timeout if isinstance(call.timeout, ops.NotGiven) else call.timeout
         if call.stream and not call.download:
-            return httpx.Timeout(connect=10.0, read=None, write=seconds, pool=seconds)
+            return httpx.Timeout(connect=10.0, read=call.read_timeout, write=seconds, pool=seconds)
         if deadline is not None:
             seconds = max(0.001, deadline - time.monotonic())
         return httpx.Timeout(seconds)
@@ -973,14 +976,19 @@ class AsyncSandbox:
         env: Mapping[str, str] | None = None,
         user: str | None = None,
         timeout_seconds: int | None = None,
+        idle_timeout: float | None | NotGiven = NOT_GIVEN,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> AsyncIterator[ExecEvent]:
         """Run a command and yield its output as it comes.
 
-        Like ``exec``, it is not resent after a 5xx or a lost connection. It has
-        no read timeout: the stream lasts as long as the command. Closing the
-        iterator early closes the connection.
+        Like ``exec``, it is not resent after a 5xx or a lost connection. The
+        stream lasts as long as the command, but it may not go quiet for longer
+        than ``idle_timeout``: Meadow sends a keepalive after 15 quiet seconds,
+        so a longer silence means the connection or the server is gone. Closing
+        the iterator early closes the connection. A streamed command has no
+        id; run one you may need to stop or read again with
+        ``exec_background`` and ``wait_exec``.
 
         Args:
             command: The command. A string runs through ``sh -c``; a list runs as
@@ -990,6 +998,10 @@ class AsyncSandbox:
                 not sent.
             user: The user name or uid to run as. Left out, the image's user.
             timeout_seconds: Kill the command after this many seconds (60 by default).
+            idle_timeout: Seconds the stream may send no bytes (a keepalive
+                counts) before ``ExecStreamTimeoutError``. Left out, 120, or
+                ``timeout_seconds`` plus 30 when that is longer, for a server
+                that sends no keepalives. None for no limit.
             max_retries: Retries for this call, in place of the client's.
             extra_headers: Headers for this call. They cannot set ``Authorization``.
 
@@ -1000,6 +1012,8 @@ class AsyncSandbox:
         Raises:
             ExecStreamError: the stream sent an ``error`` event, ended without an
                 ``exit`` event, or sent a line or an event over its size limit.
+            ExecStreamTimeoutError: the stream sent nothing for ``idle_timeout``
+                seconds. The command may still be running.
 
         Example::
 
@@ -1014,8 +1028,116 @@ class AsyncSandbox:
             env=env,
             user=user,
             timeout_seconds=timeout_seconds,
+            idle_timeout=idle_timeout,
             max_retries=max_retries,
             extra_headers=extra_headers,
+        )
+
+    async def get_exec(
+        self,
+        exec_id: str,
+        *,
+        stdout_offset: int | None = None,
+        stderr_offset: int | None = None,
+        wait_seconds: int | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Exec:
+        """Read a background command of this sandbox and its output.
+
+        Output is read by offset, so a dropped connection loses nothing: pass
+        the offsets the previous read returned.
+
+        Args:
+            exec_id: The command id from ``exec_background``.
+            stdout_offset: Return stdout from this byte on.
+            stderr_offset: Return stderr from this byte on.
+            wait_seconds: Hold the call up to this many seconds (at most 60) for
+                new output or the end of the command. Without ``timeout``, the
+                client waits that long plus 60 seconds.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The command: its ``status``, the output after the offsets, the next
+            offsets, and ``exit_code`` once it has ended.
+        """
+        return await self._client.sandboxes.get_exec(
+            self.id,
+            exec_id,
+            stdout_offset=stdout_offset,
+            stderr_offset=stderr_offset,
+            wait_seconds=wait_seconds,
+            timeout=timeout,
+            max_retries=max_retries,
+            extra_headers=extra_headers,
+        )
+
+    async def wait_exec(
+        self,
+        exec_id: str,
+        *,
+        timeout: float | None = 300.0,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Exec:
+        """Wait for a background command of this sandbox to end, and return it
+        with all of its output. See ``client.sandboxes.wait_exec``.
+
+        Args:
+            exec_id: The command id from ``exec_background``.
+            timeout: The longest wait in seconds, every read included. None for
+                no limit.
+            max_retries: Retries for each read, in place of the client's.
+            extra_headers: Headers for each read. They cannot set ``Authorization``.
+
+        Returns:
+            The command's final state, with ``stdout`` and ``stderr`` holding
+            all of the output Meadow kept.
+
+        Raises:
+            MeadowError: the command was still running when ``timeout`` passed.
+                It keeps running.
+
+        Example::
+
+            started = await sandbox.exec_background("make test", timeout_seconds=1800)
+            done = await sandbox.wait_exec(started.id, timeout=1800)
+            print(done.status, done.exit_code, done.stdout)
+        """
+        return await self._client.sandboxes.wait_exec(
+            self.id, exec_id, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    async def kill_exec(
+        self,
+        exec_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Exec:
+        """Stop a background command of this sandbox and the processes it left
+        running. Calling it twice, or on a command that has ended, is not an
+        error.
+
+        Args:
+            exec_id: The command id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The command's final state.
+        """
+        return await self._client.sandboxes.kill_exec(
+            self.id, exec_id, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
         )
 
     async def upload_file(
@@ -1761,14 +1883,19 @@ class AsyncSandboxes(_AsyncResource):
         env: Mapping[str, str] | None = None,
         user: str | None = None,
         timeout_seconds: int | None = None,
+        idle_timeout: float | None | NotGiven = NOT_GIVEN,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> AsyncIterator[ExecEvent]:
         """Run a command and yield its output as it comes.
 
-        Like ``exec``, it is not resent after a 5xx or a lost connection. It has
-        no read timeout: the stream lasts as long as the command. Closing the
-        iterator early closes the connection.
+        Like ``exec``, it is not resent after a 5xx or a lost connection. The
+        stream lasts as long as the command, but it may not go quiet for longer
+        than ``idle_timeout``: Meadow sends a keepalive after 15 quiet seconds,
+        so a longer silence means the connection or the server is gone. Closing
+        the iterator early closes the connection. A streamed command has no
+        id; run one you may need to stop or read again with
+        ``exec_background`` and ``wait_exec``.
 
         Args:
             sandbox_id: The sandbox id.
@@ -1779,6 +1906,10 @@ class AsyncSandboxes(_AsyncResource):
                 not sent.
             user: The user name or uid to run as. Left out, the image's user.
             timeout_seconds: Kill the command after this many seconds (60 by default).
+            idle_timeout: Seconds the stream may send no bytes (a keepalive
+                counts) before ``ExecStreamTimeoutError``. Left out, 120, or
+                ``timeout_seconds`` plus 30 when that is longer, for a server
+                that sends no keepalives. None for no limit.
             max_retries: Retries for this call, in place of the client's.
             extra_headers: Headers for this call. They cannot set ``Authorization``.
 
@@ -1789,6 +1920,8 @@ class AsyncSandboxes(_AsyncResource):
         Raises:
             ExecStreamError: the stream sent an ``error`` event, ended without an
                 ``exit`` event, or sent a line or an event over its size limit.
+            ExecStreamTimeoutError: the stream sent nothing for ``idle_timeout``
+                seconds. The command may still be running.
 
         Example::
 
@@ -1803,7 +1936,10 @@ class AsyncSandboxes(_AsyncResource):
             "user": user,
             "timeout_seconds": timeout_seconds,
         }
-        call = ops.sandboxes_exec(sandbox_id, body=body, idempotency_key=None, timeout=None, stream=True)
+        idle = ops.stream_idle_timeout(idle_timeout, timeout_seconds)
+        call = ops.sandboxes_exec(
+            sandbox_id, body=body, idempotency_key=None, timeout=None, stream=True, read_timeout=idle
+        )
         response = await self._client._send(call, max_retries=max_retries, extra_headers=extra_headers)
         parser = ExecStreamParser()
         exited = False
@@ -1817,6 +1953,10 @@ class AsyncSandboxes(_AsyncResource):
                 yield event
         except StreamTooLarge as err:
             raise ExecStreamError(err.safe_message) from None
+        except APITimeoutError:
+            # A stream's only timeout is its read timeout, so this is a
+            # silence of idle seconds.
+            raise ExecStreamTimeoutError(idle_timeout=cast(float, idle)) from None
         finally:
             await _close_quietly(response)
         if not exited:
@@ -1896,6 +2036,96 @@ class AsyncSandboxes(_AsyncResource):
             max_retries=max_retries,
             extra_headers=extra_headers,
         )
+
+    async def wait_exec(
+        self,
+        sandbox_id: str,
+        exec_id: str,
+        *,
+        timeout: float | None = 300.0,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Exec:
+        """Wait for a background command to end, and return it with all of its
+        output.
+
+        It reads the command with ``get_exec`` in a loop, each read held by the
+        server for up to 60 seconds (``wait_seconds``), and passes on the
+        offsets, so a dropped connection loses nothing. Any status but
+        ``running`` is final. The output is kept in memory: Meadow keeps at
+        most 16 MiB of each stream.
+
+        Args:
+            sandbox_id: The sandbox id.
+            exec_id: The command id from ``exec_background``.
+            timeout: The longest wait in seconds, every read included. None for
+                no limit. The last read can end up to a second after it.
+            max_retries: Retries for each read, in place of the client's.
+            extra_headers: Headers for each read. They cannot set ``Authorization``.
+
+        Returns:
+            The command's final state, with ``stdout`` and ``stderr`` holding
+            all of the output Meadow kept, and ``stdout_truncated`` or
+            ``stderr_truncated`` set when any read had it set.
+
+        Raises:
+            MeadowError: the command was still running when ``timeout`` passed.
+                It keeps running: wait again, or stop it with ``kill_exec``.
+                Also raised, before any read, when ``timeout`` is not above 0.
+
+        Example::
+
+            started = await client.sandboxes.exec_background(sandbox_id, "make test")
+            done = await client.sandboxes.wait_exec(sandbox_id, started.id, timeout=1800)
+            print(done.status, done.exit_code, done.stdout)
+        """
+        if timeout is not None:
+            ops.check_seconds(timeout, "timeout")
+        deadline = None if timeout is None else time.monotonic() + timeout
+        stdout: list[str] = []
+        stderr: list[str] = []
+        stdout_offset = stderr_offset = 0
+        truncated = {"stdout": False, "stderr": False}
+        while True:
+            wait = ops.EXEC_WAIT_SECONDS
+            if deadline is not None:
+                wait = max(0, min(ops.EXEC_WAIT_SECONDS, int(deadline - time.monotonic())))
+            current = await self.get_exec(
+                sandbox_id,
+                exec_id,
+                stdout_offset=stdout_offset,
+                stderr_offset=stderr_offset,
+                wait_seconds=wait,
+                max_retries=max_retries,
+                extra_headers=extra_headers,
+            )
+            out = current.stdout if isinstance(current.stdout, str) else ""
+            err = current.stderr if isinstance(current.stderr, str) else ""
+            stdout.append(out)
+            stderr.append(err)
+            if isinstance(current.stdout_offset, int):
+                stdout_offset = current.stdout_offset
+            if isinstance(current.stderr_offset, int):
+                stderr_offset = current.stderr_offset
+            truncated["stdout"] = truncated["stdout"] or current.stdout_truncated is True
+            truncated["stderr"] = truncated["stderr"] or current.stderr_truncated is True
+            if _status(current) != "running":
+                # One read returns at most 1 MiB of each stream: read on
+                # until both come back empty.
+                if out or err:
+                    continue
+                final = attrs.evolve(
+                    current,
+                    stdout="".join(stdout),
+                    stderr="".join(stderr),
+                    stdout_truncated=truncated["stdout"] or UNSET,
+                    stderr_truncated=truncated["stderr"] or UNSET,
+                )
+                final.additional_properties = dict(current.additional_properties)
+                final._request_id = current._request_id
+                return final
+            if deadline is not None and time.monotonic() >= deadline:
+                raise MeadowError("the command was still running when the wait ended; it keeps running")
 
     async def write_stdin(
         self,
