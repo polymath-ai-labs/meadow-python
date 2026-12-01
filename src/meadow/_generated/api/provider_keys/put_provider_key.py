@@ -104,9 +104,9 @@ def sync_detailed(
 ) -> Response[Error | ProviderKey]:
     """ Store or replace a vendor credential
 
-     Stores the credential of the provider's first key (the key at position 1),
-    replacing the credential stored for it before. A provider with no key gets one
-    named `default`. A provider with several keys keeps the others: use
+     Stores the credential of the provider's first key in the project in context (the
+    key at position 1), replacing the credential stored for it before. A provider with
+    no key there gets one named `default`. A provider with several keys keeps the others: use
     `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one
     cheap read call to the vendor to check the
     credential. A credential the vendor rejects is not saved and the call returns
@@ -161,12 +161,13 @@ def sync_detailed(
     - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
       `deepseek`: the check is `GET https://api.deepseek.com/models`.
     - `anthropic`: a Claude Code login token is accepted as `api_key`.
-    - `project_ids` names the projects that may use the credential. A key serves
-      only the projects it names, and a new project starts with no provider key.
-      Left out on a new key, it is the calling API key's project, or the project
-      in `x-meadow-project` for a signed-in person; with neither it returns 400.
-      Left out on a replace, the key keeps its projects. `null` and `[]` return
-      400. An id that does not exist returns 404.
+    - A key belongs to one project, and a new project starts with no provider key.
+      A new key belongs to the calling API key's project, or to the project in
+      `x-meadow-project` for a signed-in person. `project_id` may name that same
+      project, and must when neither is there; anything else returns 400.
+      `project_ids` is the older form of the same field, a list of one: send one
+      of the two. A list of more than one returns 400. An id that does not exist,
+      or a project hidden from you, returns 404.
     - After a Modal credential is replaced or deleted, the old token can stay in use
       for up to 5 minutes.
 
@@ -214,9 +215,9 @@ def sync(
 ) -> Error | ProviderKey | None:
     """ Store or replace a vendor credential
 
-     Stores the credential of the provider's first key (the key at position 1),
-    replacing the credential stored for it before. A provider with no key gets one
-    named `default`. A provider with several keys keeps the others: use
+     Stores the credential of the provider's first key in the project in context (the
+    key at position 1), replacing the credential stored for it before. A provider with
+    no key there gets one named `default`. A provider with several keys keeps the others: use
     `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one
     cheap read call to the vendor to check the
     credential. A credential the vendor rejects is not saved and the call returns
@@ -271,12 +272,13 @@ def sync(
     - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
       `deepseek`: the check is `GET https://api.deepseek.com/models`.
     - `anthropic`: a Claude Code login token is accepted as `api_key`.
-    - `project_ids` names the projects that may use the credential. A key serves
-      only the projects it names, and a new project starts with no provider key.
-      Left out on a new key, it is the calling API key's project, or the project
-      in `x-meadow-project` for a signed-in person; with neither it returns 400.
-      Left out on a replace, the key keeps its projects. `null` and `[]` return
-      400. An id that does not exist returns 404.
+    - A key belongs to one project, and a new project starts with no provider key.
+      A new key belongs to the calling API key's project, or to the project in
+      `x-meadow-project` for a signed-in person. `project_id` may name that same
+      project, and must when neither is there; anything else returns 400.
+      `project_ids` is the older form of the same field, a list of one: send one
+      of the two. A list of more than one returns 400. An id that does not exist,
+      or a project hidden from you, returns 404.
     - After a Modal credential is replaced or deleted, the old token can stay in use
       for up to 5 minutes.
 
@@ -319,9 +321,9 @@ async def asyncio_detailed(
 ) -> Response[Error | ProviderKey]:
     """ Store or replace a vendor credential
 
-     Stores the credential of the provider's first key (the key at position 1),
-    replacing the credential stored for it before. A provider with no key gets one
-    named `default`. A provider with several keys keeps the others: use
+     Stores the credential of the provider's first key in the project in context (the
+    key at position 1), replacing the credential stored for it before. A provider with
+    no key there gets one named `default`. A provider with several keys keeps the others: use
     `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one
     cheap read call to the vendor to check the
     credential. A credential the vendor rejects is not saved and the call returns
@@ -376,12 +378,13 @@ async def asyncio_detailed(
     - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
       `deepseek`: the check is `GET https://api.deepseek.com/models`.
     - `anthropic`: a Claude Code login token is accepted as `api_key`.
-    - `project_ids` names the projects that may use the credential. A key serves
-      only the projects it names, and a new project starts with no provider key.
-      Left out on a new key, it is the calling API key's project, or the project
-      in `x-meadow-project` for a signed-in person; with neither it returns 400.
-      Left out on a replace, the key keeps its projects. `null` and `[]` return
-      400. An id that does not exist returns 404.
+    - A key belongs to one project, and a new project starts with no provider key.
+      A new key belongs to the calling API key's project, or to the project in
+      `x-meadow-project` for a signed-in person. `project_id` may name that same
+      project, and must when neither is there; anything else returns 400.
+      `project_ids` is the older form of the same field, a list of one: send one
+      of the two. A list of more than one returns 400. An id that does not exist,
+      or a project hidden from you, returns 404.
     - After a Modal credential is replaced or deleted, the old token can stay in use
       for up to 5 minutes.
 
@@ -427,9 +430,9 @@ async def asyncio(
 ) -> Error | ProviderKey | None:
     """ Store or replace a vendor credential
 
-     Stores the credential of the provider's first key (the key at position 1),
-    replacing the credential stored for it before. A provider with no key gets one
-    named `default`. A provider with several keys keeps the others: use
+     Stores the credential of the provider's first key in the project in context (the
+    key at position 1), replacing the credential stored for it before. A provider with
+    no key there gets one named `default`. A provider with several keys keeps the others: use
     `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one
     cheap read call to the vendor to check the
     credential. A credential the vendor rejects is not saved and the call returns
@@ -484,12 +487,13 @@ async def asyncio(
     - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
       `deepseek`: the check is `GET https://api.deepseek.com/models`.
     - `anthropic`: a Claude Code login token is accepted as `api_key`.
-    - `project_ids` names the projects that may use the credential. A key serves
-      only the projects it names, and a new project starts with no provider key.
-      Left out on a new key, it is the calling API key's project, or the project
-      in `x-meadow-project` for a signed-in person; with neither it returns 400.
-      Left out on a replace, the key keeps its projects. `null` and `[]` return
-      400. An id that does not exist returns 404.
+    - A key belongs to one project, and a new project starts with no provider key.
+      A new key belongs to the calling API key's project, or to the project in
+      `x-meadow-project` for a signed-in person. `project_id` may name that same
+      project, and must when neither is there; anything else returns 400.
+      `project_ids` is the older form of the same field, a list of one: send one
+      of the two. A list of more than one returns 400. An id that does not exist,
+      or a project hidden from you, returns 404.
     - After a Modal credential is replaced or deleted, the old token can stay in use
       for up to 5 minutes.
 

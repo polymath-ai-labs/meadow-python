@@ -19,9 +19,10 @@ T = TypeVar("T", bound="ProviderKey")
 
 @_attrs_define
 class ProviderKey:
-    """A stored vendor credential, without its secret. A model provider holds up to
-    10 keys, each with a fixed `id` and a `name`. The keys of one provider are
-    tried in `position` order on a model call.
+    """A stored vendor credential, without its secret. A key belongs to one project. A
+    project holds up to 10 keys of each provider, each with a fixed `id` and a
+    `name`. A project's keys of one provider are tried in `position` order on a model
+    call.
 
         Attributes:
             provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share one list.
@@ -30,19 +31,21 @@ class ProviderKey:
             created_at (datetime.datetime): When a credential for this provider was first stored. Replacing it does not
                 change this.
             id (str | Unset): The key's fixed id. A rename does not change it. Project routing stores it.
-            name (str | Unset): The key's name, unique in its provider: 1 to 64 of `a-z`, `0-9`, `_` and `-`. The key every
-                account had before keys were named is `default`. Name a key in routing as `provider:name`.
-            position (int | Unset): Where the key comes among its provider's keys, from 1. Keys are tried in this order. The
-                provider-level routes (`PUT`, `DELETE` and `POST .../verify` on `/v1/provider-keys/{provider}`) act on the key
-                at position 1.
+            name (str | Unset): The key's name, unique among its provider's keys in its project: 1 to 64 of `a-z`, `0-9`,
+                `_` and `-`. Another project may have a key of the same name. The key every account had before keys were named
+                is `default`. Name a key in routing as `provider:name`.
+            position (int | Unset): Where the key comes among its provider's keys in its project, from 1. Keys are tried in
+                this order. The provider-level routes (`PUT`, `DELETE` and `POST .../verify` on `/v1/provider-keys/{provider}`)
+                act on the key at position 1.
             disabled (bool | Unset): A disabled key serves no call.
             allowed_models (list[str] | None | Unset): The models the key may serve, written as in a Meadow key's
                 `allowed_models`. Null means every model.
             last4 (str | Unset): The last four characters of the stored key (for `modal`, of the token id).
-            project_ids (list[str] | None | Unset): The projects that may use the credential. A key serves only the projects
-                it names, and a project made later is not added. An empty list means no project may use it: every project it
-                named has been deleted. Add projects with `PATCH .../keys/{name}` to use it again. Null is a key stored before
-                2026-12-01 that every project may use; the next migration turns it into a list.
+            project_id (None | str | Unset): The project the key belongs to. Only that project's calls and sandboxes use it.
+                Null for a key whose project was deleted, which nothing uses.
+            project_ids (list[str] | None | Unset): The older form of `project_id`, kept for one release: the key's project
+                as a list of one. An empty list is a key whose project was deleted. Keys that served several projects before
+                2026-12-01 were split into one key per project, with the same credential.
             verified_at (datetime.datetime | None | Unset): When Meadow last checked the credential against the vendor.
             sandbox_health (SandboxProviderHealth | Unset): What Meadow remembers about recent sandbox creates on this
                 provider with this
@@ -66,6 +69,7 @@ class ProviderKey:
     disabled: bool | Unset = UNSET
     allowed_models: list[str] | None | Unset = UNSET
     last4: str | Unset = UNSET
+    project_id: None | str | Unset = UNSET
     project_ids: list[str] | None | Unset = UNSET
     verified_at: datetime.datetime | None | Unset = UNSET
     sandbox_health: SandboxProviderHealth | Unset = UNSET
@@ -95,6 +99,12 @@ class ProviderKey:
             allowed_models = self.allowed_models
 
         last4 = self.last4
+
+        project_id: None | str | Unset
+        if isinstance(self.project_id, Unset):
+            project_id = UNSET
+        else:
+            project_id = self.project_id
 
         project_ids: list[str] | None | Unset
         if isinstance(self.project_ids, Unset):
@@ -137,6 +147,8 @@ class ProviderKey:
             field_dict["allowed_models"] = allowed_models
         if last4 is not UNSET:
             field_dict["last4"] = last4
+        if project_id is not UNSET:
+            field_dict["project_id"] = project_id
         if project_ids is not UNSET:
             field_dict["project_ids"] = project_ids
         if verified_at is not UNSET:
@@ -181,6 +193,15 @@ class ProviderKey:
         allowed_models = _parse_allowed_models(d.pop("allowed_models", UNSET))
 
         last4 = d.pop("last4", UNSET)
+
+        def _parse_project_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        project_id = _parse_project_id(d.pop("project_id", UNSET))
 
         def _parse_project_ids(data: object) -> list[str] | None | Unset:
             if data is None:
@@ -232,6 +253,7 @@ class ProviderKey:
             disabled=disabled,
             allowed_models=allowed_models,
             last4=last4,
+            project_id=project_id,
             project_ids=project_ids,
             verified_at=verified_at,
             sandbox_health=sandbox_health,

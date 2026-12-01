@@ -18,8 +18,9 @@ class ProviderKeyUpdate:
     Attributes:
         name (str | Unset): A new name. Routing keeps working, since projects store the key's id.
         disabled (bool | Unset):
-        project_ids (list[str] | None | Unset): The projects that may use the key, replacing the ones it has. Null and
-            an empty list return 400.
+        project_ids (list[str] | None | Unset): Accepted only as the key's own project, for clients written before
+            `project_id`. A key cannot move between projects: copy it with `POST /v1/projects/{project_id}/provider-
+            keys/copy` instead. Null, an empty list, another project and more than one project return 400.
         allowed_models (list[str] | None | Unset): Null lets the key serve every model.
         position (int | Unset):
     """

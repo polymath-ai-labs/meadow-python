@@ -32,7 +32,8 @@ NAMED_KEY = {
     "disabled": False,
     "allowed_models": ["claude-haiku-4-5"],
     "last4": "a1B2",
-    "project_ids": None,
+    "project_id": PROJECT,
+    "project_ids": [PROJECT],
     "verified_at": T0,
     "created_at": T0,
 }
@@ -52,6 +53,9 @@ INVITE_BODY = {
     "invited_by": USER,
     "created_at": T0,
     "expires_at": T0,
+    "email_status": "sent",
+    "email_sent_at": T0,
+    "email_error": None,
 }
 MEMBERSHIP = {"account_id": "acc_0000000000000000000000c1", "account_name": "Engines", "role": "member"}
 PREFERENCES = {"object": "user_preferences", "home_layout": {"modules": []}, "updated_at": None}
@@ -181,6 +185,17 @@ CASES: list[tuple[str, Callable[[Any], Any], int, Any, str, str, Any, bool, type
         None,
     ),
     (
+        "provider_keys.copy",
+        lambda c: c.provider_keys.copy(PROJECT, ["pk_00000000000000000000000000000001"]),
+        200,
+        {"object": "list", "has_more": False, "data": [NAMED_KEY]},
+        "POST",
+        f"/v1/projects/{PROJECT}/provider-keys/copy",
+        {"key_ids": ["pk_00000000000000000000000000000001"]},
+        True,
+        None,
+    ),
+    (
         "usage.get_generation",
         lambda c: c.usage.get_generation(GENERATION),
         200,
@@ -289,6 +304,17 @@ CASES: list[tuple[str, Callable[[Any], Any], int, Any, str, str, Any, bool, type
         None,
         True,
         None,
+    ),
+    (
+        "invites.resend",
+        lambda c: c.invites.resend(INVITE),
+        200,
+        example("resendInvite", "200"),
+        "POST",
+        f"/v1/invites/{INVITE}/resend",
+        None,
+        True,
+        types.Invite,
     ),
     (
         "invites.accept",
@@ -461,6 +487,10 @@ def test_a_route_preview_takes_the_create_fields_and_extra_body() -> None:
             lambda c: c.provider_keys.set_key("openai", "a", credentials={"api_key": "k"}, project_ids=None),
             {"credentials": {"api_key": "k"}},
         ),
+        (
+            lambda c: c.provider_keys.set_key("openai", "a", credentials={"api_key": "k"}, project_id="prj_1"),
+            {"credentials": {"api_key": "k"}, "project_id": "prj_1"},
+        ),
     ],
     ids=[
         "update nothing",
@@ -469,6 +499,7 @@ def test_a_route_preview_takes_the_create_fields_and_extra_body() -> None:
         "set_key null models",
         "set_key projects",
         "set_key projects None not sent",
+        "set_key project",
     ],
 )
 async def test_a_named_key_call_sends_only_what_was_passed(call: Callable[[Any], Any], body: Any) -> None:

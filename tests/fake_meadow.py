@@ -93,7 +93,8 @@ class FakeMeadow:
             key = {"provider": provider, "id": f"pk_{len(self.provider_keys):032x}", "name": name, "created_at": T0}
             key["position"] = len(mine) + 1
             self.provider_keys.append(key)
-        key.update({f: body[f] for f in ("allowed_models", "disabled", "position", "project_ids") if f in body})
+        fields = ("allowed_models", "disabled", "position", "project_id", "project_ids")
+        key.update({f: body[f] for f in fields if f in body})
         return self.json(200, {**key, "last4": "0000"})
 
     def update_provider_key(self, request: httpx.Request, provider: str, name: str) -> httpx.Response:

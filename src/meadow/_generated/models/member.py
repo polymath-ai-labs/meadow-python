@@ -19,8 +19,9 @@ class Member:
         user_id (str):
         email (str):
         role (Role): A person's role in the account. `owner`: everything, and people. `admin`:
-            everything except people. `member`: keys without the `admin` scope that they
-            minted, stopping sandboxes, deleting images, and every read. `viewer` (shown as
+            everything except people. `member`: changing keys without the `admin` scope that
+            they minted, stopping sandboxes, deleting images, and every read, every key
+            included. `viewer` (shown as
             Read-only): every read. The dashboard labels `viewer` "Read-only".
         created_at (datetime.datetime): When the person joined the account.
         invited_by (None | str): The user id of the person who sent the invite. Null for the first owner.

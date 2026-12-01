@@ -94,8 +94,9 @@ def sync_detailed(
 ) -> Response[Error | ProviderKeyOrderList]:
     """ Set the order a provider's keys are tried in
 
-     Sets `position` for every key of the provider. `order` names each key once.
-    The first key is the one the provider-level routes act on.
+     Sets `position` for every key of the provider in the project in context.
+    `order` names each of them once. The first key is the one the provider-level
+    routes act on.
 
     A name in `order` that is no key of the provider returns 404
     `provider_key_not_found`, and the message names it. So does a provider
@@ -146,8 +147,9 @@ def sync(
 ) -> Error | ProviderKeyOrderList | None:
     """ Set the order a provider's keys are tried in
 
-     Sets `position` for every key of the provider. `order` names each key once.
-    The first key is the one the provider-level routes act on.
+     Sets `position` for every key of the provider in the project in context.
+    `order` names each of them once. The first key is the one the provider-level
+    routes act on.
 
     A name in `order` that is no key of the provider returns 404
     `provider_key_not_found`, and the message names it. So does a provider
@@ -193,8 +195,9 @@ async def asyncio_detailed(
 ) -> Response[Error | ProviderKeyOrderList]:
     """ Set the order a provider's keys are tried in
 
-     Sets `position` for every key of the provider. `order` names each key once.
-    The first key is the one the provider-level routes act on.
+     Sets `position` for every key of the provider in the project in context.
+    `order` names each of them once. The first key is the one the provider-level
+    routes act on.
 
     A name in `order` that is no key of the provider returns 404
     `provider_key_not_found`, and the message names it. So does a provider
@@ -243,8 +246,9 @@ async def asyncio(
 ) -> Error | ProviderKeyOrderList | None:
     """ Set the order a provider's keys are tried in
 
-     Sets `position` for every key of the provider. `order` names each key once.
-    The first key is the one the provider-level routes act on.
+     Sets `position` for every key of the provider in the project in context.
+    `order` names each of them once. The first key is the one the provider-level
+    routes act on.
 
     A name in `order` that is no key of the provider returns 404
     `provider_key_not_found`, and the message names it. So does a provider

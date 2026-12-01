@@ -66,20 +66,25 @@ class ProviderKeyWrite:
             `aiplatform.endpoints.predict` on `project`. A stored `bedrock` or `azure`
             credential can still be refused at call time by an account that may not
             invoke models.
-        project_ids (list[str] | None | Unset): The projects that may use the credential. A key serves only the projects
-            it
-            names. Left out on a new key: the calling API key's project, or the project in
-            `x-meadow-project` for a signed-in person, else 400. Left out on a replace: the
-            key keeps its projects. Null and an empty list return 400.
+        project_id (str | Unset): The project the key belongs to. Left out, a new key belongs to the calling API
+            key's project, or to the project in `x-meadow-project` for a signed-in person.
+            When one of those is there, `project_id` must be that project. Left out on a
+            replace, the key stays in its project.
+        project_ids (list[str] | None | Unset): The older form of `project_id`: a list of one project. Send `project_id`
+            instead, and not both. Null, an empty list and a list of more than one
+            return 400.
     """
 
     credentials: ProviderKeyWriteCredentials = _attrs_field(repr=False)
+    project_id: str | Unset = UNSET
     project_ids: list[str] | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
         credentials = self.credentials.to_dict()
+
+        project_id = self.project_id
 
         project_ids: list[str] | None | Unset
         if isinstance(self.project_ids, Unset):
@@ -97,6 +102,8 @@ class ProviderKeyWrite:
                 "credentials": credentials,
             }
         )
+        if project_id is not UNSET:
+            field_dict["project_id"] = project_id
         if project_ids is not UNSET:
             field_dict["project_ids"] = project_ids
 
@@ -108,6 +115,8 @@ class ProviderKeyWrite:
 
         d = dict(src_dict)
         credentials = ProviderKeyWriteCredentials.from_dict(d.pop("credentials"))
+
+        project_id = d.pop("project_id", UNSET)
 
         def _parse_project_ids(data: object) -> list[str] | None | Unset:
             if data is None:
@@ -128,6 +137,7 @@ class ProviderKeyWrite:
 
         provider_key_write = cls(
             credentials=credentials,
+            project_id=project_id,
             project_ids=project_ids,
         )
 

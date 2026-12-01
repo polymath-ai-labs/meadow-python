@@ -23,7 +23,7 @@ class ProjectCreate:
         name (str): A name for people. Required on create. Must not be empty, and at most 128 characters after trimming.
             It need not be unique.
         webhook_url (None | str | Unset): Where to send sandbox events for sandboxes that set no `webhook_url` of their
-            own. Must be `https` and resolve to a public address. `null` removes it.
+            own. Must be `https`, and its host must resolve now, only to public addresses. `null` removes it.
         max_sandboxes (int | None | Unset): The most sandboxes of this project that may be alive at once, whichever key
             made them. Null or left out means no cap. It counts the same states as
             `max_sandboxes` on a key, and a create past it returns 403

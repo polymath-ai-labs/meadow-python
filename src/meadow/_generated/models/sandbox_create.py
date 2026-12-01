@@ -82,8 +82,8 @@ class SandboxCreate:
             rule, private registry) is skipped and recorded in `attempts` as `unsupported`.
         labels (SandboxCreateLabels | Unset): Your own key and value pairs, returned with the sandbox and usable as a
             filter on `GET /v1/sandboxes`. Keys must not be empty.
-        webhook_url (str | Unset): Where to send this sandbox's status events. Must be `https` and resolve to a public
-            address. Left out, the project's `webhook_url` is used.
+        webhook_url (str | Unset): Where to send this sandbox's status events. Must be `https`, and its host must
+            resolve now, only to public addresses. Left out, the project's `webhook_url` is used.
     """
 
     name: str | Unset = UNSET
