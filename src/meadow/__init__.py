@@ -25,6 +25,7 @@ from ._exceptions import (
     BadRequestError,
     ConflictError,
     ExecStreamError,
+    ExecStreamTimeoutError,
     InternalServerError,
     InvalidResponseError,
     MeadowError,
@@ -65,6 +66,7 @@ __all__ = [
     "RateLimitError",
     "InternalServerError",
     "ExecStreamError",
+    "ExecStreamTimeoutError",
     "ResponseTooLargeError",
     "InvalidResponseError",
 ]
