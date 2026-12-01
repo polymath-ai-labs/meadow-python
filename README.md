@@ -319,7 +319,7 @@ for key in client.provider_keys.list():
     print(key.provider, key.name, key.position, key.disabled)
 ```
 
-`list()` has one entry per key, so a provider can appear more than once. `update_key` sends only the arguments you pass; `new_name=` renames the key and keeps its `id`, so project routing that names it keeps working. `verify_key` checks one key with the vendor again, and `delete_key` removes it. In routing, `order`, `only` and `ignore` take a provider (`anthropic`) or one of its keys (`anthropic:batch`), for model calls and for sandboxes (`daytona:team-b`).
+`list()` has one entry per key, so a provider can appear more than once. `update_key` sends only the arguments you pass; `new_name=` renames the key and keeps its `id`, so project routing that names it keeps working. `verify_key` checks one key with the vendor again, and `delete_key` removes it. In model routing, `order`, `only` and `ignore` take a provider (`anthropic`) or one of its keys (`anthropic:batch`). Sandbox routing has no `ignore`; its `order` and `only` take the same forms (`daytona:team-b`).
 
 ## The rest of the API
 
