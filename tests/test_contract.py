@@ -32,6 +32,7 @@ import pytest
 
 import meadow
 import meadow.types
+from meadow._generated.types import Unset
 
 README = Path(__file__).resolve().parent.parent / "README.md"
 NAME = "meadow-test-sdk-python"
@@ -196,8 +197,8 @@ def test_each_area_of_the_api() -> None:
         assert isinstance(stored.data, list)
         assert all(key.name and key.position for key in stored.data)
         # A key belongs to one project. The spec allows null for a key whose
-        # project was deleted.
-        assert all(key.project_id is None or isinstance(key.project_id, str) for key in stored.data)
+        # project was deleted, and does not require the field.
+        assert all(key.project_id is None or isinstance(key.project_id, (str, Unset)) for key in stored.data)
         print("provider_keys.list", [f"{key.provider}:{key.name}" for key in stored.data])
         assert isinstance(client.images.list(limit=1).data, list)
 
