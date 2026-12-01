@@ -14,7 +14,7 @@ NAME = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["pro
 def test_the_readme_installs_the_distribution() -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert f"pip install {NAME}\n" in readme
-    assert f'pip install "{NAME} @ git+' in readme
+    assert f"https://pypi.org/project/{NAME}/" in readme
 
 
 def test_the_security_policy_names_the_distribution() -> None:
