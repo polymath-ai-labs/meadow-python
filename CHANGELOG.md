@@ -19,6 +19,7 @@ Generated from the Meadow API spec at commit c09b841c2bf696d9ddc374509170953de38
 
 ### Changed
 
+- A blocking `exec` with no `timeout_seconds` now waits 630 seconds. It waited 90. Since 2026-12-01 Meadow kills such a command after 600 seconds; it was 60. `exec_stream`'s default `idle_timeout` stays 120 seconds when `timeout_seconds` is left out.
 - `exec_stream` had no read timeout, so a stream that went quiet could block forever. It now has `idle_timeout` (see Added).
 - `Invite` requires `email_status`, `email_sent_at` and `email_error`, which Meadow sends from 2026-12-01. An answer without them raises `InvalidResponseError`.
 - The provider key calls that name a key by provider or by name act on the keys of the project in context: the API key's project, or the project a session token sends in `x-meadow-project`. With a session token, pass that header with `default_headers=` or `extra_headers=`; without it these calls get 400 `parameter_missing`. `list` with a session token and no header lists every key of the projects the person may see.

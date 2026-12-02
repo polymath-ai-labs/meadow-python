@@ -166,7 +166,7 @@ FILE_TRANSFER_TIMEOUT = 600.0
 # image create with ``wait``, and a command's ``timeout_seconds``.
 SANDBOX_WAIT_SECONDS = 300
 IMAGE_WAIT_SECONDS = 600
-EXEC_TIMEOUT_SECONDS = 60
+EXEC_TIMEOUT_SECONDS = 600
 # The longest the server holds a read of a background command (wait_seconds).
 EXEC_WAIT_SECONDS = 60
 # A sent value at least this long is redacted from the error text of its answer.
@@ -375,12 +375,15 @@ STREAM_IDLE_TIMEOUT = 120.0
 def stream_idle_timeout(idle_timeout: float | None | NotGiven, timeout_seconds: Any) -> float | None:
     """The longest a command stream may send nothing. Left out, it is
     ``STREAM_IDLE_TIMEOUT``, or the command's ``timeout_seconds`` plus
-    ``WAIT_MARGIN`` when that is longer: a server that sends no keepalives
-    stays quiet until it kills the command. None means no limit."""
+    ``WAIT_MARGIN`` when that is given and longer: a server that sends no
+    keepalives stays quiet until it kills the command. A server whose default
+    ``timeout_seconds`` is longer than ``STREAM_IDLE_TIMEOUT`` sends keepalives,
+    so the default does not count. None means no limit."""
     if isinstance(idle_timeout, NotGiven):
         valid = isinstance(timeout_seconds, int) and not isinstance(timeout_seconds, bool)
-        held = timeout_seconds if valid else EXEC_TIMEOUT_SECONDS
-        return max(STREAM_IDLE_TIMEOUT, held + WAIT_MARGIN)
+        if not valid:
+            return STREAM_IDLE_TIMEOUT
+        return max(STREAM_IDLE_TIMEOUT, float(timeout_seconds) + WAIT_MARGIN)
     if idle_timeout is None:
         return None
     return check_seconds(idle_timeout, "idle_timeout")

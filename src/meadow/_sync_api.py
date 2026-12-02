@@ -880,7 +880,7 @@ class Sandbox:
             env: Extra environment variables for this command. An empty map is
                 not sent.
             user: The user name or uid to run as. Left out, the image's user.
-            timeout_seconds: Kill the command after this many seconds (60 by
+            timeout_seconds: Kill the command after this many seconds (600 by
                 default). Without ``timeout``, the client waits that long plus 30
                 seconds.
             timeout: Seconds for this call, in place of the client's ``timeout``.
@@ -996,7 +996,7 @@ class Sandbox:
             env: Extra environment variables for this command. An empty map is
                 not sent.
             user: The user name or uid to run as. Left out, the image's user.
-            timeout_seconds: Kill the command after this many seconds (60 by default).
+            timeout_seconds: Kill the command after this many seconds (600 by default).
             idle_timeout: Seconds the stream may send no bytes (a keepalive
                 counts) before ``ExecStreamTimeoutError``. Left out, 120, or
                 ``timeout_seconds`` plus 30 when that is longer, for a server
@@ -1790,7 +1790,7 @@ class Sandboxes(_Resource):
             env: Extra environment variables for this command. An empty map is
                 not sent.
             user: The user name or uid to run as. Left out, the image's user.
-            timeout_seconds: Kill the command after this many seconds (60 by
+            timeout_seconds: Kill the command after this many seconds (600 by
                 default). Without ``timeout``, the client waits that long plus 30
                 seconds.
             timeout: Seconds for this call, in place of the client's ``timeout``.
@@ -1906,7 +1906,7 @@ class Sandboxes(_Resource):
             env: Extra environment variables for this command. An empty map is
                 not sent.
             user: The user name or uid to run as. Left out, the image's user.
-            timeout_seconds: Kill the command after this many seconds (60 by default).
+            timeout_seconds: Kill the command after this many seconds (600 by default).
             idle_timeout: Seconds the stream may send no bytes (a keepalive
                 counts) before ``ExecStreamTimeoutError``. Left out, 120, or
                 ``timeout_seconds`` plus 30 when that is longer, for a server

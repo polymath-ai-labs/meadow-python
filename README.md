@@ -273,7 +273,7 @@ client = Meadow(timeout=20.0)
 key = client.keys.get_current(timeout=5.0)
 ```
 
-`timeout=None` means no limit. Calls the server holds open get a longer default: a command waits for its `timeout_seconds` plus 30 seconds, a create with `wait=True` for its `wait_timeout_seconds` plus 30, and an upload or a download 600 seconds. `wait_running` waits 300 seconds and polls every second unless you pass `timeout=` and `interval=`. A stream's `idle_timeout` bounds each wait for more bytes, and `download_file_to`'s `timeout` bounds each read.
+`timeout=None` means no limit. Calls the server holds open get a longer default: a command waits for its `timeout_seconds` (600 by default) plus 30 seconds, a create with `wait=True` for its `wait_timeout_seconds` plus 30, and an upload or a download 600 seconds. `wait_running` waits 300 seconds and polls every second unless you pass `timeout=` and `interval=`. A stream's `idle_timeout` bounds each wait for more bytes, and `download_file_to`'s `timeout` bounds each read.
 
 ## Idempotency
 

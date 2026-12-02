@@ -84,6 +84,15 @@ def test_a_silent_stream_ends_with_a_timeout_error_async() -> None:
         done.set()
 
 
+@pytest.mark.parametrize(("options", "read_timeout"), [({}, 630.0), ({"timeout_seconds": 10}, 40.0)])
+def test_a_blocking_exec_waits_its_command_timeout_plus_30(options: dict[str, Any], read_timeout: float) -> None:
+    """With no timeout_seconds Meadow kills the command after 600 seconds."""
+    ok = {"exit_code": 0, "stdout": "", "stderr": "", "timed_out": False}
+    recorder = Recorder(reply(200, ok))
+    client_for(recorder).sandboxes.exec(SANDBOX, "make", **options)
+    assert recorder.requests[0].extensions["timeout"]["read"] == pytest.approx(read_timeout, abs=0.1)
+
+
 @pytest.mark.parametrize(
     ("options", "read_timeout"),
     [
