@@ -1,8 +1,8 @@
 # Meadow Python SDK
 
-The official Python SDK for [Meadow](https://docs.usemeadow.ai)'s own API: sandboxes, images, projects, keys, provider keys, usage, budgets, the audit log, and the people of an account. It has a sync client, `Meadow`, and an async one, `AsyncMeadow`. Every method returns a typed model, and the client retries, times out and pages for you.
+The official Python SDK for [Meadow](https://docs.usemeadow.ai)'s own API: sandboxes, snapshots, volumes, images, projects, keys, provider keys, agent sign-ins, usage, budgets, the audit log, and the people of an account. It has a sync client, `Meadow`, and an async one, `AsyncMeadow`. Every method returns a typed model, and the client retries, times out and pages for you.
 
-Version 0.1.0, a preview.
+Version 0.1.0, a preview. This README describes the `main` branch. The changes under `Unreleased` in [`CHANGELOG.md`](CHANGELOG.md), such as pause, snapshots, volumes and `SandboxFailedError`, are not on PyPI yet: install from GitHub to use them before the next release.
 
 For model calls, keep the official OpenAI or Anthropic SDK and point it at Meadow:
 
@@ -22,7 +22,13 @@ The API reference and guides are at [docs.usemeadow.ai](https://docs.usemeadow.a
 pip install meadow-python
 ```
 
-The distribution is [`meadow-python` on PyPI](https://pypi.org/project/meadow-python/), and the import name is `meadow`.
+The distribution is [`meadow-python` on PyPI](https://pypi.org/project/meadow-python/), and the import name is `meadow`. It needs Python 3.11 or later.
+
+To use the changes not released yet, install the `main` branch from GitHub:
+
+```bash
+pip install "meadow-python @ git+https://github.com/polymath-ai-labs/meadow-python@main"
+```
 
 ## Usage
 
@@ -36,7 +42,7 @@ with client.sandboxes.create(image="python:3.12-slim", wait=True) as sandbox:
     print(result.exit_code, result.stdout)
 ```
 
-Leaving the `with` block deletes the sandbox, also when the code inside raises. Your account needs a stored key for a sandbox vendor (`daytona` or `modal`); the Quickstart in the [Meadow docs](https://docs.usemeadow.ai) shows how to store one, or call `client.provider_keys.set(...)`.
+Leaving the `with` block deletes the sandbox, also when the code inside raises. Leave `image` out to get the provider's default image (`daytonaio/sandbox:0.11.0` on Daytona, `python:3.12-slim` on Modal). Your project needs a stored key for a sandbox provider (`daytona`, `modal` or `e2b`); the Quickstart in the [Meadow docs](https://docs.usemeadow.ai) shows how to store one, or call `client.provider_keys.set(...)`.
 
 ## Authentication
 
@@ -169,15 +175,36 @@ except meadow.APIConnectionError:
     print("no answer from Meadow")
 ```
 
-Each status error has `status_code`, `type`, `code`, `param`, `message`, `request_id`, `attempts` and `headers`. Branch on `status_code` and `code`, and quote `request_id` when you report a problem. `err.message` is the server's message alone. `str(err)` is the status, the error code, the message and the request id, the same text the Node and Go SDKs give:
+Each status error has `status_code`, `type`, `code`, `param`, `message`, `request_id`, `attempts`, `details` and `headers`. Branch on `status_code` and `code`, and quote `request_id` when you report a problem. `err.message` is the server's message alone. `err.details` is a dict with more about some errors, such as `excluded` for `no_eligible_provider`: each provider the route left out and why. `str(err)` is the status, the error code, the message and the request id, then the details when the answer has them:
 
 ```text
 404 sandbox_not_found: no such sandbox (request_id: req_123)
+400 no_eligible_provider: no provider in the route can serve this request: daytona (...) (request_id: req_456) details: {"excluded":[{"provider":"daytona","reason":"isolation",...}]}
 ```
 
-With no error code the text is `409: sandbox is not running (request_id: req_9)`, with no request id the parenthesis is left out, and with no message it reads `(no message)`.
+With no error code the text is `409: sandbox is not running (request_id: req_9)`, with no request id the parenthesis is left out, and with no message it reads `(no message)`. A create that no provider can serve raises `meadow.BadRequestError` with code `no_eligible_provider`; one with no usable provider key raises `meadow.UnprocessableEntityError` with code `no_provider_key`.
 
-A `MeadowError` that is not an `APIError` comes from your side of the call: a missing credential, an invalid argument or id (raised before any request), a sandbox that ended while `wait_running` waited, or a local file that could not be read or written. A streamed command that ends with an `error` event, or without an `exit` event, raises `meadow.ExecStreamError`, and one that sends nothing for `idle_timeout` seconds raises its subclass `meadow.ExecStreamTimeoutError`. An answer that does not match the API schema raises `meadow.InvalidResponseError`, which usually means the SDK is older than the server.
+A sandbox that fails to start raises `meadow.SandboxFailedError`, a `MeadowError`: from `sandboxes.create` (with or without `wait=True`), `create_batch` and `wait_running`. It has `sandbox_id`, `code` (the sandbox's `failure_reason`, such as `image_pull_failed`), `request_id` and `attempts`, and its text says what each provider reported:
+
+```python
+import meadow
+
+client = meadow.Meadow()
+try:
+    sandbox = client.sandboxes.create(image="ghcr.io/example/app:1.0", wait=True)
+except meadow.SandboxFailedError as err:
+    print(err.code, err.sandbox_id, err.request_id)
+else:
+    sandbox.delete()
+```
+
+```text
+sandbox sbx_... failed: image_pull_failed (request id req_...): daytona: <what Daytona said>
+```
+
+From `create_batch`, the error describes the first copy that failed, and `err.started_sandbox_ids` lists the copies that did start. They keep running until you delete them.
+
+Any other `MeadowError` that is not an `APIError` comes from your side of the call: a missing credential, an invalid argument or id (raised before any request), a sandbox that ended while `wait_running` waited, a snapshot that failed while `snapshots.wait_ready` waited, or a local file that could not be read or written. A streamed command that ends with an `error` event, or without an `exit` event, raises `meadow.ExecStreamError`, and one that sends nothing for `idle_timeout` seconds raises its subclass `meadow.ExecStreamTimeoutError`. An answer that does not match the API schema raises `meadow.InvalidResponseError`, which usually means the SDK is older than the server.
 
 ## Pagination
 
@@ -244,12 +271,47 @@ with Meadow() as client:
 
 `wait_exec` waits 300 seconds unless you pass `timeout=` (`None` for no limit), and then raises `meadow.MeadowError` while the command keeps running. Any status but `running` is final. [`examples/background_command.py`](examples/background_command.py) reads the output by offset as it comes.
 
+## Pause, snapshots and volumes
+
+A sandbox created with `capabilities=["pause"]` can pause, which keeps its files and ends its processes, and resume. A snapshot saves a running sandbox's files; `create(snapshot_id=...)` starts a new sandbox from it, and `create_batch(count=...)` starts several copies in one call:
+
+```python
+from meadow import Meadow
+
+with Meadow() as client:
+    with client.sandboxes.create(capabilities=["pause"], provider={"only": ["daytona"]}, wait=True) as sandbox:
+        sandbox.exec("echo hello > /tmp/marker")
+        sandbox.pause()
+        sandbox.resume()
+        snapshot = client.snapshots.wait_ready(sandbox.snapshot(ttl_seconds=3600).id)
+    for copy in client.sandboxes.create_batch(count=2, snapshot_id=snapshot.id, wait=True):
+        with copy:
+            print(copy.exec("cat /tmp/marker").stdout, end="")
+    client.snapshots.delete(snapshot.id)
+```
+
+While a sandbox is paused, `exec`, files, ports and SSH raise `meadow.ConflictError` ("sandbox is paused; resume it first"). Only Daytona can pause; any other sandbox raises `meadow.BadRequestError` with code `unsupported`. A snapshot stays on the provider and provider key of its sandbox, and a sandbox started from it runs there too. `snapshots.wait_ready` polls until the snapshot is `ready`, and raises `meadow.MeadowError` when it is `failed`, `deleting`, `deleted` or `expired`, or when `timeout` (600 seconds) passes. Pass `memory=True` (Modal and E2B) to keep memory and processes; on Modal it needs `end_sandbox=True`.
+
+A volume is named storage that outlives a sandbox. Mount it with `volumes=` on a create:
+
+```python
+from meadow import Meadow
+
+with Meadow() as client:
+    volume = client.volumes.create(name="pip-cache")
+    with client.sandboxes.create(volumes=[{"id": volume.id, "path": "/data"}], wait=True) as sandbox:
+        sandbox.exec("echo kept > /data/note")
+    print(client.volumes.get(volume.id).status)
+```
+
+A create takes at most 8 volumes. The first create that mounts a volume binds it to one provider and provider key, and every later create that mounts it runs only there, with no fallback to another provider. `"read_only": True` mounts it read-only, which only Modal can. `volumes.delete` returns None when the volume is gone, or the volume with `status` `deleting` while the provider removes it; it raises `meadow.ConflictError` while a sandbox that has not ended mounts it. A snapshot does not include volumes.
+
 ## Retries
 
 A call is sent at most 3 times: the first try and 2 retries.
 
 - A 429 is retried for every call, after the `retry-after` the server sent, or with exponential backoff and jitter. A `retry-after` over 60 seconds is not waited for: the error is raised.
-- A 5xx, a timeout or a lost connection is retried only for calls that are safe to repeat. These are sent once: creating a project or an image, a project update that rotates the webhook secret, minting or rotating a key, running a command, writing stdin, creating or accepting an invite, and an access request.
+- A 5xx, a timeout or a lost connection is retried only for calls that are safe to repeat. These are sent once: creating a project or an image, a project update that rotates the webhook secret, minting or rotating a key, running a command, writing stdin, a desktop input, creating, accepting or resending an invite, and an access request.
 - A 503 with `error.code` `server_restarting` or `database_unavailable` and `x-should-retry: true` is retried for every call.
 - A connection that could not be opened is retried for every call, since nothing was sent.
 
@@ -273,11 +335,11 @@ client = Meadow(timeout=20.0)
 key = client.keys.get_current(timeout=5.0)
 ```
 
-`timeout=None` means no limit. Calls the server holds open get a longer default: a command waits for its `timeout_seconds` (600 by default) plus 30 seconds, a create with `wait=True` for its `wait_timeout_seconds` plus 30, and an upload or a download 600 seconds. `wait_running` waits 300 seconds and polls every second unless you pass `timeout=` and `interval=`. A stream's `idle_timeout` bounds each wait for more bytes, and `download_file_to`'s `timeout` bounds each read.
+`timeout=None` means no limit. Calls the server holds open get a longer default: a command waits for its `timeout_seconds` (600 by default) plus 30 seconds, a create with `wait=True` for its `wait_timeout_seconds` plus 30, and an upload or a download 600 seconds. `wait_running` waits 300 seconds and polls every second, and `snapshots.wait_ready` waits 600 seconds and polls every 2, unless you pass `timeout=` and `interval=`. A snapshot with `wait=True` waits for its `wait_timeout_seconds` (600 by default) plus 30. A stream's `idle_timeout` bounds each wait for more bytes, and `download_file_to`'s `timeout` bounds each read.
 
 ## Idempotency
 
-Creating a sandbox, an image, a project or a key, rotating a key, and starting a background command send an `Idempotency-Key`. Every retry sends the same one, so a retry cannot start a second sandbox. Pass `idempotency_key=` to choose it; an `Idempotency-Key` in `extra_headers` is used as your key too, and `idempotency_key=` wins over it. With a session token the client sends none of its own, and a create is then sent once after a 5xx, a timeout or a lost connection. An `idempotency_key=` you pass is still sent.
+Creating a sandbox (or a batch of them), a snapshot, a volume, an image, a project or a key, rotating a key, and starting a background command send an `Idempotency-Key`. Every retry sends the same one, so a retry cannot start a second sandbox. Pass `idempotency_key=` to choose it; an `Idempotency-Key` in `extra_headers` is used as your key too, and `idempotency_key=` wins over it. With a session token the client sends none of its own, and a create is then sent once after a 5xx, a timeout or a lost connection. An `idempotency_key=` you pass is still sent.
 
 ## Per-call options
 
@@ -297,9 +359,11 @@ print(key._request_id)
 
 ## Types
 
-Each method returns the generated model for its answer, such as `meadow.types.Key`, and each list returns a page of them. The models are attrs classes with `to_dict()`, and fields a newer server sends are kept in `additional_properties`. A sandbox is a `meadow.Sandbox` handle, which has a typed property for each field of the API's object and adds `exec`, `exec_background`, `exec_stream`, `get_exec`, `wait_exec`, `kill_exec`, `upload_file`, `download_file`, `download_file_to`, `refresh`, `wait_running` and `delete`. The package ships `py.typed`, so mypy and editors check field names and types.
+Each method returns the generated model for its answer, such as `meadow.types.Key`, and each list returns a page of them. The models are attrs classes with `to_dict()`, and fields a newer server sends are kept in `additional_properties`. A sandbox is a `meadow.Sandbox` handle, which has a typed property for each field of the API's object and adds `exec`, `exec_background`, `exec_stream`, `get_exec`, `wait_exec`, `kill_exec`, `upload_file`, `download_file`, `download_file_to`, `pause`, `resume`, `snapshot`, `get_desktop_screen`, `send_desktop_input`, `refresh`, `wait_running` and `delete`. The package ships `py.typed`, so mypy and editors check field names and types.
 
-An empty list is sent as written where the API reads it differently from a missing field: `images.create(..., build_on=[])` builds on no provider now, and the deprecated `provider_keys.set(..., project_ids=[])` sends `[]`, which the API refuses with a 400. `0` is always sent as `0`. In `keys.update` and `projects.update` only the arguments you pass are sent, and `None` sends null, which removes that limit (`meadow.NOT_GIVEN` is the default that sends nothing).
+Meadow adds enum values without notice, such as a new sandbox `status` or provider. A value this version does not list still parses: it compares equal to its string (`sandbox.status == "hibernating"`) and is sent back unchanged. `wait_running` treats a status it does not know as not running yet, and `snapshots.wait_ready` one it does not know as not ready yet; both keep polling until `timeout`.
+
+An empty list is sent as written where the API reads it differently from a missing field: `images.create(..., build_on=[])` builds on no provider now, and the deprecated `provider_keys.set(..., project_ids=[])` sends `[]`, which the API refuses with a 400. `0` is always sent as `0`. In `keys.update` and `projects.update` only the arguments you pass are sent, and `None` sends null, which removes that limit (`meadow.NOT_GIVEN` is the default that sends nothing). For example, `keys.update(key_id, default_output_cap=None)` removes the key's default output token cap.
 
 ## Client options
 
@@ -318,7 +382,7 @@ An empty list is sent as written where the API reads it differently from a missi
 
 ## Provider keys
 
-Meadow calls model providers and sandbox vendors with your own keys. A provider key belongs to one project, its `project_id`: a new key belongs to the calling API key's project. A project holds up to 10 named keys of each provider, tried in `position` order. `set`, `delete` and `verify` act on a provider's first key in the project, and the `_key` methods act on one key by name:
+Meadow calls model providers and sandbox providers with your own keys. A provider key belongs to one project, its `project_id`: a new key belongs to the calling API key's project. A project holds up to 10 named keys of each provider, tried in `position` order. `set`, `delete` and `verify` act on a provider's first key in the project, and the `_key` methods act on one key by name:
 
 ```python
 from meadow import Meadow
@@ -335,17 +399,40 @@ for key in client.provider_keys.list():
     print(key.provider, key.name, key.position, key.disabled)
 ```
 
-`list()` has one entry per key, so a provider can appear more than once. A session token has no project of its own: send the project in an `x-meadow-project` header (`default_headers=` or `extra_headers=`) on every provider key call but `list`. To use a credential in another project, store it there with `set_key`. A `daytona` or `modal` key that still has sandboxes on it cannot be deleted (`ConflictError`, code `provider_key_in_use`): switch it off with `update_key(..., disabled=True)` first. `update_key` sends only the arguments you pass; `new_name=` renames the key and keeps its `id`, so project routing that names it keeps working. `verify_key` checks one key with the vendor again, and `delete_key` removes it. In model routing, `order`, `only` and `ignore` take a provider (`anthropic`) or one of its keys (`anthropic:batch`). Sandbox routing has no `ignore`; its `order` and `only` take the same forms (`daytona:team-b`).
+`list()` has one entry per key, so a provider can appear more than once. A session token has no project of its own: send the project in an `x-meadow-project` header (`default_headers=` or `extra_headers=`) on every provider key call but `list`. To use a credential in another project, store it there with `set_key`. A `daytona` or `modal` key that still has sandboxes on it cannot be deleted (`ConflictError`, code `provider_key_in_use`): switch it off with `update_key(..., disabled=True)` first. `update_key` sends only the arguments you pass; `new_name=` renames the key and keeps its `id`, so project routing that names it keeps working. `verify_key` checks one key with the provider again, and `delete_key` removes it. In model routing, `order`, `only` and `ignore` take a provider (`anthropic`) or one of its keys (`anthropic:batch`). Sandbox routing's `order` and `only` take the same forms (`daytona:team-b`), and its `ignore` takes providers. `list_modal_environments(token_id=..., token_secret=...)` lists the environments a Modal token can see, before you store it.
+
+## Agent sign-ins
+
+A stored sign-in lets a sandbox start with Codex or Claude Code signed in. Store the `~/.codex/auth.json` that `codex login` writes, or a token from `claude setup-token`, then name the agent on the create:
+
+```python
+import os
+
+from meadow import Meadow
+
+with Meadow() as client:
+    client.agent_credentials.put("claude-code", os.environ["CLAUDE_CODE_OAUTH_TOKEN"], name="alice")
+    with client.sandboxes.create(agent="claude-code", agent_sign_in="alice", wait=True) as sandbox:
+        print(sandbox.agent, sandbox.agent_sign_in)
+    for sign_in in client.agent_credentials.list():
+        print(sign_in.agent, sign_in.name, sign_in.last4)
+```
+
+`put` and `delete` without `name` use the sign-in named `default`. Meadow encrypts the credential and never returns it, and does not install the agent.
 
 ## The rest of the API
 
 | Group | Methods |
 | --- | --- |
-| `client.sandboxes` | `create`, `preview_route`, `get`, `list`, `update`, `delete`, `wait_running`, `exec`, `exec_background`, `exec_stream`, `get_exec`, `wait_exec`, `kill_exec`, `write_stdin`, `upload_file`, `download_file`, `download_file_to`, `get_port_access`, `create_ssh_access` |
-| `client.images` | `create`, `list`, `get`, `delete`, `create_build_context` |
+| `client.sandboxes` | `create`, `create_batch`, `preview_route`, `get`, `list`, `update`, `delete`, `wait_running`, `pause`, `resume`, `snapshot`, `exec`, `exec_background`, `exec_stream`, `get_exec`, `wait_exec`, `kill_exec`, `write_stdin`, `upload_file`, `download_file`, `download_file_to`, `get_port_access`, `create_ssh_access`, `get_desktop_screen`, `send_desktop_input` |
+| `client.snapshots` | `list`, `get`, `delete`, `wait_ready` |
+| `client.volumes` | `create`, `list`, `get`, `delete` |
+| `client.providers` | `list`, `get` |
+| `client.images` | `create`, `register`, `list`, `get`, `delete`, `create_build_context` |
 | `client.projects` | `create`, `list`, `get`, `update`, `delete`, `list_members`, `add_member`, `remove_member` |
 | `client.keys` | `create`, `list`, `get`, `get_current`, `update`, `revoke`, `rotate` |
-| `client.provider_keys` | `list`, `set`, `delete`, `verify`, `set_key`, `update_key`, `delete_key`, `verify_key`, `reorder` |
+| `client.provider_keys` | `list`, `set`, `delete`, `verify`, `set_key`, `update_key`, `delete_key`, `verify_key`, `reorder`, `list_modal_environments` |
+| `client.agent_credentials` | `list`, `put`, `delete` |
 | `client.usage` | `get`, `list_requests`, `get_generation`, `get_pricing`, `get_retention` |
 | `client.budgets` | `get`, `set`, `delete` for the account; `get_project`, `set_project`, `delete_project` for a project |
 | `client.audit_logs` | `list` |
@@ -354,7 +441,7 @@ for key in client.provider_keys.list():
 | `client.me` | `get`, `get_preferences`, `set_preferences` (session token only) |
 | `client.access_requests` | `create` (no credential) |
 
-`sandboxes.update(sandbox_id, network=...)` replaces the network rules of a running sandbox; `network=None` opens the network. `sandboxes.preview_route(...)` takes the fields of `create` and shows where that create would go, without creating anything. `provider_keys.verify(provider)` checks the stored credential with the vendor again. `usage.get_generation(id)` reads one model call by Meadow's request id or by the `id` in the provider's answer, in OpenRouter's generation shape: provider, model, tokens, latency and cost.
+`sandboxes.update(sandbox_id, network=...)` replaces the network rules of a running sandbox; `network=None` opens the network. `sandboxes.preview_route(...)` takes the fields of `create` and shows where that create would go, without creating anything. Create, `create_batch` and `preview_route` also take `capabilities` (such as `["docker"]`), `isolation` (`container`, `gvisor` or `vm`), `os`, `gpu` (`"H100"` or `{"type": [...], "count": 2}`) and `provider={"order"|"only"|"ignore"|"options": ...}`. `providers.list()` shows each provider's configurations and capabilities, and whether your project has a usable key for it. `sandboxes.get_desktop_screen(sandbox_id)` returns a PNG of a Daytona sandbox's screen, and `send_desktop_input(sandbox_id, "click", x=..., y=...)` sends one click, drag, scroll, text or key press. `images.register(builds=[{"provider": ..., "provider_image_ref": ...}])` registers an image you already have at a provider. `keys` and `projects` take `default_output_cap`, the output token limit Meadow sends with a model call that sets none. `provider_keys.verify(provider)` checks the stored credential with the provider again. `usage.get_generation(id)` reads one model call by Meadow's request id or by the `id` in the provider's answer, in OpenRouter's generation shape: provider, model, tokens, latency and cost.
 
 The method names are the same in the Python, Node and Go SDKs, in each language's casing: `client.sandboxes.create_ssh_access` here is `client.sandboxes.createSSHAccess` in Node and `client.Sandboxes.CreateSSHAccess` in Go. Every operation in the spec has a method; a unit test checks it.
 
@@ -364,7 +451,7 @@ The files in [`examples/`](examples) run against a live Meadow. A unit test runs
 
 - The base URL must be `https`. `http` is accepted for a loopback host (`localhost`, `127.0.0.1`, `::1`), or anywhere with `Meadow(allow_insecure_http=True)` for local development. A base URL with a user name, a password, a query or a fragment is refused. A custom HTTPS base URL receives your key: set it only to a host you trust.
 - Redirects are never followed, so a `307` or `308` cannot send your key or a request body to another host. A redirect is raised as `meadow.APIStatusError`.
-- `repr()` of the client and of the models hides the API key or session token, a new key's `secret`, a project's `webhook_secret`, an SSH `private_key` and `username`, a port's `url` and `headers`, a registry `password`, stored `credentials`, environment maps, and command `stdout` and `stderr`. A streamed output event shows only its length. The values are still on the objects: do not log them yourself.
+- `repr()` of the client and of the models hides the API key or session token, a new key's `secret`, a project's `webhook_secret`, an SSH `private_key` and `username`, a port's `url` and `headers`, a registry `password`, stored `credentials`, an agent sign-in's `credential`, a Modal `token_id` and `token_secret`, environment maps, and command `stdout` and `stderr`. A streamed output event shows only its length. The values are still on the objects: do not log them yourself.
 - An error's message holds at most 500 characters of the server's message, and `type`, `code`, `param` and `request_id` at most 128. Each is dropped unless it is a string, has your key, every string of 8 or more characters the request sent (body fields such as provider credentials and registry passwords, header and query values) and common credential shapes replaced by `[redacted]`, and has control characters escaped. A secret the request did not send is caught only when it has one of those shapes. A redirect error names only the scheme, host and port of its `location`, sanitized the same way; a location that does not parse is called unreadable. `err.body`, `err.response` and `err.headers` hold the raw response.
 - A local file that cannot be read for an upload or written for a download gives a fixed message with the cause on `err.raw_error`. A failure to close a response never replaces the error being raised.
 - A connection or timeout error names only the kind of transport error. The transport's own exception is not chained, so a traceback does not print it: read it from `err.transport_error`.

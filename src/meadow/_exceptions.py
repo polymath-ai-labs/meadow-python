@@ -413,7 +413,7 @@ class ConflictError(APIStatusError):
 
 class UnprocessableEntityError(APIStatusError):
     """422: no stored provider key can serve the request. ``attempts`` says
-    what each vendor did."""
+    what each provider did."""
 
 
 class RateLimitError(APIStatusError):
@@ -422,7 +422,7 @@ class RateLimitError(APIStatusError):
 
 
 class InternalServerError(APIStatusError):
-    """5xx: Meadow or the vendor failed. A call that is safe to repeat was
+    """5xx: Meadow or the provider failed. A call that is safe to repeat was
     already retried."""
 
 

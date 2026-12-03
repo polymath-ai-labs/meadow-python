@@ -29,6 +29,8 @@ FIRST_SANDBOX = "sbx_0000000000000000000000a1"
 SECOND_SANDBOX = "sbx_0000000000000000000000a2"
 EXEC_ID = "exec_0000000000000000000000e1"
 NEXT_CURSOR = "cur_0000000000000000000000c1"
+SNAPSHOT = "snap_0000000000000000000000s1"
+VOLUME = "vol_0000000000000000000000v1"
 KEY = {"id": "key_0000000000000000000000k1", "project_id": "prj_0000000000000000000000p1", "created_at": T0}
 
 
@@ -52,6 +54,8 @@ class FakeMeadow:
     def __init__(self) -> None:
         self.sandboxes: dict[str, dict[str, Any]] = {FIRST_SANDBOX: fixture("sandbox_running.json")}
         self.files: dict[tuple[str, str], bytes] = {}
+        self.volume: dict[str, Any] = {}
+        self.agent_credentials: list[dict[str, Any]] = []
         self.requests: list[httpx.Request] = []
         Route = tuple[str, re.Pattern[str], Callable[..., httpx.Response]]
         self.routes: list[Route] = [
@@ -60,6 +64,14 @@ class FakeMeadow:
             ("GET", re.compile(r"/v1/sandboxes/([^/]+)"), self.get_sandbox),
             ("DELETE", re.compile(r"/v1/sandboxes/([^/]+)"), self.delete_sandbox),
             ("POST", re.compile(r"/v1/sandboxes/([^/]+)/exec"), self.exec),
+            ("POST", re.compile(r"/v1/sandboxes/([^/]+)/(pause|resume)"), self.pause_or_resume),
+            ("POST", re.compile(r"/v1/sandboxes/([^/]+)/snapshot"), self.create_snapshot),
+            ("GET", re.compile(r"/v1/snapshots/([^/]+)"), self.get_snapshot),
+            ("DELETE", re.compile(r"/v1/snapshots/([^/]+)"), lambda request, snapshot_id: httpx.Response(204)),
+            ("POST", re.compile(r"/v1/volumes"), self.create_volume),
+            ("GET", re.compile(r"/v1/volumes/([^/]+)"), self.get_volume),
+            ("GET", re.compile(r"/v1/agent-credentials"), self.list_agent_credentials),
+            ("PUT", re.compile(r"/v1/agent-credentials/([^/]+)/([^/]+)"), self.put_agent_credential),
             ("GET", re.compile(r"/v1/sandboxes/([^/]+)/execs/([^/]+)"), self.get_exec),
             ("PUT", re.compile(r"/v1/sandboxes/([^/]+)/files"), self.upload_file),
             ("GET", re.compile(r"/v1/sandboxes/([^/]+)/files"), self.download_file),
@@ -129,9 +141,70 @@ class FakeMeadow:
 
     def create_sandbox(self, request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content)
-        sandbox = {**fixture("sandbox_running.json"), "name": body.get("name")}
-        self.sandboxes[sandbox["id"]] = sandbox
-        return self.json(202, sandbox)
+        copies = []
+        for index in range(body.get("count", 1)):
+            sandbox = {
+                **fixture("sandbox_running.json"),
+                "id": f"sbx_{len(self.sandboxes) + 0xA1:024x}" if index else FIRST_SANDBOX,
+                "name": body.get("name"),
+                "snapshot_id": body.get("snapshot_id"),
+                "volumes": body.get("volumes", []),
+                "agent": body.get("agent"),
+                "agent_sign_in": body.get("agent_sign_in"),
+            }
+            self.sandboxes[sandbox["id"]] = sandbox
+            copies.append({"index": index, "sandbox": sandbox, "error": None})
+        if "count" in body:
+            return self.json(202, {"object": "list", "data": copies})
+        return self.json(202, copies[0]["sandbox"])
+
+    def pause_or_resume(self, request: httpx.Request, sandbox_id: str, action: str) -> httpx.Response:
+        sandbox = self.sandboxes[sandbox_id]
+        sandbox["status"] = "paused" if action == "pause" else "running"
+        sandbox["paused_at"] = T0 if action == "pause" else None
+        return self.json(200, sandbox)
+
+    def snapshot(self, sandbox_id: str, status: str) -> dict[str, Any]:
+        return {
+            "id": SNAPSHOT,
+            "sandbox_id": sandbox_id,
+            "provider": "daytona",
+            "memory": False,
+            "status": status,
+            "created_at": T0,
+        }
+
+    def create_snapshot(self, request: httpx.Request, sandbox_id: str) -> httpx.Response:
+        return self.json(202, self.snapshot(sandbox_id, "creating"))
+
+    def get_snapshot(self, request: httpx.Request, snapshot_id: str) -> httpx.Response:
+        return self.json(200, self.snapshot(FIRST_SANDBOX, "ready"))
+
+    def create_volume(self, request: httpx.Request) -> httpx.Response:
+        self.volume = {"id": VOLUME, "name": json.loads(request.content)["name"], "status": "unbound", "created_at": T0}
+        return self.json(201, self.volume)
+
+    def get_volume(self, request: httpx.Request, volume_id: str) -> httpx.Response:
+        return self.json(200, {**self.volume, "status": "ready", "provider": "daytona"})
+
+    def agent_credential(self, agent: str, name: str) -> dict[str, Any]:
+        return {
+            "agent": agent,
+            "name": name,
+            "project_id": KEY["project_id"],
+            "last4": "0000",
+            "last_used_at": None,
+            "created_by_user_id": None,
+            "created_at": T0,
+            "updated_at": T0,
+        }
+
+    def put_agent_credential(self, request: httpx.Request, agent: str, name: str) -> httpx.Response:
+        self.agent_credentials.append(self.agent_credential(agent, name))
+        return self.json(200, self.agent_credentials[-1])
+
+    def list_agent_credentials(self, request: httpx.Request) -> httpx.Response:
+        return self.json(200, {"object": "list", "has_more": False, "data": self.agent_credentials})
 
     def list_sandboxes(self, request: httpx.Request) -> httpx.Response:
         first = {**fixture("sandbox_running.json")}
@@ -203,6 +276,7 @@ def patched_clients(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeMeadow]:
 
     monkeypatch.setenv("MEADOW_API_KEY", "mdw_test_0000000000000000")
     monkeypatch.setenv("MEADOW_SESSION_TOKEN", "session_0000000000000000")
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "sk-ant-oat01-0000000000000000")
     monkeypatch.setattr(meadow, "Meadow", Meadow)
     monkeypatch.setattr(meadow, "AsyncMeadow", AsyncMeadow)
     yield server

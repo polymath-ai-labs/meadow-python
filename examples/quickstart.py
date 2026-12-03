@@ -1,5 +1,5 @@
 """The Quickstart from the README. Needs MEADOW_API_KEY and a stored key for a
-sandbox vendor. Run: python examples/quickstart.py"""
+sandbox provider. Run: python examples/quickstart.py"""
 
 from meadow import Meadow
 

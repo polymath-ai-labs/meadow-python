@@ -746,22 +746,22 @@ class Sandbox:
 
     @property
     def provider(self) -> None | SandboxProvider | Unset:
-        """The vendor that runs the sandbox, once one was chosen."""
+        """The provider that runs the sandbox, once one was chosen."""
         return self.data.provider
 
     @property
     def provider_sandbox_id(self) -> None | str | Unset:
-        """The vendor's own id for the sandbox."""
+        """The provider's own id for the sandbox."""
         return self.data.provider_sandbox_id
 
     @property
     def attempts(self) -> list[Attempt] | Unset:
-        """What happened at each vendor the create tried, in order."""
+        """What happened at each provider the create tried, in order."""
         return self.data.attempts
 
     @property
     def skipped_providers(self) -> list[SkippedProvider] | Unset:
-        """The vendors the create did not try, with why."""
+        """The providers the create did not try, with why."""
         return self.data.skipped_providers
 
     @property
@@ -806,7 +806,7 @@ class Sandbox:
 
     @property
     def cost(self) -> SandboxCost | Unset:
-        """What the sandbox cost, once the vendor has reported it."""
+        """What the sandbox cost, once the provider has reported it."""
         return self.data.cost
 
     @property
@@ -1562,7 +1562,7 @@ class Sandbox:
     ) -> None:
         """Delete the sandbox. A sandbox that is already gone is not an error.
 
-        When the vendor is slow, Meadow finishes the teardown in the background
+        When the provider is slow, Meadow finishes the teardown in the background
         and ``data`` is updated to the ``terminating`` sandbox.
 
         Args:
@@ -2396,7 +2396,7 @@ class Sandboxes(_Resource):
 
         Returns:
             None when the sandbox is gone (204), or the sandbox in
-            ``terminating`` when the vendor is slow and Meadow finishes the
+            ``terminating`` when the provider is slow and Meadow finishes the
             teardown in the background (202).
         """
         try:
@@ -3075,7 +3075,7 @@ class Sandboxes(_Resource):
                 name, and cannot set ``Authorization``.
 
         Returns:
-            ``host``, ``port``, ``username`` and, where the vendor uses one,
+            ``host``, ``port``, ``username`` and, where the provider uses one,
             ``private_key``. It is a credential until ``expires_at``: do not log
             it. Each call returns a new one.
 
@@ -3730,8 +3730,8 @@ class Images(_Resource):
             registry_auth: ``{"username": ..., "password": ...}`` for a private
                 base image. An empty map is not sent.
             rebuild: Build again even when an image with these inputs exists.
-            build_on: The vendors to build on now. ``[]`` builds on none now;
-                left out, every vendor the project can use.
+            build_on: The providers to build on now. ``[]`` builds on none now;
+                left out, every provider the project can use.
             wait: Hold the call until the builds end.
             wait_timeout_seconds: The longest the server holds a ``wait`` call
                 (600 by default). Without ``timeout``, the client waits that long
@@ -3745,7 +3745,7 @@ class Images(_Resource):
                 name, and cannot set ``Authorization``.
 
         Returns:
-            The image, with one entry in ``builds`` per vendor. Pass its ``id``
+            The image, with one entry in ``builds`` per provider. Pass its ``id``
             to ``sandboxes.create(image_id=...)``.
         """
         body = {
@@ -3874,7 +3874,7 @@ class Images(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Image | None:
-        """Delete an image and its vendor copies.
+        """Delete an image and its provider copies.
 
         Args:
             image_id: The image id.
@@ -3885,7 +3885,7 @@ class Images(_Resource):
                 name, and cannot set ``Authorization``.
 
         Returns:
-            None when the image is gone (204), or the image while the vendor
+            None when the image is gone (204), or the image while the provider
             copies are being removed (202).
         """
         return self._client._run(
@@ -4250,7 +4250,7 @@ class Keys(_Resource):
                 key gets the minting key's ``models`` and ``sandboxes`` scopes.
             allowed_models: The model ids the key may call. Left out, any.
             allowed_providers: The model providers its calls may go to. Left out, any.
-            allowed_sandbox_providers: The sandbox vendors it may use. Left out, any.
+            allowed_sandbox_providers: The sandbox providers it may use. Left out, any.
             expires_at: When the key stops working, as a datetime or an ISO 8601
                 string. Left out, never.
             max_requests: The most model requests per period.
@@ -4446,7 +4446,7 @@ class Keys(_Resource):
                 null, which removes it.
             allowed_models: The new list of models.
             allowed_providers: The new list of model providers.
-            allowed_sandbox_providers: The new list of sandbox vendors.
+            allowed_sandbox_providers: The new list of sandbox providers.
             extra_body: Fields to add to the JSON body.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
@@ -4572,9 +4572,9 @@ def _iso_time(value: str | datetime.datetime | None) -> str | None:
 
 
 class ProviderKeys(_Resource):
-    """Your stored keys for model providers and sandbox vendors: ``client.provider_keys``.
+    """Your stored keys for model providers and sandbox providers: ``client.provider_keys``.
 
-    Meadow checks a credential with the vendor when you store it, and never
+    Meadow checks a credential with the provider when you store it, and never
     returns it. A provider key belongs to one project. The calls that name a
     key by provider and name act on the keys of the project in context: the
     API key's own project, or, for a session token, the project you send in
@@ -4590,7 +4590,7 @@ class ProviderKeys(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> SyncCursorPage[ProviderKey]:
-        """List the stored vendor keys, without their credentials: one entry per
+        """List the stored provider keys, without their credentials: one entry per
         key, sorted by provider and then by ``position``. A provider can hold
         several named keys, so it can appear more than once. ``project_id`` is
         the project each key belongs to.
@@ -4628,15 +4628,15 @@ class ProviderKeys(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> ProviderKey:
-        """Store the credential of a vendor's first key (``position`` 1) in the
+        """Store the credential of a provider's first key (``position`` 1) in the
         project in context, replacing
-        the one stored before. A vendor with no key gets one named ``default``;
+        the one stored before. A provider with no key gets one named ``default``;
         its other keys stay as they are (``set_key`` stores one by name).
-        Meadow checks it with the vendor first, and never returns it.
+        Meadow checks it with the provider first, and never returns it.
 
         Args:
-            provider: The vendor, such as ``modal``, ``daytona`` or ``anthropic``.
-            credentials: The vendor's fields. ``modal`` takes ``token_id`` and
+            provider: The provider, such as ``modal``, ``daytona`` or ``anthropic``.
+            credentials: The provider's fields. ``modal`` takes ``token_id`` and
                 ``token_secret``; most model providers take ``api_key``.
             project_id: The project the key belongs to. Left out or None, it is
                 not sent: a new key belongs to the calling API key's project, or
@@ -4658,13 +4658,13 @@ class ProviderKeys(_Resource):
             The stored key, without its credential.
 
         Raises:
-            BadRequestError: the vendor refused the credential, or ``project_id``
+            BadRequestError: the provider refused the credential, or ``project_id``
                 names another project than the one in context. Nothing was stored.
             NotFoundError: the project does not exist or is hidden from you
                 (``project_not_found``).
-            InternalServerError: Meadow could not reach the vendor (502). Nothing
+            InternalServerError: Meadow could not reach the provider (502). Nothing
                 was stored; try again.
-            MeadowError: ``provider`` is not a known vendor. No request is sent.
+            MeadowError: ``provider`` is not a known provider. No request is sent.
 
         Example::
 
@@ -4689,7 +4689,7 @@ class ProviderKeys(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> None:
-        """Remove a vendor's first key (``position`` 1) in the project in context.
+        """Remove a provider's first key (``position`` 1) in the project in context.
         Its other keys stay and move up; ``delete_key`` removes one by name.
 
         A ``daytona`` or ``modal`` key that still has sandboxes starting,
@@ -4698,7 +4698,7 @@ class ProviderKeys(_Resource):
         they have ended.
 
         Args:
-            provider: The vendor.
+            provider: The provider slug, such as ``anthropic`` or ``daytona``.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
             max_retries: Retries for this call, in place of the client's ``max_retries``.
@@ -4706,10 +4706,10 @@ class ProviderKeys(_Resource):
                 name, and cannot set ``Authorization``.
 
         Raises:
-            NotFoundError: no key is stored for this vendor.
+            NotFoundError: no key is stored for this provider.
             ConflictError: sandboxes still run on the key (``provider_key_in_use``).
                 Nothing was deleted.
-            MeadowError: ``provider`` is not a known vendor.
+            MeadowError: ``provider`` is not a known provider.
         """
         self._client._run(
             ops.provider_keys_delete(provider, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
@@ -4723,12 +4723,12 @@ class ProviderKeys(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> ProviderKey:
-        """Check the credential of a vendor's first key again, without sending it.
+        """Check the credential of a provider's first key again, without sending it.
 
         Needs the ``admin`` scope, or the session of an ``owner`` or ``admin``.
 
         Args:
-            provider: The vendor.
+            provider: The provider slug, such as ``anthropic`` or ``daytona``.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
             max_retries: Retries for this call, in place of the client's ``max_retries``.
@@ -4736,14 +4736,14 @@ class ProviderKeys(_Resource):
                 name, and cannot set ``Authorization``.
 
         Returns:
-            The stored key. When the vendor accepts the credential,
+            The stored key. When the provider accepts the credential,
             ``verified_at`` is now.
 
         Raises:
-            BadRequestError: the vendor refused it (``provider_credentials_rejected``).
+            BadRequestError: the provider refused it (``provider_credentials_rejected``).
                 Nothing changes.
-            NotFoundError: no key is stored for this vendor.
-            MeadowError: ``provider`` is not a known vendor.
+            NotFoundError: no key is stored for this provider.
+            MeadowError: ``provider`` is not a known provider.
         """
         return self._client._run(
             ops.provider_keys_verify(provider, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
@@ -4766,18 +4766,18 @@ class ProviderKeys(_Resource):
     ) -> ProviderKey:
         """Store a credential under a key name in the project in context. A new
         name adds a key, last in the order unless ``position`` says otherwise. A
-        name the vendor already has in the project replaces that key's
+        name the provider already has in the project replaces that key's
         credential and the settings you pass. Meadow checks the credential with
-        the vendor first, and never returns it.
+        the provider first, and never returns it.
 
         A project holds up to 10 keys of each provider, ``daytona`` and
         ``modal`` included.
         Needs the ``admin`` scope, or the session of an ``owner`` or ``admin``.
 
         Args:
-            provider: The vendor, such as ``anthropic``.
+            provider: The provider, such as ``anthropic``.
             name: The key's name: 1 to 64 of ``a-z``, ``0-9``, ``_`` and ``-``.
-            credentials: The vendor's fields, as for ``set``.
+            credentials: The provider's fields, as for ``set``.
             project_id: The project the key belongs to, as for ``set``. Left out
                 or None, it is not sent.
             project_ids: Deprecated: pass ``project_id``. The older form of
@@ -4787,7 +4787,7 @@ class ProviderKeys(_Resource):
                 means every model. Left out, a replace keeps the key's list and a
                 new key serves every model.
             disabled: True stores the key switched off. Left out or None, not sent.
-            position: Where the key goes among the vendor's keys, from 1.
+            position: Where the key goes among the provider's keys, from 1.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
             max_retries: Retries for this call, in place of the client's ``max_retries``.
@@ -4798,13 +4798,13 @@ class ProviderKeys(_Resource):
             The stored key, without its credential.
 
         Raises:
-            BadRequestError: the vendor refused the credential, the project holds
-                its most keys of the vendor (``provider_key_limit_reached``), or
+            BadRequestError: the provider refused the credential, the project holds
+                its most keys of the provider (``provider_key_limit_reached``), or
                 ``project_id`` names another project than the one in context.
                 Nothing was stored.
-            InternalServerError: Meadow could not reach the vendor (502). Nothing
+            InternalServerError: Meadow could not reach the provider (502). Nothing
                 was stored; try again.
-            MeadowError: ``provider`` is not a known vendor, or ``name`` cannot go
+            MeadowError: ``provider`` is not a known provider, or ``name`` cannot go
                 into a URL. No request is sent.
 
         Example::
@@ -4846,7 +4846,7 @@ class ProviderKeys(_Resource):
         Needs the ``admin`` scope, or the session of an ``owner`` or ``admin``.
 
         Args:
-            provider: The vendor.
+            provider: The provider slug, such as ``anthropic`` or ``daytona``.
             name: The key's current name.
             new_name: A new name for the key (the API's ``name`` field).
             disabled: True switches the key off, False on. None is not sent.
@@ -4857,7 +4857,7 @@ class ProviderKeys(_Resource):
                 Left out or None, not sent.
             allowed_models: The models the key may serve. None sends null, which
                 lets it serve every model.
-            position: Where the key goes among the vendor's keys, from 1.
+            position: Where the key goes among the provider's keys, from 1.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
             max_retries: Retries for this call, in place of the client's ``max_retries``.
@@ -4868,11 +4868,11 @@ class ProviderKeys(_Resource):
             The changed key.
 
         Raises:
-            NotFoundError: the vendor has no key by that name in the project in
+            NotFoundError: the provider has no key by that name in the project in
                 context.
-            ConflictError: another key of the vendor in the project has
+            ConflictError: another key of the provider in the project has
                 ``new_name`` (``provider_key_name_taken``).
-            MeadowError: ``provider`` is not a known vendor, or ``name`` cannot go
+            MeadowError: ``provider`` is not a known provider, or ``name`` cannot go
                 into a URL. No request is sent.
 
         Example::
@@ -4910,7 +4910,7 @@ class ProviderKeys(_Resource):
         Needs the ``admin`` scope, or the session of an ``owner`` or ``admin``.
 
         Args:
-            provider: The vendor.
+            provider: The provider slug, such as ``anthropic`` or ``daytona``.
             name: The key's name.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
@@ -4919,10 +4919,10 @@ class ProviderKeys(_Resource):
                 name, and cannot set ``Authorization``.
 
         Raises:
-            NotFoundError: the vendor has no key by that name.
+            NotFoundError: the provider has no key by that name.
             ConflictError: sandboxes still run on the key (``provider_key_in_use``).
                 Nothing was deleted.
-            MeadowError: ``provider`` is not a known vendor, or ``name`` cannot go
+            MeadowError: ``provider`` is not a known provider, or ``name`` cannot go
                 into a URL. No request is sent.
         """
         self._client._run(
@@ -4940,13 +4940,13 @@ class ProviderKeys(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> ProviderKey:
-        """Check one named key's credential with the vendor again, as ``verify``
+        """Check one named key's credential with the provider again, as ``verify``
         does for the first key. It does not try the models in ``allowed_models``.
 
         Needs the ``admin`` scope, or the session of an ``owner`` or ``admin``.
 
         Args:
-            provider: The vendor.
+            provider: The provider slug, such as ``anthropic`` or ``daytona``.
             name: The key's name.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
@@ -4955,12 +4955,12 @@ class ProviderKeys(_Resource):
                 name, and cannot set ``Authorization``.
 
         Returns:
-            The key. When the vendor accepts the credential, ``verified_at`` is now.
+            The key. When the provider accepts the credential, ``verified_at`` is now.
 
         Raises:
-            BadRequestError: the vendor refused it. Nothing changes.
-            NotFoundError: the vendor has no key by that name.
-            MeadowError: ``provider`` is not a known vendor, or ``name`` cannot go
+            BadRequestError: the provider refused it. Nothing changes.
+            NotFoundError: the provider has no key by that name.
+            MeadowError: ``provider`` is not a known provider, or ``name`` cannot go
                 into a URL. No request is sent.
         """
         return self._client._run(
@@ -5011,14 +5011,14 @@ class ProviderKeys(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> SyncCursorPage[ProviderKey]:
-        """Set the order a vendor's keys in the project in context are tried in.
+        """Set the order a provider's keys in the project in context are tried in.
         The first key is the one ``set``, ``delete`` and ``verify`` act on.
 
         Needs the ``admin`` scope, or the session of an ``owner`` or ``admin``.
 
         Args:
-            provider: The vendor.
-            names: Every key name of the vendor, once each, in the order to try them.
+            provider: The provider slug, such as ``anthropic`` or ``daytona``.
+            names: Every key name of the provider, once each, in the order to try them.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
             max_retries: Retries for this call, in place of the client's ``max_retries``.
@@ -5026,11 +5026,11 @@ class ProviderKeys(_Resource):
                 name, and cannot set ``Authorization``.
 
         Returns:
-            The vendor's keys in their new order, in one page.
+            The provider's keys in their new order, in one page.
 
         Raises:
-            BadRequestError: ``names`` does not name every key of the vendor once.
-            MeadowError: ``provider`` is not a known vendor. No request is sent.
+            BadRequestError: ``names`` does not name every key of the provider once.
+            MeadowError: ``provider`` is not a known provider. No request is sent.
 
         Example::
 
