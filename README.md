@@ -42,7 +42,7 @@ with client.sandboxes.create(image="python:3.12-slim", wait=True) as sandbox:
     print(result.exit_code, result.stdout)
 ```
 
-Leaving the `with` block deletes the sandbox, also when the code inside raises. Leave `image` out to get the provider's default image (`daytonaio/sandbox:0.11.0` on Daytona, `python:3.12-slim` on Modal). Your project needs a stored key for a sandbox provider (`daytona`, `modal` or `e2b`); the Quickstart in the [Meadow docs](https://docs.usemeadow.ai) shows how to store one, or call `client.provider_keys.set(...)`.
+Leaving the `with` block deletes the sandbox, also when the code inside raises. Leave `image` out to get the provider's default image (`daytonaio/sandbox:0.11.0` on Daytona, `python:3.12-slim` on Modal). Your project needs a stored key for a sandbox provider (`daytona`, `modal`, `e2b`, `blaxel` or `vercel`); the Quickstart in the [Meadow docs](https://docs.usemeadow.ai) shows how to store one, or call `client.provider_keys.set(...)`.
 
 ## Authentication
 

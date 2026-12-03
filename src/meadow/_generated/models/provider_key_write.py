@@ -57,6 +57,9 @@ class ProviderKeyWrite:
             - `daytona`: `{api_key}`, and optionally `organization_id`.
             - `modal`: `{token_id, token_secret}`, and optionally `environment`.
             - `e2b`: `{api_key}`, an E2B project API key.
+            - `blaxel`: `{api_key, workspace}`, a Blaxel API key and the workspace name.
+            - `vercel`: `{token, team_id, project_id}`, a Vercel access token with access to the team, the team id and the
+            id or name of the project that holds the sandboxes.
 
             Any other field returns 400. A string field longer than 8192 bytes returns
             400 `parameter_invalid` naming it, before any call to the vendor.

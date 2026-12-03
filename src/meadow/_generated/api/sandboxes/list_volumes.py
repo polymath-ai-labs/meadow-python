@@ -85,10 +85,7 @@ def sync_detailed(
 ) -> Response[Error | VolumeList]:
     """List volumes
 
-     Not available yet: this route answers 404 `not_found` until volumes ship. See
-    Known limits.
-
-    Returns the volumes of the key's project, newest first.
+     Returns the volumes of the key's project, newest first.
 
     Scope: `sandboxes`.
 
@@ -124,10 +121,7 @@ def sync(
 ) -> Error | VolumeList | None:
     """List volumes
 
-     Not available yet: this route answers 404 `not_found` until volumes ship. See
-    Known limits.
-
-    Returns the volumes of the key's project, newest first.
+     Returns the volumes of the key's project, newest first.
 
     Scope: `sandboxes`.
 
@@ -158,10 +152,7 @@ async def asyncio_detailed(
 ) -> Response[Error | VolumeList]:
     """List volumes
 
-     Not available yet: this route answers 404 `not_found` until volumes ship. See
-    Known limits.
-
-    Returns the volumes of the key's project, newest first.
+     Returns the volumes of the key's project, newest first.
 
     Scope: `sandboxes`.
 
@@ -195,10 +186,7 @@ async def asyncio(
 ) -> Error | VolumeList | None:
     """List volumes
 
-     Not available yet: this route answers 404 `not_found` until volumes ship. See
-    Known limits.
-
-    Returns the volumes of the key's project, newest first.
+     Returns the volumes of the key's project, newest first.
 
     Scope: `sandboxes`.
 

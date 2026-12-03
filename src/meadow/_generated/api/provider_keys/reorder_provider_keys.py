@@ -117,7 +117,7 @@ def sync_detailed(
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`.
+            `e2b`, `blaxel`, `vercel`.
         body (ProviderKeyOrder):
 
     Raises:
@@ -171,7 +171,7 @@ def sync(
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`.
+            `e2b`, `blaxel`, `vercel`.
         body (ProviderKeyOrder):
 
     Raises:
@@ -220,7 +220,7 @@ async def asyncio_detailed(
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`.
+            `e2b`, `blaxel`, `vercel`.
         body (ProviderKeyOrder):
 
     Raises:
@@ -272,7 +272,7 @@ async def asyncio(
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`.
+            `e2b`, `blaxel`, `vercel`.
         body (ProviderKeyOrder):
 
     Raises:

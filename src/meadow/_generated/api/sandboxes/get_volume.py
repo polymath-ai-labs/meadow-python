@@ -76,10 +76,7 @@ def sync_detailed(
 ) -> Response[Error | Volume]:
     """Get a volume
 
-     Not available yet: this route answers 404 `not_found` until volumes ship. See
-    Known limits.
-
-    Returns the volume. An unknown or deleted volume returns 404, except a deleted
+     Returns the volume. An unknown or deleted volume returns 404, except a deleted
     one with `vendor_copies_may_remain`.
 
     Scope: `sandboxes`.
@@ -113,10 +110,7 @@ def sync(
 ) -> Error | Volume | None:
     """Get a volume
 
-     Not available yet: this route answers 404 `not_found` until volumes ship. See
-    Known limits.
-
-    Returns the volume. An unknown or deleted volume returns 404, except a deleted
+     Returns the volume. An unknown or deleted volume returns 404, except a deleted
     one with `vendor_copies_may_remain`.
 
     Scope: `sandboxes`.
@@ -145,10 +139,7 @@ async def asyncio_detailed(
 ) -> Response[Error | Volume]:
     """Get a volume
 
-     Not available yet: this route answers 404 `not_found` until volumes ship. See
-    Known limits.
-
-    Returns the volume. An unknown or deleted volume returns 404, except a deleted
+     Returns the volume. An unknown or deleted volume returns 404, except a deleted
     one with `vendor_copies_may_remain`.
 
     Scope: `sandboxes`.
@@ -180,10 +171,7 @@ async def asyncio(
 ) -> Error | Volume | None:
     """Get a volume
 
-     Not available yet: this route answers 404 `not_found` until volumes ship. See
-    Known limits.
-
-    Returns the volume. An unknown or deleted volume returns 404, except a deleted
+     Returns the volume. An unknown or deleted volume returns 404, except a deleted
     one with `vendor_copies_may_remain`.
 
     Scope: `sandboxes`.

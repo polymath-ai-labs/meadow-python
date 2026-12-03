@@ -27,7 +27,8 @@ class ProviderKey:
         Attributes:
             provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share one list.
                 Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-                `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`, `e2b`.
+                `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`, `e2b`, `blaxel`,
+                `vercel`.
             created_at (datetime.datetime): When a credential for this provider was first stored. Replacing it does not
                 change this.
             id (str | Unset): The key's fixed id. A rename does not change it. Project routing stores it.
@@ -49,7 +50,8 @@ class ProviderKey:
             verified_at (datetime.datetime | None | Unset): When Meadow last checked the credential against the vendor.
             sandbox_health (SandboxProviderHealth | Unset): What Meadow remembers about recent sandbox creates on this
                 provider with this
-                account's key. Present for sandbox providers (`daytona`, `modal`, `e2b`) only. It is a circuit breaker.
+                account's key. Present for sandbox providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`) only. It is a
+                circuit breaker.
                 `closed`: the provider is tried in its usual place. `open`: it failed lately, so a
                 create with another provider in its route tries the other one first, until
                 `retry_at`. `half_open`: one create is trying it again, and that create's result

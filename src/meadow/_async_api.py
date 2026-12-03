@@ -4639,7 +4639,9 @@ class AsyncProviderKeys(_AsyncResource):
         Args:
             provider: The provider, such as ``modal``, ``daytona`` or ``anthropic``.
             credentials: The provider's fields. ``modal`` takes ``token_id`` and
-                ``token_secret``; most model providers take ``api_key``.
+                ``token_secret``, ``blaxel`` takes ``api_key`` and ``workspace``,
+                ``vercel`` takes ``token``, ``team_id`` and ``project_id``; most
+                model providers take ``api_key``.
             project_id: The project the key belongs to. Left out or None, it is
                 not sent: a new key belongs to the calling API key's project, or
                 to the project in ``x-meadow-project`` for a session token, and a

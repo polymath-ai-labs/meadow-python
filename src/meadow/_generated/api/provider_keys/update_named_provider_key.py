@@ -122,7 +122,7 @@ def sync_detailed(
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`.
+            `e2b`, `blaxel`, `vercel`.
         name (str):
         body (ProviderKeyUpdate): A change to a named key that needs no credential. A field left
             out is left as it is.
@@ -177,7 +177,7 @@ def sync(
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`.
+            `e2b`, `blaxel`, `vercel`.
         name (str):
         body (ProviderKeyUpdate): A change to a named key that needs no credential. A field left
             out is left as it is.
@@ -227,7 +227,7 @@ async def asyncio_detailed(
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`.
+            `e2b`, `blaxel`, `vercel`.
         name (str):
         body (ProviderKeyUpdate): A change to a named key that needs no credential. A field left
             out is left as it is.
@@ -280,7 +280,7 @@ async def asyncio(
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`.
+            `e2b`, `blaxel`, `vercel`.
         name (str):
         body (ProviderKeyUpdate): A change to a named key that needs no credential. A field left
             out is left as it is.

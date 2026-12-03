@@ -125,6 +125,9 @@ def sync_detailed(
     | `daytona` | `api_key`, and optionally `organization_id` |
     | `modal` | `token_id`, `token_secret`, and optionally `environment` |
     | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
+    | `blaxel` | `api_key`, `workspace` (a Blaxel API key and the name of the workspace it reaches) |
+    | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and
+    the project that holds the sandboxes) |
 
     Rules:
 
@@ -186,7 +189,7 @@ def sync_detailed(
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`.
+            `e2b`, `blaxel`, `vercel`.
         body (ProviderKeyWrite):
 
     Raises:
@@ -238,6 +241,9 @@ def sync(
     | `daytona` | `api_key`, and optionally `organization_id` |
     | `modal` | `token_id`, `token_secret`, and optionally `environment` |
     | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
+    | `blaxel` | `api_key`, `workspace` (a Blaxel API key and the name of the workspace it reaches) |
+    | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and
+    the project that holds the sandboxes) |
 
     Rules:
 
@@ -299,7 +305,7 @@ def sync(
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`.
+            `e2b`, `blaxel`, `vercel`.
         body (ProviderKeyWrite):
 
     Raises:
@@ -346,6 +352,9 @@ async def asyncio_detailed(
     | `daytona` | `api_key`, and optionally `organization_id` |
     | `modal` | `token_id`, `token_secret`, and optionally `environment` |
     | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
+    | `blaxel` | `api_key`, `workspace` (a Blaxel API key and the name of the workspace it reaches) |
+    | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and
+    the project that holds the sandboxes) |
 
     Rules:
 
@@ -407,7 +416,7 @@ async def asyncio_detailed(
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`.
+            `e2b`, `blaxel`, `vercel`.
         body (ProviderKeyWrite):
 
     Raises:
@@ -457,6 +466,9 @@ async def asyncio(
     | `daytona` | `api_key`, and optionally `organization_id` |
     | `modal` | `token_id`, `token_secret`, and optionally `environment` |
     | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
+    | `blaxel` | `api_key`, `workspace` (a Blaxel API key and the name of the workspace it reaches) |
+    | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and
+    the project that holds the sandboxes) |
 
     Rules:
 
@@ -518,7 +530,7 @@ async def asyncio(
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`.
+            `e2b`, `blaxel`, `vercel`.
         body (ProviderKeyWrite):
 
     Raises:

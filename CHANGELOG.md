@@ -4,7 +4,7 @@ All notable changes to this project are written here. The format follows [Keep a
 
 ## Unreleased
 
-Generated from the Meadow API spec at commit 49dd7ed4ca4d5bffd4b68e457139e0474e402a5d. Since 0.1.0 Meadow's API added pause and resume, snapshots, volumes, the desktop, a list of sandbox providers, agent sign-ins and E2B, and a provider key now belongs to one project.
+Generated from the Meadow API spec at commit 95e1227f142bcfcdc3dfdf7bcd378087df968c3e. Since 0.1.0 Meadow's API added pause and resume, snapshots, volumes, the desktop, a list of sandbox providers, agent sign-ins, and the sandbox providers E2B, Blaxel and Vercel, and a provider key now belongs to one project.
 
 ### Added
 
@@ -17,6 +17,7 @@ Generated from the Meadow API spec at commit 49dd7ed4ca4d5bffd4b68e457139e0474e4
 - `client.agent_credentials` with `list()`, `put(agent, credential, name=None)` and `delete(agent, name=None)`. Without `name` they use the sign-in named `default`.
 - `images.register(builds=[{"provider", "provider_image_ref"}], name=None)` registers images you already have at a provider.
 - `provider_keys.list_modal_environments(token_id=, token_secret=)`.
+- The sandbox provider slugs `e2b`, `blaxel` and `vercel` wherever a provider is named, `provider_keys` included. A `blaxel` key takes `credentials={"api_key", "workspace"}`, a `vercel` key `{"token", "team_id", "project_id"}`.
 - On `sandboxes.create` and `preview_route`: `snapshot_id`, `capabilities`, `isolation`, `os`, top-level `gpu` (a string or `{"type", "count"}`), `agent` and `agent_sign_in`. `provider=` takes `ignore` and `options`. `image` may be left out for the provider's default image.
 - `default_output_cap=` on `keys.create`, `keys.update`, `projects.create` and `projects.update`. On the updates, `None` sends null, which removes it.
 - Properties on the sandbox handle for the new fields of a sandbox: `agent`, `agent_sign_in`, `paused_at`, `image`, `gpu`, `os`, `isolation`, `region`, `capabilities`, `snapshot_id`, `volumes` and `billing`.

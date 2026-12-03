@@ -161,7 +161,7 @@ class CreatedKey:
             On a key with a `limit` or `max_tokens`, a call that gets this cap holds
             the price of the cap instead of the model's largest output when every
             provider in its route documents that the cap counts every output token it
-            bills: `openai` and `azure`, and Anthropic Messages after a conversion
+            bills: `openai`, `azure` (not a deployment pinned by name), and Anthropic Messages after a conversion
             (`anthropic`, `bedrock`, `vertex`). Any other provider in the route, such
             as `xai`, whose cap leaves out reasoning tokens, or `openrouter`, keeps
             the largest-output hold, and the cap is still sent. A call that is

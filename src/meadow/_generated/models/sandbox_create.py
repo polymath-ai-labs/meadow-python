@@ -150,11 +150,8 @@ class SandboxCreate:
                 `gvisor`, which leaves Modal out. With a GPU in the request, a configuration
                 with no GPU types is left out. Left out, each provider uses its default
                 configuration.
-            volumes (list[VolumeMount] | Unset): Not available yet: a request with this field returns 400
-                `parameter_invalid`
-                until it ships. See Known limits.
-
-                Volumes to mount, at most 8. A volume bound to a provider keeps the create on
+            volumes (list[VolumeMount] | Unset): Volumes to mount, at most 8. A volume bound to a provider keeps the create
+                on
                 that provider and key. Every unbound volume in the request is bound to one
                 provider and key, the one the create picks, in one step before any sandbox
                 starts, so every copy of a `count` batch mounts the same volumes. A volume

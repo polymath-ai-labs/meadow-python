@@ -18,7 +18,7 @@ class Provider:
     """One sandbox provider, with each way it can run a sandbox.
 
     Attributes:
-        id (str): The provider, `daytona`, `modal` or `e2b`.
+        id (str): The provider, `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel`.
         access (str): - `direct`: the key's project stores a usable key for this provider, and
               the provider bills that account.
             - `unavailable`: the project stores no usable key for it.

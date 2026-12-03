@@ -16,7 +16,8 @@ T = TypeVar("T", bound="SandboxProviderHealth")
 @_attrs_define
 class SandboxProviderHealth:
     """What Meadow remembers about recent sandbox creates on this provider with this
-    account's key. Present for sandbox providers (`daytona`, `modal`, `e2b`) only. It is a circuit breaker.
+    account's key. Present for sandbox providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`) only. It is a circuit
+    breaker.
     `closed`: the provider is tried in its usual place. `open`: it failed lately, so a
     create with another provider in its route tries the other one first, until
     `retry_at`. `half_open`: one create is trying it again, and that create's result

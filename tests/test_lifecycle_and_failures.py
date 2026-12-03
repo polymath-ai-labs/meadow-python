@@ -694,3 +694,11 @@ def test_wait_running_on_a_created_handle_redacts_what_the_create_sent(no_sleep:
     with pytest.raises(meadow.SandboxFailedError) as caught:
         asyncio.run(run())
     assert_redacted(caught.value)
+
+
+@pytest.mark.parametrize("provider", ["blaxel", "vercel", "e2b"])
+def test_provider_keys_take_the_new_sandbox_provider_slugs(provider: str) -> None:
+    key = {"provider": provider, "id": "pk_1", "name": "default", "position": 1, "created_at": "2026-01-01T00:00:00Z"}
+    recorder = Recorder(reply(200, key))
+    client_for(recorder).provider_keys.verify(provider)
+    assert recorder.requests[0].url.path == f"/v1/provider-keys/{provider}/verify"

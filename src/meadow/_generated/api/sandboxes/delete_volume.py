@@ -87,10 +87,7 @@ def sync_detailed(
 ) -> Response[Any | Error | Volume]:
     """Delete a volume
 
-     Not available yet: this route answers 404 `not_found` until volumes ship. See
-    Known limits.
-
-    Deletes the volume and its files at the provider.
+     Deletes the volume and its files at the provider.
 
     - 204: deleted, or it was never bound to a provider.
     - 202: the provider delete is still under way. The body is the volume with
@@ -128,10 +125,7 @@ def sync(
 ) -> Any | Error | Volume | None:
     """Delete a volume
 
-     Not available yet: this route answers 404 `not_found` until volumes ship. See
-    Known limits.
-
-    Deletes the volume and its files at the provider.
+     Deletes the volume and its files at the provider.
 
     - 204: deleted, or it was never bound to a provider.
     - 202: the provider delete is still under way. The body is the volume with
@@ -164,10 +158,7 @@ async def asyncio_detailed(
 ) -> Response[Any | Error | Volume]:
     """Delete a volume
 
-     Not available yet: this route answers 404 `not_found` until volumes ship. See
-    Known limits.
-
-    Deletes the volume and its files at the provider.
+     Deletes the volume and its files at the provider.
 
     - 204: deleted, or it was never bound to a provider.
     - 202: the provider delete is still under way. The body is the volume with
@@ -203,10 +194,7 @@ async def asyncio(
 ) -> Any | Error | Volume | None:
     """Delete a volume
 
-     Not available yet: this route answers 404 `not_found` until volumes ship. See
-    Known limits.
-
-    Deletes the volume and its files at the provider.
+     Deletes the volume and its files at the provider.
 
     - 204: deleted, or it was never bound to a provider.
     - 202: the provider delete is still under way. The body is the volume with

@@ -90,10 +90,7 @@ def sync_detailed(
 ) -> Response[Error | Volume]:
     """Create a volume
 
-     Not available yet: this route answers 404 `not_found` until volumes ship. See
-    Known limits.
-
-    Makes a named volume for files that outlive a sandbox. It belongs to no provider
+     Makes a named volume for files that outlive a sandbox. It belongs to no provider
     at first (`status` `unbound`). The first create that mounts it, with `volumes` on
     `POST /v1/sandboxes`, binds it to one provider and key before any sandbox
     starts. From then on it mounts only there. Names are unique in the project among
@@ -133,10 +130,7 @@ def sync(
 ) -> Error | Volume | None:
     """Create a volume
 
-     Not available yet: this route answers 404 `not_found` until volumes ship. See
-    Known limits.
-
-    Makes a named volume for files that outlive a sandbox. It belongs to no provider
+     Makes a named volume for files that outlive a sandbox. It belongs to no provider
     at first (`status` `unbound`). The first create that mounts it, with `volumes` on
     `POST /v1/sandboxes`, binds it to one provider and key before any sandbox
     starts. From then on it mounts only there. Names are unique in the project among
@@ -171,10 +165,7 @@ async def asyncio_detailed(
 ) -> Response[Error | Volume]:
     """Create a volume
 
-     Not available yet: this route answers 404 `not_found` until volumes ship. See
-    Known limits.
-
-    Makes a named volume for files that outlive a sandbox. It belongs to no provider
+     Makes a named volume for files that outlive a sandbox. It belongs to no provider
     at first (`status` `unbound`). The first create that mounts it, with `volumes` on
     `POST /v1/sandboxes`, binds it to one provider and key before any sandbox
     starts. From then on it mounts only there. Names are unique in the project among
@@ -212,10 +203,7 @@ async def asyncio(
 ) -> Error | Volume | None:
     """Create a volume
 
-     Not available yet: this route answers 404 `not_found` until volumes ship. See
-    Known limits.
-
-    Makes a named volume for files that outlive a sandbox. It belongs to no provider
+     Makes a named volume for files that outlive a sandbox. It belongs to no provider
     at first (`status` `unbound`). The first create that mounts it, with `volumes` on
     `POST /v1/sandboxes`, binds it to one provider and key before any sandbox
     starts. From then on it mounts only there. Names are unique in the project among
