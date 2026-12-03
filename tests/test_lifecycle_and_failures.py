@@ -615,3 +615,78 @@ def test_default_output_cap_on_keys_and_projects() -> None:
     assert bodies[1] == {"default_output_cap": None}
     assert bodies[2]["default_output_cap"] == 8000
     assert bodies[3] == {"default_output_cap": None}
+
+
+SENT_SECRET = "env-value-0000secret"
+REGISTRY_PASSWORD = "registry-pw-0000secret"
+
+
+def echoing_failure(**extra: Any) -> dict[str, Any]:
+    """A failed sandbox whose provider echoed what the create sent."""
+    return failed_sandbox(
+        failure_reason=f"reason {SENT_SECRET}",
+        attempts=[
+            {
+                "provider": "daytona",
+                "outcome": "error",
+                "detail": f"env DB={SENT_SECRET} pw={REGISTRY_PASSWORD} key={API_KEY}",
+            }
+        ],
+        **extra,
+    )
+
+
+def shown(err: meadow.SandboxFailedError) -> str:
+    return " ".join(
+        [str(err), repr(err), json.dumps(err.attempts), str(err.code), str(err.sandbox_id), str(err.request_id)]
+    )
+
+
+def assert_redacted(err: meadow.SandboxFailedError) -> None:
+    text = shown(err)
+    for secret in (SENT_SECRET, REGISTRY_PASSWORD, API_KEY):
+        assert secret not in text
+    assert "[redacted]" in text
+
+
+SECRET_FIELDS: dict[str, Any] = {
+    "image": "ghcr.io/x/private:1",
+    "env": {"DB": SENT_SECRET},
+    "registry_auth": {"username": "me", "password": REGISTRY_PASSWORD},
+}
+
+
+def test_a_failed_create_redacts_what_the_create_sent() -> None:
+    with pytest.raises(meadow.SandboxFailedError) as caught:
+        client_for(Recorder(reply(202, echoing_failure()))).sandboxes.create(**SECRET_FIELDS, wait=True)
+    assert_redacted(caught.value)
+
+
+def test_a_failed_batch_redacts_what_the_create_sent() -> None:
+    answer = batch(
+        {"index": 0, "sandbox": echoing_failure()},
+        {"index": 1, "sandbox": None, "error": {"type": "t", "code": "c", "message": f"saw {SENT_SECRET}"}},
+    )
+    with pytest.raises(meadow.SandboxFailedError) as caught:
+        client_for(Recorder(reply(202, answer))).sandboxes.create_batch(count=2, **SECRET_FIELDS)
+    assert_redacted(caught.value)
+    only_error = batch(
+        {"index": 0, "sandbox": None, "error": {"type": "t", "code": "c", "message": f"saw {SENT_SECRET}"}}
+    )
+    with pytest.raises(meadow.SandboxFailedError) as caught:
+        client_for(Recorder(reply(202, only_error))).sandboxes.create_batch(count=1, **SECRET_FIELDS)
+    assert SENT_SECRET not in shown(caught.value)
+
+
+def test_wait_running_on_a_created_handle_redacts_what_the_create_sent(no_sleep: list[float]) -> None:
+    creating = {**fixture("sandbox_running.json"), "status": "creating"}
+
+    async def run() -> None:
+        async with async_client_for(Recorder(reply(202, creating), reply(200, echoing_failure()))) as client:
+            sandbox = await client.sandboxes.create(**SECRET_FIELDS)
+            assert SENT_SECRET not in repr(vars(sandbox))
+            await sandbox.wait_running(interval=0.01)
+
+    with pytest.raises(meadow.SandboxFailedError) as caught:
+        asyncio.run(run())
+    assert_redacted(caught.value)

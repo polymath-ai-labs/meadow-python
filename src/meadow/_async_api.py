@@ -122,6 +122,22 @@ class _Secret:
         raise TypeError("a Meadow credential cannot be pickled")
 
 
+class _Sent(_Secret):
+    """The values a sandbox create sent (``ops.request_values``), kept on the
+    handle it returns, so a ``SandboxFailedError`` that ``wait_running``
+    raises later redacts them too. Printed and pickled as ``_Secret`` is."""
+
+    __slots__ = ("_values",)
+
+    def __init__(self, values: tuple[str, ...]) -> None:
+        super().__init__("")
+        self._values = values
+
+    @property
+    def values(self) -> tuple[str, ...]:
+        return self._values
+
+
 async def _body_chunks(
     response: httpx.Response, *, limit: int | None, deadline: float | None, truncate: bool = False
 ) -> AsyncIterator[bytes]:
@@ -682,9 +698,11 @@ class AsyncSandbox:
         data: The ``meadow.types.Sandbox`` model this handle last read.
     """
 
-    def __init__(self, client: AsyncMeadow, data: SandboxObject) -> None:
+    def __init__(self, client: AsyncMeadow, data: SandboxObject, sent: tuple[str, ...] = ()) -> None:
         self._client = client
         self.data = data
+        # What the create that returned this handle sent, redacted from a SandboxFailedError.
+        self._sent = _Sent(sent)
 
     if not TYPE_CHECKING:
         # A field a newer server sends that this version has no property
@@ -925,7 +943,7 @@ class AsyncSandbox:
             if self.status == "running":
                 return self
             if self.status == "failed":
-                raise _failed_error(self._client, self.data)
+                raise _failed_error(self._client, self.data, sent=self._sent.values)
             if self.status in _ENDED:
                 raise MeadowError(safe_text(f"the sandbox is {self.status}: {_failure(self.data)}"))
             remaining = deadline - time.monotonic()
@@ -1646,11 +1664,14 @@ def _failed_error(
     client: AsyncMeadow,
     data: Any,
     *,
+    sent: tuple[str, ...] = (),
     request_id: str | None = None,
     started: list[str] | None = None,
     failed_count: int = 1,
 ) -> SandboxFailedError:
-    """The ``SandboxFailedError`` for a ``failed`` sandbox model."""
+    """The ``SandboxFailedError`` for a ``failed`` sandbox model. Its text and
+    fields redact the client's credential and ``sent``, the values the create
+    sent, since a provider can echo an env value or a registry password."""
     reason = getattr(data, "failure_reason", None)
     attempts = getattr(data, "attempts", None)
     return sandbox_failed(
@@ -1660,11 +1681,11 @@ def _failed_error(
         attempts=[a.to_dict() for a in attempts] if isinstance(attempts, list) else [],
         started_sandbox_ids=started,
         failed_count=failed_count,
-        secret=client._key.value,
+        secret=(client._key.value, *sent),
     )
 
 
-def _check_batch(client: AsyncMeadow, batch: Any) -> list[Any]:
+def _check_batch(client: AsyncMeadow, batch: Any, sent: tuple[str, ...]) -> list[Any]:
     """The sandboxes of a batch answer, in ``index`` order, or the
     ``SandboxFailedError`` for its first failed copy when any copy failed or
     was not created. The error lists the copies that did start."""
@@ -1685,7 +1706,9 @@ def _check_batch(client: AsyncMeadow, batch: Any) -> list[Any]:
     first = failed[0]
     sandbox = first.sandbox if not isinstance(first.sandbox, Unset) else None
     if sandbox is not None:
-        raise _failed_error(client, sandbox, request_id=request_id, started=started, failed_count=len(failed))
+        raise _failed_error(
+            client, sandbox, sent=sent, request_id=request_id, started=started, failed_count=len(failed)
+        )
     error = first.error if not isinstance(first.error, Unset) else None
     raise sandbox_failed(
         sandbox_id=None,
@@ -1695,7 +1718,7 @@ def _check_batch(client: AsyncMeadow, batch: Any) -> list[Any]:
         error_message=getattr(error, "message", None),
         started_sandbox_ids=started,
         failed_count=len(failed),
-        secret=client._key.value,
+        secret=(client._key.value, *sent),
     )
 
 
@@ -1879,9 +1902,10 @@ class AsyncSandboxes(_AsyncResource):
             extra_body=extra_body,
         )
         data = await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+        sent = ops.request_values(call)
         if _status(data) == "failed":
-            raise _failed_error(self._client, data)
-        return AsyncSandbox(self._client, data)
+            raise _failed_error(self._client, data, sent=sent)
+        return AsyncSandbox(self._client, data, sent)
 
     async def create_batch(
         self,
@@ -2049,7 +2073,8 @@ class AsyncSandboxes(_AsyncResource):
             extra_body=extra_body,
         )
         batch = await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
-        return [AsyncSandbox(self._client, data) for data in _check_batch(self._client, batch)]
+        sent = ops.request_values(call)
+        return [AsyncSandbox(self._client, data, sent) for data in _check_batch(self._client, batch, sent)]
 
     async def preview_route(
         self,
