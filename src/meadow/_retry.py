@@ -37,13 +37,15 @@ _UNSAFE = (
     ("POST", re.compile(r"^/v1/images$")),
     ("POST", re.compile(r"^/v1/sandboxes/[^/]+/exec$")),
     ("POST", re.compile(r"^/v1/sandboxes/[^/]+/execs/[^/]+/stdin$")),
+    ("POST", re.compile(r"^/v1/sandboxes/[^/]+/desktop/input$")),
     ("POST", re.compile(r"^/v1/invites$")),
     ("POST", re.compile(r"^/v1/invites/[^/]+/accept$")),
     ("POST", re.compile(r"^/v1/invites/[^/]+/resend$")),
     ("POST", re.compile(r"^/v1/access-requests$")),
 )
 _PROJECT = re.compile(r"^/v1/projects/[^/]+$")
-_SANDBOX_CREATE = re.compile(r"^/v1/sandboxes$")
+# Creates the server replays by their Idempotency-Key.
+_KEYED_CREATE = re.compile(r"^/v1/sandboxes$|^/v1/sandboxes/[^/]+/snapshot$|^/v1/volumes$")
 _SERVER_SAYS_RETRY = frozenset({"server_restarting", "database_unavailable"})
 
 
@@ -61,12 +63,12 @@ def replay_safe(method: str, path: str, body: Any = None, *, idempotency_key: bo
       replay, so a retry could start a second build);
     - a project update that rotates the webhook secret;
     - running a command, and writing to its stdin;
+    - a desktop input (a second send would click or type again);
     - creating, accepting or emailing again an invite;
-    - copying provider keys into a project (a second send is refused, as
-      the project already has the copies);
     - an access request;
-    - a sandbox create without an ``Idempotency-Key``. With one, the server
-      replays the first create, so a retry is safe.
+    - a sandbox create, a snapshot or a volume create without an
+      ``Idempotency-Key``. With one, the server replays the first create, so
+      a retry is safe.
 
     Everything else is safe to repeat, including a route preview, a provider
     key check and the people calls that set a value (a role, a project
@@ -83,7 +85,7 @@ def replay_safe(method: str, path: str, body: Any = None, *, idempotency_key: bo
         return False
     if method == "PATCH" and _PROJECT.match(path) and isinstance(body, dict) and body.get("rotate_webhook_secret"):
         return False
-    if method == "POST" and _SANDBOX_CREATE.match(path) and not idempotency_key:
+    if method == "POST" and _KEYED_CREATE.match(path) and not idempotency_key:
         return False
     return True
 

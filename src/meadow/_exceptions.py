@@ -20,10 +20,12 @@ OpenAI errors reads the same way here::
             ResponseTooLargeError
             InvalidResponseError
         ExecStreamError
+            ExecStreamTimeoutError
+        SandboxFailedError
 
 Server text is sanitized before it reaches an error's message and its
 display fields (``type``, ``code``, ``param``, ``request_id``,
-``attempts``): see ``sanitize``. The raw attributes kept for debugging are
+``attempts``, ``details``): see ``sanitize``. The raw attributes kept for debugging are
 not sanitized, and must not be logged: ``body``, ``response`` and
 ``headers`` of an ``APIStatusError``, ``event`` of an ``ExecStreamError``,
 ``transport_error`` and ``raw_error``.
@@ -53,6 +55,8 @@ __all__ = [
     "RateLimitError",
     "InternalServerError",
     "ExecStreamError",
+    "ExecStreamTimeoutError",
+    "SandboxFailedError",
     "ResponseTooLargeError",
     "InvalidResponseError",
 ]
@@ -147,6 +151,28 @@ def _sanitize_attempt(attempt: dict[str, Any], secret: Secrets) -> dict[str, Any
         elif value is None or isinstance(value, bool | int | float):
             out[name] = value
     return out
+
+
+def _sanitize_json(value: Any, secret: Secrets, depth: int = 0) -> Any:
+    """A JSON value from the server with every string sanitized, keys
+    included. Lists and objects keep their first 32 entries and end 8 levels
+    down; a value that is not JSON is left out."""
+    if isinstance(value, str):
+        return sanitize(value, secret)
+    if value is None or isinstance(value, bool | int | float):
+        return value
+    if depth >= 8:
+        return None
+    if isinstance(value, list):
+        return [_sanitize_json(v, secret, depth + 1) for v in value[:32]]
+    if isinstance(value, dict):
+        out: dict[str, Any] = {}
+        for key, item in list(value.items())[:32]:
+            name = sanitize(key, secret, MAX_FIELD)
+            if name is not None:
+                out[name] = _sanitize_json(item, secret, depth + 1)
+        return out
+    return None
 
 
 class MeadowError(Exception):
@@ -280,13 +306,15 @@ class APIStatusError(APIError):
     this class and names only the scheme, host and port it pointed to.
 
     The fields come from Meadow's error body,
-    ``{"error": {"type", "code", "message", "param", "attempts"}, "request_id"}``.
+    ``{"error": {"type", "code", "message", "param", "attempts", "details"}, "request_id"}``.
     Branch on ``status_code`` and ``code``. Every field below is sanitized:
     credentials redacted, control characters escaped, then cut (``message``
-    to 500 characters, the others to 128). ``str(err)`` is the same text in
-    every Meadow SDK::
+    to 500 characters, the others to 128). ``str(err)`` is the status, the
+    code, the message and the request id, then ``details`` as JSON when the
+    answer has them::
 
         404 sandbox_not_found: no such sandbox (request_id: req_123)
+        400 no_eligible_provider: no provider ... (request_id: req_456) details: {"excluded":[...]}
 
     Attributes:
         status_code: The HTTP status.
@@ -296,7 +324,10 @@ class APIStatusError(APIError):
         message: The server's message alone, or ``""`` when it sent none.
         request_id: The ``request_id`` of the body, else the ``x-request-id``
             header, or None. Quote it when you report a problem.
-        attempts: For a sandbox create, what happened at each vendor it tried, as dicts.
+        attempts: For a sandbox create, what happened at each provider it tried, as dicts.
+        details: More about the error, such as ``{"excluded": [...]}`` for
+            ``no_eligible_provider``: the providers the route left out and why.
+            An empty dict when the answer has none.
     """
 
     status_code: int
@@ -305,6 +336,7 @@ class APIStatusError(APIError):
     param: str | None
     request_id: str | None
     attempts: list[dict[str, Any]]
+    details: dict[str, Any]
 
     def __init__(self, message: str, *, response: httpx.Response, body: Any, secret: Secrets = None) -> None:
         super().__init__(message, request=response.request)
@@ -322,6 +354,8 @@ class APIStatusError(APIError):
             if isinstance(attempts, list)
             else []
         )
+        details = _sanitize_json(error.get("details"), secret)
+        self.details = details if isinstance(details, dict) else {}
         request_id = body.get("request_id") if isinstance(body, dict) else None
         self.request_id = sanitize(request_id, secret, MAX_FIELD) or sanitize(
             response.headers.get("x-request-id"), secret, MAX_FIELD
@@ -351,6 +385,8 @@ class APIStatusError(APIError):
         text = f"{head}: {self.message or '(no message)'}"
         if self.request_id:
             text += f" (request_id: {self.request_id})"
+        if self.details:
+            text += " details: " + (sanitize(json.dumps(self.details, separators=(",", ":"))) or "{}")
         return text
 
 
@@ -429,6 +465,106 @@ class ExecStreamTimeoutError(ExecStreamError):
             "the command may still be running until its timeout_seconds"
         )
         self.idle_timeout = idle_timeout
+
+
+class SandboxFailedError(MeadowError):
+    """A sandbox create ended with a sandbox in ``failed``: ``create`` (with or
+    without ``wait``), ``create_batch``, or ``wait_running`` saw it.
+
+    The message names the sandbox, its ``failure_reason``, the request id and
+    what the providers said, such as::
+
+        sandbox sbx_123 failed: image_pull_failed (request id req_456): daytona: pull access denied
+
+    Every field is sanitized like an ``APIStatusError``'s.
+
+    Attributes:
+        message: The text above.
+        sandbox_id: The failed sandbox, or None for a copy of a batch that was
+            never created (its ``code`` is then the batch item's error code).
+        code: The sandbox's ``failure_reason``, such as ``image_pull_failed``,
+            or None when it has none.
+        request_id: The ``x-request-id`` of the answer that showed the failure.
+        attempts: What happened at each provider the create tried, as dicts.
+        started_sandbox_ids: For ``create_batch``, the ids of the copies that
+            did not fail. They are running or starting and cost money until
+            you delete them. Empty otherwise.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        sandbox_id: str | None,
+        code: str | None,
+        request_id: str | None,
+        attempts: list[dict[str, Any]],
+        started_sandbox_ids: list[str] | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.message = message
+        self.sandbox_id = sandbox_id
+        self.code = code
+        self.request_id = request_id
+        self.attempts = attempts
+        self.started_sandbox_ids = started_sandbox_ids or []
+
+
+def sandbox_failed(
+    *,
+    sandbox_id: Any,
+    code: Any,
+    request_id: Any,
+    attempts: Any,
+    error_message: Any = None,
+    started_sandbox_ids: list[str] | None = None,
+    failed_count: int = 1,
+    secret: Secrets = None,
+) -> SandboxFailedError:
+    """The ``SandboxFailedError`` for a failed sandbox, or for a copy of a batch
+    that carries an ``error`` in place of a sandbox.
+
+    Args:
+        sandbox_id: The sandbox's id, or None for a copy that was never created.
+        code: Its ``failure_reason``, or the batch item's error code.
+        request_id: The ``x-request-id`` of the answer.
+        attempts: Its ``attempts`` as dicts.
+        error_message: The batch item's error message, for a copy with no sandbox.
+        started_sandbox_ids: The copies of a batch that did not fail.
+        failed_count: How many copies of a batch failed.
+        secret: The values to redact.
+    """
+    sid = sanitize(sandbox_id, secret, MAX_FIELD)
+    reason = sanitize(code, secret, MAX_FIELD)
+    rid = sanitize(request_id, secret, MAX_FIELD)
+    clean = (
+        [_sanitize_attempt(a, secret) for a in attempts[:32] if isinstance(a, dict)]
+        if isinstance(attempts, list)
+        else []
+    )
+    said = [
+        f"{a.get('provider') or 'a provider'}: {a['detail']}"
+        for a in clean
+        if a.get("outcome") != "served" and isinstance(a.get("detail"), str) and a["detail"]
+    ]
+    if not said and isinstance(error_message, str) and error_message:
+        said = [error_message]
+    text = f"sandbox {sid} failed" if sid else "a sandbox of the batch was not created"
+    text += f": {reason or 'no failure_reason'}"
+    if rid:
+        text += f" (request id {rid})"
+    if said:
+        text += ": " + "; ".join(said)
+    if failed_count > 1:
+        text += f" ({failed_count} copies failed)"
+    return SandboxFailedError(
+        safe_text(text, secret),
+        sandbox_id=sid,
+        code=reason,
+        request_id=rid,
+        attempts=clean,
+        started_sandbox_ids=list(started_sandbox_ids or []),
+    )
 
 
 _BY_STATUS: dict[int, type[APIStatusError]] = {

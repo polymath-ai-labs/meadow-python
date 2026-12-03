@@ -16,11 +16,18 @@ import uuid
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from types import SimpleNamespace
-from typing import Any, Generic, TypeVar
+from typing import Any, Generic, TypeVar, cast
 
 import httpx2 as httpx
 
 from ._exceptions import MAX_FIELD, InvalidResponseError, MeadowError, Secrets, safe_text, sanitize
+from ._generated.api.agent_sign_ins import (
+    delete_agent_credential,
+    delete_named_agent_credential,
+    list_agent_credentials,
+    put_agent_credential,
+    put_named_agent_credential,
+)
 from ._generated.api.audit_log import list_audit_logs
 from ._generated.api.budgets import (
     delete_account_budget,
@@ -60,6 +67,7 @@ from ._generated.api.projects import (
 from ._generated.api.provider_keys import (
     delete_named_provider_key,
     delete_provider_key,
+    list_modal_environments,
     list_provider_keys,
     put_named_provider_key,
     put_provider_key,
@@ -70,16 +78,30 @@ from ._generated.api.provider_keys import (
 )
 from ._generated.api.sandboxes import (
     create_sandbox,
+    create_snapshot,
     create_ssh_access,
+    create_volume,
     delete_sandbox,
+    delete_snapshot,
+    delete_volume,
     download_file,
     exec_in_sandbox,
+    get_desktop_screen,
     get_exec,
     get_port,
+    get_provider,
     get_sandbox,
+    get_snapshot,
+    get_volume,
     kill_exec,
+    list_providers,
     list_sandboxes,
+    list_snapshots,
+    list_volumes,
+    pause_sandbox,
+    resume_sandbox,
     route_sandbox,
+    send_desktop_input,
     update_sandbox,
     upload_file,
     write_exec_stdin,
@@ -88,11 +110,16 @@ from ._generated.api.usage import get_generation, get_pricing, get_retention, ge
 from ._generated.models import (
     AccessRequestCreate,
     AccessRequestReceived,
+    Agent,
+    AgentCredential,
+    AgentCredentialList,
+    AgentCredentialPut,
     AuditLogList,
     Budget,
     BudgetWrite,
     BuildContext,
     CreatedKey,
+    DesktopInput,
     DownloadFileArchive,
     Exec,
     ExecRequest,
@@ -119,6 +146,8 @@ from ._generated.models import (
     MemberList,
     Membership,
     MemberUpdate,
+    ModalEnvironmentList,
+    ModalEnvironmentsRequest,
     NamedProviderKeyWrite,
     PortAccess,
     PricingTable,
@@ -128,27 +157,36 @@ from ._generated.models import (
     ProjectMember,
     ProjectMemberList,
     ProjectUpdate,
+    Provider,
     ProviderKey,
     ProviderKeyList,
     ProviderKeyOrder,
     ProviderKeyOrderList,
     ProviderKeyUpdate,
     ProviderKeyWrite,
+    ProviderList,
     ProviderSlug,
     Retention,
     RotatedKey,
     Sandbox,
+    SandboxBatch,
     SandboxCreate,
     SandboxList,
     SandboxRoute,
     SandboxStatus,
     SandboxUpdate,
+    Snapshot,
+    SnapshotCreate,
+    SnapshotList,
     SshAccess,
     UploadFileArchive,
     UsageReport,
     UsageRequestList,
     UserPreferences,
     UserPreferencesWrite,
+    Volume,
+    VolumeCreate,
+    VolumeList,
     WriteExecStdinBody,
 )
 from ._generated.types import File
@@ -162,10 +200,11 @@ DEFAULT_TIMEOUT = 60.0
 WAIT_MARGIN = 30.0
 # Seconds an upload, a download or a build context upload may take by default.
 FILE_TRANSFER_TIMEOUT = 600.0
-# The server's defaults for how long it holds a call: a sandbox create and an
-# image create with ``wait``, and a command's ``timeout_seconds``.
+# The server's defaults for how long it holds a call: a sandbox create, an
+# image create and a snapshot with ``wait``, and a command's ``timeout_seconds``.
 SANDBOX_WAIT_SECONDS = 300
 IMAGE_WAIT_SECONDS = 600
+SNAPSHOT_WAIT_SECONDS = 600
 EXEC_TIMEOUT_SECONDS = 600
 # The longest the server holds a read of a background command (wait_seconds).
 EXEC_WAIT_SECONDS = 60
@@ -597,6 +636,57 @@ def sandboxes_create(
     timeout: Timeout,
     extra_body: Mapping[str, Any] | None,
 ) -> Call[Sandbox]:
+    return _sandbox_create_call(
+        _parser(create_sandbox, Sandbox),
+        body=body,
+        wait=wait,
+        wait_timeout_seconds=wait_timeout_seconds,
+        idempotency_key=idempotency_key,
+        timeout=timeout,
+        extra_body=extra_body,
+    )
+
+
+def sandboxes_create_batch(
+    *,
+    body: Mapping[str, Any],
+    wait: bool,
+    wait_timeout_seconds: int | None,
+    idempotency_key: str | None,
+    timeout: Timeout,
+    extra_body: Mapping[str, Any] | None,
+) -> Call[SandboxBatch]:
+    """A create with ``count``: the answer is a batch. An answer with one
+    sandbox in place of a batch is read as a batch of that one."""
+    inner = _parser(create_sandbox, Sandbox | SandboxBatch)  # type: ignore[arg-type]
+
+    def parse(response: httpx.Response) -> SandboxBatch:
+        result = inner(response)
+        if isinstance(result, Sandbox):
+            return SandboxBatch.from_dict({"object": "list", "data": [{"index": 0, "sandbox": result.to_dict()}]})
+        return cast(SandboxBatch, result)
+
+    return _sandbox_create_call(
+        parse,
+        body=body,
+        wait=wait,
+        wait_timeout_seconds=wait_timeout_seconds,
+        idempotency_key=idempotency_key,
+        timeout=timeout,
+        extra_body=extra_body,
+    )
+
+
+def _sandbox_create_call(
+    parse: Callable[[httpx.Response], T],
+    *,
+    body: Mapping[str, Any],
+    wait: bool,
+    wait_timeout_seconds: int | None,
+    idempotency_key: str | None,
+    timeout: Timeout,
+    extra_body: Mapping[str, Any] | None,
+) -> Call[T]:
     kwargs = create_sandbox._get_kwargs(
         body=_body(SandboxCreate, body),
         wait=wait,
@@ -607,7 +697,7 @@ def sandboxes_create(
     held: float | NotGiven = _held_timeout(wait_timeout_seconds, SANDBOX_WAIT_SECONDS) if wait else NOT_GIVEN
     return _call(
         kwargs,
-        _parser(create_sandbox, Sandbox),
+        parse,
         timeout=timeout,
         default_timeout=held,
         extra_body=extra_body,
@@ -724,6 +814,54 @@ def sandboxes_write_stdin(
     return _call(write_exec_stdin._get_kwargs(sandbox_id, exec_id, body=body), _none, timeout=timeout)
 
 
+def sandboxes_pause(sandbox_id: str, *, timeout: Timeout) -> Call[Sandbox]:
+    return _call(pause_sandbox._get_kwargs(sandbox_id), _parser(pause_sandbox, Sandbox), timeout=timeout)
+
+
+def sandboxes_resume(sandbox_id: str, *, timeout: Timeout) -> Call[Sandbox]:
+    return _call(resume_sandbox._get_kwargs(sandbox_id), _parser(resume_sandbox, Sandbox), timeout=timeout)
+
+
+def sandboxes_snapshot(
+    sandbox_id: str,
+    *,
+    body: Mapping[str, Any],
+    wait: bool,
+    wait_timeout_seconds: int | None,
+    idempotency_key: str | None,
+    timeout: Timeout,
+) -> Call[Snapshot]:
+    kwargs = create_snapshot._get_kwargs(
+        sandbox_id,
+        body=_body(SnapshotCreate, body),
+        wait=wait,
+        idempotency_key=_idempotency(idempotency_key),
+        **_not_none(wait_timeout_seconds=wait_timeout_seconds),
+    )
+    _send_wait_timeout_only_with_wait(kwargs, wait)
+    held = _held_timeout(wait_timeout_seconds, SNAPSHOT_WAIT_SECONDS) if wait else NOT_GIVEN
+    return _call(
+        kwargs,
+        _parser(create_snapshot, Snapshot),
+        timeout=timeout,
+        default_timeout=held,
+        auto_idempotency=idempotency_key is None,
+    )
+
+
+def sandboxes_get_desktop_screen(sandbox_id: str, *, timeout: Timeout) -> Call[bytes]:
+    """``GET /v1/sandboxes/{id}/desktop/screen``. The generator writes no parser
+    for its PNG answer, so the bytes are read here."""
+    kwargs = get_desktop_screen._get_kwargs(sandbox_id)
+    kwargs.setdefault("headers", {})["Accept"] = "image/png"
+    return _call(kwargs, _bytes, timeout=timeout)
+
+
+def sandboxes_send_desktop_input(sandbox_id: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[None]:
+    kwargs = send_desktop_input._get_kwargs(sandbox_id, body=_body(DesktopInput, body))
+    return _call(kwargs, _none, timeout=timeout)
+
+
 def sandboxes_get_port_access(sandbox_id: str, port: int, *, timeout: Timeout) -> Call[PortAccess]:
     if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
         raise MeadowError("port must be an integer from 1 to 65535")
@@ -756,6 +894,56 @@ def sandboxes_download_file(
     kwargs = download_file._get_kwargs(sandbox_id, **params)
     kwargs.setdefault("headers", {})["Accept"] = "application/octet-stream"
     return _call(kwargs, _bytes, timeout=timeout, default_timeout=FILE_TRANSFER_TIMEOUT, stream=stream, download=True)
+
+
+# Snapshots
+
+
+def snapshots_list(
+    *, sandbox_id: str | None, limit: int | None, cursor: str | None, timeout: Timeout
+) -> Call[SnapshotList]:
+    kwargs = list_snapshots._get_kwargs(**_not_none(sandbox_id=sandbox_id, limit=limit, cursor=cursor))
+    return _call(kwargs, _parser(list_snapshots, SnapshotList), timeout=timeout)
+
+
+def snapshots_get(snapshot_id: str, *, timeout: Timeout) -> Call[Snapshot]:
+    return _call(get_snapshot._get_kwargs(snapshot_id), _parser(get_snapshot, Snapshot), timeout=timeout)
+
+
+def snapshots_delete(snapshot_id: str, *, timeout: Timeout) -> Call[Snapshot | None]:
+    return _call(delete_snapshot._get_kwargs(snapshot_id), _maybe(delete_snapshot, Snapshot), timeout=timeout)
+
+
+# Volumes
+
+
+def volumes_create(*, name: str, idempotency_key: str | None, timeout: Timeout) -> Call[Volume]:
+    kwargs = create_volume._get_kwargs(body=VolumeCreate(name=name), idempotency_key=_idempotency(idempotency_key))
+    return _call(kwargs, _parser(create_volume, Volume), timeout=timeout, auto_idempotency=idempotency_key is None)
+
+
+def volumes_list(*, limit: int | None, cursor: str | None, timeout: Timeout) -> Call[VolumeList]:
+    kwargs = list_volumes._get_kwargs(**_not_none(limit=limit, cursor=cursor))
+    return _call(kwargs, _parser(list_volumes, VolumeList), timeout=timeout)
+
+
+def volumes_get(volume_id: str, *, timeout: Timeout) -> Call[Volume]:
+    return _call(get_volume._get_kwargs(volume_id), _parser(get_volume, Volume), timeout=timeout)
+
+
+def volumes_delete(volume_id: str, *, timeout: Timeout) -> Call[Volume | None]:
+    return _call(delete_volume._get_kwargs(volume_id), _maybe(delete_volume, Volume), timeout=timeout)
+
+
+# Providers
+
+
+def providers_list(*, timeout: Timeout) -> Call[ProviderList]:
+    return _call(list_providers._get_kwargs(), _parser(list_providers, ProviderList), timeout=timeout)
+
+
+def providers_get(provider: str, *, timeout: Timeout) -> Call[Provider]:
+    return _call(get_provider._get_kwargs(provider), _parser(get_provider, Provider), timeout=timeout)
 
 
 # Images
@@ -994,6 +1182,37 @@ def provider_keys_verify_key(provider: str, name: str, *, timeout: Timeout) -> C
 def provider_keys_reorder(provider: str, names: Sequence[str], *, timeout: Timeout) -> Call[ProviderKeyOrderList]:
     kwargs = reorder_provider_keys._get_kwargs(_provider(provider), body=ProviderKeyOrder(order=list(names)))
     return _call(kwargs, _parser(reorder_provider_keys, ProviderKeyOrderList), timeout=timeout)
+
+
+def provider_keys_list_modal_environments(
+    *, token_id: str, token_secret: str, timeout: Timeout
+) -> Call[ModalEnvironmentList]:
+    body = ModalEnvironmentsRequest(token_id=token_id, token_secret=token_secret)
+    kwargs = list_modal_environments._get_kwargs(body=body)
+    return _call(kwargs, _parser(list_modal_environments, ModalEnvironmentList), timeout=timeout)
+
+
+# Agent sign-ins
+
+
+def agent_credentials_list(*, timeout: Timeout) -> Call[AgentCredentialList]:
+    kwargs = list_agent_credentials._get_kwargs()
+    return _call(kwargs, _parser(list_agent_credentials, AgentCredentialList), timeout=timeout)
+
+
+def agent_credentials_put(agent: str, name: str | None, *, credential: str, timeout: Timeout) -> Call[AgentCredential]:
+    body = AgentCredentialPut(credential=credential)
+    if name is None:
+        kwargs = put_agent_credential._get_kwargs(Agent(agent), body=body)
+        return _call(kwargs, _parser(put_agent_credential, AgentCredential), timeout=timeout)
+    kwargs = put_named_agent_credential._get_kwargs(Agent(agent), name, body=body)
+    return _call(kwargs, _parser(put_named_agent_credential, AgentCredential), timeout=timeout)
+
+
+def agent_credentials_delete(agent: str, name: str | None, *, timeout: Timeout) -> Call[None]:
+    if name is None:
+        return _call(delete_agent_credential._get_kwargs(Agent(agent)), _none, timeout=timeout)
+    return _call(delete_named_agent_credential._get_kwargs(Agent(agent), name), _none, timeout=timeout)
 
 
 # Usage

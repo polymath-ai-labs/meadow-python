@@ -28,14 +28,18 @@ from ._exceptions import (
     MeadowError,
     NotFoundError,
     ResponseTooLargeError,
+    SandboxFailedError,
     origin,
     safe_text,
+    sandbox_failed,
     status_error,
     stream_error,
     transport_error,
 )
 from ._generated.models import (
     AccessRequestReceived,
+    Agent,
+    AgentCredential,
     Attempt,
     AuditLog,
     Budget,
@@ -50,25 +54,32 @@ from ._generated.models import (
     Key,
     Member,
     Membership,
+    ModalEnvironment,
     NetworkRules,
     PortAccess,
     PricingTable,
     Project,
     ProjectMember,
+    Provider,
     ProviderKey,
+    ProviderList,
     Resources,
     Retention,
     RotatedKey,
     SandboxCost,
     SandboxFailureReason,
+    SandboxGpu,
     SandboxLabels,
     SandboxProvider,
     SandboxRoute,
     SkippedProvider,
+    Snapshot,
     SshAccess,
     UsageReport,
     UsageRequest,
     UserPreferences,
+    Volume,
+    VolumeMount,
 )
 from ._generated.models import Me as MeObject
 from ._generated.models import Sandbox as SandboxObject
@@ -83,6 +94,8 @@ DEFAULT_BASE_URL = "https://api.usemeadow.ai"
 DEFAULT_MAX_RESPONSE_BYTES = 32 << 20
 DEFAULT_MAX_DOWNLOAD_BYTES = 2 << 30
 _ENDED = frozenset({"failed", "terminated", "terminating"})
+# Snapshot statuses after which a snapshot never becomes ready.
+_SNAPSHOT_ENDED = frozenset({"failed", "deleting", "deleted", "expired"})
 
 
 class _Secret:
@@ -327,7 +340,11 @@ class Meadow:
         images: Images built from a Dockerfile.
         projects: Projects and their members.
         keys: Meadow API keys.
-        provider_keys: Your stored vendor keys.
+        snapshots: Saved sandboxes to start new ones from.
+        volumes: Named storage that outlives a sandbox.
+        providers: The sandbox providers and what each can run.
+        provider_keys: Your stored provider keys.
+        agent_credentials: Stored agent sign-ins (Codex, Claude Code).
         usage: Usage records, totals, prices and retention.
         budgets: The account's and each project's budget.
         audit_logs: Changes made through the API.
@@ -370,6 +387,10 @@ class Meadow:
         self._owns_http = http_client is None
         self._http = http_client or httpx.Client(follow_redirects=False)
         self.sandboxes = Sandboxes(self)
+        self.snapshots = Snapshots(self)
+        self.volumes = Volumes(self)
+        self.providers = Providers(self)
+        self.agent_credentials = AgentCredentials(self)
         self.images = Images(self)
         self.projects = Projects(self)
         self.keys = Keys(self)
@@ -680,7 +701,9 @@ class Sandbox:
 
     @property
     def status(self) -> str:
-        """``creating``, ``running``, ``terminating``, ``terminated`` or ``failed``, as a plain string."""
+        """``creating``, ``running``, ``paused``, ``terminating``, ``terminated``
+        or ``failed``, as a plain string. A newer server may send a status this
+        version does not list; it comes through as written."""
         return _status(self.data)
 
     @property
@@ -769,6 +792,68 @@ class Sandbox:
         return self.data.cost
 
     @property
+    def agent(self) -> Agent | None | Unset:
+        """The agent signed in at create (``codex`` or ``claude-code``), or None."""
+        return self.data.agent
+
+    @property
+    def agent_sign_in(self) -> None | str | Unset:
+        """The name of the agent sign-in the create used, or None."""
+        return self.data.agent_sign_in
+
+    @property
+    def paused_at(self) -> datetime.datetime | None | Unset:
+        """When the sandbox was paused, or None when it is not paused."""
+        return self.data.paused_at
+
+    @property
+    def image(self) -> None | str | Unset:
+        """The image the sandbox runs: the one the create named, or the
+        provider's default image when it named none."""
+        return self.data.image
+
+    @property
+    def gpu(self) -> SandboxGpu | None | Unset:
+        """The GPU type and count, or None."""
+        return self.data.gpu
+
+    @property
+    def os(self) -> None | str | Unset:
+        """The operating system of the provider configuration that serves the sandbox."""
+        return self.data.os
+
+    @property
+    def isolation(self) -> None | str | Unset:
+        """The isolation of the provider configuration that serves the sandbox:
+        ``container``, ``gvisor`` or ``vm``."""
+        return self.data.isolation
+
+    @property
+    def region(self) -> None | str | Unset:
+        """The provider's region."""
+        return self.data.region
+
+    @property
+    def capabilities(self) -> list[str] | Unset:
+        """The capabilities this sandbox can use, such as ``pause`` or ``snapshot``."""
+        return self.data.capabilities
+
+    @property
+    def snapshot_id(self) -> None | str | Unset:
+        """The snapshot the sandbox started from, or None."""
+        return self.data.snapshot_id
+
+    @property
+    def volumes(self) -> list[VolumeMount] | Unset:
+        """The volumes mounted at create."""
+        return self.data.volumes
+
+    @property
+    def billing(self) -> None | str | Unset:
+        """How the sandbox is billed: ``direct``, by the provider on your key."""
+        return self.data.billing
+
+    @property
     def additional_properties(self) -> dict[str, Any]:
         """Fields the server sent that this version does not know."""
         return self.data.additional_properties
@@ -819,11 +904,16 @@ class Sandbox:
             max_retries: Retries for each poll, in place of the client's.
             extra_headers: Headers for each poll. They cannot set ``Authorization``.
 
+        A status this version does not know counts as not running yet, so
+        the poll goes on until ``timeout``.
+
         Returns:
             This handle, now running.
 
         Raises:
-            MeadowError: the sandbox ended as ``failed``, ``terminating`` or
+            SandboxFailedError: the sandbox is ``failed``. It carries the
+                ``failure_reason``, the request id and the attempts.
+            MeadowError: the sandbox ended as ``terminating`` or
                 ``terminated``, or it was not running when ``timeout`` passed. The
                 message says which. Also raised, before any poll, when
                 ``interval`` is not above 0.
@@ -833,6 +923,8 @@ class Sandbox:
         while True:
             if self.status == "running":
                 return self
+            if self.status == "failed":
+                raise _failed_error(self._client, self.data)
             if self.status in _ENDED:
                 raise MeadowError(safe_text(f"the sandbox is {self.status}: {_failure(self.data)}"))
             remaining = deadline - time.monotonic()
@@ -1141,6 +1233,191 @@ class Sandbox:
             self.id, exec_id, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
         )
 
+    def pause(
+        self,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Sandbox:
+        """Pause the sandbox and update ``data``. Its files stay; its processes
+        end. Only a sandbox created with ``capabilities=["pause"]`` can pause.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            This handle, now ``paused``.
+
+        Raises:
+            BadRequestError: the sandbox cannot pause (code ``unsupported``).
+            ConflictError: the sandbox is not running.
+        """
+        self.data = (
+            self._client.sandboxes.pause(
+                self.id, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+            )
+        ).data
+        return self
+
+    def resume(
+        self,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Sandbox:
+        """Start a paused sandbox again and update ``data``.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            This handle, now ``running``.
+
+        Raises:
+            ConflictError: the sandbox is not paused.
+        """
+        self.data = (
+            self._client.sandboxes.resume(
+                self.id, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+            )
+        ).data
+        return self
+
+    def snapshot(
+        self,
+        *,
+        memory: bool | None = None,
+        end_sandbox: bool | None = None,
+        name: str | None = None,
+        ttl_seconds: int | None = None,
+        wait: bool = False,
+        wait_timeout_seconds: int | None = None,
+        idempotency_key: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Snapshot:
+        """Save this sandbox's files as a snapshot. See ``sandboxes.snapshot``.
+
+        Args:
+            memory: Also save memory and running processes (Modal and E2B).
+            end_sandbox: End this sandbox once the snapshot is saved (needed
+                for a memory snapshot on Modal).
+            name: A label for people.
+            ttl_seconds: Delete the snapshot after this many seconds. Left out,
+                a files-only snapshot is kept 30 days.
+            wait: Hold the call until the snapshot is ``ready`` or ``failed``.
+            wait_timeout_seconds: The longest the server holds a ``wait`` call
+                (600 by default).
+            idempotency_key: The ``Idempotency-Key`` to send. Left out, the
+                client makes one. With a session token none is made.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The snapshot, usually ``creating``: ``snapshots.wait_ready(snapshot.id)``.
+        """
+        return self._client.sandboxes.snapshot(
+            self.id,
+            memory=memory,
+            end_sandbox=end_sandbox,
+            name=name,
+            ttl_seconds=ttl_seconds,
+            wait=wait,
+            wait_timeout_seconds=wait_timeout_seconds,
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+            extra_headers=extra_headers,
+        )
+
+    def get_desktop_screen(
+        self,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> bytes:
+        """A PNG of this sandbox's screen. See ``sandboxes.get_desktop_screen``.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The PNG image's bytes.
+        """
+        return self._client.sandboxes.get_desktop_screen(
+            self.id, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    def send_desktop_input(
+        self,
+        type: str,
+        *,
+        x: int | None = None,
+        y: int | None = None,
+        to_x: int | None = None,
+        to_y: int | None = None,
+        direction: str | None = None,
+        amount: int | None = None,
+        text: str | None = None,
+        keys: Sequence[str] | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Send one click, drag, scroll, text or key press to this sandbox's
+        desktop. See ``sandboxes.send_desktop_input``.
+
+        Args:
+            type: ``click``, ``drag``, ``scroll``, ``text`` or ``key``.
+            x: The x position, for ``click``, ``drag`` and ``scroll``.
+            y: The y position, for ``click``, ``drag`` and ``scroll``.
+            to_x: Where a ``drag`` ends, x.
+            to_y: Where a ``drag`` ends, y.
+            direction: ``up``, ``down``, ``left`` or ``right``, for ``scroll``.
+            amount: How far to scroll, 1 or more.
+            text: The text to type, for ``text``.
+            keys: The keys to press together, for ``key``, such as ``["ctrl", "c"]``.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
+        self._client.sandboxes.send_desktop_input(
+            self.id,
+            type,
+            x=x,
+            y=y,
+            to_x=to_x,
+            to_y=to_y,
+            direction=direction,
+            amount=amount,
+            text=text,
+            keys=keys,
+            timeout=timeout,
+            max_retries=max_retries,
+            extra_headers=extra_headers,
+        )
+
     def upload_file(
         self,
         path: str,
@@ -1308,6 +1585,14 @@ def _sandbox_body(
     labels: Mapping[str, str] | None,
     registry_auth: Mapping[str, Any] | None,
     webhook_url: str | None,
+    capabilities: Sequence[str] | None,
+    snapshot_id: str | None,
+    agent: str | None,
+    agent_sign_in: str | None,
+    gpu: str | Mapping[str, Any] | None,
+    isolation: str | None,
+    os: str | None,
+    volumes: Sequence[Mapping[str, Any]] | None,
 ) -> dict[str, Any]:
     """The body of a sandbox create, and of a route preview, which takes the same."""
     # An empty map or list here is read by the server as left out, so it
@@ -1328,6 +1613,14 @@ def _sandbox_body(
         "labels": dict(labels) if labels else None,
         "registry_auth": dict(registry_auth) if registry_auth else None,
         "webhook_url": webhook_url,
+        "capabilities": list(capabilities) if capabilities else None,
+        "snapshot_id": snapshot_id,
+        "agent": agent,
+        "agent_sign_in": agent_sign_in,
+        "gpu": dict(gpu) if isinstance(gpu, Mapping) else gpu,
+        "isolation": isolation,
+        "os": os,
+        "volumes": [dict(v) for v in volumes] if volumes else None,
     }
 
 
@@ -1346,6 +1639,63 @@ def _failure(data: Any) -> str:
     """The sandbox's ``failure_reason`` as text, for an error message."""
     reason = getattr(data, "failure_reason", None)
     return str(getattr(reason, "value", reason) or "no failure_reason")
+
+
+def _failed_error(
+    client: Meadow,
+    data: Any,
+    *,
+    request_id: str | None = None,
+    started: list[str] | None = None,
+    failed_count: int = 1,
+) -> SandboxFailedError:
+    """The ``SandboxFailedError`` for a ``failed`` sandbox model."""
+    reason = getattr(data, "failure_reason", None)
+    attempts = getattr(data, "attempts", None)
+    return sandbox_failed(
+        sandbox_id=getattr(data, "id", None),
+        code=getattr(reason, "value", reason),
+        request_id=request_id or getattr(data, "_request_id", None),
+        attempts=[a.to_dict() for a in attempts] if isinstance(attempts, list) else [],
+        started_sandbox_ids=started,
+        failed_count=failed_count,
+        secret=client._key.value,
+    )
+
+
+def _check_batch(client: Meadow, batch: Any) -> list[Any]:
+    """The sandboxes of a batch answer, in ``index`` order, or the
+    ``SandboxFailedError`` for its first failed copy when any copy failed or
+    was not created. The error lists the copies that did start."""
+    items = sorted(batch.data, key=lambda item: item.index)
+    request_id = getattr(batch, "_request_id", None)
+    started: list[str] = []
+    failed: list[Any] = []
+    sandboxes: list[Any] = []
+    for item in items:
+        sandbox = item.sandbox if not isinstance(item.sandbox, Unset) else None
+        if sandbox is not None and _status(sandbox) != "failed":
+            started.append(sandbox.id)
+            sandboxes.append(sandbox)
+        else:
+            failed.append(item)
+    if not failed:
+        return sandboxes
+    first = failed[0]
+    sandbox = first.sandbox if not isinstance(first.sandbox, Unset) else None
+    if sandbox is not None:
+        raise _failed_error(client, sandbox, request_id=request_id, started=started, failed_count=len(failed))
+    error = first.error if not isinstance(first.error, Unset) else None
+    raise sandbox_failed(
+        sandbox_id=None,
+        code=getattr(error, "code", None),
+        request_id=request_id,
+        attempts=[],
+        error_message=getattr(error, "message", None),
+        started_sandbox_ids=started,
+        failed_count=len(failed),
+        secret=client._key.value,
+    )
 
 
 class _Resource:
@@ -1367,15 +1717,23 @@ class Sandboxes(_Resource):
         *,
         image: str | None = None,
         image_id: str | None = None,
+        snapshot_id: str | None = None,
         name: str | None = None,
         resources: Mapping[str, Any] | None = None,
+        gpu: str | Mapping[str, Any] | None = None,
         env: Mapping[str, str] | None = None,
         timeout_seconds: int | None = None,
         idle_timeout_seconds: int | None = None,
         ports: Sequence[int] | None = None,
         ssh: bool | None = None,
+        capabilities: Sequence[str] | None = None,
+        isolation: str | None = None,
+        os: str | None = None,
         network: Mapping[str, Any] | None = None,
         provider: Mapping[str, Any] | None = None,
+        volumes: Sequence[Mapping[str, Any]] | None = None,
+        agent: str | None = None,
+        agent_sign_in: str | None = None,
         labels: Mapping[str, str] | None = None,
         registry_auth: Mapping[str, Any] | None = None,
         webhook_url: str | None = None,
@@ -1390,17 +1748,28 @@ class Sandboxes(_Resource):
         """Create a sandbox.
 
         An empty ``env``, ``labels``, ``ports``, ``network``, ``resources``,
-        ``provider`` or ``registry_auth`` is not sent: the API reads it as left
-        out. ``with`` on the returned sandbox deletes it at the end of the
-        block, also when the block raises.
+        ``provider``, ``capabilities``, ``volumes`` or ``registry_auth`` is not
+        sent: the API reads it as left out. ``with`` on the returned
+        sandbox deletes it at the end of the block, also when the block raises.
 
         Args:
             image: The registry image to run, with its tag, such as
-                ``python:3.12-slim``. Pass this or ``image_id``.
-            image_id: An image built with ``images.create``, in place of ``image``.
+                ``python:3.12-slim``, or the id of a Meadow image (``img_...``).
+                Leave ``image``, ``image_id`` and ``snapshot_id`` all out for the
+                provider's default image: ``daytonaio/sandbox:0.11.0`` on
+                Daytona, which has the desktop packages, and
+                ``python:3.12-slim`` on Modal. E2B has no default image.
+            image_id: An image made with ``images.create`` or
+                ``images.register``, in place of ``image``.
+            snapshot_id: Start from this snapshot (``snap_...``) in place of an
+                image. The sandbox runs on the snapshot's provider and key.
+                Leave ``resources`` out to get the snapshot's size.
             name: A label for people. It need not be unique.
             resources: The size, such as ``{"cpu": 1, "memory_mb": 1024}``.
                 Left out, the API's default is 2 CPU and 4096 MB.
+            gpu: One GPU of a type, such as ``"H100"``, or
+                ``{"type": ["H100"], "count": 2}``. The same as ``resources``'s
+                ``gpu``; when both are sent they must be equal.
             env: Environment variables for every command in the sandbox. The API
                 never returns them.
             timeout_seconds: The longest lifetime, from 1 to 86400 seconds. The
@@ -1411,10 +1780,31 @@ class Sandboxes(_Resource):
                 added later. Read the address with ``get_port_access``.
             ssh: Make the sandbox reachable over SSH. It cannot be turned on
                 later. Read the address and key with ``create_ssh_access``.
+            capabilities: Names the provider must offer, such as ``["pause"]``,
+                ``["ssh"]``, ``["docker"]`` or ``["desktop"]``. Only providers
+                with all of them are tried. ``providers.list()`` lists them.
+            isolation: ``container``, ``gvisor`` or ``vm``: only provider
+                configurations with this isolation or stronger are tried.
+            os: Only provider configurations that run this operating system are
+                tried. Every one runs ``linux``.
             network: Outbound network rules, such as
                 ``{"allow_domains": ["pypi.org"]}``. Left out, the network is open.
-            provider: Which vendors to try and in what order, such as
-                ``{"order": ["modal"]}``.
+            provider: Which providers to try and how, such as
+                ``{"only": ["daytona"]}``. It takes ``order``, ``only``,
+                ``ignore`` (providers never to try), ``allow_fallbacks``,
+                ``sort``, ``create_timeout_seconds`` and ``options`` (settings
+                per provider).
+            volumes: Volumes to mount, at most 8, each
+                ``{"id": "vol_...", "path": "/data"}``, with ``"read_only": True``
+                to mount it read-only (only Modal can). The first create that
+                mounts a volume binds it to one provider and key. Every later
+                create that mounts it runs only there, with no fallback to
+                another provider.
+            agent: ``codex`` or ``claude-code``: Meadow signs the agent in with a
+                sign-in stored by ``agent_credentials.put`` before the sandbox is
+                ``running``. Meadow does not install the agent.
+            agent_sign_in: The name of the Claude Code sign-in to use. Left out,
+                the one no create has used for longest.
             labels: Your own key and value pairs. ``list(label=...)`` filters on them.
             registry_auth: ``{"username": ..., "password": ...}`` for a private ``image``.
             webhook_url: Where to send this sandbox's status events, in place of
@@ -1423,8 +1813,8 @@ class Sandboxes(_Resource):
                 Without it the sandbox comes back ``creating``: call
                 ``wait_running`` before you use it.
             wait_timeout_seconds: The longest the server holds a ``wait`` call
-                (300 by default). Without ``timeout``, the client waits that long
-                plus 30 seconds.
+                (300 by default, at most 900). Without ``timeout``, the client
+                waits that long plus 30 seconds.
             idempotency_key: The ``Idempotency-Key`` to send. Left out, the client
                 makes one, and every retry sends the same one, so a retry cannot
                 start a second sandbox. With a session token none is made.
@@ -1437,11 +1827,17 @@ class Sandboxes(_Resource):
                 name, and cannot set ``Authorization``.
 
         Returns:
-            The sandbox. Read ``status`` even with ``wait=True``: a ``failed``
-            sandbox says why in ``failure_reason`` and ``attempts``.
+            The sandbox: ``running`` with ``wait=True``, else usually ``creating``.
 
         Raises:
-            UnprocessableEntityError: no stored vendor key can serve the create.
+            SandboxFailedError: the answer's sandbox is ``failed``, with or
+                without ``wait``. It carries the sandbox id, the
+                ``failure_reason`` as ``code``, the request id and the attempts.
+                The failed sandbox runs nothing and costs nothing.
+            BadRequestError: no provider can serve the create (code
+                ``no_eligible_provider``; ``details`` says why each was left out).
+            UnprocessableEntityError: no stored provider key can serve the
+                create (code ``no_provider_key``).
             MeadowError: an empty ``idempotency_key``.
 
         Example::
@@ -1464,6 +1860,14 @@ class Sandboxes(_Resource):
             labels=labels,
             registry_auth=registry_auth,
             webhook_url=webhook_url,
+            capabilities=capabilities,
+            snapshot_id=snapshot_id,
+            agent=agent,
+            agent_sign_in=agent_sign_in,
+            gpu=gpu,
+            isolation=isolation,
+            os=os,
+            volumes=volumes,
         )
         call = ops.sandboxes_create(
             body=body,
@@ -1473,43 +1877,71 @@ class Sandboxes(_Resource):
             timeout=timeout,
             extra_body=extra_body,
         )
-        return Sandbox(
-            self._client, self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
-        )
+        data = self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+        if _status(data) == "failed":
+            raise _failed_error(self._client, data)
+        return Sandbox(self._client, data)
 
-    def preview_route(
+    def create_batch(
         self,
         *,
+        count: int,
         image: str | None = None,
         image_id: str | None = None,
+        snapshot_id: str | None = None,
         name: str | None = None,
         resources: Mapping[str, Any] | None = None,
+        gpu: str | Mapping[str, Any] | None = None,
         env: Mapping[str, str] | None = None,
         timeout_seconds: int | None = None,
         idle_timeout_seconds: int | None = None,
         ports: Sequence[int] | None = None,
         ssh: bool | None = None,
+        capabilities: Sequence[str] | None = None,
+        isolation: str | None = None,
+        os: str | None = None,
         network: Mapping[str, Any] | None = None,
         provider: Mapping[str, Any] | None = None,
+        volumes: Sequence[Mapping[str, Any]] | None = None,
+        agent: str | None = None,
+        agent_sign_in: str | None = None,
         labels: Mapping[str, str] | None = None,
         registry_auth: Mapping[str, Any] | None = None,
         webhook_url: str | None = None,
+        wait: bool = False,
+        wait_timeout_seconds: int | None = None,
+        idempotency_key: str | None = None,
         extra_body: Mapping[str, Any] | None = None,
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
-    ) -> SandboxRoute:
-        """Show where a create with these fields would go, without creating anything.
+    ) -> list[Sandbox]:
+        """Create ``count`` copies of a sandbox in one call, such as several
+        sandboxes from one snapshot.
 
-        It takes the fields of ``create``, reserves nothing and calls no vendor.
+        The limits and caps are checked for the whole batch, and one
+        ``Idempotency-Key`` covers it. Each copy is its own sandbox with its
+        own status: one copy can fail while the others run.
 
         Args:
+            count: How many copies, from 1 to 20.
             image: The registry image to run, with its tag, such as
-                ``python:3.12-slim``. Pass this or ``image_id``.
-            image_id: An image built with ``images.create``, in place of ``image``.
+                ``python:3.12-slim``, or the id of a Meadow image (``img_...``).
+                Leave ``image``, ``image_id`` and ``snapshot_id`` all out for the
+                provider's default image: ``daytonaio/sandbox:0.11.0`` on
+                Daytona, which has the desktop packages, and
+                ``python:3.12-slim`` on Modal. E2B has no default image.
+            image_id: An image made with ``images.create`` or
+                ``images.register``, in place of ``image``.
+            snapshot_id: Start from this snapshot (``snap_...``) in place of an
+                image. The sandbox runs on the snapshot's provider and key.
+                Leave ``resources`` out to get the snapshot's size.
             name: A label for people. It need not be unique.
             resources: The size, such as ``{"cpu": 1, "memory_mb": 1024}``.
                 Left out, the API's default is 2 CPU and 4096 MB.
+            gpu: One GPU of a type, such as ``"H100"``, or
+                ``{"type": ["H100"], "count": 2}``. The same as ``resources``'s
+                ``gpu``; when both are sent they must be equal.
             env: Environment variables for every command in the sandbox. The API
                 never returns them.
             timeout_seconds: The longest lifetime, from 1 to 86400 seconds. The
@@ -1520,14 +1952,43 @@ class Sandboxes(_Resource):
                 added later. Read the address with ``get_port_access``.
             ssh: Make the sandbox reachable over SSH. It cannot be turned on
                 later. Read the address and key with ``create_ssh_access``.
+            capabilities: Names the provider must offer, such as ``["pause"]``,
+                ``["ssh"]``, ``["docker"]`` or ``["desktop"]``. Only providers
+                with all of them are tried. ``providers.list()`` lists them.
+            isolation: ``container``, ``gvisor`` or ``vm``: only provider
+                configurations with this isolation or stronger are tried.
+            os: Only provider configurations that run this operating system are
+                tried. Every one runs ``linux``.
             network: Outbound network rules, such as
                 ``{"allow_domains": ["pypi.org"]}``. Left out, the network is open.
-            provider: Which vendors to try and in what order, such as
-                ``{"order": ["modal"]}``.
+            provider: Which providers to try and how, such as
+                ``{"only": ["daytona"]}``. It takes ``order``, ``only``,
+                ``ignore`` (providers never to try), ``allow_fallbacks``,
+                ``sort``, ``create_timeout_seconds`` and ``options`` (settings
+                per provider).
+            volumes: Volumes to mount, at most 8, each
+                ``{"id": "vol_...", "path": "/data"}``, with ``"read_only": True``
+                to mount it read-only (only Modal can). The first create that
+                mounts a volume binds it to one provider and key. Every later
+                create that mounts it runs only there, with no fallback to
+                another provider.
+            agent: ``codex`` or ``claude-code``: Meadow signs the agent in with a
+                sign-in stored by ``agent_credentials.put`` before the sandbox is
+                ``running``. Meadow does not install the agent.
+            agent_sign_in: The name of the Claude Code sign-in to use. Left out,
+                the one no create has used for longest.
             labels: Your own key and value pairs. ``list(label=...)`` filters on them.
             registry_auth: ``{"username": ..., "password": ...}`` for a private ``image``.
             webhook_url: Where to send this sandbox's status events, in place of
                 the project's.
+            wait: Hold the call until every copy is ``running`` or ``failed``.
+                Without it the copies come back ``creating``.
+            wait_timeout_seconds: The longest the server holds a ``wait`` call
+                (300 by default, at most 900). Without ``timeout``, the client
+                waits that long plus 30 seconds.
+            idempotency_key: The ``Idempotency-Key`` to send. Left out, the client
+                makes one, so a retry cannot start a second batch. With a session
+                token none is made.
             extra_body: Fields to add to the JSON body.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
@@ -1536,8 +1997,23 @@ class Sandboxes(_Resource):
                 name, and cannot set ``Authorization``.
 
         Returns:
-            The vendors a create would try, in order, in ``candidates``, and the
-            ones it would skip, with why.
+            The copies, in batch order.
+
+        Raises:
+            SandboxFailedError: a copy is ``failed``, or the batch has an
+                ``error`` in place of a copy. The error describes the first
+                failed copy. Its ``started_sandbox_ids`` lists the copies that did
+                not fail: they keep running, and cost money, until you delete
+                them, for example with
+                ``for sid in err.started_sandbox_ids: client.sandboxes.delete(sid)``.
+            BadRequestError: no provider can serve the create (code
+                ``no_eligible_provider``).
+            UnprocessableEntityError: no stored provider key can serve the
+                create (code ``no_provider_key``).
+
+        Example::
+
+            copies = client.sandboxes.create_batch(count=3, snapshot_id=snapshot.id, wait=True)
         """
         body = _sandbox_body(
             image=image,
@@ -1554,6 +2030,151 @@ class Sandboxes(_Resource):
             labels=labels,
             registry_auth=registry_auth,
             webhook_url=webhook_url,
+            capabilities=capabilities,
+            snapshot_id=snapshot_id,
+            agent=agent,
+            agent_sign_in=agent_sign_in,
+            gpu=gpu,
+            isolation=isolation,
+            os=os,
+            volumes=volumes,
+        )
+        call = ops.sandboxes_create_batch(
+            body={**body, "count": count},
+            wait=wait,
+            wait_timeout_seconds=wait_timeout_seconds,
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            extra_body=extra_body,
+        )
+        batch = self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+        return [Sandbox(self._client, data) for data in _check_batch(self._client, batch)]
+
+    def preview_route(
+        self,
+        *,
+        image: str | None = None,
+        image_id: str | None = None,
+        snapshot_id: str | None = None,
+        name: str | None = None,
+        resources: Mapping[str, Any] | None = None,
+        gpu: str | Mapping[str, Any] | None = None,
+        env: Mapping[str, str] | None = None,
+        timeout_seconds: int | None = None,
+        idle_timeout_seconds: int | None = None,
+        ports: Sequence[int] | None = None,
+        ssh: bool | None = None,
+        capabilities: Sequence[str] | None = None,
+        isolation: str | None = None,
+        os: str | None = None,
+        network: Mapping[str, Any] | None = None,
+        provider: Mapping[str, Any] | None = None,
+        volumes: Sequence[Mapping[str, Any]] | None = None,
+        agent: str | None = None,
+        agent_sign_in: str | None = None,
+        labels: Mapping[str, str] | None = None,
+        registry_auth: Mapping[str, Any] | None = None,
+        webhook_url: str | None = None,
+        extra_body: Mapping[str, Any] | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> SandboxRoute:
+        """Show where a create with these fields would go, without creating anything.
+
+        It takes the fields of ``create``, reserves nothing and calls no provider.
+
+        Args:
+            image: The registry image to run, with its tag, such as
+                ``python:3.12-slim``, or the id of a Meadow image (``img_...``).
+                Leave ``image``, ``image_id`` and ``snapshot_id`` all out for the
+                provider's default image: ``daytonaio/sandbox:0.11.0`` on
+                Daytona, which has the desktop packages, and
+                ``python:3.12-slim`` on Modal. E2B has no default image.
+            image_id: An image made with ``images.create`` or
+                ``images.register``, in place of ``image``.
+            snapshot_id: Start from this snapshot (``snap_...``) in place of an
+                image. The sandbox runs on the snapshot's provider and key.
+                Leave ``resources`` out to get the snapshot's size.
+            name: A label for people. It need not be unique.
+            resources: The size, such as ``{"cpu": 1, "memory_mb": 1024}``.
+                Left out, the API's default is 2 CPU and 4096 MB.
+            gpu: One GPU of a type, such as ``"H100"``, or
+                ``{"type": ["H100"], "count": 2}``. The same as ``resources``'s
+                ``gpu``; when both are sent they must be equal.
+            env: Environment variables for every command in the sandbox. The API
+                never returns them.
+            timeout_seconds: The longest lifetime, from 1 to 86400 seconds. The
+                sandbox ends when it passes, also when your program has died.
+            idle_timeout_seconds: End the sandbox after this many seconds with no
+                call for it and no background command running.
+            ports: Ports inside the sandbox to reach from outside. They cannot be
+                added later. Read the address with ``get_port_access``.
+            ssh: Make the sandbox reachable over SSH. It cannot be turned on
+                later. Read the address and key with ``create_ssh_access``.
+            capabilities: Names the provider must offer, such as ``["pause"]``,
+                ``["ssh"]``, ``["docker"]`` or ``["desktop"]``. Only providers
+                with all of them are tried. ``providers.list()`` lists them.
+            isolation: ``container``, ``gvisor`` or ``vm``: only provider
+                configurations with this isolation or stronger are tried.
+            os: Only provider configurations that run this operating system are
+                tried. Every one runs ``linux``.
+            network: Outbound network rules, such as
+                ``{"allow_domains": ["pypi.org"]}``. Left out, the network is open.
+            provider: Which providers to try and how, such as
+                ``{"only": ["daytona"]}``. It takes ``order``, ``only``,
+                ``ignore`` (providers never to try), ``allow_fallbacks``,
+                ``sort``, ``create_timeout_seconds`` and ``options`` (settings
+                per provider).
+            volumes: Volumes to mount, at most 8, each
+                ``{"id": "vol_...", "path": "/data"}``, with ``"read_only": True``
+                to mount it read-only (only Modal can). The first create that
+                mounts a volume binds it to one provider and key. Every later
+                create that mounts it runs only there, with no fallback to
+                another provider.
+            agent: ``codex`` or ``claude-code``: Meadow signs the agent in with a
+                sign-in stored by ``agent_credentials.put`` before the sandbox is
+                ``running``. Meadow does not install the agent.
+            agent_sign_in: The name of the Claude Code sign-in to use. Left out,
+                the one no create has used for longest.
+            labels: Your own key and value pairs. ``list(label=...)`` filters on them.
+            registry_auth: ``{"username": ..., "password": ...}`` for a private ``image``.
+            webhook_url: Where to send this sandbox's status events, in place of
+                the project's.
+            extra_body: Fields to add to the JSON body.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The providers a create would try, in order, in ``candidates``, and
+            the ones it would leave out, with why, in ``excluded``.
+        """
+        body = _sandbox_body(
+            image=image,
+            image_id=image_id,
+            name=name,
+            resources=resources,
+            env=env,
+            timeout_seconds=timeout_seconds,
+            idle_timeout_seconds=idle_timeout_seconds,
+            ports=ports,
+            ssh=ssh,
+            network=network,
+            provider=provider,
+            labels=labels,
+            registry_auth=registry_auth,
+            webhook_url=webhook_url,
+            capabilities=capabilities,
+            snapshot_id=snapshot_id,
+            agent=agent,
+            agent_sign_in=agent_sign_in,
+            gpu=gpu,
+            isolation=isolation,
+            os=os,
+            volumes=volumes,
         )
         call = ops.sandboxes_preview_route(body=body, timeout=timeout, extra_body=extra_body)
         return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
@@ -2168,6 +2789,213 @@ class Sandboxes(_Resource):
             extra_headers=extra_headers,
         )
 
+    def pause(
+        self,
+        sandbox_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Sandbox:
+        """Pause a sandbox. Its files stay; its processes end. Exec, files,
+        ports and SSH return 409 until ``resume``. Only a sandbox created with
+        ``capabilities=["pause"]`` can pause. A paused sandbox still counts
+        toward ``max_sandboxes``.
+
+        Args:
+            sandbox_id: The sandbox id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The sandbox, ``paused``, with ``paused_at`` set.
+
+        Raises:
+            BadRequestError: the sandbox cannot pause (code ``unsupported``).
+            ConflictError: the sandbox is not running.
+        """
+        call = ops.sandboxes_pause(sandbox_id, timeout=timeout)
+        return Sandbox(
+            self._client, self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+        )
+
+    def resume(
+        self,
+        sandbox_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Sandbox:
+        """Start a paused sandbox again, with the files it had. Processes start fresh.
+
+        Args:
+            sandbox_id: The sandbox id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The sandbox, ``running``.
+
+        Raises:
+            ConflictError: the sandbox is not paused.
+        """
+        call = ops.sandboxes_resume(sandbox_id, timeout=timeout)
+        return Sandbox(
+            self._client, self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+        )
+
+    def snapshot(
+        self,
+        sandbox_id: str,
+        *,
+        memory: bool | None = None,
+        end_sandbox: bool | None = None,
+        name: str | None = None,
+        ttl_seconds: int | None = None,
+        wait: bool = False,
+        wait_timeout_seconds: int | None = None,
+        idempotency_key: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Snapshot:
+        """Save a running sandbox's files as a snapshot, to start new sandboxes
+        from with ``create(snapshot_id=...)`` or ``create_batch``. The source
+        keeps running unless ``end_sandbox`` is set. A sandbox created with
+        ``agent`` cannot be snapshotted.
+
+        Args:
+            sandbox_id: The sandbox id. It must be ``running``.
+            memory: Also save memory and running processes. Modal needs
+                ``end_sandbox=True`` with it; E2B does not.
+            end_sandbox: End the source sandbox once the snapshot is saved.
+            name: A label for people.
+            ttl_seconds: Delete the snapshot after this many seconds, from 1 to
+                31536000. Left out, a files-only snapshot is kept 30 days.
+            wait: Hold the call until the snapshot is ``ready`` or ``failed``.
+            wait_timeout_seconds: The longest the server holds a ``wait`` call
+                (600 by default, at most 1800). Without ``timeout``, the client
+                waits that long plus 30 seconds.
+            idempotency_key: The ``Idempotency-Key`` to send. Left out, the client
+                makes one, so a retry cannot save a second snapshot. With a
+                session token none is made.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The snapshot, ``creating`` until the provider has saved it. Call
+            ``snapshots.wait_ready(snapshot.id)`` before you start from it.
+
+        Raises:
+            ConflictError: the sandbox is not running.
+        """
+        body = {"memory": memory, "end_sandbox": end_sandbox, "name": name, "ttl_seconds": ttl_seconds}
+        call = ops.sandboxes_snapshot(
+            sandbox_id,
+            body=body,
+            wait=wait,
+            wait_timeout_seconds=wait_timeout_seconds,
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+        )
+        return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def get_desktop_screen(
+        self,
+        sandbox_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> bytes:
+        """A PNG of a sandbox's screen. Meadow starts the desktop on the first
+        desktop call. Only Daytona has a desktop, on an image with the desktop
+        packages, such as its default image.
+
+        Args:
+            sandbox_id: The sandbox id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The PNG image's bytes.
+
+        Raises:
+            BadRequestError: the sandbox has no desktop (code ``unsupported``;
+                ``details`` names the missing capability or packages).
+        """
+        call = ops.sandboxes_get_desktop_screen(sandbox_id, timeout=timeout)
+        return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def send_desktop_input(
+        self,
+        sandbox_id: str,
+        type: str,
+        *,
+        x: int | None = None,
+        y: int | None = None,
+        to_x: int | None = None,
+        to_y: int | None = None,
+        direction: str | None = None,
+        amount: int | None = None,
+        text: str | None = None,
+        keys: Sequence[str] | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Send one click, drag, scroll, text or key press to a sandbox's desktop.
+
+        It is not resent after a 5xx, a timeout or a lost connection, since a
+        second send would click or type again.
+
+        Args:
+            sandbox_id: The sandbox id.
+            type: ``click``, ``drag``, ``scroll``, ``text`` or ``key``.
+            x: The x position, for ``click``, ``drag`` and ``scroll``.
+            y: The y position, for ``click``, ``drag`` and ``scroll``.
+            to_x: Where a ``drag`` ends, x.
+            to_y: Where a ``drag`` ends, y.
+            direction: ``up``, ``down``, ``left`` or ``right``, for ``scroll``.
+            amount: How far to scroll, 1 or more.
+            text: The text to type, for ``text``.
+            keys: The keys to press together, for ``key``, such as ``["ctrl", "c"]``.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Raises:
+            BadRequestError: the sandbox has no desktop (code ``unsupported``).
+        """
+        body = {
+            "type": type,
+            "x": x,
+            "y": y,
+            "to_x": to_x,
+            "to_y": to_y,
+            "direction": direction,
+            "amount": amount,
+            "text": text,
+            "keys": _list(keys),
+        }
+        call = ops.sandboxes_send_desktop_input(sandbox_id, body=body, timeout=timeout)
+        self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
     def get_port_access(
         self,
         sandbox_id: str,
@@ -2381,8 +3209,467 @@ def _check_event(event: ExecEvent, client: Meadow, call: Call[Any]) -> bool:
     return True
 
 
+class Snapshots(_Resource):
+    """Snapshots: saved sandbox files to start new sandboxes from: ``client.snapshots``.
+
+    Make one with ``sandboxes.snapshot``. A snapshot stays on the provider and
+    provider key of its sandbox, and a sandbox started from it runs there too.
+    """
+
+    def list(
+        self,
+        *,
+        sandbox_id: str | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> SyncCursorPage[Snapshot]:
+        """List the project's snapshots, newest first.
+
+        Args:
+            sandbox_id: Only the snapshots of this sandbox.
+            limit: The page size, from 1 to 200.
+            cursor: The ``next_cursor`` of the previous page.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The first page. ``for`` over it yields every snapshot.
+        """
+
+        def fetch(next_cursor: str) -> SyncCursorPage[Snapshot]:
+            return self.list(
+                sandbox_id=sandbox_id,
+                limit=limit,
+                cursor=next_cursor,
+                timeout=timeout,
+                max_retries=max_retries,
+                extra_headers=extra_headers,
+            )
+
+        call = ops.snapshots_list(sandbox_id=sandbox_id, limit=limit, cursor=cursor, timeout=timeout)
+        return _page(
+            self._client._run(call, max_retries=max_retries, extra_headers=extra_headers), fetch, _unchanged
+        )
+
+    def get(
+        self,
+        snapshot_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Snapshot:
+        """Read a snapshot.
+
+        Args:
+            snapshot_id: The snapshot id (``snap_...``).
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The snapshot. ``status`` is ``creating``, ``ready``, ``failed``,
+            ``deleting``, ``deleted`` or ``expired``.
+
+        Raises:
+            NotFoundError: no snapshot in this project has this id.
+        """
+        return self._client._run(
+            ops.snapshots_get(snapshot_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    def delete(
+        self,
+        snapshot_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Snapshot | None:
+        """Delete a snapshot and its copy at the provider. Sandboxes started
+        from it keep running.
+
+        Args:
+            snapshot_id: The snapshot id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            None when the snapshot is gone (204), or the snapshot while the
+            provider copy is being removed (``deleting``) or when a copy may
+            remain (``vendor_copies_may_remain``).
+        """
+        return self._client._run(
+            ops.snapshots_delete(snapshot_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    def wait_ready(
+        self,
+        snapshot_id: str,
+        *,
+        timeout: float = 600.0,
+        interval: float = 2.0,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Snapshot:
+        """Poll a snapshot until it is ``ready``.
+
+        A status this version does not know counts as not ready yet, so the
+        poll goes on until ``timeout``.
+
+        Args:
+            snapshot_id: The snapshot id.
+            timeout: The longest wait in seconds, every poll included.
+            interval: Seconds between polls, above 0.
+            max_retries: Retries for each poll, in place of the client's.
+            extra_headers: Headers for each poll. They cannot set ``Authorization``.
+
+        Returns:
+            The snapshot, ``ready``.
+
+        Raises:
+            MeadowError: the snapshot is ``failed`` (the message has its
+                ``error``), ``deleting``, ``deleted`` or ``expired``, or it was
+                not ready when ``timeout`` passed. Also raised, before any
+                request, when ``interval`` is not above 0.
+        """
+        ops.check_seconds(interval, "interval")
+        deadline = time.monotonic() + timeout
+        while True:
+            remaining = deadline - time.monotonic()
+            client_limit = self._client.timeout
+            bounded = client_limit is None or remaining < client_limit
+            try:
+                snapshot = self.get(
+                    snapshot_id,
+                    timeout=max(0.001, remaining) if bounded else client_limit,
+                    max_retries=max_retries,
+                    extra_headers=extra_headers,
+                )
+            except APITimeoutError:
+                if not bounded:
+                    raise
+                raise MeadowError(safe_text(f"the snapshot {snapshot_id} was not ready when the wait ended")) from None
+            status = str(snapshot.status)
+            if status == "ready":
+                return snapshot
+            if status in _SNAPSHOT_ENDED:
+                detail = snapshot.error if isinstance(snapshot.error, str) and snapshot.error else "no error"
+                raise MeadowError(safe_text(f"the snapshot {snapshot_id} is {status}: {detail}"))
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise MeadowError(safe_text(f"the snapshot {snapshot_id} is still {status} after the wait ended"))
+            time.sleep(min(interval, remaining))
+
+
+class Volumes(_Resource):
+    """Volumes: named storage that outlives a sandbox: ``client.volumes``.
+
+    Mount one with ``sandboxes.create(volumes=[{"id": ..., "path": "/data"}])``.
+    The first create that mounts a volume binds it to one provider and
+    provider key, and every later create that mounts it runs there. A
+    snapshot of a sandbox does not include its volumes.
+    """
+
+    def create(
+        self,
+        *,
+        name: str,
+        idempotency_key: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Volume:
+        """Create a volume. It calls no provider: the volume is ``unbound``
+        until a sandbox create mounts it.
+
+        Args:
+            name: 1 to 64 characters, unique in the project among volumes that
+                are not deleted.
+            idempotency_key: The ``Idempotency-Key`` to send. Left out, the client
+                makes one, so a retry cannot make a second volume. With a session
+                token none is made.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The volume, ``unbound``.
+
+        Raises:
+            ConflictError: the name is in use.
+        """
+        call = ops.volumes_create(name=name, idempotency_key=idempotency_key, timeout=timeout)
+        return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def list(
+        self,
+        *,
+        limit: int | None = None,
+        cursor: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> SyncCursorPage[Volume]:
+        """List the project's volumes, newest first.
+
+        Args:
+            limit: The page size, from 1 to 200.
+            cursor: The ``next_cursor`` of the previous page.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The first page. ``for`` over it yields every volume.
+        """
+
+        def fetch(next_cursor: str) -> SyncCursorPage[Volume]:
+            return self.list(
+                limit=limit, cursor=next_cursor, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+            )
+
+        call = ops.volumes_list(limit=limit, cursor=cursor, timeout=timeout)
+        return _page(
+            self._client._run(call, max_retries=max_retries, extra_headers=extra_headers), fetch, _unchanged
+        )
+
+    def get(
+        self,
+        volume_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Volume:
+        """Read a volume.
+
+        Args:
+            volume_id: The volume id (``vol_...``).
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The volume. ``status`` is ``unbound``, ``bound`` (a create chose its
+            provider), ``ready`` (the provider made it), ``deleting`` or
+            ``deleted``.
+
+        Raises:
+            NotFoundError: no volume in this project has this id.
+        """
+        return self._client._run(
+            ops.volumes_get(volume_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    def delete(
+        self,
+        volume_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Volume | None:
+        """Delete a volume and its files at the provider.
+
+        Args:
+            volume_id: The volume id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            None when the volume is deleted (204), or the volume with
+            ``status`` ``deleting`` while the provider delete is under way
+            (202): Meadow keeps trying in the background, and ``get`` shows
+            when it is ``deleted``.
+
+        Raises:
+            ConflictError: a sandbox that has not ended mounts it, including one
+                that is ``creating`` or ``paused``. Delete the sandbox first.
+        """
+        return self._client._run(
+            ops.volumes_delete(volume_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
+        )
+
+
+class Providers(_Resource):
+    """The sandbox providers, what each can run, and whether your project has a
+    usable key for it: ``client.providers``."""
+
+    def list(
+        self,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> ProviderList:
+        """List the sandbox providers.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            ``providers``, each with its ``configurations`` (isolation, operating
+            systems, GPU types, capabilities) and ``access``, and
+            ``capabilities``, the meaning of each capability name.
+        """
+        return self._client._run(
+            ops.providers_list(timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    def get(
+        self,
+        provider: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Provider:
+        """Read one sandbox provider.
+
+        Args:
+            provider: The provider, such as ``daytona``.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The provider and its configurations.
+
+        Raises:
+            NotFoundError: no provider has this name.
+        """
+        return self._client._run(
+            ops.providers_get(provider, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
+        )
+
+
+class AgentCredentials(_Resource):
+    """Agent sign-ins of the project: ``client.agent_credentials``.
+
+    A stored sign-in lets ``sandboxes.create(agent=...)`` start a sandbox with
+    the agent signed in: ``codex`` (the ``~/.codex/auth.json`` that
+    ``codex login`` writes) or ``claude-code`` (a token from
+    ``claude setup-token``). Meadow encrypts the credential and never returns
+    it. A Claude Code sign-in belongs to the person who stored it.
+    """
+
+    def list(
+        self,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> SyncCursorPage[AgentCredential]:
+        """List the project's stored sign-ins, without their credentials.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            Every sign-in, in one page, each with ``agent``, ``name``, ``last4``
+            and ``last_used_at``.
+        """
+        result = self._client._run(
+            ops.agent_credentials_list(timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
+        )
+        return _page(result, None, _unchanged)
+
+    def put(
+        self,
+        agent: str,
+        credential: str,
+        *,
+        name: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> AgentCredential:
+        """Store a sign-in, replacing one of the same agent and name.
+
+        Args:
+            agent: ``codex`` or ``claude-code``.
+            credential: For ``codex``, the text of ``~/.codex/auth.json``; for
+                ``claude-code``, the token ``claude setup-token`` prints.
+            name: The sign-in's name, 1 to 64 of ``a-z``, ``0-9``, ``_`` and
+                ``-``. Left out, the sign-in named ``default``. A project holds
+                up to 20 Claude Code sign-ins.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The stored sign-in, without its credential.
+
+        Raises:
+            ConflictError: the project already holds 20 Claude Code sign-ins
+                (code ``agent_sign_in_limit_reached``).
+        """
+        call = ops.agent_credentials_put(agent, name, credential=credential, timeout=timeout)
+        return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def delete(
+        self,
+        agent: str,
+        *,
+        name: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Delete a stored sign-in.
+
+        Args:
+            agent: ``codex`` or ``claude-code``.
+            name: The sign-in's name. Left out, the one named ``default``.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
+        self._client._run(
+            ops.agent_credentials_delete(agent, name, timeout=timeout),
+            max_retries=max_retries,
+            extra_headers=extra_headers,
+        )
+
+
 class Images(_Resource):
-    """Images built from a Dockerfile, to start sandboxes from: ``client.images``."""
+    """Images to start sandboxes from: built from a Dockerfile, or registered
+    from images you already have at a provider: ``client.images``."""
 
     def create(
         self,
@@ -2445,6 +3732,43 @@ class Images(_Resource):
             wait_timeout_seconds=wait_timeout_seconds,
             idempotency_key=idempotency_key,
             timeout=timeout,
+        )
+        return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def register(
+        self,
+        *,
+        builds: Sequence[Mapping[str, Any]],
+        name: str | None = None,
+        idempotency_key: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Image:
+        """Register images you already have at a provider, in place of building
+        one. Meadow checks each with your provider key. Deleting a registered
+        image deletes only Meadow's record, never the provider's image.
+
+        Args:
+            builds: One or two of ``{"provider": ..., "provider_image_ref": ...}``:
+                a Daytona snapshot name or id, a Modal image id, or an E2B
+                template.
+            name: A label for people.
+            idempotency_key: The ``Idempotency-Key`` to send. Left out, the client
+                makes one. With a session token none is made.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The image, with each build ``ready`` and ``registered`` true. Pass its
+            ``id`` to ``sandboxes.create(image_id=...)``.
+        """
+        body = {"builds": [dict(build) for build in builds], "name": name}
+        call = ops.images_create(
+            body=body, wait=False, wait_timeout_seconds=None, idempotency_key=idempotency_key, timeout=timeout
         )
         return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
 
@@ -2578,6 +3902,7 @@ class Projects(_Resource):
         webhook_url: str | None = None,
         max_sandboxes: int | None = None,
         routing: Mapping[str, Any] | None = None,
+        default_output_cap: int | None = None,
         idempotency_key: str | None = None,
         extra_body: Mapping[str, Any] | None = None,
         timeout: Timeout = NOT_GIVEN,
@@ -2603,6 +3928,9 @@ class Projects(_Resource):
                 ``order``, ``only`` or ``ignore`` is a provider (``anthropic``) or
                 one of its keys (``anthropic:batch``). ``sandboxes`` and ``lock``
                 are the sandbox defaults and the lock.
+            default_output_cap: The output token limit Meadow sends with a
+                model call that sets none, for every key of the project. A
+                key's own ``default_output_cap`` wins.
             idempotency_key: The ``Idempotency-Key`` to send. Left out, the client
                 makes one. With a session token none is made.
             extra_body: Fields to add to the JSON body.
@@ -2615,7 +3943,13 @@ class Projects(_Resource):
         Returns:
             The project. Its ``webhook_secret`` is in this answer only.
         """
-        body = _not_none(name=name, webhook_url=webhook_url, max_sandboxes=max_sandboxes, routing=_dict(routing))
+        body = _not_none(
+            name=name,
+            webhook_url=webhook_url,
+            max_sandboxes=max_sandboxes,
+            routing=_dict(routing),
+            default_output_cap=default_output_cap,
+        )
         call = ops.projects_create(
             body={**body, **(extra_body or {})}, idempotency_key=idempotency_key, timeout=timeout
         )
@@ -2684,6 +4018,7 @@ class Projects(_Resource):
         webhook_url: str | None | NotGiven = NOT_GIVEN,
         max_sandboxes: int | None | NotGiven = NOT_GIVEN,
         routing: Mapping[str, Any] | None = None,
+        default_output_cap: int | None | NotGiven = NOT_GIVEN,
         rotate_webhook_secret: bool | None = None,
         restricted: bool | None = None,
         extra_body: Mapping[str, Any] | None = None,
@@ -2701,6 +4036,8 @@ class Projects(_Resource):
             name: The new name. None sends nothing.
             webhook_url: The new webhook URL. None sends null, which removes it.
             max_sandboxes: The new cap. None sends null, which removes it.
+            default_output_cap: The new default output token limit. None sends
+                null, which removes it.
             routing: The new routing, which replaces the old one as a whole.
                 It takes the fields of ``create``'s ``routing``.
                 None sends nothing.
@@ -2722,7 +4059,7 @@ class Projects(_Resource):
             **_not_none(
                 name=name, routing=_dict(routing), rotate_webhook_secret=rotate_webhook_secret, restricted=restricted
             ),
-            **_passed(webhook_url=webhook_url, max_sandboxes=max_sandboxes),
+            **_passed(webhook_url=webhook_url, max_sandboxes=max_sandboxes, default_output_cap=default_output_cap),
             **(extra_body or {}),
         }
         return self._client._run(
@@ -2863,6 +4200,7 @@ class Keys(_Resource):
         limit_action: str | None = None,
         max_sandboxes: int | None = None,
         limit_reset: str | None = None,
+        default_output_cap: int | None = None,
         idempotency_key: str | None = None,
         extra_body: Mapping[str, Any] | None = None,
         timeout: Timeout = NOT_GIVEN,
@@ -2894,6 +4232,9 @@ class Keys(_Resource):
                 every key minted from this one.
             limit_reset: ``daily``, ``weekly`` or ``monthly``: when the counters go
                 back to zero. Left out, the period is the key's whole life.
+            default_output_cap: The output token limit Meadow sends with a
+                model call that sets none. It wins over the project's. On a key
+                with a dollar ``limit`` it can also lower what a call holds.
             idempotency_key: The ``Idempotency-Key`` to send. Left out, the client
                 makes one. With a session token none is made.
             extra_body: Fields to add to the JSON body.
@@ -2925,6 +4266,7 @@ class Keys(_Resource):
             limit_action=limit_action,
             max_sandboxes=max_sandboxes,
             limit_reset=limit_reset,
+            default_output_cap=default_output_cap,
         )
         call = ops.keys_create(body={**body, **(extra_body or {})}, idempotency_key=idempotency_key, timeout=timeout)
         return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
@@ -3043,6 +4385,7 @@ class Keys(_Resource):
         limit_action: str | None | NotGiven = NOT_GIVEN,
         max_sandboxes: int | None | NotGiven = NOT_GIVEN,
         limit_reset: str | None | NotGiven = NOT_GIVEN,
+        default_output_cap: int | None | NotGiven = NOT_GIVEN,
         allowed_models: Sequence[str] | None | NotGiven = NOT_GIVEN,
         allowed_providers: Sequence[str] | None | NotGiven = NOT_GIVEN,
         allowed_sandbox_providers: Sequence[str] | None | NotGiven = NOT_GIVEN,
@@ -3069,6 +4412,8 @@ class Keys(_Resource):
             limit_action: What happens to running sandboxes when ``limit`` is spent.
             max_sandboxes: The new cap on sandboxes alive at once.
             limit_reset: When the counters reset.
+            default_output_cap: The new default output token limit. None sends
+                null, which removes it.
             allowed_models: The new list of models.
             allowed_providers: The new list of model providers.
             allowed_sandbox_providers: The new list of sandbox vendors.
@@ -3096,6 +4441,7 @@ class Keys(_Resource):
                 limit_action=limit_action,
                 max_sandboxes=max_sandboxes,
                 limit_reset=limit_reset,
+                default_output_cap=default_output_cap,
                 allowed_models=_list(allowed_models),
                 allowed_providers=_list(allowed_providers),
                 allowed_sandbox_providers=_list(allowed_sandbox_providers),
@@ -3204,7 +4550,7 @@ class ProviderKeys(_Resource):
     API key's own project, or, for a session token, the project you send in
     an ``x-meadow-project`` header (``default_headers=`` or ``extra_headers=``).
     A session token without it gets 400 ``parameter_missing`` on every call
-    here except ``list`` and ``copy``.
+    here except ``list`` and ``list_modal_environments``.
     """
 
     def list(
@@ -3475,8 +4821,8 @@ class ProviderKeys(_Resource):
             new_name: A new name for the key (the API's ``name`` field).
             disabled: True switches the key off, False on. None is not sent.
             project_ids: Deprecated: a key cannot move between projects, so
-                leave it out (``copy`` gives another project the same
-                credential). The API accepts only the key's own project, as a
+                leave it out (``set_key`` in another project stores the same
+                credential there). The API accepts only the key's own project, as a
                 list of one, and refuses anything else with ``BadRequestError``.
                 Left out or None, not sent.
             allowed_models: The models the key may serve. None sends null, which
@@ -3591,6 +4937,39 @@ class ProviderKeys(_Resource):
             ops.provider_keys_verify_key(provider, name, timeout=timeout),
             max_retries=max_retries,
             extra_headers=extra_headers,
+        )
+
+    def list_modal_environments(
+        self,
+        *,
+        token_id: str,
+        token_secret: str,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> SyncCursorPage[ModalEnvironment]:
+        """List the environments a Modal token can see, before you store it, to
+        pick the one for ``set_key``'s credentials. Nothing is stored.
+
+        Args:
+            token_id: The Modal token id.
+            token_secret: The Modal token secret.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            Every environment, in one page, each with ``name``, ``default`` and
+            the token's ``role`` in it.
+
+        Raises:
+            BadRequestError: Modal refused the token.
+        """
+        call = ops.provider_keys_list_modal_environments(token_id=token_id, token_secret=token_secret, timeout=timeout)
+        return _page(
+            self._client._run(call, max_retries=max_retries, extra_headers=extra_headers), None, _unchanged
         )
 
     def reorder(
