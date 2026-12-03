@@ -130,14 +130,17 @@ def sync_detailed(
     A command that exits with a code other than 0 is still a 200. Read `exit_code`.
 
     **Foreground.** The response holds `exit_code`, `stdout`, and `stderr`. The
-    command is killed after `timeout_seconds` (default 60), and the response then
+    command is killed after `timeout_seconds` (default 600), and the response then
     has `timed_out: true`. Each of `stdout` and `stderr` is cut at 4 MiB: the call
     still returns 200, with `stdout_truncated` or `stderr_truncated` set and the
     response headers `X-Meadow-Stdout-Truncated: true` or
     `X-Meadow-Stderr-Truncated: true`. Write large output to a file and download it.
 
-    **Stream.** The response is server-sent events. The same 60 second default
-    timeout applies.
+    **Stream.** The response is server-sent events. The same 600 second default
+    timeout applies. When the command writes nothing for 15 seconds, the stream
+    carries the comment line `: keepalive`, so a client can set a read timeout
+    that tells a quiet command from a dead connection. Skip lines that start
+    with `:`.
 
     A foreground or streamed command keeps running when the client disconnects,
     until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
@@ -273,14 +276,17 @@ def sync(
     A command that exits with a code other than 0 is still a 200. Read `exit_code`.
 
     **Foreground.** The response holds `exit_code`, `stdout`, and `stderr`. The
-    command is killed after `timeout_seconds` (default 60), and the response then
+    command is killed after `timeout_seconds` (default 600), and the response then
     has `timed_out: true`. Each of `stdout` and `stderr` is cut at 4 MiB: the call
     still returns 200, with `stdout_truncated` or `stderr_truncated` set and the
     response headers `X-Meadow-Stdout-Truncated: true` or
     `X-Meadow-Stderr-Truncated: true`. Write large output to a file and download it.
 
-    **Stream.** The response is server-sent events. The same 60 second default
-    timeout applies.
+    **Stream.** The response is server-sent events. The same 600 second default
+    timeout applies. When the command writes nothing for 15 seconds, the stream
+    carries the comment line `: keepalive`, so a client can set a read timeout
+    that tells a quiet command from a dead connection. Skip lines that start
+    with `:`.
 
     A foreground or streamed command keeps running when the client disconnects,
     until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
@@ -411,14 +417,17 @@ async def asyncio_detailed(
     A command that exits with a code other than 0 is still a 200. Read `exit_code`.
 
     **Foreground.** The response holds `exit_code`, `stdout`, and `stderr`. The
-    command is killed after `timeout_seconds` (default 60), and the response then
+    command is killed after `timeout_seconds` (default 600), and the response then
     has `timed_out: true`. Each of `stdout` and `stderr` is cut at 4 MiB: the call
     still returns 200, with `stdout_truncated` or `stderr_truncated` set and the
     response headers `X-Meadow-Stdout-Truncated: true` or
     `X-Meadow-Stderr-Truncated: true`. Write large output to a file and download it.
 
-    **Stream.** The response is server-sent events. The same 60 second default
-    timeout applies.
+    **Stream.** The response is server-sent events. The same 600 second default
+    timeout applies. When the command writes nothing for 15 seconds, the stream
+    carries the comment line `: keepalive`, so a client can set a read timeout
+    that tells a quiet command from a dead connection. Skip lines that start
+    with `:`.
 
     A foreground or streamed command keeps running when the client disconnects,
     until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
@@ -552,14 +561,17 @@ async def asyncio(
     A command that exits with a code other than 0 is still a 200. Read `exit_code`.
 
     **Foreground.** The response holds `exit_code`, `stdout`, and `stderr`. The
-    command is killed after `timeout_seconds` (default 60), and the response then
+    command is killed after `timeout_seconds` (default 600), and the response then
     has `timed_out: true`. Each of `stdout` and `stderr` is cut at 4 MiB: the call
     still returns 200, with `stdout_truncated` or `stderr_truncated` set and the
     response headers `X-Meadow-Stdout-Truncated: true` or
     `X-Meadow-Stderr-Truncated: true`. Write large output to a file and download it.
 
-    **Stream.** The response is server-sent events. The same 60 second default
-    timeout applies.
+    **Stream.** The response is server-sent events. The same 600 second default
+    timeout applies. When the command writes nothing for 15 seconds, the stream
+    carries the comment line `: keepalive`, so a client can set a read timeout
+    that tells a quiet command from a dead connection. Skip lines that start
+    with `:`.
 
     A foreground or streamed command keeps running when the client disconnects,
     until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be

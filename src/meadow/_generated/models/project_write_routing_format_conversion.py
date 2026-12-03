@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class ProjectWriteRoutingFormatConversion(StrEnum):
+class ProjectWriteRoutingFormatConversion(OpenStrEnum):
     OFF = "off"
     ON = "on"
 

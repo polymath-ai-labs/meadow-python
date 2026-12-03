@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class SandboxFailureReason(StrEnum):
+class SandboxFailureReason(OpenStrEnum):
     ALL_PROVIDERS_FAILED = "all_providers_failed"
     BUILD_FAILED = "build_failed"
     IMAGE_PULL_FAILED = "image_pull_failed"

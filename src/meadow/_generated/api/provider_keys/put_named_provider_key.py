@@ -114,7 +114,7 @@ def sync_detailed(
     credential and the settings the body sends. Meadow checks the credential with the
     vendor first, as `PUT /v1/provider-keys/{provider}` does.
 
-    A project holds up to 10 keys of each provider, `daytona` and `modal` included:
+    A project holds up to 10 keys of each provider, sandbox providers included:
     an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
     provider's keys in one project. A sandbox or image keeps the key that made it
     for its whole life (see `SandboxRouting`).
@@ -137,7 +137,8 @@ def sync_detailed(
         provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
+            `e2b`.
         name (str):
         body (NamedProviderKeyWrite): A credential to store under a key name, with its settings.
             The fields are
@@ -181,7 +182,7 @@ def sync(
     credential and the settings the body sends. Meadow checks the credential with the
     vendor first, as `PUT /v1/provider-keys/{provider}` does.
 
-    A project holds up to 10 keys of each provider, `daytona` and `modal` included:
+    A project holds up to 10 keys of each provider, sandbox providers included:
     an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
     provider's keys in one project. A sandbox or image keeps the key that made it
     for its whole life (see `SandboxRouting`).
@@ -204,7 +205,8 @@ def sync(
         provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
+            `e2b`.
         name (str):
         body (NamedProviderKeyWrite): A credential to store under a key name, with its settings.
             The fields are
@@ -243,7 +245,7 @@ async def asyncio_detailed(
     credential and the settings the body sends. Meadow checks the credential with the
     vendor first, as `PUT /v1/provider-keys/{provider}` does.
 
-    A project holds up to 10 keys of each provider, `daytona` and `modal` included:
+    A project holds up to 10 keys of each provider, sandbox providers included:
     an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
     provider's keys in one project. A sandbox or image keeps the key that made it
     for its whole life (see `SandboxRouting`).
@@ -266,7 +268,8 @@ async def asyncio_detailed(
         provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
+            `e2b`.
         name (str):
         body (NamedProviderKeyWrite): A credential to store under a key name, with its settings.
             The fields are
@@ -308,7 +311,7 @@ async def asyncio(
     credential and the settings the body sends. Meadow checks the credential with the
     vendor first, as `PUT /v1/provider-keys/{provider}` does.
 
-    A project holds up to 10 keys of each provider, `daytona` and `modal` included:
+    A project holds up to 10 keys of each provider, sandbox providers included:
     an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
     provider's keys in one project. A sandbox or image keeps the key that made it
     for its whole life (see `SandboxRouting`).
@@ -331,7 +334,8 @@ async def asyncio(
         provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
+            `e2b`.
         name (str):
         body (NamedProviderKeyWrite): A credential to store under a key name, with its settings.
             The fields are

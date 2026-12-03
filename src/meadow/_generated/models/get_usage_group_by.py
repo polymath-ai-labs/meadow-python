@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class GetUsageGroupBy(StrEnum):
+class GetUsageGroupBy(OpenStrEnum):
     KEY = "key"
     MODEL = "model"
     NONE = "none"

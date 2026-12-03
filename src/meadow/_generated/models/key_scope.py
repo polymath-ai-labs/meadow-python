@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class KeyScope(StrEnum):
+class KeyScope(OpenStrEnum):
     ADMIN = "admin"
     MODELS = "models"
     SANDBOXES = "sandboxes"

@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class AttemptReason(StrEnum):
+class AttemptReason(OpenStrEnum):
     AUTH_FAILED = "auth_failed"
     BUILD_FAILED = "build_failed"
     IMAGE_PULL_FAILED = "image_pull_failed"

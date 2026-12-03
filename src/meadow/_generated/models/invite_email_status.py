@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class InviteEmailStatus(StrEnum):
+class InviteEmailStatus(OpenStrEnum):
     FAILED = "failed"
     NOT_SENT = "not_sent"
     PENDING = "pending"

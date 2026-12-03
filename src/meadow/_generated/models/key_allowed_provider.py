@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class KeyAllowedProvider(StrEnum):
+class KeyAllowedProvider(OpenStrEnum):
     ANTHROPIC = "anthropic"
     AZURE = "azure"
     BEDROCK = "bedrock"

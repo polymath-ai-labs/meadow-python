@@ -1,8 +1,9 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class ImageCreateBuildOnItem(StrEnum):
+class ImageCreateBuildOnItem(OpenStrEnum):
     DAYTONA = "daytona"
+    E2B = "e2b"
     MODAL = "modal"
 
     def __str__(self) -> str:

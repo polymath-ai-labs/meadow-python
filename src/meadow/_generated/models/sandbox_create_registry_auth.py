@@ -13,8 +13,9 @@ T = TypeVar("T", bound="SandboxCreateRegistryAuth")
 
 @_attrs_define
 class SandboxCreateRegistryAuth:
-    """Login for a private `image`. Both fields are required when it is sent. Cannot be combined with `image_id`. Daytona
-    does not support it and is skipped.
+    """Login for a private `image`. Both fields are required when it is sent. Needs `image`, and cannot be combined with
+    `image_id` or a Meadow image id in `image`. Daytona does not support it and is skipped. To give the login once,
+    build the image with `POST /v1/images` and its own `registry_auth`, then start sandboxes from the image id.
 
         Attributes:
             username (str | Unset): The registry user name.

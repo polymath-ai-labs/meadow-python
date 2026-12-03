@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class AttemptOutcome(StrEnum):
+class AttemptOutcome(OpenStrEnum):
     ERROR = "error"
     NO_CAPACITY = "no_capacity"
     RATE_LIMITED = "rate_limited"

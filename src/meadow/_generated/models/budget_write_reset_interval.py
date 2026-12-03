@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class BudgetWriteResetInterval(StrEnum):
+class BudgetWriteResetInterval(OpenStrEnum):
     DAILY = "daily"
     MONTHLY = "monthly"
     WEEKLY = "weekly"

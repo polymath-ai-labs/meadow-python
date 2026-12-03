@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class ListUsageRequestsStatus(StrEnum):
+class ListUsageRequestsStatus(OpenStrEnum):
     FAILED = "failed"
     SERVED = "served"
 

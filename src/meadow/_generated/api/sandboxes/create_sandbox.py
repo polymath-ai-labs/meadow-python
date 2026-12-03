@@ -6,6 +6,7 @@ import httpx2
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.sandbox import Sandbox
+from ...models.sandbox_batch import SandboxBatch
 from ...models.sandbox_create import SandboxCreate
 from ...types import UNSET, Response, Unset
 
@@ -43,9 +44,27 @@ def _get_kwargs(
     return _kwargs
 
 
-def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Error | Sandbox:
+def _parse_response(
+    *, client: AuthenticatedClient | Client, response: httpx2.Response
+) -> Error | Sandbox | SandboxBatch:
     if response.status_code == 202:
-        response_202 = Sandbox.from_dict(response.json())
+
+        def _parse_response_202(data: object) -> Sandbox | SandboxBatch:
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                response_202_type_0 = Sandbox.from_dict(data)
+
+                return response_202_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            if not isinstance(data, dict):
+                raise TypeError()
+            response_202_type_1 = SandboxBatch.from_dict(data)
+
+            return response_202_type_1
+
+        response_202 = _parse_response_202(response.json())
 
         return response_202
 
@@ -104,7 +123,9 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
     return response_default
 
 
-def _build_response(*, client: AuthenticatedClient | Client, response: httpx2.Response) -> Response[Error | Sandbox]:
+def _build_response(
+    *, client: AuthenticatedClient | Client, response: httpx2.Response
+) -> Response[Error | Sandbox | SandboxBatch]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -120,7 +141,7 @@ def sync_detailed(
     wait: bool | Unset = False,
     wait_timeout_seconds: int | Unset = 300,
     idempotency_key: str | Unset = UNSET,
-) -> Response[Error | Sandbox]:
+) -> Response[Error | Sandbox | SandboxBatch]:
     """ Create a sandbox
 
      Starts a sandbox from a registry image (`image`) or from an image you built
@@ -193,15 +214,17 @@ def sync_detailed(
         wait (bool | Unset):  Default: False.
         wait_timeout_seconds (int | Unset):  Default: 300.
         idempotency_key (str | Unset):
-        body (SandboxCreate): Exactly one of `image` or `image_id` is required. Unknown fields and
-            `null` values return 400.
+        body (SandboxCreate): Send at most one of `image`, `image_id` or `snapshot_id`. With none
+            of them, each
+            provider starts its default image: `daytonaio/sandbox:0.11.0` on Daytona and
+            `python:3.12-slim` on Modal. Unknown fields and `null` values return 400.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | Sandbox]
+        Response[Error | Sandbox | SandboxBatch]
      """
 
     kwargs = _get_kwargs(
@@ -225,7 +248,7 @@ def sync(
     wait: bool | Unset = False,
     wait_timeout_seconds: int | Unset = 300,
     idempotency_key: str | Unset = UNSET,
-) -> Error | Sandbox | None:
+) -> Error | Sandbox | SandboxBatch | None:
     """ Create a sandbox
 
      Starts a sandbox from a registry image (`image`) or from an image you built
@@ -298,15 +321,17 @@ def sync(
         wait (bool | Unset):  Default: False.
         wait_timeout_seconds (int | Unset):  Default: 300.
         idempotency_key (str | Unset):
-        body (SandboxCreate): Exactly one of `image` or `image_id` is required. Unknown fields and
-            `null` values return 400.
+        body (SandboxCreate): Send at most one of `image`, `image_id` or `snapshot_id`. With none
+            of them, each
+            provider starts its default image: `daytonaio/sandbox:0.11.0` on Daytona and
+            `python:3.12-slim` on Modal. Unknown fields and `null` values return 400.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | Sandbox
+        Error | Sandbox | SandboxBatch
      """
 
     return sync_detailed(
@@ -325,7 +350,7 @@ async def asyncio_detailed(
     wait: bool | Unset = False,
     wait_timeout_seconds: int | Unset = 300,
     idempotency_key: str | Unset = UNSET,
-) -> Response[Error | Sandbox]:
+) -> Response[Error | Sandbox | SandboxBatch]:
     """ Create a sandbox
 
      Starts a sandbox from a registry image (`image`) or from an image you built
@@ -398,15 +423,17 @@ async def asyncio_detailed(
         wait (bool | Unset):  Default: False.
         wait_timeout_seconds (int | Unset):  Default: 300.
         idempotency_key (str | Unset):
-        body (SandboxCreate): Exactly one of `image` or `image_id` is required. Unknown fields and
-            `null` values return 400.
+        body (SandboxCreate): Send at most one of `image`, `image_id` or `snapshot_id`. With none
+            of them, each
+            provider starts its default image: `daytonaio/sandbox:0.11.0` on Daytona and
+            `python:3.12-slim` on Modal. Unknown fields and `null` values return 400.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[Error | Sandbox]
+        Response[Error | Sandbox | SandboxBatch]
      """
 
     kwargs = _get_kwargs(
@@ -428,7 +455,7 @@ async def asyncio(
     wait: bool | Unset = False,
     wait_timeout_seconds: int | Unset = 300,
     idempotency_key: str | Unset = UNSET,
-) -> Error | Sandbox | None:
+) -> Error | Sandbox | SandboxBatch | None:
     """ Create a sandbox
 
      Starts a sandbox from a registry image (`image`) or from an image you built
@@ -501,15 +528,17 @@ async def asyncio(
         wait (bool | Unset):  Default: False.
         wait_timeout_seconds (int | Unset):  Default: 300.
         idempotency_key (str | Unset):
-        body (SandboxCreate): Exactly one of `image` or `image_id` is required. Unknown fields and
-            `null` values return 400.
+        body (SandboxCreate): Send at most one of `image`, `image_id` or `snapshot_id`. With none
+            of them, each
+            provider starts its default image: `daytonaio/sandbox:0.11.0` on Daytona and
+            `python:3.12-slim` on Modal. Unknown fields and `null` values return 400.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Error | Sandbox
+        Error | Sandbox | SandboxBatch
      """
 
     return (

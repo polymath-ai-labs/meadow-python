@@ -3,8 +3,9 @@
 #
 # The generator is openapi-python-client, pinned below. Its output gets
 # scripts/redact_reprs.py (no secret in a model's repr),
-# scripts/stub_client.py (no generated network client) and
-# scripts/add_request_id.py (a `_request_id` on every model), and is formatted with
+# scripts/stub_client.py (no generated network client),
+# scripts/add_request_id.py (a `_request_id` on every model) and
+# scripts/open_enums.py (an enum takes a value it does not list), and is formatted with
 # a pinned ruff, so the result is the same on every machine. Uses uv when it
 # is installed, else the uv Docker image, pinned by digest. Writes only under
 # src/meadow/_generated.
@@ -37,6 +38,7 @@ grep -E "^WARNING|Unable|will not be generated" "$work/log" >&2 || true
 python3 scripts/redact_reprs.py "$work/_generated"
 python3 scripts/stub_client.py "$work/_generated"
 python3 scripts/add_request_id.py "$work/_generated"
+python3 scripts/open_enums.py "$work/_generated"
 
 uvx --quiet "ruff@$RUFF_VERSION" check --quiet --fix --select I,F401,UP --target-version py311 \
   --line-length 120 "$work/_generated"

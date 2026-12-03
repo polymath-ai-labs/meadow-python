@@ -29,9 +29,9 @@ class ExecRequest:
             image with no tool to switch users, returns 400. When the image does not run
             as root, `env` may not reach the command.
         timeout_seconds (int | Unset): The command is killed when this many seconds pass. At least 1, with no
-            maximum. Default is 60 for the foreground and stream modes. A background
-            command has no default: it runs until it exits, is killed, or the sandbox
-            ends.
+            maximum. Default is 600 (10 minutes) for the foreground and stream
+            modes. A background command has no default: it runs until it exits, is
+            killed, or the sandbox ends.
         stream (bool | Unset): Return the output live as server-sent events. Cannot be combined with `background`.
             Default: False.
         background (bool | Unset): Return at once and keep the command running. Cannot be combined with `stream`.

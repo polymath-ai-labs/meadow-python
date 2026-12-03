@@ -59,6 +59,10 @@ class AuditLog:
                 | `provider_key.deleted` | A provider key was deleted. |
                 | `provider_key.updated` | A `PATCH` of a provider key that changed nothing, or only its projects. Before
                 2026-12-01, every provider key change but a check and a delete, with a null `project_id`. |
+                | `agent_credential.created` | An agent sign-in was stored in the project in `project_id`. `resource_id` is the
+                agent for `codex`, and agent:name for a named sign-in, such as `claude-code:experts`. Never the sign-in. |
+                | `agent_credential.replaced` | A project's agent sign-in was replaced. |
+                | `agent_credential.deleted` | A project's agent sign-in was deleted. |
                 | `budget.updated` | A budget was set or replaced. |
                 | `budget.deleted` | A budget was removed. |
                 | `invite.created` | An owner invited an address. `details` holds `role`. |

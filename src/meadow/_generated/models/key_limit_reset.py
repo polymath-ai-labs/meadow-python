@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class KeyLimitReset(StrEnum):
+class KeyLimitReset(OpenStrEnum):
     DAILY = "daily"
     MONTHLY = "monthly"
     WEEKLY = "weekly"

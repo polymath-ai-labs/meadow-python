@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class SandboxCostCostStatus(StrEnum):
+class SandboxCostCostStatus(OpenStrEnum):
     PRICE_UNKNOWN = "price_unknown"
     PROVIDER_REPORTED = "provider_reported"
 

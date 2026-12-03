@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class ImageBuildStatus(StrEnum):
+class ImageBuildStatus(OpenStrEnum):
     BUILDING = "building"
     FAILED = "failed"
     READY = "ready"

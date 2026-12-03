@@ -22,7 +22,8 @@ T = TypeVar("T", bound="Image")
 class Image:
     """
     Attributes:
-        id (str): Pass as `image_id` on `POST /v1/sandboxes`.
+        id (str): Pass as `image_id`, or as `image`, on `POST /v1/sandboxes`. It is `img_` followed by 24 lowercase hex
+            digits.
         builds (list[ImageBuild]): One entry per provider the image has been built on, or is building on.
         created_at (datetime.datetime): When the image was first created.
         project_id (str | Unset): The project the image belongs to.
@@ -39,8 +40,8 @@ class Image:
             removes the previous build's vendor image under the same rule. Deleting such
             an image later returns 200, not 204, and it stays readable as `deleted`.
         name (None | str | Unset): The label given at create. Null when none was given.
-        sha256 (str | Unset): Hash of the Dockerfile text and build context. Two images with the same hash in one
-            project are the same image.
+        sha256 (str | Unset): Hash of the Dockerfile text and build context, or of the registered references. Two images
+            with the same hash in one project are the same image.
     """
 
     id: str

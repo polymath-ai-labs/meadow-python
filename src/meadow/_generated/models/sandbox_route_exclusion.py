@@ -17,12 +17,20 @@ class SandboxRouteExclusion:
     """
     Attributes:
         provider (SandboxRouteExclusionProvider):
-        reason (str): `no_provider_key` or `unsupported`, as in `attempts[].reason`.
+        reason (str): `no_provider_key` or `unsupported`, as in `attempts[].reason`; `missing_capability` when no
+            configuration of the provider has every name in `capabilities`; `snapshot_on_other_provider` when `snapshot_id`
+            names a snapshot on another provider or key; `ignored` when `provider.ignore` names it; `os` when no
+            configuration runs `os`; `isolation` when no configuration at or above `isolation` also meets the rest of the
+            request.
+        requirement (None | str | Unset): What left the provider out. With `missing_capability`: the first capability
+            the provider lacks. With the other filter reasons: the request field, `snapshot_id`, `provider.ignore`, `os` or
+            `isolation`. Null with `no_provider_key` and `unsupported`.
         detail (None | str | Unset): What the vendor cannot meet, for `unsupported`.
     """
 
     provider: SandboxRouteExclusionProvider
     reason: str
+    requirement: None | str | Unset = UNSET
     detail: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
@@ -31,6 +39,12 @@ class SandboxRouteExclusion:
         provider = self.provider.value
 
         reason = self.reason
+
+        requirement: None | str | Unset
+        if isinstance(self.requirement, Unset):
+            requirement = UNSET
+        else:
+            requirement = self.requirement
 
         detail: None | str | Unset
         if isinstance(self.detail, Unset):
@@ -46,6 +60,8 @@ class SandboxRouteExclusion:
                 "reason": reason,
             }
         )
+        if requirement is not UNSET:
+            field_dict["requirement"] = requirement
         if detail is not UNSET:
             field_dict["detail"] = detail
 
@@ -57,6 +73,15 @@ class SandboxRouteExclusion:
         provider = SandboxRouteExclusionProvider(d.pop("provider"))
 
         reason = d.pop("reason")
+
+        def _parse_requirement(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        requirement = _parse_requirement(d.pop("requirement", UNSET))
 
         def _parse_detail(data: object) -> None | str | Unset:
             if data is None:
@@ -70,6 +95,7 @@ class SandboxRouteExclusion:
         sandbox_route_exclusion = cls(
             provider=provider,
             reason=reason,
+            requirement=requirement,
             detail=detail,
         )
 

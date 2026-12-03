@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.sandbox_routing_ignore_item import SandboxRoutingIgnoreItem
 from ..models.sandbox_routing_sort import SandboxRoutingSort
 from ..types import UNSET, Unset
 
@@ -32,6 +33,10 @@ class SandboxRouting:
             only (list[str] | Unset): Use only these providers.
             allow_fallbacks (bool | Unset): When false, only the first provider in the route that has a usable key is tried.
                 Default: True.
+            ignore (list[SandboxRoutingIgnoreItem] | Unset): Providers never to try, even when `order` or `only` names them.
+                Each is listed
+                in the route's `excluded` with reason `ignored`. A project's
+                `routing.sandboxes` does not take it and returns 400.
             sort (SandboxRoutingSort | Unset): Order the providers by a measure instead of by `order`. The values are
                 OpenRouter's (https://openrouter.ai/docs/guides/routing/provider-selection.md).
 
@@ -84,6 +89,7 @@ class SandboxRouting:
     order: list[str] | Unset = UNSET
     only: list[str] | Unset = UNSET
     allow_fallbacks: bool | Unset = True
+    ignore: list[SandboxRoutingIgnoreItem] | Unset = UNSET
     sort: SandboxRoutingSort | Unset = UNSET
     create_timeout_seconds: int | Unset = 300
     options: SandboxRoutingOptions | Unset = UNSET
@@ -100,6 +106,13 @@ class SandboxRouting:
             only = self.only
 
         allow_fallbacks = self.allow_fallbacks
+
+        ignore: list[str] | Unset = UNSET
+        if not isinstance(self.ignore, Unset):
+            ignore = []
+            for ignore_item_data in self.ignore:
+                ignore_item = ignore_item_data.value
+                ignore.append(ignore_item)
 
         sort: str | Unset = UNSET
         if not isinstance(self.sort, Unset):
@@ -120,6 +133,8 @@ class SandboxRouting:
             field_dict["only"] = only
         if allow_fallbacks is not UNSET:
             field_dict["allow_fallbacks"] = allow_fallbacks
+        if ignore is not UNSET:
+            field_dict["ignore"] = ignore
         if sort is not UNSET:
             field_dict["sort"] = sort
         if create_timeout_seconds is not UNSET:
@@ -139,6 +154,15 @@ class SandboxRouting:
         only = cast(list[str], d.pop("only", UNSET))
 
         allow_fallbacks = d.pop("allow_fallbacks", UNSET)
+
+        _ignore = d.pop("ignore", UNSET)
+        ignore: list[SandboxRoutingIgnoreItem] | Unset = UNSET
+        if _ignore is not UNSET:
+            ignore = []
+            for ignore_item_data in _ignore:
+                ignore_item = SandboxRoutingIgnoreItem(ignore_item_data)
+
+                ignore.append(ignore_item)
 
         _sort = d.pop("sort", UNSET)
         sort: SandboxRoutingSort | Unset
@@ -160,6 +184,7 @@ class SandboxRouting:
             order=order,
             only=only,
             allow_fallbacks=allow_fallbacks,
+            ignore=ignore,
             sort=sort,
             create_timeout_seconds=create_timeout_seconds,
             options=options,

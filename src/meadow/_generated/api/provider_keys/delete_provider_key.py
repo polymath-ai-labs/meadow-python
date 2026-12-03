@@ -89,7 +89,7 @@ def sync_detailed(
     keys stay and move up. Model calls and new sandboxes stop using that key at
     once.
 
-    A `daytona` or `modal` key that still has sandboxes starting, running or
+    A `daytona`, `modal` or `e2b` key that still has sandboxes starting, running or
     stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
     the message says how many. Disable the key instead (`PATCH
     /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
@@ -105,7 +105,8 @@ def sync_detailed(
         provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
+            `e2b`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -137,7 +138,7 @@ def sync(
     keys stay and move up. Model calls and new sandboxes stop using that key at
     once.
 
-    A `daytona` or `modal` key that still has sandboxes starting, running or
+    A `daytona`, `modal` or `e2b` key that still has sandboxes starting, running or
     stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
     the message says how many. Disable the key instead (`PATCH
     /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
@@ -153,7 +154,8 @@ def sync(
         provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
+            `e2b`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -180,7 +182,7 @@ async def asyncio_detailed(
     keys stay and move up. Model calls and new sandboxes stop using that key at
     once.
 
-    A `daytona` or `modal` key that still has sandboxes starting, running or
+    A `daytona`, `modal` or `e2b` key that still has sandboxes starting, running or
     stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
     the message says how many. Disable the key instead (`PATCH
     /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
@@ -196,7 +198,8 @@ async def asyncio_detailed(
         provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
+            `e2b`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -226,7 +229,7 @@ async def asyncio(
     keys stay and move up. Model calls and new sandboxes stop using that key at
     once.
 
-    A `daytona` or `modal` key that still has sandboxes starting, running or
+    A `daytona`, `modal` or `e2b` key that still has sandboxes starting, running or
     stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
     the message says how many. Disable the key instead (`PATCH
     /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
@@ -242,7 +245,8 @@ async def asyncio(
         provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
+            `e2b`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

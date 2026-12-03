@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class AuditLogObject(StrEnum):
+class AuditLogObject(OpenStrEnum):
     AUDIT_LOG = "audit_log"
 
     def __str__(self) -> str:

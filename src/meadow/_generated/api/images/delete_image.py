@@ -88,7 +88,12 @@ def sync_detailed(
     """Delete an image
 
      Deletes the image and its built image on every vendor. Running sandboxes that
-    were created from it are not affected. The rule is the same as for
+    were created from it are not affected. A registered build (`registered: true`)
+    is never deleted at the provider: Meadow removes only its own record, and the
+    provider's image stays in your account. Neither are the per-size Daytona
+    snapshots Meadow made from a registered snapshot, named
+    `<snapshot name>-c<cpu>m<memory>d<disk>`; delete those at Daytona by hand. The rule is the same as
+    for
     `DELETE /v1/sandboxes/{sandbox_id}`: Meadow waits a short time for each vendor.
 
     - 204: every vendor image is gone.
@@ -150,7 +155,12 @@ def sync(
     """Delete an image
 
      Deletes the image and its built image on every vendor. Running sandboxes that
-    were created from it are not affected. The rule is the same as for
+    were created from it are not affected. A registered build (`registered: true`)
+    is never deleted at the provider: Meadow removes only its own record, and the
+    provider's image stays in your account. Neither are the per-size Daytona
+    snapshots Meadow made from a registered snapshot, named
+    `<snapshot name>-c<cpu>m<memory>d<disk>`; delete those at Daytona by hand. The rule is the same as
+    for
     `DELETE /v1/sandboxes/{sandbox_id}`: Meadow waits a short time for each vendor.
 
     - 204: every vendor image is gone.
@@ -207,7 +217,12 @@ async def asyncio_detailed(
     """Delete an image
 
      Deletes the image and its built image on every vendor. Running sandboxes that
-    were created from it are not affected. The rule is the same as for
+    were created from it are not affected. A registered build (`registered: true`)
+    is never deleted at the provider: Meadow removes only its own record, and the
+    provider's image stays in your account. Neither are the per-size Daytona
+    snapshots Meadow made from a registered snapshot, named
+    `<snapshot name>-c<cpu>m<memory>d<disk>`; delete those at Daytona by hand. The rule is the same as
+    for
     `DELETE /v1/sandboxes/{sandbox_id}`: Meadow waits a short time for each vendor.
 
     - 204: every vendor image is gone.
@@ -267,7 +282,12 @@ async def asyncio(
     """Delete an image
 
      Deletes the image and its built image on every vendor. Running sandboxes that
-    were created from it are not affected. The rule is the same as for
+    were created from it are not affected. A registered build (`registered: true`)
+    is never deleted at the provider: Meadow removes only its own record, and the
+    provider's image stays in your account. Neither are the per-size Daytona
+    snapshots Meadow made from a registered snapshot, named
+    `<snapshot name>-c<cpu>m<memory>d<disk>`; delete those at Daytona by hand. The rule is the same as
+    for
     `DELETE /v1/sandboxes/{sandbox_id}`: Meadow waits a short time for each vendor.
 
     - 204: every vendor image is gone.

@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class ImageStatus(StrEnum):
+class ImageStatus(OpenStrEnum):
     ACTIVE = "active"
     DELETED = "deleted"
     DELETING = "deleting"

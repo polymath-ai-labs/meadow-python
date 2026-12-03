@@ -124,6 +124,7 @@ def sync_detailed(
     | `vertex` | `service_account_json`, `project`, `region` |
     | `daytona` | `api_key`, and optionally `organization_id` |
     | `modal` | `token_id`, `token_secret`, and optionally `environment` |
+    | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
 
     Rules:
 
@@ -184,7 +185,8 @@ def sync_detailed(
         provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
+            `e2b`.
         body (ProviderKeyWrite):
 
     Raises:
@@ -235,6 +237,7 @@ def sync(
     | `vertex` | `service_account_json`, `project`, `region` |
     | `daytona` | `api_key`, and optionally `organization_id` |
     | `modal` | `token_id`, `token_secret`, and optionally `environment` |
+    | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
 
     Rules:
 
@@ -295,7 +298,8 @@ def sync(
         provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
+            `e2b`.
         body (ProviderKeyWrite):
 
     Raises:
@@ -341,6 +345,7 @@ async def asyncio_detailed(
     | `vertex` | `service_account_json`, `project`, `region` |
     | `daytona` | `api_key`, and optionally `organization_id` |
     | `modal` | `token_id`, `token_secret`, and optionally `environment` |
+    | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
 
     Rules:
 
@@ -401,7 +406,8 @@ async def asyncio_detailed(
         provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
+            `e2b`.
         body (ProviderKeyWrite):
 
     Raises:
@@ -450,6 +456,7 @@ async def asyncio(
     | `vertex` | `service_account_json`, `project`, `region` |
     | `daytona` | `api_key`, and optionally `organization_id` |
     | `modal` | `token_id`, `token_secret`, and optionally `environment` |
+    | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
 
     Rules:
 
@@ -510,7 +517,8 @@ async def asyncio(
         provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
+            `e2b`.
         body (ProviderKeyWrite):
 
     Raises:

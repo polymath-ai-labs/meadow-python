@@ -8,7 +8,8 @@ stay on the objects and in to_dict(), so requests and responses are
 unchanged.
 
 - Everywhere: `secret`, `webhook_secret`, `private_key`, `password`,
-  `credentials`, `token`, `headers`, `env`, `stdout`, `stderr`.
+  `credentials`, `token`, `headers`, `env`, `stdout`, `stderr`,
+  `credential` (an agent sign-in), `token_id` and `token_secret` (a Modal token).
 - SSH access: `username`, which the API says is the credential on Daytona.
 - Port access: `url`.
 - Whole maps of unknown properties: stored vendor credentials, environment
@@ -34,6 +35,9 @@ SENSITIVE = (
     "env",
     "stdout",
     "stderr",
+    "credential",
+    "token_id",
+    "token_secret",
 )
 PER_FILE = {
     "ssh_access.py": ("username",),

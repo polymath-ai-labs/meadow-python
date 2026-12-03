@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class BudgetScope(StrEnum):
+class BudgetScope(OpenStrEnum):
     ACCOUNT = "account"
     PROJECT = "project"
 

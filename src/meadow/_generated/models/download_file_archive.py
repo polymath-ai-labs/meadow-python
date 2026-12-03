@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class DownloadFileArchive(StrEnum):
+class DownloadFileArchive(OpenStrEnum):
     TAR = "tar"
 
     def __str__(self) -> str:

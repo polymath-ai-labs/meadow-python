@@ -83,8 +83,8 @@ class KeyCreate:
         max_requests (int | None | Unset): The most model requests the key may make in one period: its whole life, or
             each day, week or month when `limit_reset` is set. Null or left out means no limit.
         max_tokens (int | None | Unset): The most model tokens, input plus output, the key may use in one period. Null
-            or left out means no limit. A key with this limit must send an output cap on every model request. The check uses
-            an estimate, so one call can pass the limit before later calls are refused.
+            or left out means no limit. A request on a key with this limit that sends no output cap reserves the model's
+            largest output. The check uses an estimate, so one call can pass the limit before later calls are refused.
         limit (float | None | Unset): The most US dollars the key may spend in one period: its whole life, or
             each day, week or month when `limit_reset` is set. The name and the unit
             are OpenRouter's `limit`. Null or left out means no dollar limit.
@@ -112,8 +112,8 @@ class KeyCreate:
             refused until the limit resets or is raised above what it was at that
             refusal.
 
-            A key with this limit, or under a key with one, must send an output cap on
-            every model request. It can only call models Meadow holds a price for at
+            A model request with no output cap under this limit holds the model's
+            largest output. A key with this limit can only call models Meadow holds a price for at
             the provider that serves them: a route that includes any other provider
             returns 403 `key_spend_price_unknown`. A sandbox provider with no list
             price for the size asked is left out of the route, and a create with no
@@ -146,6 +146,30 @@ class KeyCreate:
             count and the create are one database transaction, so two creates sent
             together cannot both take the last place. A create past the cap returns
             403 `key_sandbox_limit_exceeded`. It counts sandboxes, not dollars.
+        default_output_cap (int | None | Unset): The output token cap Meadow sends on a model call made with this key
+            when
+            the call sets none: `max_output_tokens` on Responses, and
+            `max_completion_tokens` on Chat Completions (`max_tokens` to `deepseek`,
+            which documents only that field). A Chat Completions call converted to
+            Messages gets it as `max_tokens`. A call that sets its own cap is sent
+            unchanged, also when its cap is larger. Messages calls already require
+            `max_tokens`, and Gemini route calls get no default cap. A model stops
+            writing at the cap, so a cap set too low cuts long answers short.
+
+            On a key with a `limit` or `max_tokens`, a call that gets this cap holds
+            the price of the cap instead of the model's largest output when every
+            provider in its route documents that the cap counts every output token it
+            bills: `openai` and `azure`, and Anthropic Messages after a conversion
+            (`anthropic`, `bedrock`, `vertex`). Any other provider in the route, such
+            as `xai`, whose cap leaves out reasoning tokens, or `openrouter`, keeps
+            the largest-output hold, and the cap is still sent. A call that is
+            cancelled after it is sent is charged its hold, so the cap also bounds
+            that charge.
+
+            It wins over the project's `default_output_cap`. It is not passed down: a
+            key minted from this one gets the value sent when it is minted, or none.
+            Null or left out, the default, sends the call unchanged, or with the
+            project's cap.
         limit_reset (KeyLimitReset | None | Unset): When the key's `max_requests`, `max_tokens` and `limit` counters go
             back to zero. The
             name, the values and the clock are OpenRouter's `limit_reset`: `daily` resets
@@ -176,6 +200,7 @@ class KeyCreate:
     limit: float | None | Unset = UNSET
     limit_action: KeyLimitAction | None | Unset = UNSET
     max_sandboxes: int | None | Unset = UNSET
+    default_output_cap: int | None | Unset = UNSET
     limit_reset: KeyLimitReset | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
@@ -250,6 +275,12 @@ class KeyCreate:
         else:
             max_sandboxes = self.max_sandboxes
 
+        default_output_cap: int | None | Unset
+        if isinstance(self.default_output_cap, Unset):
+            default_output_cap = UNSET
+        else:
+            default_output_cap = self.default_output_cap
+
         limit_reset: None | str | Unset
         if isinstance(self.limit_reset, Unset):
             limit_reset = UNSET
@@ -287,6 +318,8 @@ class KeyCreate:
             field_dict["limit_action"] = limit_action
         if max_sandboxes is not UNSET:
             field_dict["max_sandboxes"] = max_sandboxes
+        if default_output_cap is not UNSET:
+            field_dict["default_output_cap"] = default_output_cap
         if limit_reset is not UNSET:
             field_dict["limit_reset"] = limit_reset
 
@@ -398,6 +431,15 @@ class KeyCreate:
 
         max_sandboxes = _parse_max_sandboxes(d.pop("max_sandboxes", UNSET))
 
+        def _parse_default_output_cap(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        default_output_cap = _parse_default_output_cap(d.pop("default_output_cap", UNSET))
+
         def _parse_limit_reset(data: object) -> KeyLimitReset | None | Unset:
             if data is None:
                 return data
@@ -428,6 +470,7 @@ class KeyCreate:
             limit=limit,
             limit_action=limit_action,
             max_sandboxes=max_sandboxes,
+            default_output_cap=default_output_cap,
             limit_reset=limit_reset,
         )
 

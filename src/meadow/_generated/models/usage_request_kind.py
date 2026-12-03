@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class UsageRequestKind(StrEnum):
+class UsageRequestKind(OpenStrEnum):
     ABANDONED_ATTEMPT = "abandoned_attempt"
     CALL = "call"
 

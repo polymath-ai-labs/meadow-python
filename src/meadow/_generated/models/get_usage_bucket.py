@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class GetUsageBucket(StrEnum):
+class GetUsageBucket(OpenStrEnum):
     DAY = "day"
     HOUR = "hour"
 

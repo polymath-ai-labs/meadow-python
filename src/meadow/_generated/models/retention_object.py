@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class RetentionObject(StrEnum):
+class RetentionObject(OpenStrEnum):
     RETENTION = "retention"
 
     def __str__(self) -> str:

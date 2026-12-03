@@ -27,6 +27,8 @@ class ImageBuild:
         error (None | str | Unset): Why the build failed. Null otherwise.
         started_at (datetime.datetime | Unset): When the build started.
         finished_at (datetime.datetime | None | Unset): When the build became `ready` or `failed`. Null while building.
+        registered (bool | Unset): True when this build names an image registered with `builds`, which Meadow did not
+            make and never deletes at the provider.
     """
 
     provider: ImageBuildProvider
@@ -35,6 +37,7 @@ class ImageBuild:
     error: None | str | Unset = UNSET
     started_at: datetime.datetime | Unset = UNSET
     finished_at: datetime.datetime | None | Unset = UNSET
+    registered: bool | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -67,6 +70,8 @@ class ImageBuild:
         else:
             finished_at = self.finished_at
 
+        registered = self.registered
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -83,6 +88,8 @@ class ImageBuild:
             field_dict["started_at"] = started_at
         if finished_at is not UNSET:
             field_dict["finished_at"] = finished_at
+        if registered is not UNSET:
+            field_dict["registered"] = registered
 
         return field_dict
 
@@ -135,6 +142,8 @@ class ImageBuild:
 
         finished_at = _parse_finished_at(d.pop("finished_at", UNSET))
 
+        registered = d.pop("registered", UNSET)
+
         image_build = cls(
             provider=provider,
             status=status,
@@ -142,6 +151,7 @@ class ImageBuild:
             error=error,
             started_at=started_at,
             finished_at=finished_at,
+            registered=registered,
         )
 
         image_build.additional_properties = d

@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class ModelRoutingSortBy(StrEnum):
+class ModelRoutingSortBy(OpenStrEnum):
     EXACTO = "exacto"
     LATENCY = "latency"
     PRICE = "price"

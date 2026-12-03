@@ -121,10 +121,11 @@ def sync_detailed(
     wait_timeout_seconds: int | Unset = 600,
     idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | Image]:
-    """ Build an image from a Dockerfile
+    """ Register or build an image
 
-     Builds an image on each sandbox vendor from Dockerfile text, so that sandboxes
-    can start from it with `image_id`. The call returns at once. Each vendor's build
+     Builds an image on each sandbox vendor from Dockerfile text, or registers an
+    image that already exists at a provider, so that sandboxes can start from it
+    with `image_id`, or with the image id in `image`. A build returns at once. Each vendor's build
     has its own status in `builds`. Poll `GET /v1/images/{image_id}`, or pass
     `?wait=true` to hold the request until every build is `ready` or `failed`.
 
@@ -136,9 +137,22 @@ def sync_detailed(
     If the Dockerfile copies local files (`COPY`, `ADD`), upload them first with
     `POST /v1/build-contexts` and pass the returned id as `build_context_id`.
 
+    To register an image that already exists in your provider account, send
+    `builds` instead of `dockerfile`: one entry per provider, each with
+    `provider_image_ref`, a Daytona snapshot name or id, or a Modal image id
+    (`im-...`). Meadow checks each one with the provider key the project's sandbox
+    route uses for that provider, and answers 400 when the provider has no such
+    image or it is not ready. Registered builds are `ready` at once and carry
+    `registered: true`. The same references always give the same image `id` within
+    a project, and a repeated call returns it with 200. A sandbox from a registered
+    image runs only on the providers it names. Deleting it deletes only Meadow's
+    record: Meadow did not make the provider's image, so it never deletes it.
+
     Rules:
 
-    - `dockerfile` is required and at most 512 KiB.
+    - Exactly one of `dockerfile` and `builds` is required. `dockerfile` is at most
+      512 KiB. `builds` cannot be combined with `build_context_id`,
+      `registry_auth`, `rebuild` or `build_on`.
     - `build_on` picks the vendors to build on now. Left out, Meadow builds on every
       vendor in the project's sandbox order that the account has a key for. A vendor
       that is not built here builds on first use by a sandbox, which counts toward
@@ -165,11 +179,22 @@ def sync_detailed(
     httpx==0.27.2\\n"}'
     ```
 
+    Register a Daytona snapshot and a Modal image that already exist:
+
+    ```bash
+    curl -sS -X POST "$MEADOW_BASE_URL/v1/images" \\
+      -H "Authorization: Bearer $MEADOW_API_KEY" \\
+      -H "Content-Type: application/json" \\
+      -d '{"name":"ci-runner","builds":[{"provider":"daytona","provider_image_ref":"ci-
+    runner-2026-12"},{"provider":"modal","provider_image_ref":"im-0000000000009F9F"}]}'
+    ```
+
     Args:
         wait (bool | Unset):  Default: False.
         wait_timeout_seconds (int | Unset):  Default: 600.
         idempotency_key (str | Unset):
-        body (ImageCreate):
+        body (ImageCreate): Exactly one of `dockerfile` (build) and `builds` (register) is
+            required.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -201,10 +226,11 @@ def sync(
     wait_timeout_seconds: int | Unset = 600,
     idempotency_key: str | Unset = UNSET,
 ) -> Error | Image | None:
-    """ Build an image from a Dockerfile
+    """ Register or build an image
 
-     Builds an image on each sandbox vendor from Dockerfile text, so that sandboxes
-    can start from it with `image_id`. The call returns at once. Each vendor's build
+     Builds an image on each sandbox vendor from Dockerfile text, or registers an
+    image that already exists at a provider, so that sandboxes can start from it
+    with `image_id`, or with the image id in `image`. A build returns at once. Each vendor's build
     has its own status in `builds`. Poll `GET /v1/images/{image_id}`, or pass
     `?wait=true` to hold the request until every build is `ready` or `failed`.
 
@@ -216,9 +242,22 @@ def sync(
     If the Dockerfile copies local files (`COPY`, `ADD`), upload them first with
     `POST /v1/build-contexts` and pass the returned id as `build_context_id`.
 
+    To register an image that already exists in your provider account, send
+    `builds` instead of `dockerfile`: one entry per provider, each with
+    `provider_image_ref`, a Daytona snapshot name or id, or a Modal image id
+    (`im-...`). Meadow checks each one with the provider key the project's sandbox
+    route uses for that provider, and answers 400 when the provider has no such
+    image or it is not ready. Registered builds are `ready` at once and carry
+    `registered: true`. The same references always give the same image `id` within
+    a project, and a repeated call returns it with 200. A sandbox from a registered
+    image runs only on the providers it names. Deleting it deletes only Meadow's
+    record: Meadow did not make the provider's image, so it never deletes it.
+
     Rules:
 
-    - `dockerfile` is required and at most 512 KiB.
+    - Exactly one of `dockerfile` and `builds` is required. `dockerfile` is at most
+      512 KiB. `builds` cannot be combined with `build_context_id`,
+      `registry_auth`, `rebuild` or `build_on`.
     - `build_on` picks the vendors to build on now. Left out, Meadow builds on every
       vendor in the project's sandbox order that the account has a key for. A vendor
       that is not built here builds on first use by a sandbox, which counts toward
@@ -245,11 +284,22 @@ def sync(
     httpx==0.27.2\\n"}'
     ```
 
+    Register a Daytona snapshot and a Modal image that already exist:
+
+    ```bash
+    curl -sS -X POST "$MEADOW_BASE_URL/v1/images" \\
+      -H "Authorization: Bearer $MEADOW_API_KEY" \\
+      -H "Content-Type: application/json" \\
+      -d '{"name":"ci-runner","builds":[{"provider":"daytona","provider_image_ref":"ci-
+    runner-2026-12"},{"provider":"modal","provider_image_ref":"im-0000000000009F9F"}]}'
+    ```
+
     Args:
         wait (bool | Unset):  Default: False.
         wait_timeout_seconds (int | Unset):  Default: 600.
         idempotency_key (str | Unset):
-        body (ImageCreate):
+        body (ImageCreate): Exactly one of `dockerfile` (build) and `builds` (register) is
+            required.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -276,10 +326,11 @@ async def asyncio_detailed(
     wait_timeout_seconds: int | Unset = 600,
     idempotency_key: str | Unset = UNSET,
 ) -> Response[Error | Image]:
-    """ Build an image from a Dockerfile
+    """ Register or build an image
 
-     Builds an image on each sandbox vendor from Dockerfile text, so that sandboxes
-    can start from it with `image_id`. The call returns at once. Each vendor's build
+     Builds an image on each sandbox vendor from Dockerfile text, or registers an
+    image that already exists at a provider, so that sandboxes can start from it
+    with `image_id`, or with the image id in `image`. A build returns at once. Each vendor's build
     has its own status in `builds`. Poll `GET /v1/images/{image_id}`, or pass
     `?wait=true` to hold the request until every build is `ready` or `failed`.
 
@@ -291,9 +342,22 @@ async def asyncio_detailed(
     If the Dockerfile copies local files (`COPY`, `ADD`), upload them first with
     `POST /v1/build-contexts` and pass the returned id as `build_context_id`.
 
+    To register an image that already exists in your provider account, send
+    `builds` instead of `dockerfile`: one entry per provider, each with
+    `provider_image_ref`, a Daytona snapshot name or id, or a Modal image id
+    (`im-...`). Meadow checks each one with the provider key the project's sandbox
+    route uses for that provider, and answers 400 when the provider has no such
+    image or it is not ready. Registered builds are `ready` at once and carry
+    `registered: true`. The same references always give the same image `id` within
+    a project, and a repeated call returns it with 200. A sandbox from a registered
+    image runs only on the providers it names. Deleting it deletes only Meadow's
+    record: Meadow did not make the provider's image, so it never deletes it.
+
     Rules:
 
-    - `dockerfile` is required and at most 512 KiB.
+    - Exactly one of `dockerfile` and `builds` is required. `dockerfile` is at most
+      512 KiB. `builds` cannot be combined with `build_context_id`,
+      `registry_auth`, `rebuild` or `build_on`.
     - `build_on` picks the vendors to build on now. Left out, Meadow builds on every
       vendor in the project's sandbox order that the account has a key for. A vendor
       that is not built here builds on first use by a sandbox, which counts toward
@@ -320,11 +384,22 @@ async def asyncio_detailed(
     httpx==0.27.2\\n"}'
     ```
 
+    Register a Daytona snapshot and a Modal image that already exist:
+
+    ```bash
+    curl -sS -X POST "$MEADOW_BASE_URL/v1/images" \\
+      -H "Authorization: Bearer $MEADOW_API_KEY" \\
+      -H "Content-Type: application/json" \\
+      -d '{"name":"ci-runner","builds":[{"provider":"daytona","provider_image_ref":"ci-
+    runner-2026-12"},{"provider":"modal","provider_image_ref":"im-0000000000009F9F"}]}'
+    ```
+
     Args:
         wait (bool | Unset):  Default: False.
         wait_timeout_seconds (int | Unset):  Default: 600.
         idempotency_key (str | Unset):
-        body (ImageCreate):
+        body (ImageCreate): Exactly one of `dockerfile` (build) and `builds` (register) is
+            required.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -354,10 +429,11 @@ async def asyncio(
     wait_timeout_seconds: int | Unset = 600,
     idempotency_key: str | Unset = UNSET,
 ) -> Error | Image | None:
-    """ Build an image from a Dockerfile
+    """ Register or build an image
 
-     Builds an image on each sandbox vendor from Dockerfile text, so that sandboxes
-    can start from it with `image_id`. The call returns at once. Each vendor's build
+     Builds an image on each sandbox vendor from Dockerfile text, or registers an
+    image that already exists at a provider, so that sandboxes can start from it
+    with `image_id`, or with the image id in `image`. A build returns at once. Each vendor's build
     has its own status in `builds`. Poll `GET /v1/images/{image_id}`, or pass
     `?wait=true` to hold the request until every build is `ready` or `failed`.
 
@@ -369,9 +445,22 @@ async def asyncio(
     If the Dockerfile copies local files (`COPY`, `ADD`), upload them first with
     `POST /v1/build-contexts` and pass the returned id as `build_context_id`.
 
+    To register an image that already exists in your provider account, send
+    `builds` instead of `dockerfile`: one entry per provider, each with
+    `provider_image_ref`, a Daytona snapshot name or id, or a Modal image id
+    (`im-...`). Meadow checks each one with the provider key the project's sandbox
+    route uses for that provider, and answers 400 when the provider has no such
+    image or it is not ready. Registered builds are `ready` at once and carry
+    `registered: true`. The same references always give the same image `id` within
+    a project, and a repeated call returns it with 200. A sandbox from a registered
+    image runs only on the providers it names. Deleting it deletes only Meadow's
+    record: Meadow did not make the provider's image, so it never deletes it.
+
     Rules:
 
-    - `dockerfile` is required and at most 512 KiB.
+    - Exactly one of `dockerfile` and `builds` is required. `dockerfile` is at most
+      512 KiB. `builds` cannot be combined with `build_context_id`,
+      `registry_auth`, `rebuild` or `build_on`.
     - `build_on` picks the vendors to build on now. Left out, Meadow builds on every
       vendor in the project's sandbox order that the account has a key for. A vendor
       that is not built here builds on first use by a sandbox, which counts toward
@@ -398,11 +487,22 @@ async def asyncio(
     httpx==0.27.2\\n"}'
     ```
 
+    Register a Daytona snapshot and a Modal image that already exist:
+
+    ```bash
+    curl -sS -X POST "$MEADOW_BASE_URL/v1/images" \\
+      -H "Authorization: Bearer $MEADOW_API_KEY" \\
+      -H "Content-Type: application/json" \\
+      -d '{"name":"ci-runner","builds":[{"provider":"daytona","provider_image_ref":"ci-
+    runner-2026-12"},{"provider":"modal","provider_image_ref":"im-0000000000009F9F"}]}'
+    ```
+
     Args:
         wait (bool | Unset):  Default: False.
         wait_timeout_seconds (int | Unset):  Default: 600.
         idempotency_key (str | Unset):
-        body (ImageCreate):
+        body (ImageCreate): Exactly one of `dockerfile` (build) and `builds` (register) is
+            required.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

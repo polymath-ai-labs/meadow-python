@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class GenerationDataRegion(StrEnum):
+class GenerationDataRegion(OpenStrEnum):
     GLOBAL = "global"
 
     def __str__(self) -> str:

@@ -113,6 +113,10 @@ def sync_detailed(
     Args:
         status (SandboxStatus | Unset): - `creating`: accepted. Meadow is trying vendors.
             - `running`: ready for exec, file, port, and SSH calls.
+            - `paused`: stopped by `POST /v1/sandboxes/{sandbox_id}/pause`, with its files
+              kept. `POST /v1/sandboxes/{sandbox_id}/resume` starts it again. Exec, file,
+              port, SSH and desktop calls return 409 while it is paused. Treat a status you
+              do not know as a new value, not an error.
             - `terminating`: delete was asked for and the vendor has not confirmed yet.
             - `terminated`: ended by delete, by `timeout_seconds`, by the idle timeout, or by
               the vendor at its own lifetime limit.
@@ -163,6 +167,10 @@ def sync(
     Args:
         status (SandboxStatus | Unset): - `creating`: accepted. Meadow is trying vendors.
             - `running`: ready for exec, file, port, and SSH calls.
+            - `paused`: stopped by `POST /v1/sandboxes/{sandbox_id}/pause`, with its files
+              kept. `POST /v1/sandboxes/{sandbox_id}/resume` starts it again. Exec, file,
+              port, SSH and desktop calls return 409 while it is paused. Treat a status you
+              do not know as a new value, not an error.
             - `terminating`: delete was asked for and the vendor has not confirmed yet.
             - `terminated`: ended by delete, by `timeout_seconds`, by the idle timeout, or by
               the vendor at its own lifetime limit.
@@ -208,6 +216,10 @@ async def asyncio_detailed(
     Args:
         status (SandboxStatus | Unset): - `creating`: accepted. Meadow is trying vendors.
             - `running`: ready for exec, file, port, and SSH calls.
+            - `paused`: stopped by `POST /v1/sandboxes/{sandbox_id}/pause`, with its files
+              kept. `POST /v1/sandboxes/{sandbox_id}/resume` starts it again. Exec, file,
+              port, SSH and desktop calls return 409 while it is paused. Treat a status you
+              do not know as a new value, not an error.
             - `terminating`: delete was asked for and the vendor has not confirmed yet.
             - `terminated`: ended by delete, by `timeout_seconds`, by the idle timeout, or by
               the vendor at its own lifetime limit.
@@ -256,6 +268,10 @@ async def asyncio(
     Args:
         status (SandboxStatus | Unset): - `creating`: accepted. Meadow is trying vendors.
             - `running`: ready for exec, file, port, and SSH calls.
+            - `paused`: stopped by `POST /v1/sandboxes/{sandbox_id}/pause`, with its files
+              kept. `POST /v1/sandboxes/{sandbox_id}/resume` starts it again. Exec, file,
+              port, SSH and desktop calls return 409 while it is paused. Treat a status you
+              do not know as a new value, not an error.
             - `terminating`: delete was asked for and the vendor has not confirmed yet.
             - `terminated`: ended by delete, by `timeout_seconds`, by the idle timeout, or by
               the vendor at its own lifetime limit.

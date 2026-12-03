@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class SandboxRoutingSort(StrEnum):
+class SandboxRoutingSort(OpenStrEnum):
     LATENCY = "latency"
     PRICE = "price"
 

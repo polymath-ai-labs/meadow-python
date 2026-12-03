@@ -941,11 +941,11 @@ def audit_logs_list(*, query: Mapping[str, Any], timeout: Timeout) -> Call[Audit
 
 def _provider(provider: str) -> ProviderSlug:
     """The provider slug, or MeadowError before any request for a value that
-    is not one of the spec's slugs."""
-    try:
-        return ProviderSlug(provider)
-    except ValueError:
-        raise MeadowError("invalid id in the request path: not a known provider") from None
+    is not one of the spec's slugs. The generated enum takes any string
+    (scripts/open_enums.py), so the check is against its listed members."""
+    if provider not in {slug.value for slug in ProviderSlug}:
+        raise MeadowError("invalid id in the request path: not a known provider")
+    return ProviderSlug(provider)
 
 
 def provider_keys_list(*, timeout: Timeout) -> Call[ProviderKeyList]:
