@@ -3347,21 +3347,26 @@ class AsyncSnapshots(_AsyncResource):
         """
         ops.check_seconds(interval, "interval")
         deadline = time.monotonic() + timeout
+        status = "creating"
         while True:
             remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise MeadowError(safe_text(f"the snapshot {snapshot_id} is still {status} after the wait ended"))
             client_limit = self._client.timeout
             bounded = client_limit is None or remaining < client_limit
             try:
                 snapshot = await self.get(
                     snapshot_id,
-                    timeout=max(0.001, remaining) if bounded else client_limit,
+                    timeout=remaining if bounded else client_limit,
                     max_retries=max_retries,
                     extra_headers=extra_headers,
                 )
             except APITimeoutError:
                 if not bounded:
                     raise
-                raise MeadowError(safe_text(f"the snapshot {snapshot_id} was not ready when the wait ended")) from None
+                raise MeadowError(
+                    safe_text(f"the snapshot {snapshot_id} is still {status} after the wait ended")
+                ) from None
             status = str(snapshot.status)
             if status == "ready":
                 return snapshot
