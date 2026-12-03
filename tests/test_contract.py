@@ -32,6 +32,7 @@ import pytest
 
 import meadow
 import meadow.types
+from meadow._generated.types import Unset
 
 README = Path(__file__).resolve().parent.parent / "README.md"
 NAME = "meadow-test-sdk-python"
@@ -195,10 +196,10 @@ def test_each_area_of_the_api() -> None:
         stored = client.provider_keys.list()
         assert isinstance(stored.data, list)
         assert all(key.name and key.position for key in stored.data)
-        # Each key lists the projects it serves. The spec allows null for a key
-        # stored before 2026-12-01 that has not been migrated yet.
-        assert all(key.project_ids is None or isinstance(key.project_ids, list) for key in stored.data)
-        print("provider_keys.list", [f"{key.provider}:{key.name} {len(key.project_ids or [])}p" for key in stored.data])
+        # A key belongs to one project. The spec allows null for a key whose
+        # project was deleted, and does not require the field.
+        assert all(key.project_id is None or isinstance(key.project_id, (str, Unset)) for key in stored.data)
+        print("provider_keys.list", [f"{key.provider}:{key.name}" for key in stored.data])
         assert isinstance(client.images.list(limit=1).data, list)
 
         pricing = client.usage.get_pricing()

@@ -27,13 +27,18 @@ class Project:
             admins and keys are not affected.
         created_at (datetime.datetime): When the project was created.
         webhook_url (None | str | Unset): Where to send sandbox events for sandboxes that set no `webhook_url` of their
-            own. Must be `https` and resolve to a public address. `null` removes it.
+            own. Must be `https`, and its host must resolve now, only to public addresses. `null` removes it.
         max_sandboxes (int | None | Unset): The most sandboxes of this project that may be alive at once, whichever key
             made them. Null or left out means no cap. It counts the same states as
             `max_sandboxes` on a key, and a create past it returns 403
             `project_sandbox_limit_exceeded`. While a project has a cap, its sandbox
             creates are admitted one at a time, which is a few database statements each.
             It counts sandboxes, not dollars.
+        default_output_cap (int | None | Unset): The output token cap Meadow sends on a model call made with this
+            project's
+            keys when the call sets none and the key has no `default_output_cap` of its
+            own. Null or left out, the default, sends the call unchanged. See
+            `default_output_cap` on `POST /v1/keys`.
         routing (ProjectWriteRouting | Unset): Defaults for every request made with this project's keys. On update it is
             replaced as a whole.
         webhook_secret (str | Unset): The secret that signs webhook deliveries, starting with `whsec_`. Returned on
@@ -46,6 +51,7 @@ class Project:
     created_at: datetime.datetime
     webhook_url: None | str | Unset = UNSET
     max_sandboxes: int | None | Unset = UNSET
+    default_output_cap: int | None | Unset = UNSET
     routing: ProjectWriteRouting | Unset = UNSET
     webhook_secret: str | Unset = _attrs_field(default=UNSET, repr=False)
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -72,6 +78,12 @@ class Project:
         else:
             max_sandboxes = self.max_sandboxes
 
+        default_output_cap: int | None | Unset
+        if isinstance(self.default_output_cap, Unset):
+            default_output_cap = UNSET
+        else:
+            default_output_cap = self.default_output_cap
+
         routing: dict[str, Any] | Unset = UNSET
         if not isinstance(self.routing, Unset):
             routing = self.routing.to_dict()
@@ -92,6 +104,8 @@ class Project:
             field_dict["webhook_url"] = webhook_url
         if max_sandboxes is not UNSET:
             field_dict["max_sandboxes"] = max_sandboxes
+        if default_output_cap is not UNSET:
+            field_dict["default_output_cap"] = default_output_cap
         if routing is not UNSET:
             field_dict["routing"] = routing
         if webhook_secret is not UNSET:
@@ -130,6 +144,15 @@ class Project:
 
         max_sandboxes = _parse_max_sandboxes(d.pop("max_sandboxes", UNSET))
 
+        def _parse_default_output_cap(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        default_output_cap = _parse_default_output_cap(d.pop("default_output_cap", UNSET))
+
         _routing = d.pop("routing", UNSET)
         routing: ProjectWriteRouting | Unset
         if isinstance(_routing, Unset):
@@ -146,6 +169,7 @@ class Project:
             created_at=created_at,
             webhook_url=webhook_url,
             max_sandboxes=max_sandboxes,
+            default_output_cap=default_output_cap,
             routing=routing,
             webhook_secret=webhook_secret,
         )

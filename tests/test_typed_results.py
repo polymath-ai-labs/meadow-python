@@ -90,7 +90,7 @@ def test_a_missing_request_id_is_none() -> None:
 def test_every_generated_model_has_the_request_id_field() -> None:
     """Except request bodies and nested objects that allow no unknown fields:
     no call returns one as its whole answer."""
-    nested = {"ModelRoutingMaxPrice", "ModelRoutingSortOptions"}
+    nested = {"ModelRoutingMaxPrice", "ModelRoutingSortOptions", "AgentCredentialPut", "ModalEnvironmentsRequest"}
     missing = [
         name
         for name in types.__all__
@@ -138,7 +138,7 @@ def test_public_methods_name_their_types() -> None:
     for client_class in (meadow.Meadow, meadow.AsyncMeadow):
         client = client_class(api_key=API_KEY)
         groups = [group for name, group in vars(client).items() if hasattr(group, "_client")]
-        assert len(groups) == 12
+        assert len(groups) == 16
         for resource in map(type, groups):
             for name, fn in inspect.getmembers(resource, inspect.isfunction):
                 if name.startswith("_"):

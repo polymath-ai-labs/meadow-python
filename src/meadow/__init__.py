@@ -25,6 +25,7 @@ from ._exceptions import (
     BadRequestError,
     ConflictError,
     ExecStreamError,
+    ExecStreamTimeoutError,
     InternalServerError,
     InvalidResponseError,
     MeadowError,
@@ -32,6 +33,7 @@ from ._exceptions import (
     PermissionDeniedError,
     RateLimitError,
     ResponseTooLargeError,
+    SandboxFailedError,
     UnprocessableEntityError,
 )
 from ._operations import NOT_GIVEN, NotGiven
@@ -65,6 +67,8 @@ __all__ = [
     "RateLimitError",
     "InternalServerError",
     "ExecStreamError",
+    "ExecStreamTimeoutError",
+    "SandboxFailedError",
     "ResponseTooLargeError",
     "InvalidResponseError",
 ]

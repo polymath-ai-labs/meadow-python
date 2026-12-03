@@ -62,12 +62,13 @@ def test_a_client_prints_only_the_origin_of_its_base_url() -> None:
 
 
 def test_sandbox_wait_errors_do_not_echo_the_id() -> None:
-    gone = {**fixture("sandbox_running.json"), "status": "failed"}
+    """A ``SandboxFailedError`` names its sandbox on purpose; the other wait errors do not."""
+    gone = {**fixture("sandbox_running.json"), "status": "terminated"}
     sandbox = client_for(Recorder(reply(200, gone))).sandboxes.get(SANDBOX)
     with pytest.raises(meadow.MeadowError) as caught:
         sandbox.wait_running(timeout=1, interval=0.01)
     assert SANDBOX not in str(caught.value)
-    assert "failed" in str(caught.value)
+    assert "terminated" in str(caught.value)
 
 
 class Trickle(io.RawIOBase):

@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class BudgetEventType(StrEnum):
+class BudgetEventType(OpenStrEnum):
     BUDGET_THRESHOLD_CROSSED = "budget.threshold_crossed"
 
     def __str__(self) -> str:

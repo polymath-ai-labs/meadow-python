@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class AccessRequestCreateNeeds(StrEnum):
+class AccessRequestCreateNeeds(OpenStrEnum):
     BOTH = "both"
     MODELS = "models"
     SANDBOXES = "sandboxes"

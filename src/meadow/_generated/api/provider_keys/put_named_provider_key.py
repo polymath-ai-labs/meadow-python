@@ -107,15 +107,21 @@ def sync_detailed(
 ) -> Response[Error | ProviderKey]:
     """ Store or replace a named key of a provider
 
-     Stores a credential under a key name. When the provider has no key by that
-    name, it is a new key, last in the order unless `position` says otherwise.
-    Otherwise it replaces that key's credential, its `project_ids` when the body
-    sends them, and the settings the body sends. Meadow checks the credential with the vendor first,
-    as `PUT /v1/provider-keys/{provider}` does.
+     Stores a credential under a key name in the project in context: the calling API
+    key's project, or the project in `x-meadow-project` for a signed-in person. When
+    that project has no key of the provider by that name, it is a new key, last in the
+    order unless `position` says otherwise. Otherwise it replaces that key's
+    credential and the settings the body sends. Meadow checks the credential with the
+    vendor first, as `PUT /v1/provider-keys/{provider}` does.
 
-    Every provider, `daytona` and `modal` included, holds up to 10 keys: an 11th
-    returns 400 `provider_key_limit_reached`. A sandbox or image keeps the key
-    that made it for its whole life (see `SandboxRouting`).
+    A project holds up to 10 keys of each provider, sandbox providers included:
+    an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
+    provider's keys in one project. A sandbox or image keeps the key that made it
+    for its whole life (see `SandboxRouting`).
+
+    A signed-in person must send `x-meadow-project` on every provider key route
+    but `GET /v1/provider-keys`: without it these routes return 400
+    `parameter_missing` for `x-meadow-project`.
 
     Scope: `admin`. People: `owner` and `admin`.
 
@@ -131,7 +137,8 @@ def sync_detailed(
         provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
+            `e2b`, `blaxel`, `vercel`.
         name (str):
         body (NamedProviderKeyWrite): A credential to store under a key name, with its settings.
             The fields are
@@ -168,15 +175,21 @@ def sync(
 ) -> Error | ProviderKey | None:
     """ Store or replace a named key of a provider
 
-     Stores a credential under a key name. When the provider has no key by that
-    name, it is a new key, last in the order unless `position` says otherwise.
-    Otherwise it replaces that key's credential, its `project_ids` when the body
-    sends them, and the settings the body sends. Meadow checks the credential with the vendor first,
-    as `PUT /v1/provider-keys/{provider}` does.
+     Stores a credential under a key name in the project in context: the calling API
+    key's project, or the project in `x-meadow-project` for a signed-in person. When
+    that project has no key of the provider by that name, it is a new key, last in the
+    order unless `position` says otherwise. Otherwise it replaces that key's
+    credential and the settings the body sends. Meadow checks the credential with the
+    vendor first, as `PUT /v1/provider-keys/{provider}` does.
 
-    Every provider, `daytona` and `modal` included, holds up to 10 keys: an 11th
-    returns 400 `provider_key_limit_reached`. A sandbox or image keeps the key
-    that made it for its whole life (see `SandboxRouting`).
+    A project holds up to 10 keys of each provider, sandbox providers included:
+    an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
+    provider's keys in one project. A sandbox or image keeps the key that made it
+    for its whole life (see `SandboxRouting`).
+
+    A signed-in person must send `x-meadow-project` on every provider key route
+    but `GET /v1/provider-keys`: without it these routes return 400
+    `parameter_missing` for `x-meadow-project`.
 
     Scope: `admin`. People: `owner` and `admin`.
 
@@ -192,7 +205,8 @@ def sync(
         provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
+            `e2b`, `blaxel`, `vercel`.
         name (str):
         body (NamedProviderKeyWrite): A credential to store under a key name, with its settings.
             The fields are
@@ -224,15 +238,21 @@ async def asyncio_detailed(
 ) -> Response[Error | ProviderKey]:
     """ Store or replace a named key of a provider
 
-     Stores a credential under a key name. When the provider has no key by that
-    name, it is a new key, last in the order unless `position` says otherwise.
-    Otherwise it replaces that key's credential, its `project_ids` when the body
-    sends them, and the settings the body sends. Meadow checks the credential with the vendor first,
-    as `PUT /v1/provider-keys/{provider}` does.
+     Stores a credential under a key name in the project in context: the calling API
+    key's project, or the project in `x-meadow-project` for a signed-in person. When
+    that project has no key of the provider by that name, it is a new key, last in the
+    order unless `position` says otherwise. Otherwise it replaces that key's
+    credential and the settings the body sends. Meadow checks the credential with the
+    vendor first, as `PUT /v1/provider-keys/{provider}` does.
 
-    Every provider, `daytona` and `modal` included, holds up to 10 keys: an 11th
-    returns 400 `provider_key_limit_reached`. A sandbox or image keeps the key
-    that made it for its whole life (see `SandboxRouting`).
+    A project holds up to 10 keys of each provider, sandbox providers included:
+    an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
+    provider's keys in one project. A sandbox or image keeps the key that made it
+    for its whole life (see `SandboxRouting`).
+
+    A signed-in person must send `x-meadow-project` on every provider key route
+    but `GET /v1/provider-keys`: without it these routes return 400
+    `parameter_missing` for `x-meadow-project`.
 
     Scope: `admin`. People: `owner` and `admin`.
 
@@ -248,7 +268,8 @@ async def asyncio_detailed(
         provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
+            `e2b`, `blaxel`, `vercel`.
         name (str):
         body (NamedProviderKeyWrite): A credential to store under a key name, with its settings.
             The fields are
@@ -283,15 +304,21 @@ async def asyncio(
 ) -> Error | ProviderKey | None:
     """ Store or replace a named key of a provider
 
-     Stores a credential under a key name. When the provider has no key by that
-    name, it is a new key, last in the order unless `position` says otherwise.
-    Otherwise it replaces that key's credential, its `project_ids` when the body
-    sends them, and the settings the body sends. Meadow checks the credential with the vendor first,
-    as `PUT /v1/provider-keys/{provider}` does.
+     Stores a credential under a key name in the project in context: the calling API
+    key's project, or the project in `x-meadow-project` for a signed-in person. When
+    that project has no key of the provider by that name, it is a new key, last in the
+    order unless `position` says otherwise. Otherwise it replaces that key's
+    credential and the settings the body sends. Meadow checks the credential with the
+    vendor first, as `PUT /v1/provider-keys/{provider}` does.
 
-    Every provider, `daytona` and `modal` included, holds up to 10 keys: an 11th
-    returns 400 `provider_key_limit_reached`. A sandbox or image keeps the key
-    that made it for its whole life (see `SandboxRouting`).
+    A project holds up to 10 keys of each provider, sandbox providers included:
+    an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
+    provider's keys in one project. A sandbox or image keeps the key that made it
+    for its whole life (see `SandboxRouting`).
+
+    A signed-in person must send `x-meadow-project` on every provider key route
+    but `GET /v1/provider-keys`: without it these routes return 400
+    `parameter_missing` for `x-meadow-project`.
 
     Scope: `admin`. People: `owner` and `admin`.
 
@@ -307,7 +334,8 @@ async def asyncio(
         provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
+            `e2b`, `blaxel`, `vercel`.
         name (str):
         body (NamedProviderKeyWrite): A credential to store under a key name, with its settings.
             The fields are

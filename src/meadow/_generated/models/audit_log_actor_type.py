@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class AuditLogActorType(StrEnum):
+class AuditLogActorType(OpenStrEnum):
     API_KEY = "api_key"
     SESSION = "session"
     SYSTEM = "system"

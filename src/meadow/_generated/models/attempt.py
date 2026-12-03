@@ -22,7 +22,8 @@ class Attempt:
     Attributes:
         provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`, `e2b`, `blaxel`,
+            `vercel`.
         outcome (AttemptOutcome): How the try ended.
 
             - `served`: this vendor served the request.

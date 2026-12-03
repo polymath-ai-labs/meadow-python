@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.agent import Agent
 from ..models.sandbox_failure_reason import SandboxFailureReason
 from ..models.sandbox_provider import SandboxProvider
 from ..models.sandbox_status import SandboxStatus
@@ -17,8 +18,10 @@ if TYPE_CHECKING:
     from ..models.network_rules import NetworkRules
     from ..models.resources import Resources
     from ..models.sandbox_cost import SandboxCost
+    from ..models.sandbox_gpu import SandboxGpu
     from ..models.sandbox_labels import SandboxLabels
     from ..models.skipped_provider import SkippedProvider
+    from ..models.volume_mount import VolumeMount
 
 
 T = TypeVar("T", bound="Sandbox")
@@ -32,6 +35,10 @@ class Sandbox:
         project_id (str): The project the sandbox belongs to.
         status (SandboxStatus): - `creating`: accepted. Meadow is trying vendors.
             - `running`: ready for exec, file, port, and SSH calls.
+            - `paused`: stopped by `POST /v1/sandboxes/{sandbox_id}/pause`, with its files
+              kept. `POST /v1/sandboxes/{sandbox_id}/resume` starts it again. Exec, file,
+              port, SSH and desktop calls return 409 while it is paused. Treat a status you
+              do not know as a new value, not an error.
             - `terminating`: delete was asked for and the vendor has not confirmed yet.
             - `terminated`: ended by delete, by `timeout_seconds`, by the idle timeout, or by
               the vendor at its own lifetime limit.
@@ -67,6 +74,10 @@ class Sandbox:
         labels (SandboxLabels | Unset): The labels given at create. Empty when none were given.
         ports (list[int] | Unset): The ports listed at create.
         ssh (bool | Unset): Whether SSH was asked for at create.
+        agent (Agent | None | Unset): The `agent` asked for at create. Null when none was.
+        agent_sign_in (None | str | Unset): The name of the stored sign-in the sandbox got, picked at create. Null
+            without `agent`, and for a sandbox created before 2026-12-03. Never the
+            sign-in itself.
         network (NetworkRules | None | Unset): The outbound network rules in force: the rules given at create, or the
             rules
             of the last `PATCH /v1/sandboxes/{sandbox_id}`. All three fields are always
@@ -95,6 +106,29 @@ class Sandbox:
               sandbox: no current vendor), or `not_recorded` (no usage
               record exists yet, or the create never reached a vendor). When one vendor
               sandbox of the create has no cost, `cost` is null for the whole sandbox.
+        paused_at (datetime.datetime | None | Unset): When the sandbox was paused. Null unless it is `paused`.
+        image (None | str | Unset): The `image` or `image_id` sent at create. For a create that named neither, the
+            provider's default image once a provider serves it, and null before that. Null for a sandbox created before
+            2026-12-03, and for one started from a snapshot.
+        gpu (None | SandboxGpu | Unset): The GPUs asked for, as `resources.gpu`. Null without GPUs.
+        os (None | str | Unset): The guest operating system of the configuration that served, `linux`. Null until a
+            provider serves the sandbox, and for a sandbox that started before Meadow recorded it (December 2026).
+        isolation (None | str | Unset): The isolation of the configuration that served: `container` on Daytona, `gvisor`
+            or `vm` on Modal. Null until a provider serves the sandbox, and for a sandbox that started before Meadow
+            recorded it (December 2026).
+        region (None | str | Unset): The region the sandbox runs in: Daytona's `target`, such as `us`, or the Modal
+            region when `provider.options.modal.regions` names exactly one. Null otherwise, until a provider serves the
+            sandbox, and for a sandbox that started before Meadow recorded it (December 2026).
+        capabilities (list[str] | Unset): The capabilities this sandbox can use, from the configuration that served. A
+            capability the provider fixes at create is listed only when the create asked for it: `pause` (also listed with
+            `memory_pause`), `memory_pause`, `memory_snapshot`, and `ssh` (or `ssh: true`). `ports` is listed when the
+            create listed ports. `snapshot` and `memory_snapshot` are left out while the sandbox holds credentials Meadow
+            put there. `desktop` is listed for Daytona's default image or when the create asked for it. Empty until a
+            provider serves the sandbox, and for a sandbox that started before Meadow recorded it (December 2026).
+        snapshot_id (None | str | Unset): The snapshot the sandbox started from. Null otherwise.
+        volumes (list[VolumeMount] | Unset): The volumes mounted at create. Empty when none.
+        billing (None | str | Unset): `direct`: the provider bills the account behind the project's provider key. Always
+            `direct`.
     """
 
     id: str
@@ -111,16 +145,29 @@ class Sandbox:
     labels: SandboxLabels | Unset = UNSET
     ports: list[int] | Unset = UNSET
     ssh: bool | Unset = UNSET
+    agent: Agent | None | Unset = UNSET
+    agent_sign_in: None | str | Unset = UNSET
     network: NetworkRules | None | Unset = UNSET
     started_at: datetime.datetime | None | Unset = UNSET
     expires_at: datetime.datetime | None | Unset = UNSET
     terminated_at: datetime.datetime | None | Unset = UNSET
     cost: SandboxCost | Unset = UNSET
+    paused_at: datetime.datetime | None | Unset = UNSET
+    image: None | str | Unset = UNSET
+    gpu: None | SandboxGpu | Unset = UNSET
+    os: None | str | Unset = UNSET
+    isolation: None | str | Unset = UNSET
+    region: None | str | Unset = UNSET
+    capabilities: list[str] | Unset = UNSET
+    snapshot_id: None | str | Unset = UNSET
+    volumes: list[VolumeMount] | Unset = UNSET
+    billing: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.network_rules import NetworkRules  # noqa: PLC0415
+        from ..models.sandbox_gpu import SandboxGpu  # noqa: PLC0415
 
         id = self.id
 
@@ -186,6 +233,20 @@ class Sandbox:
 
         ssh = self.ssh
 
+        agent: None | str | Unset
+        if isinstance(self.agent, Unset):
+            agent = UNSET
+        elif isinstance(self.agent, Agent):
+            agent = self.agent.value
+        else:
+            agent = self.agent
+
+        agent_sign_in: None | str | Unset
+        if isinstance(self.agent_sign_in, Unset):
+            agent_sign_in = UNSET
+        else:
+            agent_sign_in = self.agent_sign_in
+
         network: dict[str, Any] | None | Unset
         if isinstance(self.network, Unset):
             network = UNSET
@@ -222,6 +283,69 @@ class Sandbox:
         if not isinstance(self.cost, Unset):
             cost = self.cost.to_dict()
 
+        paused_at: None | str | Unset
+        if isinstance(self.paused_at, Unset):
+            paused_at = UNSET
+        elif isinstance(self.paused_at, datetime.datetime):
+            paused_at = self.paused_at.isoformat()
+        else:
+            paused_at = self.paused_at
+
+        image: None | str | Unset
+        if isinstance(self.image, Unset):
+            image = UNSET
+        else:
+            image = self.image
+
+        gpu: dict[str, Any] | None | Unset
+        if isinstance(self.gpu, Unset):
+            gpu = UNSET
+        elif isinstance(self.gpu, SandboxGpu):
+            gpu = self.gpu.to_dict()
+        else:
+            gpu = self.gpu
+
+        os: None | str | Unset
+        if isinstance(self.os, Unset):
+            os = UNSET
+        else:
+            os = self.os
+
+        isolation: None | str | Unset
+        if isinstance(self.isolation, Unset):
+            isolation = UNSET
+        else:
+            isolation = self.isolation
+
+        region: None | str | Unset
+        if isinstance(self.region, Unset):
+            region = UNSET
+        else:
+            region = self.region
+
+        capabilities: list[str] | Unset = UNSET
+        if not isinstance(self.capabilities, Unset):
+            capabilities = self.capabilities
+
+        snapshot_id: None | str | Unset
+        if isinstance(self.snapshot_id, Unset):
+            snapshot_id = UNSET
+        else:
+            snapshot_id = self.snapshot_id
+
+        volumes: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.volumes, Unset):
+            volumes = []
+            for volumes_item_data in self.volumes:
+                volumes_item = volumes_item_data.to_dict()
+                volumes.append(volumes_item)
+
+        billing: None | str | Unset
+        if isinstance(self.billing, Unset):
+            billing = UNSET
+        else:
+            billing = self.billing
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -252,6 +376,10 @@ class Sandbox:
             field_dict["ports"] = ports
         if ssh is not UNSET:
             field_dict["ssh"] = ssh
+        if agent is not UNSET:
+            field_dict["agent"] = agent
+        if agent_sign_in is not UNSET:
+            field_dict["agent_sign_in"] = agent_sign_in
         if network is not UNSET:
             field_dict["network"] = network
         if started_at is not UNSET:
@@ -262,6 +390,26 @@ class Sandbox:
             field_dict["terminated_at"] = terminated_at
         if cost is not UNSET:
             field_dict["cost"] = cost
+        if paused_at is not UNSET:
+            field_dict["paused_at"] = paused_at
+        if image is not UNSET:
+            field_dict["image"] = image
+        if gpu is not UNSET:
+            field_dict["gpu"] = gpu
+        if os is not UNSET:
+            field_dict["os"] = os
+        if isolation is not UNSET:
+            field_dict["isolation"] = isolation
+        if region is not UNSET:
+            field_dict["region"] = region
+        if capabilities is not UNSET:
+            field_dict["capabilities"] = capabilities
+        if snapshot_id is not UNSET:
+            field_dict["snapshot_id"] = snapshot_id
+        if volumes is not UNSET:
+            field_dict["volumes"] = volumes
+        if billing is not UNSET:
+            field_dict["billing"] = billing
 
         return field_dict
 
@@ -271,8 +419,10 @@ class Sandbox:
         from ..models.network_rules import NetworkRules  # noqa: PLC0415
         from ..models.resources import Resources  # noqa: PLC0415
         from ..models.sandbox_cost import SandboxCost  # noqa: PLC0415
+        from ..models.sandbox_gpu import SandboxGpu  # noqa: PLC0415
         from ..models.sandbox_labels import SandboxLabels  # noqa: PLC0415
         from ..models.skipped_provider import SkippedProvider  # noqa: PLC0415
+        from ..models.volume_mount import VolumeMount  # noqa: PLC0415
 
         d = dict(src_dict)
         id = d.pop("id")
@@ -371,6 +521,32 @@ class Sandbox:
 
         ssh = d.pop("ssh", UNSET)
 
+        def _parse_agent(data: object) -> Agent | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                agent_type_1 = Agent(data)
+
+                return agent_type_1
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(Agent | None | Unset, data)
+
+        agent = _parse_agent(d.pop("agent", UNSET))
+
+        def _parse_agent_sign_in(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        agent_sign_in = _parse_agent_sign_in(d.pop("agent_sign_in", UNSET))
+
         def _parse_network(data: object) -> NetworkRules | None | Unset:
             if data is None:
                 return data
@@ -446,6 +622,105 @@ class Sandbox:
         else:
             cost = SandboxCost.from_dict(_cost)
 
+        def _parse_paused_at(data: object) -> datetime.datetime | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                paused_at_type_0 = datetime.datetime.fromisoformat(data)
+
+                return paused_at_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None | Unset, data)
+
+        paused_at = _parse_paused_at(d.pop("paused_at", UNSET))
+
+        def _parse_image(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        image = _parse_image(d.pop("image", UNSET))
+
+        def _parse_gpu(data: object) -> None | SandboxGpu | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                gpu_type_0 = SandboxGpu.from_dict(data)
+
+                return gpu_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | SandboxGpu | Unset, data)
+
+        gpu = _parse_gpu(d.pop("gpu", UNSET))
+
+        def _parse_os(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        os = _parse_os(d.pop("os", UNSET))
+
+        def _parse_isolation(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        isolation = _parse_isolation(d.pop("isolation", UNSET))
+
+        def _parse_region(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        region = _parse_region(d.pop("region", UNSET))
+
+        capabilities = cast(list[str], d.pop("capabilities", UNSET))
+
+        def _parse_snapshot_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        snapshot_id = _parse_snapshot_id(d.pop("snapshot_id", UNSET))
+
+        _volumes = d.pop("volumes", UNSET)
+        volumes: list[VolumeMount] | Unset = UNSET
+        if _volumes is not UNSET:
+            volumes = []
+            for volumes_item_data in _volumes:
+                volumes_item = VolumeMount.from_dict(volumes_item_data)
+
+                volumes.append(volumes_item)
+
+        def _parse_billing(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        billing = _parse_billing(d.pop("billing", UNSET))
+
         sandbox = cls(
             id=id,
             project_id=project_id,
@@ -461,11 +736,23 @@ class Sandbox:
             labels=labels,
             ports=ports,
             ssh=ssh,
+            agent=agent,
+            agent_sign_in=agent_sign_in,
             network=network,
             started_at=started_at,
             expires_at=expires_at,
             terminated_at=terminated_at,
             cost=cost,
+            paused_at=paused_at,
+            image=image,
+            gpu=gpu,
+            os=os,
+            isolation=isolation,
+            region=region,
+            capabilities=capabilities,
+            snapshot_id=snapshot_id,
+            volumes=volumes,
+            billing=billing,
         )
 
         sandbox.additional_properties = d

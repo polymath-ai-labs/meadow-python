@@ -106,7 +106,8 @@ def sync_detailed(
 
     - `routing` sets defaults for every request made with this project's keys. See
       the `ProjectWrite` schema.
-    - `webhook_url` must be an `https` URL that resolves to a public address.
+    - `webhook_url` must be an `https` URL whose host resolves now, only to public
+      addresses.
     - Unknown fields return 400, also inside `routing`. A misspelled `lock` or
       `only` would otherwise be ignored.
     - Send `Idempotency-Key` so a retry cannot create a second project. A retry
@@ -161,7 +162,8 @@ def sync(
 
     - `routing` sets defaults for every request made with this project's keys. See
       the `ProjectWrite` schema.
-    - `webhook_url` must be an `https` URL that resolves to a public address.
+    - `webhook_url` must be an `https` URL whose host resolves now, only to public
+      addresses.
     - Unknown fields return 400, also inside `routing`. A misspelled `lock` or
       `only` would otherwise be ignored.
     - Send `Idempotency-Key` so a retry cannot create a second project. A retry
@@ -211,7 +213,8 @@ async def asyncio_detailed(
 
     - `routing` sets defaults for every request made with this project's keys. See
       the `ProjectWrite` schema.
-    - `webhook_url` must be an `https` URL that resolves to a public address.
+    - `webhook_url` must be an `https` URL whose host resolves now, only to public
+      addresses.
     - Unknown fields return 400, also inside `routing`. A misspelled `lock` or
       `only` would otherwise be ignored.
     - Send `Idempotency-Key` so a retry cannot create a second project. A retry
@@ -264,7 +267,8 @@ async def asyncio(
 
     - `routing` sets defaults for every request made with this project's keys. See
       the `ProjectWrite` schema.
-    - `webhook_url` must be an `https` URL that resolves to a public address.
+    - `webhook_url` must be an `https` URL whose host resolves now, only to public
+      addresses.
     - Unknown fields return 400, also inside `routing`. A misspelled `lock` or
       `only` would otherwise be ignored.
     - Send `Idempotency-Key` so a retry cannot create a second project. A retry

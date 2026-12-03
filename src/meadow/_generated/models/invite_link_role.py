@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class InviteLinkRole(StrEnum):
+class InviteLinkRole(OpenStrEnum):
     ADMIN = "admin"
     MEMBER = "member"
     OWNER = "owner"

@@ -2,7 +2,7 @@
 until it ends. A dropped connection loses no output: the next read asks
 for the bytes after the last offset.
 
-Needs MEADOW_API_KEY and a stored key for a sandbox vendor.
+Needs MEADOW_API_KEY and a stored key for a sandbox provider.
 Run: python examples/background_command.py
 """
 

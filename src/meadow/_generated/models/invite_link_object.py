@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class InviteLinkObject(StrEnum):
+class InviteLinkObject(OpenStrEnum):
     INVITE_LINK = "invite_link"
 
     def __str__(self) -> str:

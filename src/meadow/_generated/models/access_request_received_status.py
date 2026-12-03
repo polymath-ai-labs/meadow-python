@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class AccessRequestReceivedStatus(StrEnum):
+class AccessRequestReceivedStatus(OpenStrEnum):
     RECEIVED = "received"
 
     def __str__(self) -> str:

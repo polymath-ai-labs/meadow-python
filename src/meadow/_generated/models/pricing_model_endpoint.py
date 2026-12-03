@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class PricingModelEndpoint(StrEnum):
+class PricingModelEndpoint(OpenStrEnum):
     REGIONAL = "regional"
 
     def __str__(self) -> str:

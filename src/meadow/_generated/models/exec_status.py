@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class ExecStatus(StrEnum):
+class ExecStatus(OpenStrEnum):
     EXITED = "exited"
     FAILED = "failed"
     KILLED = "killed"

@@ -1,9 +1,10 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class SandboxStatus(StrEnum):
+class SandboxStatus(OpenStrEnum):
     CREATING = "creating"
     FAILED = "failed"
+    PAUSED = "paused"
     RUNNING = "running"
     TERMINATED = "terminated"
     TERMINATING = "terminating"

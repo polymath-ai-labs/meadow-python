@@ -37,6 +37,8 @@ class KeyUpdate:
         max_sandboxes (int | None | Unset): The new cap on sandboxes alive at once. Null removes the cap. It cannot be
             higher than the cap of the key that minted this key. Lowering it below the number alive ends no sandbox: it
             stops new creates until enough have ended.
+        default_output_cap (int | None | Unset): The new output token cap for model calls that set none. Null removes
+            it. See `default_output_cap` on `POST /v1/keys`. A call already running keeps the cap it was sent with.
         limit_reset (KeyLimitReset | None | Unset): When the counters reset. Null means no reset. See `limit_reset` on
             `POST /v1/keys`.
         allowed_models (list[str] | None | Unset): The new list of models the key may call, written as on `POST
@@ -58,6 +60,7 @@ class KeyUpdate:
     limit: float | None | Unset = UNSET
     limit_action: KeyLimitAction | None | Unset = UNSET
     max_sandboxes: int | None | Unset = UNSET
+    default_output_cap: int | None | Unset = UNSET
     limit_reset: KeyLimitReset | None | Unset = UNSET
     allowed_models: list[str] | None | Unset = UNSET
     allowed_providers: list[KeyAllowedProvider] | None | Unset = UNSET
@@ -105,6 +108,12 @@ class KeyUpdate:
             max_sandboxes = UNSET
         else:
             max_sandboxes = self.max_sandboxes
+
+        default_output_cap: int | None | Unset
+        if isinstance(self.default_output_cap, Unset):
+            default_output_cap = UNSET
+        else:
+            default_output_cap = self.default_output_cap
 
         limit_reset: None | str | Unset
         if isinstance(self.limit_reset, Unset):
@@ -164,6 +173,8 @@ class KeyUpdate:
             field_dict["limit_action"] = limit_action
         if max_sandboxes is not UNSET:
             field_dict["max_sandboxes"] = max_sandboxes
+        if default_output_cap is not UNSET:
+            field_dict["default_output_cap"] = default_output_cap
         if limit_reset is not UNSET:
             field_dict["limit_reset"] = limit_reset
         if allowed_models is not UNSET:
@@ -242,6 +253,15 @@ class KeyUpdate:
             return cast(int | None | Unset, data)
 
         max_sandboxes = _parse_max_sandboxes(d.pop("max_sandboxes", UNSET))
+
+        def _parse_default_output_cap(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        default_output_cap = _parse_default_output_cap(d.pop("default_output_cap", UNSET))
 
         def _parse_limit_reset(data: object) -> KeyLimitReset | None | Unset:
             if data is None:
@@ -331,6 +351,7 @@ class KeyUpdate:
             limit=limit,
             limit_action=limit_action,
             max_sandboxes=max_sandboxes,
+            default_output_cap=default_output_cap,
             limit_reset=limit_reset,
             allowed_models=allowed_models,
             allowed_providers=allowed_providers,

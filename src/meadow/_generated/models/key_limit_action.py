@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class KeyLimitAction(StrEnum):
+class KeyLimitAction(OpenStrEnum):
     STOP_SANDBOXES = "stop_sandboxes"
 
     def __str__(self) -> str:

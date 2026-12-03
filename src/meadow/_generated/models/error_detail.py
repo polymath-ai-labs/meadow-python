@@ -13,6 +13,7 @@ from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.attempt import Attempt
+    from ..models.error_detail_details import ErrorDetailDetails
 
 
 T = TypeVar("T", bound="ErrorDetail")
@@ -57,8 +58,12 @@ class ErrorDetail:
             `credentials.api_key`. Set on most validation errors (400).
         attempts (list[Attempt] | Unset): The vendors Meadow tried for this request, in order. Present only when it
             tried at least one.
+        details (ErrorDetailDetails | Unset): Data for the code, when it has any. `no_eligible_provider` carries
+            `excluded`: each provider left out, with `provider`, `reason`,
+            `requirement` and `detail`, as in `POST /v1/sandboxes/route`.
+            `unsupported` carries `capability`.
         retry (ErrorRetry | Unset): Whether to send the same request again. Set on routes under
-            `/v1/sandboxes` only. The values are BoxRouter's
+            `/v1/sandboxes`, `/v1/snapshots` and `/v1/volumes` only. The values are BoxRouter's
             (https://boxrouter.ai/docs/error-codes).
 
             - `safe`: send the same request again, after `retry-after` seconds when the
@@ -75,7 +80,8 @@ class ErrorDetail:
 
             When the response has `x-should-retry`, `retry` is `safe` exactly when the
             header is `true`.
-        outcome (ErrorOutcome | Unset): What happened to the work. Set on routes under `/v1/sandboxes` only. The
+        outcome (ErrorOutcome | Unset): What happened to the work. Set on routes under `/v1/sandboxes`,
+            `/v1/snapshots` and `/v1/volumes` only. The
             values are BoxRouter's (https://boxrouter.ai/docs/error-codes).
 
             - `not_started`: nothing was changed. Every 4xx, a 501, and a 502
@@ -94,6 +100,7 @@ class ErrorDetail:
     code: str | Unset = UNSET
     param: str | Unset = UNSET
     attempts: list[Attempt] | Unset = UNSET
+    details: ErrorDetailDetails | Unset = UNSET
     retry: ErrorRetry | Unset = UNSET
     outcome: ErrorOutcome | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -114,6 +121,10 @@ class ErrorDetail:
             for attempts_item_data in self.attempts:
                 attempts_item = attempts_item_data.to_dict()
                 attempts.append(attempts_item)
+
+        details: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.details, Unset):
+            details = self.details.to_dict()
 
         retry: str | Unset = UNSET
         if not isinstance(self.retry, Unset):
@@ -137,6 +148,8 @@ class ErrorDetail:
             field_dict["param"] = param
         if attempts is not UNSET:
             field_dict["attempts"] = attempts
+        if details is not UNSET:
+            field_dict["details"] = details
         if retry is not UNSET:
             field_dict["retry"] = retry
         if outcome is not UNSET:
@@ -147,6 +160,7 @@ class ErrorDetail:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.attempt import Attempt  # noqa: PLC0415
+        from ..models.error_detail_details import ErrorDetailDetails  # noqa: PLC0415
 
         d = dict(src_dict)
         type_ = ErrorType(d.pop("type"))
@@ -165,6 +179,13 @@ class ErrorDetail:
                 attempts_item = Attempt.from_dict(attempts_item_data)
 
                 attempts.append(attempts_item)
+
+        _details = d.pop("details", UNSET)
+        details: ErrorDetailDetails | Unset
+        if isinstance(_details, Unset):
+            details = UNSET
+        else:
+            details = ErrorDetailDetails.from_dict(_details)
 
         _retry = d.pop("retry", UNSET)
         retry: ErrorRetry | Unset
@@ -186,6 +207,7 @@ class ErrorDetail:
             code=code,
             param=param,
             attempts=attempts,
+            details=details,
             retry=retry,
             outcome=outcome,
         )

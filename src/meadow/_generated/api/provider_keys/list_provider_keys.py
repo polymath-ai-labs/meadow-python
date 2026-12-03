@@ -71,7 +71,13 @@ def sync_detailed(
     `position`, in one response. Secrets are never returned. `last4` shows the last four
     characters of the key so you can tell which one is stored.
 
-    A `daytona` or `modal` entry also carries `sandbox_health`: whether recent
+    An API key sees the keys of its own project. A signed-in person who sends
+    `x-meadow-project` sees that project's keys. A signed-in person who sends no
+    project sees every key of the projects they may see, each with its
+    `project_id`.
+
+    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` entry also carries `sandbox_health`:
+    whether recent
     sandbox creates on that provider failed, and whether Meadow is trying it last
     for now. It is read-only.
 
@@ -104,7 +110,13 @@ def sync(
     `position`, in one response. Secrets are never returned. `last4` shows the last four
     characters of the key so you can tell which one is stored.
 
-    A `daytona` or `modal` entry also carries `sandbox_health`: whether recent
+    An API key sees the keys of its own project. A signed-in person who sends
+    `x-meadow-project` sees that project's keys. A signed-in person who sends no
+    project sees every key of the projects they may see, each with its
+    `project_id`.
+
+    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` entry also carries `sandbox_health`:
+    whether recent
     sandbox creates on that provider failed, and whether Meadow is trying it last
     for now. It is read-only.
 
@@ -133,7 +145,13 @@ async def asyncio_detailed(
     `position`, in one response. Secrets are never returned. `last4` shows the last four
     characters of the key so you can tell which one is stored.
 
-    A `daytona` or `modal` entry also carries `sandbox_health`: whether recent
+    An API key sees the keys of its own project. A signed-in person who sends
+    `x-meadow-project` sees that project's keys. A signed-in person who sends no
+    project sees every key of the projects they may see, each with its
+    `project_id`.
+
+    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` entry also carries `sandbox_health`:
+    whether recent
     sandbox creates on that provider failed, and whether Meadow is trying it last
     for now. It is read-only.
 
@@ -164,7 +182,13 @@ async def asyncio(
     `position`, in one response. Secrets are never returned. `last4` shows the last four
     characters of the key so you can tell which one is stored.
 
-    A `daytona` or `modal` entry also carries `sandbox_health`: whether recent
+    An API key sees the keys of its own project. A signed-in person who sends
+    `x-meadow-project` sees that project's keys. A signed-in person who sends no
+    project sees every key of the projects they may see, each with its
+    `project_id`.
+
+    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` entry also carries `sandbox_health`:
+    whether recent
     sandbox creates on that provider failed, and whether Meadow is trying it last
     for now. It is read-only.
 

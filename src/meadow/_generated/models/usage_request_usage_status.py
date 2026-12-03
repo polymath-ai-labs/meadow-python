@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class UsageRequestUsageStatus(StrEnum):
+class UsageRequestUsageStatus(OpenStrEnum):
     ESTIMATED = "estimated"
     MEASURED = "measured"
     NONE = "none"

@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class ErrorOutcome(StrEnum):
+class ErrorOutcome(OpenStrEnum):
     COMPLETED = "completed"
     NOT_STARTED = "not_started"
     PARTIAL = "partial"

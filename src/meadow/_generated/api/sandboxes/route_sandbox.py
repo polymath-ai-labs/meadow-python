@@ -113,8 +113,10 @@ def sync_detailed(
     the price includes the disk.
 
     Args:
-        body (SandboxCreate): Exactly one of `image` or `image_id` is required. Unknown fields and
-            `null` values return 400.
+        body (SandboxCreate): Send at most one of `image`, `image_id` or `snapshot_id`. With none
+            of them, each
+            provider starts its default image: `daytonaio/sandbox:0.11.0` on Daytona and
+            `python:3.12-slim` on Modal. Unknown fields and `null` values return 400.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -160,8 +162,10 @@ def sync(
     the price includes the disk.
 
     Args:
-        body (SandboxCreate): Exactly one of `image` or `image_id` is required. Unknown fields and
-            `null` values return 400.
+        body (SandboxCreate): Send at most one of `image`, `image_id` or `snapshot_id`. With none
+            of them, each
+            provider starts its default image: `daytonaio/sandbox:0.11.0` on Daytona and
+            `python:3.12-slim` on Modal. Unknown fields and `null` values return 400.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -202,8 +206,10 @@ async def asyncio_detailed(
     the price includes the disk.
 
     Args:
-        body (SandboxCreate): Exactly one of `image` or `image_id` is required. Unknown fields and
-            `null` values return 400.
+        body (SandboxCreate): Send at most one of `image`, `image_id` or `snapshot_id`. With none
+            of them, each
+            provider starts its default image: `daytonaio/sandbox:0.11.0` on Daytona and
+            `python:3.12-slim` on Modal. Unknown fields and `null` values return 400.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -247,8 +253,10 @@ async def asyncio(
     the price includes the disk.
 
     Args:
-        body (SandboxCreate): Exactly one of `image` or `image_id` is required. Unknown fields and
-            `null` values return 400.
+        body (SandboxCreate): Send at most one of `image`, `image_id` or `snapshot_id`. With none
+            of them, each
+            provider starts its default image: `daytonaio/sandbox:0.11.0` on Daytona and
+            `python:3.12-slim` on Modal. Unknown fields and `null` values return 400.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

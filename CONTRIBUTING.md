@@ -17,9 +17,11 @@ make test
 | Path | Made by | Edit by hand? |
 | --- | --- | --- |
 | `openapi.yaml` | `scripts/update_spec.py`, from Meadow's full spec | No |
-| `src/meadow/_generated/` | `scripts/generate`: openapi-python-client 0.30.0, then `scripts/redact_reprs.py`, `scripts/stub_client.py`, `scripts/add_request_id.py` and ruff | No |
+| `src/meadow/_generated/` | `scripts/generate`: openapi-python-client 0.30.0, then `scripts/redact_reprs.py`, `scripts/stub_client.py`, `scripts/add_request_id.py`, `scripts/open_enums.py` and ruff | No |
 | `src/meadow/_sync_api.py` | `scripts/make_sync.py`, from `_async_api.py` | No |
 | everything else | people | Yes |
+
+`scripts/open_enums.py` makes every generated enum a subclass of `OpenStrEnum`, which takes a value the spec does not list, so an answer with a new enum value still parses. Do not undo it by hand: change the script.
 
 The generator version, its config (`scripts/openapi-python-client.yaml`) and the ruff version are pinned in the repository, so `make generate` gives the same files on every machine. On a clean checkout it changes nothing. CI runs `make check-generated`, which regenerates and fails on any difference.
 

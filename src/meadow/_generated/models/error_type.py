@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class ErrorType(StrEnum):
+class ErrorType(OpenStrEnum):
     ALL_PROVIDERS_FAILED = "all_providers_failed"
     CONFLICT = "conflict"
     FORBIDDEN = "forbidden"

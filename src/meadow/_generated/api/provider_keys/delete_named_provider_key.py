@@ -51,6 +51,11 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
 
         return response_404
 
+    if response.status_code == 409:
+        response_409 = Error.from_dict(response.json())
+
+        return response_409
+
     if response.status_code == 429:
         response_429 = Error.from_dict(response.json())
 
@@ -83,8 +88,17 @@ def sync_detailed(
 ) -> Response[Any | Error]:
     """Delete a named key
 
-     Deletes one key. The keys after it move up one position. Model calls stop
-    using it at once. Project routing that names it skips it.
+     Deletes one key of the project in context. The keys after it move up one
+    position. Model calls stop using it at once. Project routing that names it
+    skips it.
+
+    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` key that still has sandboxes starting,
+    running or
+    stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
+    the message says how many and suggests disabling the key instead
+    (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
+    running ones reachable. Images built with the key do not block the delete,
+    and stop working once the key is deleted.
 
     Scope: `admin`. People: `owner` and `admin`.
 
@@ -92,7 +106,8 @@ def sync_detailed(
         provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
+            `e2b`, `blaxel`, `vercel`.
         name (str):
 
     Raises:
@@ -123,8 +138,17 @@ def sync(
 ) -> Any | Error | None:
     """Delete a named key
 
-     Deletes one key. The keys after it move up one position. Model calls stop
-    using it at once. Project routing that names it skips it.
+     Deletes one key of the project in context. The keys after it move up one
+    position. Model calls stop using it at once. Project routing that names it
+    skips it.
+
+    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` key that still has sandboxes starting,
+    running or
+    stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
+    the message says how many and suggests disabling the key instead
+    (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
+    running ones reachable. Images built with the key do not block the delete,
+    and stop working once the key is deleted.
 
     Scope: `admin`. People: `owner` and `admin`.
 
@@ -132,7 +156,8 @@ def sync(
         provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
+            `e2b`, `blaxel`, `vercel`.
         name (str):
 
     Raises:
@@ -158,8 +183,17 @@ async def asyncio_detailed(
 ) -> Response[Any | Error]:
     """Delete a named key
 
-     Deletes one key. The keys after it move up one position. Model calls stop
-    using it at once. Project routing that names it skips it.
+     Deletes one key of the project in context. The keys after it move up one
+    position. Model calls stop using it at once. Project routing that names it
+    skips it.
+
+    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` key that still has sandboxes starting,
+    running or
+    stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
+    the message says how many and suggests disabling the key instead
+    (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
+    running ones reachable. Images built with the key do not block the delete,
+    and stop working once the key is deleted.
 
     Scope: `admin`. People: `owner` and `admin`.
 
@@ -167,7 +201,8 @@ async def asyncio_detailed(
         provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
+            `e2b`, `blaxel`, `vercel`.
         name (str):
 
     Raises:
@@ -196,8 +231,17 @@ async def asyncio(
 ) -> Any | Error | None:
     """Delete a named key
 
-     Deletes one key. The keys after it move up one position. Model calls stop
-    using it at once. Project routing that names it skips it.
+     Deletes one key of the project in context. The keys after it move up one
+    position. Model calls stop using it at once. Project routing that names it
+    skips it.
+
+    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` key that still has sandboxes starting,
+    running or
+    stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
+    the message says how many and suggests disabling the key instead
+    (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
+    running ones reachable. Images built with the key do not block the delete,
+    and stop working once the key is deleted.
 
     Scope: `admin`. People: `owner` and `admin`.
 
@@ -205,7 +249,8 @@ async def asyncio(
         provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
+            `e2b`, `blaxel`, `vercel`.
         name (str):
 
     Raises:

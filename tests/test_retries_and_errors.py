@@ -60,11 +60,22 @@ def test_max_retries_zero_sends_once(no_sleep: list[float]) -> None:
         lambda c: c.keys.rotate("key_0000000000000000000000k1"),
         lambda c: c.invites.create(email="grace@example.com", role="member"),
         lambda c: c.invites.accept("inv_0000000000000000000000v1"),
+        lambda c: c.invites.resend("inv_0000000000000000000000v1"),
         lambda c: c.access_requests.create(
             email="ada@example.com", name="Ada", company="Engines", use_case="Agents that run tests", needs="both"
         ),
     ],
-    ids=["exec", "create key", "create project", "stdin", "rotate key", "invite", "accept", "access request"],
+    ids=[
+        "exec",
+        "create key",
+        "create project",
+        "stdin",
+        "rotate key",
+        "invite",
+        "accept",
+        "resend invite",
+        "access request",
+    ],
 )
 def test_an_unsafe_call_is_not_resent_after_a_5xx(call, no_sleep: list[float]) -> None:
     recorder = Recorder(reply(502, ERRORS["internal"]))

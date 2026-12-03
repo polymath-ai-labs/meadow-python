@@ -4,6 +4,10 @@ from .access_request_create import AccessRequestCreate
 from .access_request_create_needs import AccessRequestCreateNeeds
 from .access_request_received import AccessRequestReceived
 from .access_request_received_status import AccessRequestReceivedStatus
+from .agent import Agent
+from .agent_credential import AgentCredential
+from .agent_credential_list import AgentCredentialList
+from .agent_credential_put import AgentCredentialPut
 from .attempt import Attempt
 from .attempt_outcome import AttemptOutcome
 from .attempt_reason import AttemptReason
@@ -27,10 +31,15 @@ from .budget_scope import BudgetScope
 from .budget_write import BudgetWrite
 from .budget_write_reset_interval import BudgetWriteResetInterval
 from .build_context import BuildContext
+from .capability_info import CapabilityInfo
 from .created_key import CreatedKey
+from .desktop_input import DesktopInput
+from .desktop_input_direction import DesktopInputDirection
+from .desktop_input_type import DesktopInputType
 from .download_file_archive import DownloadFileArchive
 from .error import Error
 from .error_detail import ErrorDetail
+from .error_detail_details import ErrorDetailDetails
 from .error_outcome import ErrorOutcome
 from .error_retry import ErrorRetry
 from .error_type import ErrorType
@@ -54,10 +63,13 @@ from .image_create import ImageCreate
 from .image_create_build_on_item import ImageCreateBuildOnItem
 from .image_create_registry_auth import ImageCreateRegistryAuth
 from .image_list import ImageList
+from .image_registration import ImageRegistration
+from .image_registration_provider import ImageRegistrationProvider
 from .image_status import ImageStatus
 from .image_vendor_copies_may_remain_item import ImageVendorCopiesMayRemainItem
 from .invite import Invite
 from .invite_create import InviteCreate
+from .invite_email_status import InviteEmailStatus
 from .invite_link import InviteLink
 from .invite_link_object import InviteLinkObject
 from .invite_link_role import InviteLinkRole
@@ -81,6 +93,10 @@ from .member import Member
 from .member_list import MemberList
 from .member_update import MemberUpdate
 from .membership import Membership
+from .modal_environment import ModalEnvironment
+from .modal_environment_list import ModalEnvironmentList
+from .modal_environment_role import ModalEnvironmentRole
+from .modal_environments_request import ModalEnvironmentsRequest
 from .model_routing import ModelRouting
 from .model_routing_max_price import ModelRoutingMaxPrice
 from .model_routing_sort_by import ModelRoutingSortBy
@@ -113,8 +129,11 @@ from .project_member_list import ProjectMemberList
 from .project_update import ProjectUpdate
 from .project_write import ProjectWrite
 from .project_write_routing import ProjectWriteRouting
+from .project_write_routing_format_conversion import ProjectWriteRoutingFormatConversion
 from .project_write_routing_models import ProjectWriteRoutingModels
 from .project_write_routing_models_per_model import ProjectWriteRoutingModelsPerModel
+from .provider import Provider
+from .provider_configuration import ProviderConfiguration
 from .provider_key import ProviderKey
 from .provider_key_list import ProviderKeyList
 from .provider_key_order import ProviderKeyOrder
@@ -122,6 +141,7 @@ from .provider_key_order_list import ProviderKeyOrderList
 from .provider_key_update import ProviderKeyUpdate
 from .provider_key_write import ProviderKeyWrite
 from .provider_key_write_credentials import ProviderKeyWriteCredentials
+from .provider_list import ProviderList
 from .provider_slug import ProviderSlug
 from .resources import Resources
 from .resources_gpu import ResourcesGpu
@@ -130,16 +150,23 @@ from .retention_object import RetentionObject
 from .role import Role
 from .rotated_key import RotatedKey
 from .sandbox import Sandbox
+from .sandbox_batch import SandboxBatch
+from .sandbox_batch_error import SandboxBatchError
+from .sandbox_batch_item import SandboxBatchItem
 from .sandbox_cost import SandboxCost
 from .sandbox_cost_cost_status import SandboxCostCostStatus
 from .sandbox_create import SandboxCreate
 from .sandbox_create_env import SandboxCreateEnv
+from .sandbox_create_gpu import SandboxCreateGpu
+from .sandbox_create_isolation import SandboxCreateIsolation
 from .sandbox_create_labels import SandboxCreateLabels
 from .sandbox_create_network import SandboxCreateNetwork
+from .sandbox_create_os import SandboxCreateOs
 from .sandbox_create_registry_auth import SandboxCreateRegistryAuth
 from .sandbox_event import SandboxEvent
 from .sandbox_event_type import SandboxEventType
 from .sandbox_failure_reason import SandboxFailureReason
+from .sandbox_gpu import SandboxGpu
 from .sandbox_labels import SandboxLabels
 from .sandbox_list import SandboxList
 from .sandbox_provider import SandboxProvider
@@ -154,6 +181,7 @@ from .sandbox_route_object import SandboxRouteObject
 from .sandbox_route_route_source import SandboxRouteRouteSource
 from .sandbox_route_sort import SandboxRouteSort
 from .sandbox_routing import SandboxRouting
+from .sandbox_routing_ignore_item import SandboxRoutingIgnoreItem
 from .sandbox_routing_options import SandboxRoutingOptions
 from .sandbox_routing_options_additional_property import SandboxRoutingOptionsAdditionalProperty
 from .sandbox_routing_sort import SandboxRoutingSort
@@ -161,6 +189,9 @@ from .sandbox_status import SandboxStatus
 from .sandbox_update import SandboxUpdate
 from .skipped_provider import SkippedProvider
 from .skipped_provider_provider import SkippedProviderProvider
+from .snapshot import Snapshot
+from .snapshot_create import SnapshotCreate
+from .snapshot_list import SnapshotList
 from .ssh_access import SshAccess
 from .upload_file_archive import UploadFileArchive
 from .usage_key_totals import UsageKeyTotals
@@ -186,6 +217,10 @@ from .user_preferences_home_layout import UserPreferencesHomeLayout
 from .user_preferences_object import UserPreferencesObject
 from .user_preferences_write import UserPreferencesWrite
 from .user_preferences_write_home_layout import UserPreferencesWriteHomeLayout
+from .volume import Volume
+from .volume_create import VolumeCreate
+from .volume_list import VolumeList
+from .volume_mount import VolumeMount
 from .write_exec_stdin_body import WriteExecStdinBody
 
 __all__ = (
@@ -193,6 +228,10 @@ __all__ = (
     "AccessRequestCreateNeeds",
     "AccessRequestReceived",
     "AccessRequestReceivedStatus",
+    "Agent",
+    "AgentCredential",
+    "AgentCredentialList",
+    "AgentCredentialPut",
     "Attempt",
     "AttemptOutcome",
     "AttemptReason",
@@ -216,10 +255,15 @@ __all__ = (
     "BudgetWrite",
     "BudgetWriteResetInterval",
     "BuildContext",
+    "CapabilityInfo",
     "CreatedKey",
+    "DesktopInput",
+    "DesktopInputDirection",
+    "DesktopInputType",
     "DownloadFileArchive",
     "Error",
     "ErrorDetail",
+    "ErrorDetailDetails",
     "ErrorOutcome",
     "ErrorRetry",
     "ErrorType",
@@ -243,10 +287,13 @@ __all__ = (
     "ImageCreateBuildOnItem",
     "ImageCreateRegistryAuth",
     "ImageList",
+    "ImageRegistration",
+    "ImageRegistrationProvider",
     "ImageStatus",
     "ImageVendorCopiesMayRemainItem",
     "Invite",
     "InviteCreate",
+    "InviteEmailStatus",
     "InviteLink",
     "InviteLinkObject",
     "InviteLinkRole",
@@ -270,6 +317,10 @@ __all__ = (
     "MemberUpdate",
     "MeObject",
     "MeUser",
+    "ModalEnvironment",
+    "ModalEnvironmentList",
+    "ModalEnvironmentRole",
+    "ModalEnvironmentsRequest",
     "ModelRouting",
     "ModelRoutingMaxPrice",
     "ModelRoutingSortBy",
@@ -302,8 +353,11 @@ __all__ = (
     "ProjectUpdate",
     "ProjectWrite",
     "ProjectWriteRouting",
+    "ProjectWriteRoutingFormatConversion",
     "ProjectWriteRoutingModels",
     "ProjectWriteRoutingModelsPerModel",
+    "Provider",
+    "ProviderConfiguration",
     "ProviderKey",
     "ProviderKeyList",
     "ProviderKeyOrder",
@@ -311,6 +365,7 @@ __all__ = (
     "ProviderKeyUpdate",
     "ProviderKeyWrite",
     "ProviderKeyWriteCredentials",
+    "ProviderList",
     "ProviderSlug",
     "Resources",
     "ResourcesGpu",
@@ -319,16 +374,23 @@ __all__ = (
     "Role",
     "RotatedKey",
     "Sandbox",
+    "SandboxBatch",
+    "SandboxBatchError",
+    "SandboxBatchItem",
     "SandboxCost",
     "SandboxCostCostStatus",
     "SandboxCreate",
     "SandboxCreateEnv",
+    "SandboxCreateGpu",
+    "SandboxCreateIsolation",
     "SandboxCreateLabels",
     "SandboxCreateNetwork",
+    "SandboxCreateOs",
     "SandboxCreateRegistryAuth",
     "SandboxEvent",
     "SandboxEventType",
     "SandboxFailureReason",
+    "SandboxGpu",
     "SandboxLabels",
     "SandboxList",
     "SandboxProvider",
@@ -343,6 +405,7 @@ __all__ = (
     "SandboxRouteRouteSource",
     "SandboxRouteSort",
     "SandboxRouting",
+    "SandboxRoutingIgnoreItem",
     "SandboxRoutingOptions",
     "SandboxRoutingOptionsAdditionalProperty",
     "SandboxRoutingSort",
@@ -350,6 +413,9 @@ __all__ = (
     "SandboxUpdate",
     "SkippedProvider",
     "SkippedProviderProvider",
+    "Snapshot",
+    "SnapshotCreate",
+    "SnapshotList",
     "SshAccess",
     "UploadFileArchive",
     "UsageKeyTotals",
@@ -375,5 +441,9 @@ __all__ = (
     "UserPreferencesObject",
     "UserPreferencesWrite",
     "UserPreferencesWriteHomeLayout",
+    "Volume",
+    "VolumeCreate",
+    "VolumeList",
+    "VolumeMount",
     "WriteExecStdinBody",
 )

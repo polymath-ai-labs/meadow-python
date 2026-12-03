@@ -32,9 +32,10 @@ class AuditLog:
                 | `api_key.created` | A key was minted. |
                 | `api_key.updated` | A key's name, limits, `limit_action` or `disabled` changed. |
                 | `api_key.deleted` | A key was revoked, with every key minted from it. When a person's removal, lower role or
-                lost project access revoked it, or its project was deleted, `details` holds `reason` (`member.removed`,
-                `member.updated`, `access.revoked`, `project_member.removed`, `project.updated` or `project.deleted`) and the
-                `user_id` of the person who minted it. |
+                lost project access revoked it, or its project or the project of a key above it was deleted, `details` holds
+                `reason` (`member.removed`, `member.updated`, `access.revoked`, `project_member.removed`, `project.updated` or
+                `project.deleted`) and the `user_id` of the person who minted it. `reason` `key.parent_revoked` marks a key that
+                an earlier project delete had left live under a revoked key, revoked by Meadow on 2026-12-01. |
                 | `api_key.rotated` | A key's secret was replaced. `details` holds `grace_period_seconds` when the request sent
                 it. Never a secret. |
                 | `project.created` | A project was created. |
@@ -43,13 +44,30 @@ class AuditLog:
                 | `project_member.added` | A person was added to a project. `resource_id` is their user id. |
                 | `project_member.removed` | A person was removed from a project. `resource_id` is their user id. |
                 | `project.deleted` | A project was deleted. |
-                | `provider_key.updated` | A vendor credential was stored or replaced. |
-                | `provider_key.deleted` | A vendor credential was deleted. |
-                | `provider_key.verified` | A stored vendor credential was checked again and the vendor accepted it. |
+                | `provider_key.created` | A provider key was stored. `resource_id` is `provider:name` and `project_id` its
+                project, as for every `provider_key` type. |
+                | `provider_key.replaced` | A provider key's credential was replaced. |
+                | `provider_key.renamed` | A provider key was renamed. `resource_id` has the new name. |
+                | `provider_key.enabled`, `provider_key.disabled` | A provider key was turned on or off. |
+                | `provider_key.models_changed` | A provider key's `allowed_models` was set or removed. `details.values` has the
+                new list, or null. |
+                | `provider_key.reordered` | The order of a provider's keys changed. `resource_id` is the provider for `PUT
+                /v1/provider-keys/{provider}/order`, and `provider:name` for a `PATCH` of `position`. |
+                | `provider_key.verified` | A stored provider credential was checked again and the provider accepted it. |
+                | `provider_key.copied` | A provider key was copied into the project in `project_id`. Written until 2026-12-01,
+                when copying keys between projects was removed; older entries keep it. |
+                | `provider_key.deleted` | A provider key was deleted. |
+                | `provider_key.updated` | A `PATCH` of a provider key that changed nothing, or only its projects. Before
+                2026-12-01, every provider key change but a check and a delete, with a null `project_id`. |
+                | `agent_credential.created` | An agent sign-in was stored in the project in `project_id`. `resource_id` is the
+                agent for `codex`, and agent:name for a named sign-in, such as `claude-code:experts`. Never the sign-in. |
+                | `agent_credential.replaced` | A project's agent sign-in was replaced. |
+                | `agent_credential.deleted` | A project's agent sign-in was deleted. |
                 | `budget.updated` | A budget was set or replaced. |
                 | `budget.deleted` | A budget was removed. |
                 | `invite.created` | An owner invited an address. `details` holds `role`. |
                 | `invite.revoked` | An owner revoked an open invite. |
+                | `invite.resent` | An owner asked Meadow to email an open invite again. |
                 | `member.updated` | A person's role changed. `details` holds the new `role` and the `previous_role`. |
                 | `member.removed` | A person was removed, or left. |
                 | `access.approved` | Meadow's operators approved beta access for the account's first owner: the account was

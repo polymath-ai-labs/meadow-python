@@ -89,13 +89,26 @@ def sync_detailed(
      Invites an email address with a role. The invite lasts 7 days and is used once,
     when the person accepts it with `POST /v1/invites/{invite_id}/accept` from a
     session with that address, verified. No request joins an account by itself. A
-    person who already belongs to an account cannot accept a second one. Meadow
-    sends no email itself: Supabase sends the sign-in link when the person asks for
-    one, and the sign-up check lets an invited address in.
+    person who already belongs to an account cannot accept a second one. The
+    sign-up check lets an invited address in, and Supabase sends the sign-in link
+    when the person asks for one.
 
-    One open invite per address: a second is 409 `invite_exists`. An address
-    already in the account is 409 `already_member`. An account may send 20 invites
-    an hour (429 `invite_rate_limited`).
+    Meadow emails the invite after it is saved: the subject names the inviter and
+    the account, and the one link opens the invite page. The email never makes the
+    invite fail: `email_status` says what happened. `sent` means the mail provider
+    took it; `pending` means it is tried again with backoff, up to 5 times; `failed`
+    and `not_sent` come with `email_error`. Read the invite again with
+    `GET /v1/invites` to see a later result. Send it again with
+    `POST /v1/invites/{invite_id}/resend`.
+
+    One address gets at most 5 invite emails a day from all accounts together, and
+    an account sends at most 100 a day. Past either, the invite is made and its
+    email is not sent (`email_error` `send_failed` or `account_limit`). An address on
+    a test domain, such as `example.com`, is never emailed (`send_failed`).
+
+    One open invite per address: a second is 409 `invite_exists`, and no email is
+    sent. An address already in the account is 409 `already_member`. An account may
+    send 20 invites an hour (429 `invite_rate_limited`).
 
     People: `owner`.
 
@@ -137,13 +150,26 @@ def sync(
      Invites an email address with a role. The invite lasts 7 days and is used once,
     when the person accepts it with `POST /v1/invites/{invite_id}/accept` from a
     session with that address, verified. No request joins an account by itself. A
-    person who already belongs to an account cannot accept a second one. Meadow
-    sends no email itself: Supabase sends the sign-in link when the person asks for
-    one, and the sign-up check lets an invited address in.
+    person who already belongs to an account cannot accept a second one. The
+    sign-up check lets an invited address in, and Supabase sends the sign-in link
+    when the person asks for one.
 
-    One open invite per address: a second is 409 `invite_exists`. An address
-    already in the account is 409 `already_member`. An account may send 20 invites
-    an hour (429 `invite_rate_limited`).
+    Meadow emails the invite after it is saved: the subject names the inviter and
+    the account, and the one link opens the invite page. The email never makes the
+    invite fail: `email_status` says what happened. `sent` means the mail provider
+    took it; `pending` means it is tried again with backoff, up to 5 times; `failed`
+    and `not_sent` come with `email_error`. Read the invite again with
+    `GET /v1/invites` to see a later result. Send it again with
+    `POST /v1/invites/{invite_id}/resend`.
+
+    One address gets at most 5 invite emails a day from all accounts together, and
+    an account sends at most 100 a day. Past either, the invite is made and its
+    email is not sent (`email_error` `send_failed` or `account_limit`). An address on
+    a test domain, such as `example.com`, is never emailed (`send_failed`).
+
+    One open invite per address: a second is 409 `invite_exists`, and no email is
+    sent. An address already in the account is 409 `already_member`. An account may
+    send 20 invites an hour (429 `invite_rate_limited`).
 
     People: `owner`.
 
@@ -180,13 +206,26 @@ async def asyncio_detailed(
      Invites an email address with a role. The invite lasts 7 days and is used once,
     when the person accepts it with `POST /v1/invites/{invite_id}/accept` from a
     session with that address, verified. No request joins an account by itself. A
-    person who already belongs to an account cannot accept a second one. Meadow
-    sends no email itself: Supabase sends the sign-in link when the person asks for
-    one, and the sign-up check lets an invited address in.
+    person who already belongs to an account cannot accept a second one. The
+    sign-up check lets an invited address in, and Supabase sends the sign-in link
+    when the person asks for one.
 
-    One open invite per address: a second is 409 `invite_exists`. An address
-    already in the account is 409 `already_member`. An account may send 20 invites
-    an hour (429 `invite_rate_limited`).
+    Meadow emails the invite after it is saved: the subject names the inviter and
+    the account, and the one link opens the invite page. The email never makes the
+    invite fail: `email_status` says what happened. `sent` means the mail provider
+    took it; `pending` means it is tried again with backoff, up to 5 times; `failed`
+    and `not_sent` come with `email_error`. Read the invite again with
+    `GET /v1/invites` to see a later result. Send it again with
+    `POST /v1/invites/{invite_id}/resend`.
+
+    One address gets at most 5 invite emails a day from all accounts together, and
+    an account sends at most 100 a day. Past either, the invite is made and its
+    email is not sent (`email_error` `send_failed` or `account_limit`). An address on
+    a test domain, such as `example.com`, is never emailed (`send_failed`).
+
+    One open invite per address: a second is 409 `invite_exists`, and no email is
+    sent. An address already in the account is 409 `already_member`. An account may
+    send 20 invites an hour (429 `invite_rate_limited`).
 
     People: `owner`.
 
@@ -226,13 +265,26 @@ async def asyncio(
      Invites an email address with a role. The invite lasts 7 days and is used once,
     when the person accepts it with `POST /v1/invites/{invite_id}/accept` from a
     session with that address, verified. No request joins an account by itself. A
-    person who already belongs to an account cannot accept a second one. Meadow
-    sends no email itself: Supabase sends the sign-in link when the person asks for
-    one, and the sign-up check lets an invited address in.
+    person who already belongs to an account cannot accept a second one. The
+    sign-up check lets an invited address in, and Supabase sends the sign-in link
+    when the person asks for one.
 
-    One open invite per address: a second is 409 `invite_exists`. An address
-    already in the account is 409 `already_member`. An account may send 20 invites
-    an hour (429 `invite_rate_limited`).
+    Meadow emails the invite after it is saved: the subject names the inviter and
+    the account, and the one link opens the invite page. The email never makes the
+    invite fail: `email_status` says what happened. `sent` means the mail provider
+    took it; `pending` means it is tried again with backoff, up to 5 times; `failed`
+    and `not_sent` come with `email_error`. Read the invite again with
+    `GET /v1/invites` to see a later result. Send it again with
+    `POST /v1/invites/{invite_id}/resend`.
+
+    One address gets at most 5 invite emails a day from all accounts together, and
+    an account sends at most 100 a day. Past either, the invite is made and its
+    email is not sent (`email_error` `send_failed` or `account_limit`). An address on
+    a test domain, such as `example.com`, is never emailed (`send_failed`).
+
+    One open invite per address: a second is 409 `invite_exists`, and no email is
+    sent. An address already in the account is 409 `already_member`. An account may
+    send 20 invites an hour (429 `invite_rate_limited`).
 
     People: `owner`.
 

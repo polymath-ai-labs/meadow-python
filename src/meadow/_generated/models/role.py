@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class Role(StrEnum):
+class Role(OpenStrEnum):
     ADMIN = "admin"
     MEMBER = "member"
     OWNER = "owner"

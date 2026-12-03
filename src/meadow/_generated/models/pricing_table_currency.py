@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class PricingTableCurrency(StrEnum):
+class PricingTableCurrency(OpenStrEnum):
     USD = "USD"
 
     def __str__(self) -> str:

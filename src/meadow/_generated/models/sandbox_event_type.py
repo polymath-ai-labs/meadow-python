@@ -1,10 +1,12 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class SandboxEventType(StrEnum):
+class SandboxEventType(OpenStrEnum):
     SANDBOX_CREATING = "sandbox.creating"
     SANDBOX_FAILED = "sandbox.failed"
+    SANDBOX_PAUSED = "sandbox.paused"
     SANDBOX_PROVIDER_FAILED = "sandbox.provider_failed"
+    SANDBOX_RESUMED = "sandbox.resumed"
     SANDBOX_RUNNING = "sandbox.running"
     SANDBOX_TERMINATED = "sandbox.terminated"
 

@@ -28,7 +28,8 @@ class SandboxRouteCandidate:
         create_timeout_seconds (int): How long the create would wait on this vendor before it tries the next one.
         cost_status (str): `price_table`, `price_estimated` or `price_unknown`, as on the sandbox `cost` object.
         health (SandboxProviderHealth): What Meadow remembers about recent sandbox creates on this provider with this
-            account's key. Present for `daytona` and `modal` only. It is a circuit breaker.
+            account's key. Present for sandbox providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`) only. It is a
+            circuit breaker.
             `closed`: the provider is tried in its usual place. `open`: it failed lately, so a
             create with another provider in its route tries the other one first, until
             `retry_at`. `half_open`: one create is trying it again, and that create's result
@@ -48,6 +49,8 @@ class SandboxRouteCandidate:
         median_create_ms (int | Unset): With `sort` `latency`: the median time from Meadow's create call to running over
             this account's last 20 creates this vendor served in the past 24 hours. Left out when there were none, and with
             any other sort.
+        billing (str | Unset): `direct`: the provider bills the account behind the project's provider key. Always
+            `direct`.
     """
 
     provider: SandboxRouteCandidateProvider
@@ -60,6 +63,7 @@ class SandboxRouteCandidate:
     cost_per_hour: float | None | Unset = UNSET
     cost_reason: None | str | Unset = UNSET
     median_create_ms: int | Unset = UNSET
+    billing: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -96,6 +100,8 @@ class SandboxRouteCandidate:
 
         median_create_ms = self.median_create_ms
 
+        billing = self.billing
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -116,6 +122,8 @@ class SandboxRouteCandidate:
             field_dict["cost_reason"] = cost_reason
         if median_create_ms is not UNSET:
             field_dict["median_create_ms"] = median_create_ms
+        if billing is not UNSET:
+            field_dict["billing"] = billing
 
         return field_dict
 
@@ -165,6 +173,8 @@ class SandboxRouteCandidate:
 
         median_create_ms = d.pop("median_create_ms", UNSET)
 
+        billing = d.pop("billing", UNSET)
+
         sandbox_route_candidate = cls(
             provider=provider,
             skipped=skipped,
@@ -176,6 +186,7 @@ class SandboxRouteCandidate:
             cost_per_hour=cost_per_hour,
             cost_reason=cost_reason,
             median_create_ms=median_create_ms,
+            billing=billing,
         )
 
         sandbox_route_candidate.additional_properties = d

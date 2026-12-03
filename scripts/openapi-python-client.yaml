@@ -194,3 +194,42 @@ class_overrides:
   ProviderKeyOrderListObject:
     class_name: ListObject
     module_name: list_object
+  ListAgentCredentialsResponse200:
+    class_name: AgentCredentialList
+    module_name: agent_credential_list
+  AgentCredentialListObject:
+    class_name: ListObject
+    module_name: list_object
+  ListModalEnvironmentsResponse200:
+    class_name: ModalEnvironmentList
+    module_name: modal_environment_list
+  ModalEnvironmentListObject:
+    class_name: ListObject
+    module_name: list_object
+  SnapshotListObject:
+    class_name: ListObject
+    module_name: list_object
+  VolumeListObject:
+    class_name: ListObject
+    module_name: list_object
+  SandboxBatchObject:
+    class_name: ListObject
+    module_name: list_object
+  # A sandbox's `agent` is the same enum as the `agent` of a create and of a
+  # stored sign-in.
+  SandboxAgentType1:
+    class_name: Agent
+    module_name: agent
+  SandboxAgentType2Type1:
+    class_name: Agent
+    module_name: agent
+  SandboxAgentType3Type1:
+    class_name: Agent
+    module_name: agent
+  SandboxCreateAgent:
+    class_name: Agent
+    module_name: agent
+  # The object form of a create's top-level `gpu`: {type, count}.
+  SandboxCreateGpuType1:
+    class_name: SandboxCreateGpu
+    module_name: sandbox_create_gpu

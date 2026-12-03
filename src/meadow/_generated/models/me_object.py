@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class MeObject(StrEnum):
+class MeObject(OpenStrEnum):
     ME = "me"
 
     def __str__(self) -> str:

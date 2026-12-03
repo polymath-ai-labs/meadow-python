@@ -24,9 +24,8 @@ class NamedProviderKeyWrite:
         Attributes:
             credentials (NamedProviderKeyWriteCredentials): The vendor credential. Its fields depend on the provider, as on
                 `PUT /v1/provider-keys/{provider}`.
-            project_ids (list[str] | None | Unset): The projects that may use the key. Left out on a new key: the calling
-                API key's project, or the project in `x-meadow-project`, else 400. Left out on a replace: the key keeps its
-                projects. Null and an empty list return 400.
+            project_id (str | Unset): The project the key belongs to, as on `PUT /v1/provider-keys/{provider}`.
+            project_ids (list[str] | None | Unset): The older form of `project_id`, a list of one. Send one of the two.
             allowed_models (list[str] | None | Unset): The models the key may serve. Null means every model. Left out keeps
                 the value on a replace and means every model on a create.
             disabled (bool | Unset): True stores the key switched off.
@@ -35,6 +34,7 @@ class NamedProviderKeyWrite:
     """
 
     credentials: NamedProviderKeyWriteCredentials = _attrs_field(repr=False)
+    project_id: str | Unset = UNSET
     project_ids: list[str] | None | Unset = UNSET
     allowed_models: list[str] | None | Unset = UNSET
     disabled: bool | Unset = UNSET
@@ -44,6 +44,8 @@ class NamedProviderKeyWrite:
 
     def to_dict(self) -> dict[str, Any]:
         credentials = self.credentials.to_dict()
+
+        project_id = self.project_id
 
         project_ids: list[str] | None | Unset
         if isinstance(self.project_ids, Unset):
@@ -74,6 +76,8 @@ class NamedProviderKeyWrite:
                 "credentials": credentials,
             }
         )
+        if project_id is not UNSET:
+            field_dict["project_id"] = project_id
         if project_ids is not UNSET:
             field_dict["project_ids"] = project_ids
         if allowed_models is not UNSET:
@@ -91,6 +95,8 @@ class NamedProviderKeyWrite:
 
         d = dict(src_dict)
         credentials = NamedProviderKeyWriteCredentials.from_dict(d.pop("credentials"))
+
+        project_id = d.pop("project_id", UNSET)
 
         def _parse_project_ids(data: object) -> list[str] | None | Unset:
             if data is None:
@@ -132,6 +138,7 @@ class NamedProviderKeyWrite:
 
         named_provider_key_write = cls(
             credentials=credentials,
+            project_id=project_id,
             project_ids=project_ids,
             allowed_models=allowed_models,
             disabled=disabled,

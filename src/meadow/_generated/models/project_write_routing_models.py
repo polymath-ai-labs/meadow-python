@@ -25,16 +25,30 @@ class ProjectWriteRoutingModels:
     Attributes:
         order (list[str] | Unset): Providers to try first, in this order. An entry `provider:key` puts that key
             of the provider first among its keys. Providers not named are still tried
-            afterwards, in the default order. When neither the request nor the project
-            sets it, Meadow uses the model's own vendor, then hosts (`azure`,
-            `bedrock`, `vertex`, `fireworks`), then `openrouter`. Providers the account
-            has no key for are skipped.
+            afterwards, in the default order, unless `allow_fallbacks` is false. When
+            neither the request nor the project sets it, Meadow uses the model's own
+            vendor, then hosts (`azure`, `bedrock`, `vertex`, `fireworks`), then
+            `openrouter`. Providers the account has no key for are skipped.
+
+            With `allow_fallbacks` false, only the providers named here may serve the
+            call, as on OpenRouter ("Setting `allow_fallbacks: false` with a
+            `provider.order` list normally limits a request to the providers in that
+            list", https://openrouter.ai/docs/guides/routing/private-endpoints.md).
+            The first named provider that can serve the call is tried, and an entry
+            `provider:key` keeps the call on that key. When none can, the call returns
+            422 `no_provider_key` with `param` `provider.order`, and the message names
+            each provider and why it cannot serve. A model id with a host prefix
+            (`openrouter/`, `azure/`, `bedrock/`, `vertex/`, `fireworks/`) is not
+            restricted.
         only (list[str] | Unset): Use only these providers. Others are never tried. When the list names keys of
             a provider (`provider:key`) and not the provider alone, only those keys of it
             are used.
         ignore (list[str] | Unset): Never use these providers. An entry `provider:key` skips that key alone.
-        allow_fallbacks (bool | Unset): When false, only the first provider is tried, and the ids in `models` are not
-            tried. Default: True.
+        allow_fallbacks (bool | Unset): When false, one provider is tried and the ids in `models` are not tried.
+            With `order` set, that provider is the first one `order` names that can
+            serve the call, and no provider outside `order` is used. Without `order`,
+            it is the first provider of the route.
+             Default: True.
         sort (ModelRoutingSortBy | ModelRoutingSortOptions | Unset): Order the providers by list price, cheapest first,
             as OpenRouter's `sort`
             does (https://openrouter.ai/docs/guides/routing/provider-selection.md). Send

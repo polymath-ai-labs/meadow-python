@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class ListObject(StrEnum):
+class ListObject(OpenStrEnum):
     LIST = "list"
 
     def __str__(self) -> str:

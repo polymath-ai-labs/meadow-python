@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class UserPreferencesObject(StrEnum):
+class UserPreferencesObject(OpenStrEnum):
     USER_PREFERENCES = "user_preferences"
 
     def __str__(self) -> str:

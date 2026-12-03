@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class BudgetObject(StrEnum):
+class BudgetObject(OpenStrEnum):
     BUDGET = "budget"
 
     def __str__(self) -> str:

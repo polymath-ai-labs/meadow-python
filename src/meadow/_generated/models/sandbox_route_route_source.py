@@ -1,7 +1,7 @@
-from enum import StrEnum
+from ..open_enum import OpenStrEnum
 
 
-class SandboxRouteRouteSource(StrEnum):
+class SandboxRouteRouteSource(OpenStrEnum):
     AUTOMATIC = "automatic"
     PROJECT_DEFAULT = "project_default"
     PROJECT_SORT = "project_sort"
