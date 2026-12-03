@@ -193,3 +193,138 @@ async def test_the_sandbox_handle_reads_waits_for_and_kills_a_command() -> None:
         ("GET", f"/v1/sandboxes/{sandbox_id}/execs/{EXEC_ID}"),
     ]
     assert dict(recorder.requests[3].url.params)["wait_seconds"] == "5"
+
+
+OK_RESULT = {"exit_code": 0, "stdout": "", "stderr": "", "timed_out": False}
+
+
+def exec_deadlines(client_timeout: float | None, call: str, options: dict[str, Any]) -> float:
+    """The read timeout a blocking exec got, through ``call``: the resource or
+    the handle, on the sync or the async client."""
+    recorder = Recorder(reply(200, OK_RESULT))
+    client_options: dict[str, Any] = {} if client_timeout is None else {"timeout": client_timeout}
+    data = SandboxObject.from_dict(fixture("sandbox_running.json"))
+    if call.startswith("async"):
+
+        async def run() -> None:
+            async with async_client_for(recorder, **client_options) as client:
+                if call == "async handle":
+                    await meadow.AsyncSandbox(client, data).exec("make", **options)
+                else:
+                    await client.sandboxes.exec(SANDBOX, "make", **options)
+
+        asyncio.run(run())
+    else:
+        client = client_for(recorder, **client_options)
+        if call == "sync handle":
+            meadow.Sandbox(client, data).exec("make", **options)
+        else:
+            client.sandboxes.exec(SANDBOX, "make", **options)
+    timeout = recorder.requests[0].extensions["timeout"]
+    assert timeout["read"] == timeout["write"] == timeout["pool"]
+    return float(timeout["read"])
+
+
+CALLS = ["sync resource", "sync handle", "async resource", "async handle"]
+
+
+@pytest.mark.parametrize("call", CALLS)
+@pytest.mark.parametrize(
+    ("client_timeout", "options", "want"),
+    [
+        (None, {}, 630.0),
+        (90.0, {}, 630.0),
+        (20.0, {"timeout_seconds": 3600}, 3630.0),
+        (None, {"timeout_seconds": 86400 * 7}, 86400 * 7 + 30.0),
+        (90.0, {"timeout": 5.0}, 5.0),
+    ],
+)
+def test_a_blocking_exec_waits_the_server_limit_on_every_path(
+    call: str, client_timeout: float | None, options: dict[str, Any], want: float
+) -> None:
+    """Meadow kills a command after timeout_seconds (600 when left out, with no
+    upper bound), so the client waits that long plus 30 seconds, over a
+    shorter client timeout, unless the call passes its own ``timeout``."""
+    assert exec_deadlines(client_timeout, call, options) == pytest.approx(want, abs=0.5)
+
+
+def read_request(conn: socket.socket) -> None:
+    """Read a whole request, headers and body, so that closing the socket
+    later sends FIN and not RST, which would drop the last events."""
+    data = b""
+    while b"\r\n\r\n" not in data:
+        data += conn.recv(65536)
+    head, body = data.split(b"\r\n\r\n", 1)
+    length = next(
+        (int(line.split(b":", 1)[1]) for line in head.split(b"\r\n") if line.lower().startswith(b"content-length:")),
+        0,
+    )
+    while len(body) < length:
+        body += conn.recv(65536)
+
+
+def keepalive_stream_server(quiet_for: float, every: float) -> tuple[str, threading.Event]:
+    """A local server that answers an exec stream with keepalive comments every
+    ``every`` seconds for ``quiet_for`` seconds, then an exit event."""
+    listener = socket.socket()
+    listener.bind(("127.0.0.1", 0))
+    listener.listen(4)
+    done = threading.Event()
+
+    def serve() -> None:
+        listener.settimeout(5)
+        try:
+            conn, _ = listener.accept()
+        except OSError:
+            listener.close()
+            return
+        read_request(conn)
+        conn.sendall(b"HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\nconnection: close\r\n\r\n")
+        ends = time.monotonic() + quiet_for
+        while time.monotonic() < ends and not done.is_set():
+            time.sleep(every)
+            conn.sendall(b": keepalive\n\n")
+        conn.sendall(b'event: stdout\ndata: "done\\n"\n\n' + EXIT)
+        conn.close()
+        listener.close()
+
+    threading.Thread(target=serve, daemon=True).start()
+    return f"http://127.0.0.1:{listener.getsockname()[1]}", done
+
+
+def test_a_quiet_stream_with_keepalives_outlives_the_client_timeout() -> None:
+    """The stream runs five times longer than the client's ``timeout`` and three
+    times longer than its idle timeout, with keepalives in between: it is not cut.
+    Scaled down from 90 seconds and 15-second keepalives."""
+    url, done = keepalive_stream_server(quiet_for=2.5, every=0.1)
+    client = meadow.Meadow(api_key=API_KEY, base_url=url, timeout=0.5)
+    try:
+        started = time.monotonic()
+        events = list(client.sandboxes.exec_stream(SANDBOX, "sleep 610; echo done", idle_timeout=0.8))
+        assert time.monotonic() - started >= 2.4
+    finally:
+        done.set()
+        client.close()
+    assert [e.event for e in events] == ["stdout", "exit"]
+
+
+def test_a_quiet_stream_with_keepalives_outlives_the_client_timeout_async() -> None:
+    url, done = keepalive_stream_server(quiet_for=2.5, every=0.1)
+
+    async def run() -> list[str]:
+        async with meadow.AsyncMeadow(api_key=API_KEY, base_url=url, timeout=0.5) as client:
+            return [e.event async for e in client.sandboxes.exec_stream(SANDBOX, "x", idle_timeout=0.8)]
+
+    try:
+        assert asyncio.run(run()) == ["stdout", "exit"]
+    finally:
+        done.set()
+
+
+@pytest.mark.parametrize("client_timeout", [None, 90.0])
+def test_exec_stream_has_no_total_deadline(client_timeout: float | None) -> None:
+    recorder = Recorder(reply(200, EXIT, SSE))
+    options: dict[str, Any] = {} if client_timeout is None else {"timeout": client_timeout}
+    list(client_for(recorder, **options).sandboxes.exec_stream(SANDBOX, "make"))
+    timeout = recorder.requests[0].extensions["timeout"]
+    assert timeout["read"] == 120.0 and timeout["write"] is None and timeout["pool"] is None
