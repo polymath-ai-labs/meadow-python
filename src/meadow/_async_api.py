@@ -1697,6 +1697,7 @@ def _check_batch(client: AsyncMeadow, batch: Any, sent: tuple[str, ...]) -> list
     for item in items:
         sandbox = item.sandbox if not isinstance(item.sandbox, Unset) else None
         if sandbox is not None and _status(sandbox) != "failed":
+            sandbox._request_id = request_id
             started.append(sandbox.id)
             sandboxes.append(sandbox)
         else:

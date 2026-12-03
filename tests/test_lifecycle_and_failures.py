@@ -145,18 +145,21 @@ def test_a_snapshot_with_wait_sends_the_wait_and_holds_longer() -> None:
     assert request.extensions["timeout"]["read"] == pytest.approx(150, abs=1)
 
 
-def test_a_snapshot_without_a_key_is_not_resent_after_a_5xx() -> None:
-    recorder = Recorder(reply(500, {"error": {"message": "boom"}}))
-    client = client_for(recorder)
+def test_a_snapshot_is_resent_after_a_5xx_only_with_an_idempotency_key(no_sleep: list[float]) -> None:
+    keyed = Recorder(*[reply(500, {}) for _ in range(3)])
     with pytest.raises(meadow.InternalServerError):
-        client.sandboxes.snapshot(SANDBOX, extra_headers={"Idempotency-Key": "k"}, max_retries=0)
+        client_for(keyed).sandboxes.snapshot(SANDBOX)
+    assert len(keyed.requests) == 3
+    assert len({r.headers["idempotency-key"] for r in keyed.requests}) == 1
+    unkeyed = Recorder(*[reply(500, {}) for _ in range(3)])
     session = meadow.Meadow(
         session_token="sess_00000000000000000000",
         base_url="https://meadow.test",
-        http_client=httpx.Client(transport=httpx.MockTransport(Recorder(reply(500, {})))),
+        http_client=httpx.Client(transport=httpx.MockTransport(unkeyed)),
     )
     with pytest.raises(meadow.InternalServerError):
         session.sandboxes.snapshot(SANDBOX)
+    assert len(unkeyed.requests) == 1 and "idempotency-key" not in unkeyed.requests[0].headers
 
 
 # Snapshot waits
@@ -366,6 +369,7 @@ def test_create_batch_sends_count_and_returns_every_copy() -> None:
     recorder = Recorder(reply(202, batch({"index": 1, "sandbox": two, "error": None}, {"index": 0, "sandbox": one})))
     copies = client_for(recorder).sandboxes.create_batch(count=2, snapshot_id="snap_1", wait=True)
     assert [c.id for c in copies] == ["sbx_000000000000000000000001", "sbx_000000000000000000000002"]
+    assert {c._request_id for c in copies} == {"req_000000000000000000000001"}
     assert sent(recorder.requests[0]) == {"count": 2, "snapshot_id": "snap_1"}
     assert recorder.requests[0].headers["idempotency-key"]
 
