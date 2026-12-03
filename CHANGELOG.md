@@ -2,7 +2,7 @@
 
 All notable changes to this project are written here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Until 1.0.0 a minor version can break the API.
 
-## [0.2.0] - 2026-12-01
+## Unreleased
 
 Generated from the Meadow API spec at commit c09b841c2bf696d9ddc374509170953de38dd6b2. Meadow's API changed so that a provider key belongs to one project.
 
