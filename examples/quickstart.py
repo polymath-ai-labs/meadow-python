@@ -18,8 +18,8 @@ with Meadow() as client:
         print("exit code", result.exit_code)
         print(result.stdout, end="")
 
-        sandbox.upload_file("/tmp/hello.txt", "hello from your machine\n")
-        print(sandbox.download_file("/tmp/hello.txt").decode(), end="")
+        sandbox.files.write("/tmp/hello.txt", "hello from your machine\n")
+        print(sandbox.files.read_text("/tmp/hello.txt"), end="")
 
         for event in sandbox.exec_stream("for i in 1 2 3; do echo line $i; sleep 1; done"):
             if event.event == "stdout":

@@ -13,6 +13,9 @@ unchanged.
 - SSH access: `username`, which the API says is the credential on Daytona.
 - Port access: `url`.
 - A live desktop link: `url` and `websocket_url`, which are bearer links.
+- A signed file link: `url`, `ticket` and `header`, which are bearer links.
+- File content read or written in bulk: `content` and `content_base64`.
+- A stored egress or MCP secret being written: `value`.
 - Whole maps of unknown properties: stored vendor credentials, environment
   maps and port access headers.
 
@@ -44,6 +47,11 @@ PER_FILE = {
     "ssh_access.py": ("username",),
     "port_access.py": ("url",),
     "desktop_stream.py": ("url", "websocket_url"),
+    "file_link.py": ("url", "ticket", "header"),
+    "file_bulk_read_entry.py": ("content", "content_base64"),
+    "file_bulk_write_entry.py": ("content", "content_base64"),
+    "egress_secret_put.py": ("value",),
+    "mcp_secret_put.py": ("value",),
 }
 WHOLE_CLASS = (
     "provider_key_write_credentials.py",

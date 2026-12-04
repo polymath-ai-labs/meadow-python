@@ -13,6 +13,8 @@ T = TypeVar("T", bound="SandboxCreateEnv")
 class SandboxCreateEnv:
     """Environment variables for every command in the sandbox. Keys must not be empty. Values are never returned by the
     API.
+    Meadow does not set `MEADOW_BASE_URL` or `MEADOW_API_KEY` in a sandbox: to let code in it call Meadow, mint a narrow
+    key with `POST /v1/keys` and pass both here.
 
     """
 

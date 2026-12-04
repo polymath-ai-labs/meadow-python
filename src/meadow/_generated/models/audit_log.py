@@ -57,6 +57,13 @@ class AuditLog:
                 | `provider_key.copied` | A provider key was copied into the project in `project_id`. Written until 2026-12-01,
                 when copying keys between projects was removed; older entries keep it. |
                 | `provider_key.deleted` | A provider key was deleted. |
+                | `provider_key.zdr_attested` | A provider key's zero data retention attestation was made or replaced.
+                `details.values` holds `zdr_attestation` and `previous_zdr_attestation`: `basis`, `covers`, `terms_version`,
+                `state` and any `program`. |
+                | `provider_key.zdr_attestation_removed` | A provider key's attestation was removed, by an owner or, with
+                `details.values.reason` `credential_replaced`, by replacing the key's credential. |
+                | `provider_key.zdr_contradicted` | A Meadow check read a provider setting that contradicts the key's
+                attestation. `actor.type` is `system`, and `details.values.checks` holds each setting and its result. |
                 | `provider_key.updated` | A `PATCH` of a provider key that changed nothing, or only its projects. Before
                 2026-12-01, every provider key change but a check and a delete, with a null `project_id`. |
                 | `agent_credential.created` | An agent sign-in was stored in the project in `project_id`. `resource_id` is the
@@ -80,8 +87,42 @@ class AuditLog:
                 session, and `details` holds `role`. |
                 | `sandbox.stopped_at_limit` | Meadow deleted a running sandbox because a key with `limit_action`
                 `stop_sandboxes` spent its `limit`. |
+                | `sandbox.desktop_session` | A live desktop session Meadow carried (`meadow_proxy`) ended. `details.values`
+                holds the session id, provider, `view_only`, start and end, the bytes carried each way and the close reason. The
+                actor is the key or person that asked for the link. |
+                | `sandbox.desktop.recording_started` | A key or person started a screen recording of a sandbox. The resource is
+                the sandbox, and `details.values` holds `recording_id` and `provider`. Never a frame. |
+                | `sandbox.desktop.recording_stopped` | A key or person stopped a screen recording. The resource is the sandbox,
+                and `details.values` holds `recording_id`, `provider` and `duration_seconds`. |
+                | `sandbox.file_link_created` | A signed file link was made with `POST /v1/sandboxes/{sandbox_id}/files/sign`.
+                `details.values` holds the ticket id, path, operation, `max_bytes`, mode and expiry, never the ticket or a
+                provider URL. |
+                | `sandbox.file_transfer` | A signed file link was used and its transfer ended. `details.values` holds the
+                ticket id, path, operation, the bytes carried and the outcome. The actor is the key that asked for the link. |
+                | `sandbox.file_links_revoked` | Every Meadow file link of a sandbox was revoked. `details.values.revoked` is
+                how many. |
+                | `sandbox.exec.attached` | A socket attached to a `tty` exec. The resource is the sandbox, and `details.values`
+                holds the session id, `exec_id`, provider and `mode`. The actor is the key that asked for the ticket. |
+                | `sandbox.exec.detached` | A socket attached to a `tty` exec closed. `details.values` holds the session id,
+                `exec_id`, provider, `mode`, start and end, the bytes carried each way and the close reason. Never what was
+                typed or printed. |
                 | `sandbox.stopped_at_egress_cap` | Meadow deleted a running sandbox that reached its `max_egress_gb`, because
                 its provider refused to block its network. |
+                | `sandbox.port.published` | A sandbox port was made public. The resource is the sandbox, and `details.values`
+                holds `port`, `provider`, `ttl_seconds`, `expires_at` and `cors_origin_count`. No URL or token. |
+                | `sandbox.port.unpublished` | A sandbox port's public access was ended. The resource is the sandbox, and
+                `details.values` holds `port` and `provider`. |
+                | `sandbox.forked` | A key forked a running sandbox. The resource is the source sandbox, and `details.values`
+                holds `fork_ids`, `count` and `provider`. |
+                | `sandbox.resized` | A key resized a sandbox, in place or on resume (behind `sandbox-resize`). `details.values`
+                holds `old_resources`, `new_resources` and `on_next_start`. |
+                | `sandbox.sidecar_created` | A sidecar was declared at create (`details.values.at_create` is true) or started
+                again. The resource is the sandbox, and `details.values` holds the `sidecar` name, `image`, `hold`, `network`
+                and `provider_secrets` names, never its command. |
+                | `sandbox.sidecar_exec` | A command ran in a sidecar. `details.values` holds the `sidecar` name and the
+                `exit_code`, never the command or its output. |
+                | `sandbox.sidecar_terminated` | A sidecar was terminated. `details.values` holds the `sidecar` name and whether
+                it was the `relay`. |
             effective_at (datetime.datetime): When the change was made.
             actor (AuditLogActor): Who made the change.
             project_id (None | str): The project the change is about. Null for a change to the account, such as a provider

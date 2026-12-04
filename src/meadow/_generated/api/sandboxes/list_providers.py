@@ -74,7 +74,10 @@ def sync_detailed(
 
     A capability is listed for a configuration only after Meadow tested it live on
     that provider. `access` is `direct` when the key's project stores a usable key for
-    the provider, and `unavailable` otherwise.
+    the provider, and `unavailable` otherwise. A provider outside the
+    `allowed_sandbox_providers` of the calling key or of a key above it is
+    `not_allowed`, with no configurations, whether or not the project stores a key
+    for it.
 
     Scope: `sandboxes`.
 
@@ -108,7 +111,10 @@ def sync(
 
     A capability is listed for a configuration only after Meadow tested it live on
     that provider. `access` is `direct` when the key's project stores a usable key for
-    the provider, and `unavailable` otherwise.
+    the provider, and `unavailable` otherwise. A provider outside the
+    `allowed_sandbox_providers` of the calling key or of a key above it is
+    `not_allowed`, with no configurations, whether or not the project stores a key
+    for it.
 
     Scope: `sandboxes`.
 
@@ -138,7 +144,10 @@ async def asyncio_detailed(
 
     A capability is listed for a configuration only after Meadow tested it live on
     that provider. `access` is `direct` when the key's project stores a usable key for
-    the provider, and `unavailable` otherwise.
+    the provider, and `unavailable` otherwise. A provider outside the
+    `allowed_sandbox_providers` of the calling key or of a key above it is
+    `not_allowed`, with no configurations, whether or not the project stores a key
+    for it.
 
     Scope: `sandboxes`.
 
@@ -170,7 +179,10 @@ async def asyncio(
 
     A capability is listed for a configuration only after Meadow tested it live on
     that provider. `access` is `direct` when the key's project stores a usable key for
-    the provider, and `unavailable` otherwise.
+    the provider, and `unavailable` otherwise. A provider outside the
+    `allowed_sandbox_providers` of the calling key or of a key above it is
+    `not_allowed`, with no configurations, whether or not the project stores a key
+    for it.
 
     Scope: `sandboxes`.
 

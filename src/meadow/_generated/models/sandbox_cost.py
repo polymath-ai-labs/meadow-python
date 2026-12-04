@@ -23,17 +23,19 @@ class SandboxCost:
     figure of Meadow's own is `egress_cost`, kept apart.
 
     - `provider_reported`: `cost` is the sum of what the vendor billed, read from
-      the vendor after the sandbox ended. Daytona and Modal report dollars per
+      the vendor after the sandbox ended. Daytona, Modal and Blaxel report dollars per
       sandbox. `cost_reason` is `vendor_never_started` when the vendor billed nothing
       because no sandbox started there.
     - `price_unknown`: `cost` is null. Unknown never means free. `cost_reason`
       says why: `running` (the sandbox has not ended), `awaiting_vendor` (it has
       ended and Meadow has not yet read the vendor's figure: Daytona's and
-      Modal's are usually readable within minutes), `vendor_window_unavailable` (it has ended and
+      Modal's are usually readable within minutes, Blaxel's 30 minutes after the end), `vendor_window_unavailable` (it
+    has ended and
       Meadow can no longer read the vendor's figure: the account stores no key for
       the vendor, or the sandbox ended more than 4 days ago),
-      `vendor_reports_no_sandbox_cost` (the vendor bills per app and hour, not per
-      sandbox: no current vendor), or `not_recorded` (no usage
+      `vendor_reports_no_sandbox_cost` (this provider does not report a cost per
+      sandbox to Meadow: every provider but Daytona, Modal and Blaxel, and a Daytona
+      macOS sandbox), or `not_recorded` (no usage
       record exists yet, or the create never reached a vendor). When one vendor
       sandbox of the create has no cost, `cost` is null for the whole sandbox.
 

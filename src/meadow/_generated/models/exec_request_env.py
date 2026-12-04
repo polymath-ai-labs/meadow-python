@@ -11,7 +11,11 @@ T = TypeVar("T", bound="ExecRequestEnv")
 
 @_attrs_define
 class ExecRequestEnv:
-    """Extra environment variables for this command, added to the sandbox's own. Keys must not be empty or contain `=`."""
+    """Extra environment variables for this command, added to the sandbox's own. Names are shell variable names and must
+    not start with `MEADOW_EXEC_ENV_`. Meadow passes the values in the provider's own exec call, never in a command line
+    or a file in the sandbox.
+
+    """
 
     additional_properties: dict[str, str] = _attrs_field(init=False, factory=dict, repr=False)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)

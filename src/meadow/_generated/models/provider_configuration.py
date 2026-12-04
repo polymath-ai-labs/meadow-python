@@ -29,6 +29,11 @@ class ProviderConfiguration:
             macOS, where Apple's licence leases a Mac for at least 24 hours. Such a
             configuration takes a create only with its `os` and
             `reservation.accept_minimum_charge: true`. Null for the others.
+        regions (list[str] | Unset): The regions a create's `region` may name on this configuration, in the
+            provider's own names: Daytona's targets, Modal's regions, Vercel's region codes
+            and Blaxel's region codes. The same name on two providers is each provider's
+            own region. Empty when the configuration takes no region. Present only where
+            the `sandbox-region` feature flag is on.
         network_usage (ProviderConfigurationNetworkUsage | Unset): `measured`: Meadow reads a sandbox's network counters
             on this configuration, so
             its sandboxes show `network_usage` bytes, are charged egress and obey
@@ -43,6 +48,7 @@ class ProviderConfiguration:
     max_timeout_seconds: int | None
     capabilities: list[str]
     reserved_period_seconds: int | None | Unset = UNSET
+    regions: list[str] | Unset = UNSET
     network_usage: ProviderConfigurationNetworkUsage | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
@@ -65,6 +71,10 @@ class ProviderConfiguration:
         else:
             reserved_period_seconds = self.reserved_period_seconds
 
+        regions: list[str] | Unset = UNSET
+        if not isinstance(self.regions, Unset):
+            regions = self.regions
+
         network_usage: str | Unset = UNSET
         if not isinstance(self.network_usage, Unset):
             network_usage = self.network_usage.value
@@ -82,6 +92,8 @@ class ProviderConfiguration:
         )
         if reserved_period_seconds is not UNSET:
             field_dict["reserved_period_seconds"] = reserved_period_seconds
+        if regions is not UNSET:
+            field_dict["regions"] = regions
         if network_usage is not UNSET:
             field_dict["network_usage"] = network_usage
 
@@ -114,6 +126,8 @@ class ProviderConfiguration:
 
         reserved_period_seconds = _parse_reserved_period_seconds(d.pop("reserved_period_seconds", UNSET))
 
+        regions = cast(list[str], d.pop("regions", UNSET))
+
         _network_usage = d.pop("network_usage", UNSET)
         network_usage: ProviderConfigurationNetworkUsage | Unset
         if isinstance(_network_usage, Unset):
@@ -128,6 +142,7 @@ class ProviderConfiguration:
             max_timeout_seconds=max_timeout_seconds,
             capabilities=capabilities,
             reserved_period_seconds=reserved_period_seconds,
+            regions=regions,
             network_usage=network_usage,
         )
 

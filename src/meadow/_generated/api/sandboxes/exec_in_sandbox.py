@@ -199,8 +199,11 @@ def sync_detailed(
       exit, the sandbox ends, or you `DELETE` that background command. A timeout
       ends the command's whole process group. A `DELETE` also ends what the command
       left, as `DELETE /v1/sandboxes/{sandbox_id}/execs/{exec_id}` describes. The
-      command and its children get the environment variable `MEADOW_EXEC_ID` with
-      the exec id.
+      command and its children get the environment variable `MEADOW_EXEC_ID`. For a
+      background command it is the exec id. A foreground or streamed command has no
+      exec id, so it gets an id that starts with `fg_` and that no other running
+      command in the sandbox has. On Modal, foreground and streamed commands do not
+      get `MEADOW_EXEC_ID`.
     - A command is finished when the command itself exits, also when a process it
       left behind still holds its `stdout` or `stderr` open. Meadow waits up to
       about one second for that output and then stops recording. What such a
@@ -345,8 +348,11 @@ def sync(
       exit, the sandbox ends, or you `DELETE` that background command. A timeout
       ends the command's whole process group. A `DELETE` also ends what the command
       left, as `DELETE /v1/sandboxes/{sandbox_id}/execs/{exec_id}` describes. The
-      command and its children get the environment variable `MEADOW_EXEC_ID` with
-      the exec id.
+      command and its children get the environment variable `MEADOW_EXEC_ID`. For a
+      background command it is the exec id. A foreground or streamed command has no
+      exec id, so it gets an id that starts with `fg_` and that no other running
+      command in the sandbox has. On Modal, foreground and streamed commands do not
+      get `MEADOW_EXEC_ID`.
     - A command is finished when the command itself exits, also when a process it
       left behind still holds its `stdout` or `stderr` open. Meadow waits up to
       about one second for that output and then stops recording. What such a
@@ -486,8 +492,11 @@ async def asyncio_detailed(
       exit, the sandbox ends, or you `DELETE` that background command. A timeout
       ends the command's whole process group. A `DELETE` also ends what the command
       left, as `DELETE /v1/sandboxes/{sandbox_id}/execs/{exec_id}` describes. The
-      command and its children get the environment variable `MEADOW_EXEC_ID` with
-      the exec id.
+      command and its children get the environment variable `MEADOW_EXEC_ID`. For a
+      background command it is the exec id. A foreground or streamed command has no
+      exec id, so it gets an id that starts with `fg_` and that no other running
+      command in the sandbox has. On Modal, foreground and streamed commands do not
+      get `MEADOW_EXEC_ID`.
     - A command is finished when the command itself exits, also when a process it
       left behind still holds its `stdout` or `stderr` open. Meadow waits up to
       about one second for that output and then stops recording. What such a
@@ -630,8 +639,11 @@ async def asyncio(
       exit, the sandbox ends, or you `DELETE` that background command. A timeout
       ends the command's whole process group. A `DELETE` also ends what the command
       left, as `DELETE /v1/sandboxes/{sandbox_id}/execs/{exec_id}` describes. The
-      command and its children get the environment variable `MEADOW_EXEC_ID` with
-      the exec id.
+      command and its children get the environment variable `MEADOW_EXEC_ID`. For a
+      background command it is the exec id. A foreground or streamed command has no
+      exec id, so it gets an id that starts with `fg_` and that no other running
+      command in the sandbox has. On Modal, foreground and streamed commands do not
+      get `MEADOW_EXEC_ID`.
     - A command is finished when the command itself exits, also when a process it
       left behind still holds its `stdout` or `stderr` open. Meadow waits up to
       about one second for that output and then stops recording. What such a

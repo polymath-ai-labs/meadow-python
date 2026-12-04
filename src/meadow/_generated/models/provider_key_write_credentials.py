@@ -13,7 +13,17 @@ T = TypeVar("T", bound="ProviderKeyWriteCredentials")
 class ProviderKeyWriteCredentials:
     """The vendor credential. Its fields depend on the provider.
 
-    - `anthropic`, `openai`, `google`, `xai`, `openrouter`, `fireworks`, `deepseek`: `{api_key}`.
+    - `google`, `deepseek`: `{api_key}`.
+    - `openai`: `{api_key}`, and optionally `organization`, `project` and
+      `region` (`us` or `eu`).
+    - `anthropic`: `{api_key}`, and optionally `workspace_id`.
+    - `xai`: `{api_key}`, and optionally `region` (`us`), or
+      `client_cert_pem` and `client_key_pem` for xAI's mTLS host.
+    - `fireworks`: `{api_key}`, and optionally `region` (`us`) and
+      `account_id`.
+    - `openrouter`: `{api_key}`, and optionally `region` (`us` or `eu`).
+      The optional fields are admin settings sent on every call, as
+      `PUT /v1/provider-keys/{provider}` describes.
     - `azure`: `{api_key, endpoint, deployments}`, and optionally `api_version`
       and `deployment_types` (deployment name to Azure's deployment type code,
       such as `GlobalStandard`; only a `GlobalStandard` deployment is priced).
@@ -45,7 +55,11 @@ class ProviderKeyWriteCredentials:
       account's own project when the account has
       `aiplatform.endpoints.predict` there. `region` is `global`, the
       multi-regions `us` or `eu`, or a single region such as `us-east5`. The
-      `token_uri` inside `service_account_json` is ignored.
+      `token_uri` inside `service_account_json` is ignored. Or `auth`
+      `access_token`, `workload_identity` or `express_api_key` with the
+      fields of that mode, and optionally `tuned_endpoints`, as
+      `PUT /v1/provider-keys/{provider}` describes. The enterprise
+      fields need the `model-enterprise-auth-pt` flag.
     - `daytona`: `{api_key}`, and optionally `organization_id`.
     - `modal`: `{token_id, token_secret}`, and optionally `environment`.
     - `e2b`: `{api_key}`, an E2B project API key.
@@ -53,7 +67,8 @@ class ProviderKeyWriteCredentials:
     - `vercel`: `{token, team_id, project_id}`, a Vercel access token with access to the team, the team id and the id or
     name of the project that holds the sandboxes.
     - `instabox`: `{api_key}`, an InstaBox API key.
-    - `boat`: `{api_key}`, a Boat API key (`boat_...`).
+    - `boat`: `{api_key}`, and optionally `org`, a Boat API key (`boat_...`) and the Boat organization wallet that pays
+    for its sandboxes (behind `sandbox-native-extras-v2`).
     - `primeintellect`: `{api_key}`, and optionally `team_id`, a Prime Intellect API key and the team its sandboxes go
     to.
 

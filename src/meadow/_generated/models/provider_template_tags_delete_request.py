@@ -1,59 +1,57 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, TypeVar
+from typing import Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
-from ..types import UNSET, Unset
-
-T = TypeVar("T", bound="ImageCreateRegistryAuth")
+T = TypeVar("T", bound="ProviderTemplateTagsDeleteRequest")
 
 
 @_attrs_define
-class ImageCreateRegistryAuth:
-    """Login for a private base image. Both fields are required when it is sent. Not supported on Daytona.
-
+class ProviderTemplateTagsDeleteRequest:
+    """
     Attributes:
-        username (str | Unset): The registry user name.
-        password (str | Unset): The registry password or token. Never returned.
+        template (str): Template name.
+        tags (list[str]):
     """
 
-    username: str | Unset = UNSET
-    password: str | Unset = _attrs_field(default=UNSET, repr=False)
+    template: str
+    tags: list[str]
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
-        username = self.username
+        template = self.template
 
-        password = self.password
+        tags = self.tags
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
-        field_dict.update({})
-        if username is not UNSET:
-            field_dict["username"] = username
-        if password is not UNSET:
-            field_dict["password"] = password
+        field_dict.update(
+            {
+                "template": template,
+                "tags": tags,
+            }
+        )
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        username = d.pop("username", UNSET)
+        template = d.pop("template")
 
-        password = d.pop("password", UNSET)
+        tags = cast(list[str], d.pop("tags"))
 
-        image_create_registry_auth = cls(
-            username=username,
-            password=password,
+        provider_template_tags_delete_request = cls(
+            template=template,
+            tags=tags,
         )
 
-        image_create_registry_auth.additional_properties = d
-        return image_create_registry_auth
+        provider_template_tags_delete_request.additional_properties = d
+        return provider_template_tags_delete_request
 
     @property
     def additional_keys(self) -> list[str]:

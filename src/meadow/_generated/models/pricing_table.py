@@ -10,9 +10,17 @@ from ..models.pricing_table_currency import PricingTableCurrency
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
+    from ..models.pricing_cache_storage import PricingCacheStorage
+    from ..models.pricing_image import PricingImage
     from ..models.pricing_model import PricingModel
     from ..models.pricing_modifier import PricingModifier
+    from ..models.pricing_operation import PricingOperation
+    from ..models.pricing_realtime import PricingRealtime
+    from ..models.pricing_rerank import PricingRerank
+    from ..models.pricing_reserved_machine import PricingReservedMachine
     from ..models.pricing_sandbox import PricingSandbox
+    from ..models.pricing_sandbox_class import PricingSandboxClass
+    from ..models.pricing_speech import PricingSpeech
     from ..models.pricing_table_prices_as_of import PricingTablePricesAsOf
     from ..models.pricing_tool import PricingTool
     from ..models.pricing_unpriced_provider import PricingUnpricedProvider
@@ -40,9 +48,32 @@ class PricingTable:
             tools (list[PricingTool]):
             modifiers (list[PricingModifier]):
             sandboxes (list[PricingSandbox]):
+            images (list[PricingImage] | Unset): Per-image prices of `POST /v1/images/generations`, which is behind the
+                `model-image-generation` flag.
+            speech (list[PricingSpeech] | Unset): Per-character prices of `POST /v1/audio/speech`, which is behind the
+                `model-audio` flag.
+            reserved_machines (list[PricingReservedMachine] | Unset): What a sandbox on a machine bought for a fixed period,
+                such as a Daytona Mac, may be billed on top of the machine while it runs (ADR 0091). The machine's own price is
+                not here. A row with `confirmed` false is not settled by a provider bill: the Daytona Mac rows are 0 until a
+                Daytona bill shows whether a sandbox on a reserved Mac costs more than the Mac, and until then a macOS create
+                under a dollar limit or a hard budget is refused with 403 `key_spend_price_unknown`.
+            sandbox_classes (list[PricingSandboxClass] | Unset): Sandbox classes a provider bills apart from its `sandboxes`
+                row, such as a Linux sandbox on Daytona's v2 API. A row with `confirmed` false is not settled by a provider
+                bill, and until it is, a create of that class under a dollar limit or a hard budget is refused with 403
+                `key_spend_price_unknown`.
             unpriced_providers (list[PricingUnpricedProvider] | Unset): Model providers whose calls Meadow stores with no
                 cost on purpose, and why. A call through one has `cost_status` `price_unknown` with this `reason` as
                 `cost_reason`, and a key with a dollar limit refuses a route that includes it.
+            reranks (list[PricingRerank] | Unset): The prices of the models `POST /v1/rerank` serves. A row has
+                `per_million_tokens` or `per_search`. A row with `confirmed` false is a placeholder no provider bill has
+                settled.
+            realtime (list[PricingRealtime] | Unset): Realtime socket prices for POST /v1/realtime/sessions. Every row is a
+                placeholder until a live billing proof.
+            cache_storage (list[PricingCacheStorage] | Unset): Storage prices of Gemini explicit context caches (`POST
+                /v1beta/cachedContents`), per million cached tokens per hour. Every row is a placeholder until a provider bill
+                confirms it.
+            operations (list[PricingOperation] | Unset): Prices of the provider operation routes (video, Rune, OCR, Lyria,
+                Virtual Try-On), each in its `unit`. Every row is a placeholder until a provider bill confirms it.
     """
 
     version: str
@@ -55,7 +86,15 @@ class PricingTable:
     tools: list[PricingTool]
     modifiers: list[PricingModifier]
     sandboxes: list[PricingSandbox]
+    images: list[PricingImage] | Unset = UNSET
+    speech: list[PricingSpeech] | Unset = UNSET
+    reserved_machines: list[PricingReservedMachine] | Unset = UNSET
+    sandbox_classes: list[PricingSandboxClass] | Unset = UNSET
     unpriced_providers: list[PricingUnpricedProvider] | Unset = UNSET
+    reranks: list[PricingRerank] | Unset = UNSET
+    realtime: list[PricingRealtime] | Unset = UNSET
+    cache_storage: list[PricingCacheStorage] | Unset = UNSET
+    operations: list[PricingOperation] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -92,12 +131,68 @@ class PricingTable:
             sandboxes_item = sandboxes_item_data.to_dict()
             sandboxes.append(sandboxes_item)
 
+        images: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.images, Unset):
+            images = []
+            for images_item_data in self.images:
+                images_item = images_item_data.to_dict()
+                images.append(images_item)
+
+        speech: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.speech, Unset):
+            speech = []
+            for speech_item_data in self.speech:
+                speech_item = speech_item_data.to_dict()
+                speech.append(speech_item)
+
+        reserved_machines: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.reserved_machines, Unset):
+            reserved_machines = []
+            for reserved_machines_item_data in self.reserved_machines:
+                reserved_machines_item = reserved_machines_item_data.to_dict()
+                reserved_machines.append(reserved_machines_item)
+
+        sandbox_classes: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.sandbox_classes, Unset):
+            sandbox_classes = []
+            for sandbox_classes_item_data in self.sandbox_classes:
+                sandbox_classes_item = sandbox_classes_item_data.to_dict()
+                sandbox_classes.append(sandbox_classes_item)
+
         unpriced_providers: list[dict[str, Any]] | Unset = UNSET
         if not isinstance(self.unpriced_providers, Unset):
             unpriced_providers = []
             for unpriced_providers_item_data in self.unpriced_providers:
                 unpriced_providers_item = unpriced_providers_item_data.to_dict()
                 unpriced_providers.append(unpriced_providers_item)
+
+        reranks: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.reranks, Unset):
+            reranks = []
+            for reranks_item_data in self.reranks:
+                reranks_item = reranks_item_data.to_dict()
+                reranks.append(reranks_item)
+
+        realtime: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.realtime, Unset):
+            realtime = []
+            for realtime_item_data in self.realtime:
+                realtime_item = realtime_item_data.to_dict()
+                realtime.append(realtime_item)
+
+        cache_storage: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.cache_storage, Unset):
+            cache_storage = []
+            for cache_storage_item_data in self.cache_storage:
+                cache_storage_item = cache_storage_item_data.to_dict()
+                cache_storage.append(cache_storage_item)
+
+        operations: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.operations, Unset):
+            operations = []
+            for operations_item_data in self.operations:
+                operations_item = operations_item_data.to_dict()
+                operations.append(operations_item)
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -115,16 +210,40 @@ class PricingTable:
                 "sandboxes": sandboxes,
             }
         )
+        if images is not UNSET:
+            field_dict["images"] = images
+        if speech is not UNSET:
+            field_dict["speech"] = speech
+        if reserved_machines is not UNSET:
+            field_dict["reserved_machines"] = reserved_machines
+        if sandbox_classes is not UNSET:
+            field_dict["sandbox_classes"] = sandbox_classes
         if unpriced_providers is not UNSET:
             field_dict["unpriced_providers"] = unpriced_providers
+        if reranks is not UNSET:
+            field_dict["reranks"] = reranks
+        if realtime is not UNSET:
+            field_dict["realtime"] = realtime
+        if cache_storage is not UNSET:
+            field_dict["cache_storage"] = cache_storage
+        if operations is not UNSET:
+            field_dict["operations"] = operations
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.pricing_cache_storage import PricingCacheStorage  # noqa: PLC0415
+        from ..models.pricing_image import PricingImage  # noqa: PLC0415
         from ..models.pricing_model import PricingModel  # noqa: PLC0415
         from ..models.pricing_modifier import PricingModifier  # noqa: PLC0415
+        from ..models.pricing_operation import PricingOperation  # noqa: PLC0415
+        from ..models.pricing_realtime import PricingRealtime  # noqa: PLC0415
+        from ..models.pricing_rerank import PricingRerank  # noqa: PLC0415
+        from ..models.pricing_reserved_machine import PricingReservedMachine  # noqa: PLC0415
         from ..models.pricing_sandbox import PricingSandbox  # noqa: PLC0415
+        from ..models.pricing_sandbox_class import PricingSandboxClass  # noqa: PLC0415
+        from ..models.pricing_speech import PricingSpeech  # noqa: PLC0415
         from ..models.pricing_table_prices_as_of import PricingTablePricesAsOf  # noqa: PLC0415
         from ..models.pricing_tool import PricingTool  # noqa: PLC0415
         from ..models.pricing_unpriced_provider import PricingUnpricedProvider  # noqa: PLC0415
@@ -170,6 +289,42 @@ class PricingTable:
 
             sandboxes.append(sandboxes_item)
 
+        _images = d.pop("images", UNSET)
+        images: list[PricingImage] | Unset = UNSET
+        if _images is not UNSET:
+            images = []
+            for images_item_data in _images:
+                images_item = PricingImage.from_dict(images_item_data)
+
+                images.append(images_item)
+
+        _speech = d.pop("speech", UNSET)
+        speech: list[PricingSpeech] | Unset = UNSET
+        if _speech is not UNSET:
+            speech = []
+            for speech_item_data in _speech:
+                speech_item = PricingSpeech.from_dict(speech_item_data)
+
+                speech.append(speech_item)
+
+        _reserved_machines = d.pop("reserved_machines", UNSET)
+        reserved_machines: list[PricingReservedMachine] | Unset = UNSET
+        if _reserved_machines is not UNSET:
+            reserved_machines = []
+            for reserved_machines_item_data in _reserved_machines:
+                reserved_machines_item = PricingReservedMachine.from_dict(reserved_machines_item_data)
+
+                reserved_machines.append(reserved_machines_item)
+
+        _sandbox_classes = d.pop("sandbox_classes", UNSET)
+        sandbox_classes: list[PricingSandboxClass] | Unset = UNSET
+        if _sandbox_classes is not UNSET:
+            sandbox_classes = []
+            for sandbox_classes_item_data in _sandbox_classes:
+                sandbox_classes_item = PricingSandboxClass.from_dict(sandbox_classes_item_data)
+
+                sandbox_classes.append(sandbox_classes_item)
+
         _unpriced_providers = d.pop("unpriced_providers", UNSET)
         unpriced_providers: list[PricingUnpricedProvider] | Unset = UNSET
         if _unpriced_providers is not UNSET:
@@ -178,6 +333,42 @@ class PricingTable:
                 unpriced_providers_item = PricingUnpricedProvider.from_dict(unpriced_providers_item_data)
 
                 unpriced_providers.append(unpriced_providers_item)
+
+        _reranks = d.pop("reranks", UNSET)
+        reranks: list[PricingRerank] | Unset = UNSET
+        if _reranks is not UNSET:
+            reranks = []
+            for reranks_item_data in _reranks:
+                reranks_item = PricingRerank.from_dict(reranks_item_data)
+
+                reranks.append(reranks_item)
+
+        _realtime = d.pop("realtime", UNSET)
+        realtime: list[PricingRealtime] | Unset = UNSET
+        if _realtime is not UNSET:
+            realtime = []
+            for realtime_item_data in _realtime:
+                realtime_item = PricingRealtime.from_dict(realtime_item_data)
+
+                realtime.append(realtime_item)
+
+        _cache_storage = d.pop("cache_storage", UNSET)
+        cache_storage: list[PricingCacheStorage] | Unset = UNSET
+        if _cache_storage is not UNSET:
+            cache_storage = []
+            for cache_storage_item_data in _cache_storage:
+                cache_storage_item = PricingCacheStorage.from_dict(cache_storage_item_data)
+
+                cache_storage.append(cache_storage_item)
+
+        _operations = d.pop("operations", UNSET)
+        operations: list[PricingOperation] | Unset = UNSET
+        if _operations is not UNSET:
+            operations = []
+            for operations_item_data in _operations:
+                operations_item = PricingOperation.from_dict(operations_item_data)
+
+                operations.append(operations_item)
 
         pricing_table = cls(
             version=version,
@@ -190,7 +381,15 @@ class PricingTable:
             tools=tools,
             modifiers=modifiers,
             sandboxes=sandboxes,
+            images=images,
+            speech=speech,
+            reserved_machines=reserved_machines,
+            sandbox_classes=sandbox_classes,
             unpriced_providers=unpriced_providers,
+            reranks=reranks,
+            realtime=realtime,
+            cache_storage=cache_storage,
+            operations=operations,
         )
 
         pricing_table.additional_properties = d

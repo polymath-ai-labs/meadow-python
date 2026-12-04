@@ -75,6 +75,10 @@ class FakeMeadow:
             ("GET", re.compile(r"/v1/sandboxes/([^/]+)/execs/([^/]+)"), self.get_exec),
             ("PUT", re.compile(r"/v1/sandboxes/([^/]+)/files"), self.upload_file),
             ("GET", re.compile(r"/v1/sandboxes/([^/]+)/files"), self.download_file),
+            ("GET", re.compile(r"/v1/sandboxes/([^/]+)/files/list"), self.list_files),
+            ("POST", re.compile(r"/v1/sandboxes/([^/]+)/files/mkdir"), lambda request, sandbox_id: httpx.Response(204)),
+            ("GET", re.compile(r"/v1/sandboxes/([^/]+)/ports/(\d+)"), self.get_port),
+            ("GET", re.compile(r"/v1/models"), lambda request: self.json(200, spec_example("listModels"))),
             ("GET", re.compile(r"/v1/key"), lambda request: self.json(200, KEY)),
             ("GET", re.compile(r"/v1/me"), lambda request: self.json(200, spec_example("getMe"))),
             ("GET", re.compile(r"/v1/members"), lambda request: self.json(200, spec_example("listMembers"))),
@@ -243,6 +247,27 @@ class FakeMeadow:
     def upload_file(self, request: httpx.Request, sandbox_id: str) -> httpx.Response:
         self.files[(sandbox_id, request.url.params["path"])] = request.content
         return httpx.Response(204)
+
+    def list_files(self, request: httpx.Request, sandbox_id: str) -> httpx.Response:
+        directory = request.url.params["path"].rstrip("/") + "/"
+        entries = [
+            {
+                "object": "file_entry",
+                "name": path[len(directory) :],
+                "path": path,
+                "type": "file",
+                "size": len(content),
+                "mode": "0644",
+                "modified_at": T0,
+                "link_target": None,
+            }
+            for (owner, path), content in sorted(self.files.items())
+            if owner == sandbox_id and path.startswith(directory) and "/" not in path[len(directory) :]
+        ]
+        return self.json(200, {"object": "list", "data": entries, "has_more": False, "next_cursor": None})
+
+    def get_port(self, request: httpx.Request, sandbox_id: str, port: str) -> httpx.Response:
+        return self.json(200, {"port": int(port), "url": f"https://{port}-example.preview.test", "headers": {}})
 
     def download_file(self, request: httpx.Request, sandbox_id: str) -> httpx.Response:
         content = self.files.get((sandbox_id, request.url.params["path"]))

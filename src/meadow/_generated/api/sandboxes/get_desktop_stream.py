@@ -112,44 +112,65 @@ def sync_detailed(
     starts the display first when it is not running. Read `kind` first:
 
     - `novnc_page` (Daytona Linux): open `url` in a browser; the provider's noVNC
-      page connects at once. `websocket_url` serves a VNC client of your own.
-    - `vnc_websocket` (Daytona macOS): the provider hosts no page, so `url` is null.
-      Connect a VNC client that speaks WebSocket, such as noVNC, to `websocket_url`.
+      page connects at once. `websocket_url` serves a VNC client of your own. The
+      link goes straight to the provider, which checks the token in it.
+    - `meadow_proxy` (Daytona macOS and E2B): Meadow carries the desktop itself,
+      because the provider's own link cannot meet Meadow's rules. Open `url` in a
+      browser: it is Meadow's viewer page, which connects at once. To use a VNC
+      client of your own, open a WebSocket to `websocket_url`, send `ticket` as the
+      first message (a text message, within 5 seconds), then speak RFB 3.8: Meadow
+      offers security type None. The provider's credential never leaves Meadow.
+    - `vnc_websocket`: no provider returns it now. It stays in the enum for clients
+      that read it.
 
-    The link is a bearer link: anyone who holds `url` or `websocket_url` can watch
-    the desktop, and drive it unless `view_only` is true, with no Meadow key, until
-    `expires_at`. Share it only with whoever should see or control the sandbox.
-    Meadow does not store or log it. The provider ends the link at `expires_at` and
-    closes a session opened with it then. To keep watching, call this route again
-    before `expires_at` and open the new link; each call returns a new link and
-    leaves earlier ones working until their own expiry.
+    A `novnc_page` link is a bearer link: anyone who holds `url` or `websocket_url`
+    can watch the desktop, and drive it unless `view_only` is true, with no Meadow
+    key, until `expires_at`. The provider ends it at `expires_at` and closes a
+    session opened with it then. Each call returns a new link and leaves earlier
+    ones working until their own expiry.
+
+    A `meadow_proxy` link holds a single-use `ticket`, also in the fragment of
+    `url`, which no server receives. The first connection uses it up; a second use
+    is refused, and an unused ticket dies after 60 seconds. The session it opens
+    runs until `expires_at`. Meadow closes it then, when the sandbox stops, pauses
+    or is deleted, when the key that asked for the link (or a key above it) is
+    revoked or expires, or when a dashboard person loses access, each checked every
+    5 seconds. With `view_only: true` Meadow drops every key, pointer and clipboard
+    message the viewer sends and closes the session on any message it does not
+    know. At most 3 sessions are open on one sandbox, 1 of them in control, and 10
+    in one project; each key or person gets 30 links a minute (429 past that).
+    Meadow stores the ticket's hash only, and never stores or logs a frame, an
+    input or clipboard text. Each session writes one `sandbox.desktop_session` audit
+    log entry with its mode, times, byte counts and close reason.
 
     `ttl_seconds` sets how long the link works: 900 (15 minutes) by default, from 60
     to 14400 (4 hours). Meadow shortens it to the sandbox's remaining lifetime, so a
-    link never outlives its sandbox; `expires_at` says when it ends.
+    link never outlives its sandbox, and a `meadow_proxy` session to 3300 seconds (55
+    minutes); `expires_at` says when it ends.
 
-    `view_only: true` returns a link that shows the desktop and sends no input. On
-    Daytona Meadow starts a second VNC server in the sandbox that drops every input,
-    on its own port, and signs a link to that port, so editing the page cannot turn
-    input on.
+    `view_only: true` returns a link that shows the desktop and sends no input,
+    enforced by the server: on Daytona Linux by a second VNC server in the sandbox
+    that drops every input, and with `meadow_proxy` by Meadow's proxy. Editing the
+    page cannot turn input on.
     To let a teammate watch, send them the sandbox's dashboard page instead of the
-    link: they sign in, and the dashboard asks for its own link. On macOS the provider
-    also closes a session when the sandbox is deleted.
+    link: they sign in, and the dashboard asks for its own link.
 
-    On Daytona Linux the link is a signed preview link to the noVNC port alone. On
-    Daytona macOS its token grants the desktop operation and no preview port. Neither
-    opens the sandbox's toolbox, terminal or any other port.
+    On Daytona Linux the link is a signed preview link to the noVNC port alone. With
+    `meadow_proxy` Meadow dials the provider with a credential that reaches only the
+    desktop: on Daytona macOS a sandbox token for the desktop operation and no
+    preview port, on E2B the sandbox's private desktop port with E2B's traffic header
+    and a VNC password Meadow set in the sandbox.
 
     Off by default, behind the `desktop-stream` feature flag. While the flag is off
     for your account or project, this returns 403 `feature_disabled` with
     `details.feature: desktop-stream`, a create or route dry run that asks for the
-    `desktop_stream` capability returns the same 403, and `GET /v1/providers` lists no
-    `desktop_stream`. A sandbox whose provider cannot sign such a link returns 400
-    `unsupported` with `details.capability: desktop_stream`. A sandbox on a provider without a desktop,
-    such as
-    Modal or E2B, returns 400 `unsupported` with `details.capability: desktop`, as
-    `GET .../desktop/screen` does, and so does a Daytona sandbox whose image lacks
-    the desktop packages. A paused sandbox returns 409.
+    `desktop_stream` capability returns the same 403, `GET /v1/providers` lists no
+    `desktop_stream`, and a `meadow_proxy` socket closes with code 4011. A sandbox
+    whose provider has no live desktop returns 400 `unsupported` with
+    `details.capability: desktop_stream`. A sandbox on a provider without a desktop,
+    such as Modal, returns 400 `unsupported` with `details.capability: desktop`, as
+    `GET .../desktop/screen` does, and so does a sandbox whose image lacks the
+    desktop packages. A paused sandbox returns 409.
 
     Scope: `sandboxes`. A dashboard session needs the member role on the project,
     because the link gives control of the sandbox.
@@ -194,44 +215,65 @@ def sync(
     starts the display first when it is not running. Read `kind` first:
 
     - `novnc_page` (Daytona Linux): open `url` in a browser; the provider's noVNC
-      page connects at once. `websocket_url` serves a VNC client of your own.
-    - `vnc_websocket` (Daytona macOS): the provider hosts no page, so `url` is null.
-      Connect a VNC client that speaks WebSocket, such as noVNC, to `websocket_url`.
+      page connects at once. `websocket_url` serves a VNC client of your own. The
+      link goes straight to the provider, which checks the token in it.
+    - `meadow_proxy` (Daytona macOS and E2B): Meadow carries the desktop itself,
+      because the provider's own link cannot meet Meadow's rules. Open `url` in a
+      browser: it is Meadow's viewer page, which connects at once. To use a VNC
+      client of your own, open a WebSocket to `websocket_url`, send `ticket` as the
+      first message (a text message, within 5 seconds), then speak RFB 3.8: Meadow
+      offers security type None. The provider's credential never leaves Meadow.
+    - `vnc_websocket`: no provider returns it now. It stays in the enum for clients
+      that read it.
 
-    The link is a bearer link: anyone who holds `url` or `websocket_url` can watch
-    the desktop, and drive it unless `view_only` is true, with no Meadow key, until
-    `expires_at`. Share it only with whoever should see or control the sandbox.
-    Meadow does not store or log it. The provider ends the link at `expires_at` and
-    closes a session opened with it then. To keep watching, call this route again
-    before `expires_at` and open the new link; each call returns a new link and
-    leaves earlier ones working until their own expiry.
+    A `novnc_page` link is a bearer link: anyone who holds `url` or `websocket_url`
+    can watch the desktop, and drive it unless `view_only` is true, with no Meadow
+    key, until `expires_at`. The provider ends it at `expires_at` and closes a
+    session opened with it then. Each call returns a new link and leaves earlier
+    ones working until their own expiry.
+
+    A `meadow_proxy` link holds a single-use `ticket`, also in the fragment of
+    `url`, which no server receives. The first connection uses it up; a second use
+    is refused, and an unused ticket dies after 60 seconds. The session it opens
+    runs until `expires_at`. Meadow closes it then, when the sandbox stops, pauses
+    or is deleted, when the key that asked for the link (or a key above it) is
+    revoked or expires, or when a dashboard person loses access, each checked every
+    5 seconds. With `view_only: true` Meadow drops every key, pointer and clipboard
+    message the viewer sends and closes the session on any message it does not
+    know. At most 3 sessions are open on one sandbox, 1 of them in control, and 10
+    in one project; each key or person gets 30 links a minute (429 past that).
+    Meadow stores the ticket's hash only, and never stores or logs a frame, an
+    input or clipboard text. Each session writes one `sandbox.desktop_session` audit
+    log entry with its mode, times, byte counts and close reason.
 
     `ttl_seconds` sets how long the link works: 900 (15 minutes) by default, from 60
     to 14400 (4 hours). Meadow shortens it to the sandbox's remaining lifetime, so a
-    link never outlives its sandbox; `expires_at` says when it ends.
+    link never outlives its sandbox, and a `meadow_proxy` session to 3300 seconds (55
+    minutes); `expires_at` says when it ends.
 
-    `view_only: true` returns a link that shows the desktop and sends no input. On
-    Daytona Meadow starts a second VNC server in the sandbox that drops every input,
-    on its own port, and signs a link to that port, so editing the page cannot turn
-    input on.
+    `view_only: true` returns a link that shows the desktop and sends no input,
+    enforced by the server: on Daytona Linux by a second VNC server in the sandbox
+    that drops every input, and with `meadow_proxy` by Meadow's proxy. Editing the
+    page cannot turn input on.
     To let a teammate watch, send them the sandbox's dashboard page instead of the
-    link: they sign in, and the dashboard asks for its own link. On macOS the provider
-    also closes a session when the sandbox is deleted.
+    link: they sign in, and the dashboard asks for its own link.
 
-    On Daytona Linux the link is a signed preview link to the noVNC port alone. On
-    Daytona macOS its token grants the desktop operation and no preview port. Neither
-    opens the sandbox's toolbox, terminal or any other port.
+    On Daytona Linux the link is a signed preview link to the noVNC port alone. With
+    `meadow_proxy` Meadow dials the provider with a credential that reaches only the
+    desktop: on Daytona macOS a sandbox token for the desktop operation and no
+    preview port, on E2B the sandbox's private desktop port with E2B's traffic header
+    and a VNC password Meadow set in the sandbox.
 
     Off by default, behind the `desktop-stream` feature flag. While the flag is off
     for your account or project, this returns 403 `feature_disabled` with
     `details.feature: desktop-stream`, a create or route dry run that asks for the
-    `desktop_stream` capability returns the same 403, and `GET /v1/providers` lists no
-    `desktop_stream`. A sandbox whose provider cannot sign such a link returns 400
-    `unsupported` with `details.capability: desktop_stream`. A sandbox on a provider without a desktop,
-    such as
-    Modal or E2B, returns 400 `unsupported` with `details.capability: desktop`, as
-    `GET .../desktop/screen` does, and so does a Daytona sandbox whose image lacks
-    the desktop packages. A paused sandbox returns 409.
+    `desktop_stream` capability returns the same 403, `GET /v1/providers` lists no
+    `desktop_stream`, and a `meadow_proxy` socket closes with code 4011. A sandbox
+    whose provider has no live desktop returns 400 `unsupported` with
+    `details.capability: desktop_stream`. A sandbox on a provider without a desktop,
+    such as Modal, returns 400 `unsupported` with `details.capability: desktop`, as
+    `GET .../desktop/screen` does, and so does a sandbox whose image lacks the
+    desktop packages. A paused sandbox returns 409.
 
     Scope: `sandboxes`. A dashboard session needs the member role on the project,
     because the link gives control of the sandbox.
@@ -271,44 +313,65 @@ async def asyncio_detailed(
     starts the display first when it is not running. Read `kind` first:
 
     - `novnc_page` (Daytona Linux): open `url` in a browser; the provider's noVNC
-      page connects at once. `websocket_url` serves a VNC client of your own.
-    - `vnc_websocket` (Daytona macOS): the provider hosts no page, so `url` is null.
-      Connect a VNC client that speaks WebSocket, such as noVNC, to `websocket_url`.
+      page connects at once. `websocket_url` serves a VNC client of your own. The
+      link goes straight to the provider, which checks the token in it.
+    - `meadow_proxy` (Daytona macOS and E2B): Meadow carries the desktop itself,
+      because the provider's own link cannot meet Meadow's rules. Open `url` in a
+      browser: it is Meadow's viewer page, which connects at once. To use a VNC
+      client of your own, open a WebSocket to `websocket_url`, send `ticket` as the
+      first message (a text message, within 5 seconds), then speak RFB 3.8: Meadow
+      offers security type None. The provider's credential never leaves Meadow.
+    - `vnc_websocket`: no provider returns it now. It stays in the enum for clients
+      that read it.
 
-    The link is a bearer link: anyone who holds `url` or `websocket_url` can watch
-    the desktop, and drive it unless `view_only` is true, with no Meadow key, until
-    `expires_at`. Share it only with whoever should see or control the sandbox.
-    Meadow does not store or log it. The provider ends the link at `expires_at` and
-    closes a session opened with it then. To keep watching, call this route again
-    before `expires_at` and open the new link; each call returns a new link and
-    leaves earlier ones working until their own expiry.
+    A `novnc_page` link is a bearer link: anyone who holds `url` or `websocket_url`
+    can watch the desktop, and drive it unless `view_only` is true, with no Meadow
+    key, until `expires_at`. The provider ends it at `expires_at` and closes a
+    session opened with it then. Each call returns a new link and leaves earlier
+    ones working until their own expiry.
+
+    A `meadow_proxy` link holds a single-use `ticket`, also in the fragment of
+    `url`, which no server receives. The first connection uses it up; a second use
+    is refused, and an unused ticket dies after 60 seconds. The session it opens
+    runs until `expires_at`. Meadow closes it then, when the sandbox stops, pauses
+    or is deleted, when the key that asked for the link (or a key above it) is
+    revoked or expires, or when a dashboard person loses access, each checked every
+    5 seconds. With `view_only: true` Meadow drops every key, pointer and clipboard
+    message the viewer sends and closes the session on any message it does not
+    know. At most 3 sessions are open on one sandbox, 1 of them in control, and 10
+    in one project; each key or person gets 30 links a minute (429 past that).
+    Meadow stores the ticket's hash only, and never stores or logs a frame, an
+    input or clipboard text. Each session writes one `sandbox.desktop_session` audit
+    log entry with its mode, times, byte counts and close reason.
 
     `ttl_seconds` sets how long the link works: 900 (15 minutes) by default, from 60
     to 14400 (4 hours). Meadow shortens it to the sandbox's remaining lifetime, so a
-    link never outlives its sandbox; `expires_at` says when it ends.
+    link never outlives its sandbox, and a `meadow_proxy` session to 3300 seconds (55
+    minutes); `expires_at` says when it ends.
 
-    `view_only: true` returns a link that shows the desktop and sends no input. On
-    Daytona Meadow starts a second VNC server in the sandbox that drops every input,
-    on its own port, and signs a link to that port, so editing the page cannot turn
-    input on.
+    `view_only: true` returns a link that shows the desktop and sends no input,
+    enforced by the server: on Daytona Linux by a second VNC server in the sandbox
+    that drops every input, and with `meadow_proxy` by Meadow's proxy. Editing the
+    page cannot turn input on.
     To let a teammate watch, send them the sandbox's dashboard page instead of the
-    link: they sign in, and the dashboard asks for its own link. On macOS the provider
-    also closes a session when the sandbox is deleted.
+    link: they sign in, and the dashboard asks for its own link.
 
-    On Daytona Linux the link is a signed preview link to the noVNC port alone. On
-    Daytona macOS its token grants the desktop operation and no preview port. Neither
-    opens the sandbox's toolbox, terminal or any other port.
+    On Daytona Linux the link is a signed preview link to the noVNC port alone. With
+    `meadow_proxy` Meadow dials the provider with a credential that reaches only the
+    desktop: on Daytona macOS a sandbox token for the desktop operation and no
+    preview port, on E2B the sandbox's private desktop port with E2B's traffic header
+    and a VNC password Meadow set in the sandbox.
 
     Off by default, behind the `desktop-stream` feature flag. While the flag is off
     for your account or project, this returns 403 `feature_disabled` with
     `details.feature: desktop-stream`, a create or route dry run that asks for the
-    `desktop_stream` capability returns the same 403, and `GET /v1/providers` lists no
-    `desktop_stream`. A sandbox whose provider cannot sign such a link returns 400
-    `unsupported` with `details.capability: desktop_stream`. A sandbox on a provider without a desktop,
-    such as
-    Modal or E2B, returns 400 `unsupported` with `details.capability: desktop`, as
-    `GET .../desktop/screen` does, and so does a Daytona sandbox whose image lacks
-    the desktop packages. A paused sandbox returns 409.
+    `desktop_stream` capability returns the same 403, `GET /v1/providers` lists no
+    `desktop_stream`, and a `meadow_proxy` socket closes with code 4011. A sandbox
+    whose provider has no live desktop returns 400 `unsupported` with
+    `details.capability: desktop_stream`. A sandbox on a provider without a desktop,
+    such as Modal, returns 400 `unsupported` with `details.capability: desktop`, as
+    `GET .../desktop/screen` does, and so does a sandbox whose image lacks the
+    desktop packages. A paused sandbox returns 409.
 
     Scope: `sandboxes`. A dashboard session needs the member role on the project,
     because the link gives control of the sandbox.
@@ -351,44 +414,65 @@ async def asyncio(
     starts the display first when it is not running. Read `kind` first:
 
     - `novnc_page` (Daytona Linux): open `url` in a browser; the provider's noVNC
-      page connects at once. `websocket_url` serves a VNC client of your own.
-    - `vnc_websocket` (Daytona macOS): the provider hosts no page, so `url` is null.
-      Connect a VNC client that speaks WebSocket, such as noVNC, to `websocket_url`.
+      page connects at once. `websocket_url` serves a VNC client of your own. The
+      link goes straight to the provider, which checks the token in it.
+    - `meadow_proxy` (Daytona macOS and E2B): Meadow carries the desktop itself,
+      because the provider's own link cannot meet Meadow's rules. Open `url` in a
+      browser: it is Meadow's viewer page, which connects at once. To use a VNC
+      client of your own, open a WebSocket to `websocket_url`, send `ticket` as the
+      first message (a text message, within 5 seconds), then speak RFB 3.8: Meadow
+      offers security type None. The provider's credential never leaves Meadow.
+    - `vnc_websocket`: no provider returns it now. It stays in the enum for clients
+      that read it.
 
-    The link is a bearer link: anyone who holds `url` or `websocket_url` can watch
-    the desktop, and drive it unless `view_only` is true, with no Meadow key, until
-    `expires_at`. Share it only with whoever should see or control the sandbox.
-    Meadow does not store or log it. The provider ends the link at `expires_at` and
-    closes a session opened with it then. To keep watching, call this route again
-    before `expires_at` and open the new link; each call returns a new link and
-    leaves earlier ones working until their own expiry.
+    A `novnc_page` link is a bearer link: anyone who holds `url` or `websocket_url`
+    can watch the desktop, and drive it unless `view_only` is true, with no Meadow
+    key, until `expires_at`. The provider ends it at `expires_at` and closes a
+    session opened with it then. Each call returns a new link and leaves earlier
+    ones working until their own expiry.
+
+    A `meadow_proxy` link holds a single-use `ticket`, also in the fragment of
+    `url`, which no server receives. The first connection uses it up; a second use
+    is refused, and an unused ticket dies after 60 seconds. The session it opens
+    runs until `expires_at`. Meadow closes it then, when the sandbox stops, pauses
+    or is deleted, when the key that asked for the link (or a key above it) is
+    revoked or expires, or when a dashboard person loses access, each checked every
+    5 seconds. With `view_only: true` Meadow drops every key, pointer and clipboard
+    message the viewer sends and closes the session on any message it does not
+    know. At most 3 sessions are open on one sandbox, 1 of them in control, and 10
+    in one project; each key or person gets 30 links a minute (429 past that).
+    Meadow stores the ticket's hash only, and never stores or logs a frame, an
+    input or clipboard text. Each session writes one `sandbox.desktop_session` audit
+    log entry with its mode, times, byte counts and close reason.
 
     `ttl_seconds` sets how long the link works: 900 (15 minutes) by default, from 60
     to 14400 (4 hours). Meadow shortens it to the sandbox's remaining lifetime, so a
-    link never outlives its sandbox; `expires_at` says when it ends.
+    link never outlives its sandbox, and a `meadow_proxy` session to 3300 seconds (55
+    minutes); `expires_at` says when it ends.
 
-    `view_only: true` returns a link that shows the desktop and sends no input. On
-    Daytona Meadow starts a second VNC server in the sandbox that drops every input,
-    on its own port, and signs a link to that port, so editing the page cannot turn
-    input on.
+    `view_only: true` returns a link that shows the desktop and sends no input,
+    enforced by the server: on Daytona Linux by a second VNC server in the sandbox
+    that drops every input, and with `meadow_proxy` by Meadow's proxy. Editing the
+    page cannot turn input on.
     To let a teammate watch, send them the sandbox's dashboard page instead of the
-    link: they sign in, and the dashboard asks for its own link. On macOS the provider
-    also closes a session when the sandbox is deleted.
+    link: they sign in, and the dashboard asks for its own link.
 
-    On Daytona Linux the link is a signed preview link to the noVNC port alone. On
-    Daytona macOS its token grants the desktop operation and no preview port. Neither
-    opens the sandbox's toolbox, terminal or any other port.
+    On Daytona Linux the link is a signed preview link to the noVNC port alone. With
+    `meadow_proxy` Meadow dials the provider with a credential that reaches only the
+    desktop: on Daytona macOS a sandbox token for the desktop operation and no
+    preview port, on E2B the sandbox's private desktop port with E2B's traffic header
+    and a VNC password Meadow set in the sandbox.
 
     Off by default, behind the `desktop-stream` feature flag. While the flag is off
     for your account or project, this returns 403 `feature_disabled` with
     `details.feature: desktop-stream`, a create or route dry run that asks for the
-    `desktop_stream` capability returns the same 403, and `GET /v1/providers` lists no
-    `desktop_stream`. A sandbox whose provider cannot sign such a link returns 400
-    `unsupported` with `details.capability: desktop_stream`. A sandbox on a provider without a desktop,
-    such as
-    Modal or E2B, returns 400 `unsupported` with `details.capability: desktop`, as
-    `GET .../desktop/screen` does, and so does a Daytona sandbox whose image lacks
-    the desktop packages. A paused sandbox returns 409.
+    `desktop_stream` capability returns the same 403, `GET /v1/providers` lists no
+    `desktop_stream`, and a `meadow_proxy` socket closes with code 4011. A sandbox
+    whose provider has no live desktop returns 400 `unsupported` with
+    `details.capability: desktop_stream`. A sandbox on a provider without a desktop,
+    such as Modal, returns 400 `unsupported` with `details.capability: desktop`, as
+    `GET .../desktop/screen` does, and so does a sandbox whose image lacks the
+    desktop packages. A paused sandbox returns 409.
 
     Scope: `sandboxes`. A dashboard session needs the member role on the project,
     because the link gives control of the sandbox.

@@ -17,8 +17,17 @@ class SnapshotCreate:
 
     Attributes:
         memory (bool | Unset): Also save memory and processes. Needs the `memory_snapshot` capability. Default: False.
+        path (str | Unset): Save one folder of the sandbox in place of the whole sandbox: a directory
+            snapshot. An absolute path, not `/`, with no `.` or `..` part, and not under
+            `/proc`, `/sys`, `/dev`, `/boot`, `/etc`, `/bin`, `/sbin`, `/lib` or `/lib64`.
+            Only Modal takes one; other providers return 400 `unsupported`. Not with
+            `memory: true`. A directory snapshot cannot be a create's `snapshot_id`: mount it
+            into a new sandbox with `snapshot_mounts`. Behind the feature flag
+            `modal-directory-snapshots`, off by default: while it is off, a request that
+            sends `path` gets 403 `feature_disabled`.
         end_sandbox (bool | Unset): Allow the snapshot to end the source sandbox. Modal ends the source when it
             takes a memory snapshot, so a memory snapshot on Modal needs this set to true.
+            Vercel stops the source on every snapshot, so a snapshot on Vercel needs it too.
             Without it the call returns 400 with code `unsupported`.
              Default: False.
         name (str | Unset): A label for people. It need not be unique.
@@ -29,6 +38,7 @@ class SnapshotCreate:
     """
 
     memory: bool | Unset = False
+    path: str | Unset = UNSET
     end_sandbox: bool | Unset = False
     name: str | Unset = UNSET
     ttl_seconds: int | Unset = UNSET
@@ -37,6 +47,8 @@ class SnapshotCreate:
 
     def to_dict(self) -> dict[str, Any]:
         memory = self.memory
+
+        path = self.path
 
         end_sandbox = self.end_sandbox
 
@@ -49,6 +61,8 @@ class SnapshotCreate:
         field_dict.update({})
         if memory is not UNSET:
             field_dict["memory"] = memory
+        if path is not UNSET:
+            field_dict["path"] = path
         if end_sandbox is not UNSET:
             field_dict["end_sandbox"] = end_sandbox
         if name is not UNSET:
@@ -63,6 +77,8 @@ class SnapshotCreate:
         d = dict(src_dict)
         memory = d.pop("memory", UNSET)
 
+        path = d.pop("path", UNSET)
+
         end_sandbox = d.pop("end_sandbox", UNSET)
 
         name = d.pop("name", UNSET)
@@ -71,6 +87,7 @@ class SnapshotCreate:
 
         snapshot_create = cls(
             memory=memory,
+            path=path,
             end_sandbox=end_sandbox,
             name=name,
             ttl_seconds=ttl_seconds,

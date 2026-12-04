@@ -9,6 +9,8 @@ class SandboxEventType(OpenStrEnum):
     SANDBOX_PROVIDER_FAILED = "sandbox.provider_failed"
     SANDBOX_RESUMED = "sandbox.resumed"
     SANDBOX_RUNNING = "sandbox.running"
+    SANDBOX_STORAGE_EXPIRED = "sandbox.storage_expired"
+    SANDBOX_STORAGE_EXPIRING = "sandbox.storage_expiring"
     SANDBOX_TERMINATED = "sandbox.terminated"
 
     def __str__(self) -> str:

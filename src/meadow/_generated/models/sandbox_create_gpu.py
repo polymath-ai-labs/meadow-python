@@ -15,18 +15,24 @@ T = TypeVar("T", bound="SandboxCreateGpu")
 class SandboxCreateGpu:
     """
     Attributes:
-        type_ (list[str] | Unset): GPU models in order of preference, as `resources.gpu.type`.
+        type_ (list[str] | str | Unset): GPU models in order of preference, as `resources.gpu.type`. One string is a
+            list of that one name.
         count (int | Unset): How many GPUs, at least 1. Default: 1.
     """
 
-    type_: list[str] | Unset = UNSET
+    type_: list[str] | str | Unset = UNSET
     count: int | Unset = 1
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
-        type_: list[str] | Unset = UNSET
-        if not isinstance(self.type_, Unset):
+        type_: list[str] | str | Unset
+        if isinstance(self.type_, Unset):
+            type_ = UNSET
+        elif isinstance(self.type_, list):
+            type_ = self.type_
+
+        else:
             type_ = self.type_
 
         count = self.count
@@ -44,7 +50,21 @@ class SandboxCreateGpu:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        type_ = cast(list[str], d.pop("type", UNSET))
+
+        def _parse_type_(data: object) -> list[str] | str | Unset:
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                type_type_0 = cast(list[str], data)
+
+                return type_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[str] | str | Unset, data)
+
+        type_ = _parse_type_(d.pop("type", UNSET))
 
         count = d.pop("count", UNSET)
 

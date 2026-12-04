@@ -51,6 +51,9 @@ class Exec:
         stderr (str | Unset): Error output from `stderr_offset` onward. Empty in the start and kill responses.
         stdout_offset (int | Unset): The byte offset after the returned `stdout`. Pass this on the next read.
         stderr_offset (int | Unset): The byte offset after the returned `stderr`. Pass this on the next read.
+        pid (int | Unset): Process ID reported by a provider-managed process (Blaxel process options).
+        restart_on_failure (bool | Unset): Whether the provider restarts this process on non-zero exit.
+        restart_count (int | Unset): Number of times the provider has restarted this process.
         stdout_truncated (bool | Unset): True when the command wrote more than 16 MiB to `stdout` and only the first 16
             MiB is kept, or when this read is served from the part Meadow keeps after the sandbox ended and it starts later
             than the offset you asked for. Absent otherwise.
@@ -59,6 +62,13 @@ class Exec:
             than the offset you asked for. Absent otherwise.
         started_at (datetime.datetime | Unset): When the command started.
         finished_at (datetime.datetime | None | Unset): When the command ended. Null while running.
+        output_retained (bool | Unset): False when the command runs under zero data retention: the project, the
+            key that created the sandbox or the key that started the command has `zdr`
+            on. Meadow then keeps none of its output, only `status` and `exit_code`, so
+            once the sandbox has ended a read returns no `stdout` or `stderr`. To keep
+            output, redirect it to a file in the sandbox and read the file before the
+            sandbox ends. True otherwise: Meadow keeps the last 256 KiB of each stream
+            for 24 hours after the sandbox ends. New on 2026-12-04.
     """
 
     id: str
@@ -69,10 +79,14 @@ class Exec:
     stderr: str | Unset = _attrs_field(default=UNSET, repr=False)
     stdout_offset: int | Unset = UNSET
     stderr_offset: int | Unset = UNSET
+    pid: int | Unset = UNSET
+    restart_on_failure: bool | Unset = UNSET
+    restart_count: int | Unset = UNSET
     stdout_truncated: bool | Unset = UNSET
     stderr_truncated: bool | Unset = UNSET
     started_at: datetime.datetime | Unset = UNSET
     finished_at: datetime.datetime | None | Unset = UNSET
+    output_retained: bool | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -103,6 +117,12 @@ class Exec:
 
         stderr_offset = self.stderr_offset
 
+        pid = self.pid
+
+        restart_on_failure = self.restart_on_failure
+
+        restart_count = self.restart_count
+
         stdout_truncated = self.stdout_truncated
 
         stderr_truncated = self.stderr_truncated
@@ -118,6 +138,8 @@ class Exec:
             finished_at = self.finished_at.isoformat()
         else:
             finished_at = self.finished_at
+
+        output_retained = self.output_retained
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -139,6 +161,12 @@ class Exec:
             field_dict["stdout_offset"] = stdout_offset
         if stderr_offset is not UNSET:
             field_dict["stderr_offset"] = stderr_offset
+        if pid is not UNSET:
+            field_dict["pid"] = pid
+        if restart_on_failure is not UNSET:
+            field_dict["restart_on_failure"] = restart_on_failure
+        if restart_count is not UNSET:
+            field_dict["restart_count"] = restart_count
         if stdout_truncated is not UNSET:
             field_dict["stdout_truncated"] = stdout_truncated
         if stderr_truncated is not UNSET:
@@ -147,6 +175,8 @@ class Exec:
             field_dict["started_at"] = started_at
         if finished_at is not UNSET:
             field_dict["finished_at"] = finished_at
+        if output_retained is not UNSET:
+            field_dict["output_retained"] = output_retained
 
         return field_dict
 
@@ -191,6 +221,12 @@ class Exec:
 
         stderr_offset = d.pop("stderr_offset", UNSET)
 
+        pid = d.pop("pid", UNSET)
+
+        restart_on_failure = d.pop("restart_on_failure", UNSET)
+
+        restart_count = d.pop("restart_count", UNSET)
+
         stdout_truncated = d.pop("stdout_truncated", UNSET)
 
         stderr_truncated = d.pop("stderr_truncated", UNSET)
@@ -219,6 +255,8 @@ class Exec:
 
         finished_at = _parse_finished_at(d.pop("finished_at", UNSET))
 
+        output_retained = d.pop("output_retained", UNSET)
+
         exec_ = cls(
             id=id,
             status=status,
@@ -228,10 +266,14 @@ class Exec:
             stderr=stderr,
             stdout_offset=stdout_offset,
             stderr_offset=stderr_offset,
+            pid=pid,
+            restart_on_failure=restart_on_failure,
+            restart_count=restart_count,
             stdout_truncated=stdout_truncated,
             stderr_truncated=stderr_truncated,
             started_at=started_at,
             finished_at=finished_at,
+            output_retained=output_retained,
         )
 
         exec_.additional_properties = d

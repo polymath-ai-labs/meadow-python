@@ -252,3 +252,76 @@ class_overrides:
   SandboxEgressCapActionType3Type1:
     class_name: SandboxEgressCapAction
     module_name: sandbox_egress_cap_action
+  # A model call's zero data retention fields are nullable enums, the same
+  # on a generation and on a usage row.
+  GenerationZdrBasisType1:
+    class_name: ZdrBasis
+    module_name: zdr_basis
+  GenerationZdrBasisType2Type1:
+    class_name: ZdrBasis
+    module_name: zdr_basis
+  GenerationZdrBasisType3Type1:
+    class_name: ZdrBasis
+    module_name: zdr_basis
+  UsageRequestZdrBasisType1:
+    class_name: ZdrBasis
+    module_name: zdr_basis
+  UsageRequestZdrBasisType2Type1:
+    class_name: ZdrBasis
+    module_name: zdr_basis
+  UsageRequestZdrBasisType3Type1:
+    class_name: ZdrBasis
+    module_name: zdr_basis
+  GenerationZdrRequestChangesType0Item:
+    class_name: ZdrRequestChange
+    module_name: zdr_request_change
+  UsageRequestZdrRequestChangesType0Item:
+    class_name: ZdrRequestChange
+    module_name: zdr_request_change
+  GenerationZdrSourcesType0Item:
+    class_name: ZdrSource
+    module_name: zdr_source
+  UsageRequestZdrSourcesType0Item:
+    class_name: ZdrSource
+    module_name: zdr_source
+  # A key's `sandbox_scope` is a nullable enum.
+  KeyCreateSandboxScopeType1:
+    class_name: KeySandboxScope
+    module_name: key_sandbox_scope
+  KeyCreateSandboxScopeType2Type1:
+    class_name: KeySandboxScope
+    module_name: key_sandbox_scope
+  KeyCreateSandboxScopeType3Type1:
+    class_name: KeySandboxScope
+    module_name: key_sandbox_scope
+  SandboxProviderSecretsType0:
+    class_name: SandboxProviderSecrets
+    module_name: sandbox_provider_secrets
+  # The lists added with the spec at cf15c35.
+  ListE2BWebhooksResponse200:
+    class_name: ProviderWebhookList
+    module_name: provider_webhook_list
+  ProviderWebhookListObject:
+    class_name: ListObject
+    module_name: list_object
+  ListEgressSecretsResponse200:
+    class_name: EgressSecretList
+    module_name: egress_secret_list
+  EgressSecretListObject:
+    class_name: ListObject
+    module_name: list_object
+  ListMcpSecretsResponse200:
+    class_name: MCPSecretList
+    module_name: mcp_secret_list
+  MCPSecretListObject:
+    class_name: ListObject
+    module_name: list_object
+  ListModelsResponse200:
+    class_name: ModelList
+    module_name: model_list
+  ModelListObject:
+    class_name: ListObject
+    module_name: list_object
+  ListGeminiModelsResponse200:
+    class_name: GeminiModelList
+    module_name: gemini_model_list

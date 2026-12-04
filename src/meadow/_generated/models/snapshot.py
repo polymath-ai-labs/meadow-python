@@ -37,6 +37,7 @@ class Snapshot:
             project_id (str | Unset): The project the snapshot belongs to.
             name (None | str | Unset): The label given at create. Null when none was given.
             provider_key (None | str | Unset): The name of the stored provider key the snapshot lives under.
+            path (None | str | Unset): The folder a directory snapshot saved. Null for a snapshot of the whole sandbox.
             resources (Resources | Unset): The size of the sandbox. Unknown fields return 400.
             image (None | str | Unset): The `image` or `image_id` of the source sandbox.
             error (None | str | Unset): A message for people when `status` is `failed`. Null otherwise.
@@ -56,6 +57,7 @@ class Snapshot:
     project_id: str | Unset = UNSET
     name: None | str | Unset = UNSET
     provider_key: None | str | Unset = UNSET
+    path: None | str | Unset = UNSET
     resources: Resources | Unset = UNSET
     image: None | str | Unset = UNSET
     error: None | str | Unset = UNSET
@@ -91,6 +93,12 @@ class Snapshot:
             provider_key = UNSET
         else:
             provider_key = self.provider_key
+
+        path: None | str | Unset
+        if isinstance(self.path, Unset):
+            path = UNSET
+        else:
+            path = self.path
 
         resources: dict[str, Any] | Unset = UNSET
         if not isinstance(self.resources, Unset):
@@ -140,6 +148,8 @@ class Snapshot:
             field_dict["name"] = name
         if provider_key is not UNSET:
             field_dict["provider_key"] = provider_key
+        if path is not UNSET:
+            field_dict["path"] = path
         if resources is not UNSET:
             field_dict["resources"] = resources
         if image is not UNSET:
@@ -191,6 +201,15 @@ class Snapshot:
             return cast(None | str | Unset, data)
 
         provider_key = _parse_provider_key(d.pop("provider_key", UNSET))
+
+        def _parse_path(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        path = _parse_path(d.pop("path", UNSET))
 
         _resources = d.pop("resources", UNSET)
         resources: Resources | Unset
@@ -248,6 +267,7 @@ class Snapshot:
             project_id=project_id,
             name=name,
             provider_key=provider_key,
+            path=path,
             resources=resources,
             image=image,
             error=error,

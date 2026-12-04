@@ -94,8 +94,7 @@ def sync_detailed(
     - 202: the provider delete is still under way. The body is the snapshot with
       `status` `deleting`.
     - 200: deleted in Meadow, and a copy may remain at the provider.
-      `vendor_copies_may_remain` names it. Modal has no delete for memory snapshots,
-      so one stays at Modal until its `expires_at`, 7 days after it was taken.
+      `vendor_copies_may_remain` names it.
 
     Scope: `sandboxes`.
 
@@ -135,8 +134,7 @@ def sync(
     - 202: the provider delete is still under way. The body is the snapshot with
       `status` `deleting`.
     - 200: deleted in Meadow, and a copy may remain at the provider.
-      `vendor_copies_may_remain` names it. Modal has no delete for memory snapshots,
-      so one stays at Modal until its `expires_at`, 7 days after it was taken.
+      `vendor_copies_may_remain` names it.
 
     Scope: `sandboxes`.
 
@@ -171,8 +169,7 @@ async def asyncio_detailed(
     - 202: the provider delete is still under way. The body is the snapshot with
       `status` `deleting`.
     - 200: deleted in Meadow, and a copy may remain at the provider.
-      `vendor_copies_may_remain` names it. Modal has no delete for memory snapshots,
-      so one stays at Modal until its `expires_at`, 7 days after it was taken.
+      `vendor_copies_may_remain` names it.
 
     Scope: `sandboxes`.
 
@@ -210,8 +207,7 @@ async def asyncio(
     - 202: the provider delete is still under way. The body is the snapshot with
       `status` `deleting`.
     - 200: deleted in Meadow, and a copy may remain at the provider.
-      `vendor_copies_may_remain` names it. Modal has no delete for memory snapshots,
-      so one stays at Modal until its `expires_at`, 7 days after it was taken.
+      `vendor_copies_may_remain` names it.
 
     Scope: `sandboxes`.
 

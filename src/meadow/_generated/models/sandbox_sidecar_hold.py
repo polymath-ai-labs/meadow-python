@@ -8,54 +8,56 @@ from attrs import field as _attrs_field
 
 from ..types import UNSET, Unset
 
-T = TypeVar("T", bound="SandboxCreateRegistryAuth")
+T = TypeVar("T", bound="SandboxSidecarHold")
 
 
 @_attrs_define
-class SandboxCreateRegistryAuth:
-    """Login for a private `image`. Both fields are required when it is sent. Needs `image`, and cannot be combined with
-    `image_id` or a Meadow image id in `image`. Daytona does not support it and is skipped. To give the login once,
-    build the image with `POST /v1/images` and its own `registry_auth`, then start sandboxes from the image id.
+class SandboxSidecarHold:
+    """The size Meadow holds spend for, for one sidecar, at Modal's list rate on top of
+    the main container, for the sandbox's whole lifetime, until a Modal bill shows
+    how Modal charges sidecars. Modal takes no CPU or memory request for a sidecar,
+    so this is no limit, except on the `vm` runtime, where `memory_mb` is what the
+    sidecar takes from the sandbox's own `memory_mb`.
 
         Attributes:
-            username (str | Unset): The registry user name.
-            password (str | Unset): The registry password or token. Never returned.
+            cpu (float | Unset): CPU cores held.
+            memory_mb (int | Unset): Memory held, in MB.
     """
 
-    username: str | Unset = UNSET
-    password: str | Unset = _attrs_field(default=UNSET, repr=False)
+    cpu: float | Unset = UNSET
+    memory_mb: int | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
-        username = self.username
+        cpu = self.cpu
 
-        password = self.password
+        memory_mb = self.memory_mb
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
-        if username is not UNSET:
-            field_dict["username"] = username
-        if password is not UNSET:
-            field_dict["password"] = password
+        if cpu is not UNSET:
+            field_dict["cpu"] = cpu
+        if memory_mb is not UNSET:
+            field_dict["memory_mb"] = memory_mb
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
-        username = d.pop("username", UNSET)
+        cpu = d.pop("cpu", UNSET)
 
-        password = d.pop("password", UNSET)
+        memory_mb = d.pop("memory_mb", UNSET)
 
-        sandbox_create_registry_auth = cls(
-            username=username,
-            password=password,
+        sandbox_sidecar_hold = cls(
+            cpu=cpu,
+            memory_mb=memory_mb,
         )
 
-        sandbox_create_registry_auth.additional_properties = d
-        return sandbox_create_registry_auth
+        sandbox_sidecar_hold.additional_properties = d
+        return sandbox_sidecar_hold
 
     @property
     def additional_keys(self) -> list[str]:

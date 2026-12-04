@@ -34,12 +34,19 @@ class PricingModel:
         cache_read (str | Unset):  Example: 0.10.
         cache_write (str | Unset): A 5 minute cache write. Example: 1.25.
         cache_write_long (str | Unset): A 1 hour cache write. Example: 2.
+        audio_input (str | Unset): An audio input token. Left out when the provider prints no audio rate; a call with
+            audio tokens then has no cost.
+        audio_output (str | Unset): An audio output token, on the same terms as `audio_input`.
+        image_output (str | Unset): An image output token (Gemini's `IMAGE` modality). Applied only while the `model-
+            image-generation` flag is on. Example: 60.
         endpoint (PricingModelEndpoint | Unset): Set to `regional` on a Bedrock price for a model id with a geographic
             or regional inference profile (`us.`, `eu.` and the like). Left out on the price for a `global.` model id and on
             every other vendor.
         tiers (list[PricingTier] | Unset):
         fast (PricingRates | Unset): Token prices in US dollars per million tokens. A rate the vendor does not sell is
             left out.
+        off_peak (PricingRates | Unset): Token prices in US dollars per million tokens. A rate the vendor does not sell
+            is left out.
         service_tiers (list[PricingServiceTier] | Unset):
         from_ (datetime.date | Unset): The price applies from this day.
         until (datetime.date | Unset): The price applies until this day.
@@ -55,9 +62,13 @@ class PricingModel:
     cache_read: str | Unset = UNSET
     cache_write: str | Unset = UNSET
     cache_write_long: str | Unset = UNSET
+    audio_input: str | Unset = UNSET
+    audio_output: str | Unset = UNSET
+    image_output: str | Unset = UNSET
     endpoint: PricingModelEndpoint | Unset = UNSET
     tiers: list[PricingTier] | Unset = UNSET
     fast: PricingRates | Unset = UNSET
+    off_peak: PricingRates | Unset = UNSET
     service_tiers: list[PricingServiceTier] | Unset = UNSET
     from_: datetime.date | Unset = UNSET
     until: datetime.date | Unset = UNSET
@@ -85,6 +96,12 @@ class PricingModel:
 
         cache_write_long = self.cache_write_long
 
+        audio_input = self.audio_input
+
+        audio_output = self.audio_output
+
+        image_output = self.image_output
+
         endpoint: str | Unset = UNSET
         if not isinstance(self.endpoint, Unset):
             endpoint = self.endpoint.value
@@ -99,6 +116,10 @@ class PricingModel:
         fast: dict[str, Any] | Unset = UNSET
         if not isinstance(self.fast, Unset):
             fast = self.fast.to_dict()
+
+        off_peak: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.off_peak, Unset):
+            off_peak = self.off_peak.to_dict()
 
         service_tiers: list[dict[str, Any]] | Unset = UNSET
         if not isinstance(self.service_tiers, Unset):
@@ -136,12 +157,20 @@ class PricingModel:
             field_dict["cache_write"] = cache_write
         if cache_write_long is not UNSET:
             field_dict["cache_write_long"] = cache_write_long
+        if audio_input is not UNSET:
+            field_dict["audio_input"] = audio_input
+        if audio_output is not UNSET:
+            field_dict["audio_output"] = audio_output
+        if image_output is not UNSET:
+            field_dict["image_output"] = image_output
         if endpoint is not UNSET:
             field_dict["endpoint"] = endpoint
         if tiers is not UNSET:
             field_dict["tiers"] = tiers
         if fast is not UNSET:
             field_dict["fast"] = fast
+        if off_peak is not UNSET:
+            field_dict["off_peak"] = off_peak
         if service_tiers is not UNSET:
             field_dict["service_tiers"] = service_tiers
         if from_ is not UNSET:
@@ -178,6 +207,12 @@ class PricingModel:
 
         cache_write_long = d.pop("cache_write_long", UNSET)
 
+        audio_input = d.pop("audio_input", UNSET)
+
+        audio_output = d.pop("audio_output", UNSET)
+
+        image_output = d.pop("image_output", UNSET)
+
         _endpoint = d.pop("endpoint", UNSET)
         endpoint: PricingModelEndpoint | Unset
         if isinstance(_endpoint, Unset):
@@ -200,6 +235,13 @@ class PricingModel:
             fast = UNSET
         else:
             fast = PricingRates.from_dict(_fast)
+
+        _off_peak = d.pop("off_peak", UNSET)
+        off_peak: PricingRates | Unset
+        if isinstance(_off_peak, Unset):
+            off_peak = UNSET
+        else:
+            off_peak = PricingRates.from_dict(_off_peak)
 
         _service_tiers = d.pop("service_tiers", UNSET)
         service_tiers: list[PricingServiceTier] | Unset = UNSET
@@ -235,9 +277,13 @@ class PricingModel:
             cache_read=cache_read,
             cache_write=cache_write,
             cache_write_long=cache_write_long,
+            audio_input=audio_input,
+            audio_output=audio_output,
+            image_output=image_output,
             endpoint=endpoint,
             tiers=tiers,
             fast=fast,
+            off_peak=off_peak,
             service_tiers=service_tiers,
             from_=from_,
             until=until,

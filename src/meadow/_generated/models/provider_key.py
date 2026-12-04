@@ -11,7 +11,10 @@ from ..models.provider_slug import ProviderSlug
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
+    from ..models.provider_bucket_grant import ProviderBucketGrant
+    from ..models.provider_key_zdr import ProviderKeyZDR
     from ..models.sandbox_provider_health import SandboxProviderHealth
+    from ..models.workload_identity_grants import WorkloadIdentityGrants
 
 
 T = TypeVar("T", bound="ProviderKey")
@@ -61,6 +64,23 @@ class ProviderKey:
                 not count. An order the caller or the project set moves an open provider only
                 on a hard signal: a quota or capacity answer, or the 3 failures in a row. A
                 route with one provider is never reordered. Storing the key again clears it.
+            zdr (ProviderKeyZDR | Unset): The key's standing under zero data retention (ZDR). Present on model provider
+                keys while the feature flag `zero-data-retention` is on.
+            allowed_provider_secrets (list[str] | Unset): The names of secrets in this key's provider account that a sandbox
+                create on
+                this key may name with `provider.options.modal.secrets`,
+                `provider.options.daytona.secrets` or `provider.options.e2b.secrets`. Empty,
+                the default, allows none. Set it
+                with `PATCH` (`owner` and `admin`). Replacing the key's credential empties it,
+                since a new credential may reach another provider account. Meadow never
+                creates, edits, lists or reads the secrets. Behind the feature flag
+                `provider-named-secrets`.
+            allowed_provider_buckets (list[ProviderBucketGrant] | Unset): The buckets in this key's provider account that a
+                sandbox create on this key may
+                mount with `bucket_mounts`. Empty, the default, allows none. Set it with `PATCH`
+                (`owner` and `admin`). Replacing the key's credential empties it. Behind the
+                feature flag `bucket-mounts`.
+            allowed_workload_identities (WorkloadIdentityGrants | Unset):
     """
 
     provider: ProviderSlug
@@ -75,6 +95,10 @@ class ProviderKey:
     project_ids: list[str] | None | Unset = UNSET
     verified_at: datetime.datetime | None | Unset = UNSET
     sandbox_health: SandboxProviderHealth | Unset = UNSET
+    zdr: ProviderKeyZDR | Unset = UNSET
+    allowed_provider_secrets: list[str] | Unset = UNSET
+    allowed_provider_buckets: list[ProviderBucketGrant] | Unset = UNSET
+    allowed_workload_identities: WorkloadIdentityGrants | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -129,6 +153,25 @@ class ProviderKey:
         if not isinstance(self.sandbox_health, Unset):
             sandbox_health = self.sandbox_health.to_dict()
 
+        zdr: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.zdr, Unset):
+            zdr = self.zdr.to_dict()
+
+        allowed_provider_secrets: list[str] | Unset = UNSET
+        if not isinstance(self.allowed_provider_secrets, Unset):
+            allowed_provider_secrets = self.allowed_provider_secrets
+
+        allowed_provider_buckets: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.allowed_provider_buckets, Unset):
+            allowed_provider_buckets = []
+            for allowed_provider_buckets_item_data in self.allowed_provider_buckets:
+                allowed_provider_buckets_item = allowed_provider_buckets_item_data.to_dict()
+                allowed_provider_buckets.append(allowed_provider_buckets_item)
+
+        allowed_workload_identities: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.allowed_workload_identities, Unset):
+            allowed_workload_identities = self.allowed_workload_identities.to_dict()
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -157,12 +200,23 @@ class ProviderKey:
             field_dict["verified_at"] = verified_at
         if sandbox_health is not UNSET:
             field_dict["sandbox_health"] = sandbox_health
+        if zdr is not UNSET:
+            field_dict["zdr"] = zdr
+        if allowed_provider_secrets is not UNSET:
+            field_dict["allowed_provider_secrets"] = allowed_provider_secrets
+        if allowed_provider_buckets is not UNSET:
+            field_dict["allowed_provider_buckets"] = allowed_provider_buckets
+        if allowed_workload_identities is not UNSET:
+            field_dict["allowed_workload_identities"] = allowed_workload_identities
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.provider_bucket_grant import ProviderBucketGrant  # noqa: PLC0415
+        from ..models.provider_key_zdr import ProviderKeyZDR  # noqa: PLC0415
         from ..models.sandbox_provider_health import SandboxProviderHealth  # noqa: PLC0415
+        from ..models.workload_identity_grants import WorkloadIdentityGrants  # noqa: PLC0415
 
         d = dict(src_dict)
         provider = ProviderSlug(d.pop("provider"))
@@ -246,6 +300,31 @@ class ProviderKey:
         else:
             sandbox_health = SandboxProviderHealth.from_dict(_sandbox_health)
 
+        _zdr = d.pop("zdr", UNSET)
+        zdr: ProviderKeyZDR | Unset
+        if isinstance(_zdr, Unset):
+            zdr = UNSET
+        else:
+            zdr = ProviderKeyZDR.from_dict(_zdr)
+
+        allowed_provider_secrets = cast(list[str], d.pop("allowed_provider_secrets", UNSET))
+
+        _allowed_provider_buckets = d.pop("allowed_provider_buckets", UNSET)
+        allowed_provider_buckets: list[ProviderBucketGrant] | Unset = UNSET
+        if _allowed_provider_buckets is not UNSET:
+            allowed_provider_buckets = []
+            for allowed_provider_buckets_item_data in _allowed_provider_buckets:
+                allowed_provider_buckets_item = ProviderBucketGrant.from_dict(allowed_provider_buckets_item_data)
+
+                allowed_provider_buckets.append(allowed_provider_buckets_item)
+
+        _allowed_workload_identities = d.pop("allowed_workload_identities", UNSET)
+        allowed_workload_identities: WorkloadIdentityGrants | Unset
+        if isinstance(_allowed_workload_identities, Unset):
+            allowed_workload_identities = UNSET
+        else:
+            allowed_workload_identities = WorkloadIdentityGrants.from_dict(_allowed_workload_identities)
+
         provider_key = cls(
             provider=provider,
             created_at=created_at,
@@ -259,6 +338,10 @@ class ProviderKey:
             project_ids=project_ids,
             verified_at=verified_at,
             sandbox_health=sandbox_health,
+            zdr=zdr,
+            allowed_provider_secrets=allowed_provider_secrets,
+            allowed_provider_buckets=allowed_provider_buckets,
+            allowed_workload_identities=allowed_workload_identities,
         )
 
         provider_key.additional_properties = d

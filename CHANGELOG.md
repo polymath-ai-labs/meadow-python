@@ -2,6 +2,33 @@
 
 All notable changes to this project are written here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Until 1.0.0 a minor version can break the API.
 
+## [Unreleased]
+
+Made from the Meadow API spec at commit cf15c35f47a5bb09c1deb8871c0845f0854f8667.
+
+### Changed
+
+- `sandbox.ports` is now the ports group (`get`, `publish`, `unpublish`, `list_for_exec`). It still acts as the list of ports opened at create: it iterates, indexes, has a length, supports `in` and compares equal to a list. When the API leaves `ports` out it is an empty list; the raw value, `UNSET` in that case, is `sandbox.ports.opened`.
+- `providers.list()` and `providers.get()` read a provider with no `configurations`, and a list with no `capabilities`, as empty lists. Before, an answer that left one of them out failed to parse.
+- `str()` of an API error ends with `hint: ...` and `docs: ...` when the answer has them.
+
+### Added
+
+- `sandbox.files`, and `client.sandboxes.files(sandbox_id)`: `read`, `read_text`, `write`, `upload`, `download`, `download_to`, `list`, `stat`, `exists`, `mkdir`, `move`, `copy`, `delete`, `chmod`, `set_permissions`, `symlink`, `search`, `search_contents`, `find`, `replace`, `read_many`, `write_many`, `sign_link`, `revoke_links` and `watch`. All but the first six are behind feature flags that may be off for your account. `upload_file`, `download_file` and `download_file_to` still work, on the handle and on `client.sandboxes`, and do the same as `files.upload`, `download` and `download_to`.
+- `meadow.FileWatchEvent`, the events `files.watch` yields, with `entry` (a `FileEntry`) and `reason`.
+- `sandbox.ports`, and `client.sandboxes.ports(sandbox_id)`: `get(port)`, `publish(port, ttl_seconds=, cors_origins=)`, `unpublish(port)` and `list_for_exec(exec_id)`.
+- `client.models`: `list()`, `get(model)`, `list_gemini()`, `get_gemini(model)`, and `openai_base_url()`, `anthropic_base_url()` and `google_base_url()` for pointing those SDKs at Meadow.
+- `check=True` on `exec`, `exec_stream` and `wait_exec` raises the new `meadow.CommandFailedError` when a command exits with a code other than 0. It has `exit_code`, `stdout`, `stderr`, `timed_out` and `exec_id`; its message holds only the exit code.
+- `on_stdout=` and `on_stderr=` on `exec_stream` and `exec`. With them `exec` streams the command and still returns the whole result. With `AsyncMeadow` a callback may be a coroutine function.
+- `hint` and `docs_url` on `APIStatusError`, from the API's error body. Both are None when the answer has none, and `docs_url` is kept only when it is a plain `https` link.
+- `sandboxes.revoke_ssh_access(sandbox_id)` revokes the SSH credentials a sandbox gave out. It is behind the `sandbox-ssh-providers` flag, which may be off for your account.
+- Sandbox handle properties for the new fields: `provider_secrets`, `bucket_mounts`, `workload_identity`, `sidecars`, `mcp_servers` and `persistent_storage`.
+- The types of the new spec, in `meadow.types`.
+
+### Not yet wrapped
+
+- The spec at this commit has operations with no SDK method yet, among them sandbox forks, recovery, sidecars, code contexts, desktop recordings and accessibility calls, logs and metrics, networks, egress and MCP secrets, provider templates, image build logs and E2B webhooks. `tests/test_coverage.py` lists each one in `GAPS`.
+
 ## [0.2.0] - 2026-12-04
 
 Made from the Meadow API spec at commit 530b30529136a925a8bd489a0a44d28ffaf57547.

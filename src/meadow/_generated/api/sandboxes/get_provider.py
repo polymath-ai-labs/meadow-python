@@ -76,8 +76,10 @@ def sync_detailed(
 ) -> Response[Error | Provider]:
     """Get one sandbox provider
 
-     Returns one entry of `GET /v1/providers`. A name that is not a sandbox provider
-    returns 404 `not_found`.
+     Returns one entry of `GET /v1/providers`, the same entry the list gives the
+    calling key. A provider outside the key's `allowed_sandbox_providers` returns 200
+    with `access: not_allowed` and no configurations. A name that is not a sandbox
+    provider returns 404 `not_found`.
 
     Scope: `sandboxes`.
 
@@ -110,8 +112,10 @@ def sync(
 ) -> Error | Provider | None:
     """Get one sandbox provider
 
-     Returns one entry of `GET /v1/providers`. A name that is not a sandbox provider
-    returns 404 `not_found`.
+     Returns one entry of `GET /v1/providers`, the same entry the list gives the
+    calling key. A provider outside the key's `allowed_sandbox_providers` returns 200
+    with `access: not_allowed` and no configurations. A name that is not a sandbox
+    provider returns 404 `not_found`.
 
     Scope: `sandboxes`.
 
@@ -139,8 +143,10 @@ async def asyncio_detailed(
 ) -> Response[Error | Provider]:
     """Get one sandbox provider
 
-     Returns one entry of `GET /v1/providers`. A name that is not a sandbox provider
-    returns 404 `not_found`.
+     Returns one entry of `GET /v1/providers`, the same entry the list gives the
+    calling key. A provider outside the key's `allowed_sandbox_providers` returns 200
+    with `access: not_allowed` and no configurations. A name that is not a sandbox
+    provider returns 404 `not_found`.
 
     Scope: `sandboxes`.
 
@@ -171,8 +177,10 @@ async def asyncio(
 ) -> Error | Provider | None:
     """Get one sandbox provider
 
-     Returns one entry of `GET /v1/providers`. A name that is not a sandbox provider
-    returns 404 `not_found`.
+     Returns one entry of `GET /v1/providers`, the same entry the list gives the
+    calling key. A provider outside the key's `allowed_sandbox_providers` returns 200
+    with `access: not_allowed` and no configurations. A name that is not a sandbox
+    provider returns 404 `not_found`.
 
     Scope: `sandboxes`.
 

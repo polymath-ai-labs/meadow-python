@@ -7,12 +7,16 @@ import httpx2
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.sandbox import Sandbox
-from ...types import Response
+from ...models.sandbox_pause_request import SandboxPauseRequest
+from ...types import UNSET, Response, Unset
 
 
 def _get_kwargs(
     sandbox_id: str,
+    *,
+    body: SandboxPauseRequest | Unset = UNSET,
 ) -> dict[str, Any]:
+    headers: dict[str, Any] = {}
 
     _kwargs: dict[str, Any] = {
         "method": "post",
@@ -21,6 +25,12 @@ def _get_kwargs(
         ),
     }
 
+    if not isinstance(body, Unset):
+        _kwargs["json"] = body.to_dict()
+
+    headers["Content-Type"] = "application/json"
+
+    _kwargs["headers"] = headers
     return _kwargs
 
 
@@ -70,6 +80,11 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
 
         return response_502
 
+    if response.status_code == 503:
+        response_503 = Error.from_dict(response.json())
+
+        return response_503
+
     response_default = Error.from_dict(response.json())
 
     return response_default
@@ -88,15 +103,24 @@ def sync_detailed(
     sandbox_id: str,
     *,
     client: AuthenticatedClient | Client,
+    body: SandboxPauseRequest | Unset = UNSET,
 ) -> Response[Error | Sandbox]:
     """Pause a sandbox
 
-     Stops a `running` sandbox and keeps its files. Its processes end, and each running
-    command ends as `killed`. The sandbox becomes `paused` with `paused_at` set. A
+     Stops a `running` sandbox and keeps its files. For a files-only pause (`pause`),
+    its processes end and each running command ends as `killed`. For a memory pause
+    (`memory_pause`), processes and background commands survive and stay `running`
+    across the pause. The sandbox becomes `paused` with `paused_at` set. A
     paused sandbox still counts toward `max_sandboxes`, and its `expires_at` does not
     move: it still ends at `expires_at`. Pausing a `paused` sandbox changes nothing
     and returns it. Any status other than `running` or `paused` returns 409. The
-    request has no body.
+    request body is optional.
+
+    `{"force": true}` stops the sandbox even when its provider cannot save the disk
+    now. Only Boat has a forced stop: Boat keeps the last disk it saved, and
+    everything written since that save is lost for good. Send it only after a pause
+    without `force` failed. Any other provider answers 400 `unsupported`. Behind
+    the `sandbox-force-pause` feature flag (403 `feature_disabled` while it is off).
 
     Only a provider whose configuration has the `pause` capability can pause
     (`GET /v1/providers`), and only a sandbox whose create sent
@@ -108,6 +132,7 @@ def sync_detailed(
 
     Args:
         sandbox_id (str):
+        body (SandboxPauseRequest | Unset): Optional pause options.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -119,6 +144,7 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         sandbox_id=sandbox_id,
+        body=body,
     )
 
     response = client.get_httpx_client().request(
@@ -132,15 +158,24 @@ def sync(
     sandbox_id: str,
     *,
     client: AuthenticatedClient | Client,
+    body: SandboxPauseRequest | Unset = UNSET,
 ) -> Error | Sandbox | None:
     """Pause a sandbox
 
-     Stops a `running` sandbox and keeps its files. Its processes end, and each running
-    command ends as `killed`. The sandbox becomes `paused` with `paused_at` set. A
+     Stops a `running` sandbox and keeps its files. For a files-only pause (`pause`),
+    its processes end and each running command ends as `killed`. For a memory pause
+    (`memory_pause`), processes and background commands survive and stay `running`
+    across the pause. The sandbox becomes `paused` with `paused_at` set. A
     paused sandbox still counts toward `max_sandboxes`, and its `expires_at` does not
     move: it still ends at `expires_at`. Pausing a `paused` sandbox changes nothing
     and returns it. Any status other than `running` or `paused` returns 409. The
-    request has no body.
+    request body is optional.
+
+    `{"force": true}` stops the sandbox even when its provider cannot save the disk
+    now. Only Boat has a forced stop: Boat keeps the last disk it saved, and
+    everything written since that save is lost for good. Send it only after a pause
+    without `force` failed. Any other provider answers 400 `unsupported`. Behind
+    the `sandbox-force-pause` feature flag (403 `feature_disabled` while it is off).
 
     Only a provider whose configuration has the `pause` capability can pause
     (`GET /v1/providers`), and only a sandbox whose create sent
@@ -152,6 +187,7 @@ def sync(
 
     Args:
         sandbox_id (str):
+        body (SandboxPauseRequest | Unset): Optional pause options.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -164,6 +200,7 @@ def sync(
     return sync_detailed(
         sandbox_id=sandbox_id,
         client=client,
+        body=body,
     ).parsed
 
 
@@ -171,15 +208,24 @@ async def asyncio_detailed(
     sandbox_id: str,
     *,
     client: AuthenticatedClient | Client,
+    body: SandboxPauseRequest | Unset = UNSET,
 ) -> Response[Error | Sandbox]:
     """Pause a sandbox
 
-     Stops a `running` sandbox and keeps its files. Its processes end, and each running
-    command ends as `killed`. The sandbox becomes `paused` with `paused_at` set. A
+     Stops a `running` sandbox and keeps its files. For a files-only pause (`pause`),
+    its processes end and each running command ends as `killed`. For a memory pause
+    (`memory_pause`), processes and background commands survive and stay `running`
+    across the pause. The sandbox becomes `paused` with `paused_at` set. A
     paused sandbox still counts toward `max_sandboxes`, and its `expires_at` does not
     move: it still ends at `expires_at`. Pausing a `paused` sandbox changes nothing
     and returns it. Any status other than `running` or `paused` returns 409. The
-    request has no body.
+    request body is optional.
+
+    `{"force": true}` stops the sandbox even when its provider cannot save the disk
+    now. Only Boat has a forced stop: Boat keeps the last disk it saved, and
+    everything written since that save is lost for good. Send it only after a pause
+    without `force` failed. Any other provider answers 400 `unsupported`. Behind
+    the `sandbox-force-pause` feature flag (403 `feature_disabled` while it is off).
 
     Only a provider whose configuration has the `pause` capability can pause
     (`GET /v1/providers`), and only a sandbox whose create sent
@@ -191,6 +237,7 @@ async def asyncio_detailed(
 
     Args:
         sandbox_id (str):
+        body (SandboxPauseRequest | Unset): Optional pause options.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -202,6 +249,7 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         sandbox_id=sandbox_id,
+        body=body,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -213,15 +261,24 @@ async def asyncio(
     sandbox_id: str,
     *,
     client: AuthenticatedClient | Client,
+    body: SandboxPauseRequest | Unset = UNSET,
 ) -> Error | Sandbox | None:
     """Pause a sandbox
 
-     Stops a `running` sandbox and keeps its files. Its processes end, and each running
-    command ends as `killed`. The sandbox becomes `paused` with `paused_at` set. A
+     Stops a `running` sandbox and keeps its files. For a files-only pause (`pause`),
+    its processes end and each running command ends as `killed`. For a memory pause
+    (`memory_pause`), processes and background commands survive and stay `running`
+    across the pause. The sandbox becomes `paused` with `paused_at` set. A
     paused sandbox still counts toward `max_sandboxes`, and its `expires_at` does not
     move: it still ends at `expires_at`. Pausing a `paused` sandbox changes nothing
     and returns it. Any status other than `running` or `paused` returns 409. The
-    request has no body.
+    request body is optional.
+
+    `{"force": true}` stops the sandbox even when its provider cannot save the disk
+    now. Only Boat has a forced stop: Boat keeps the last disk it saved, and
+    everything written since that save is lost for good. Send it only after a pause
+    without `force` failed. Any other provider answers 400 `unsupported`. Behind
+    the `sandbox-force-pause` feature flag (403 `feature_disabled` while it is off).
 
     Only a provider whose configuration has the `pause` capability can pause
     (`GET /v1/providers`), and only a sandbox whose create sent
@@ -233,6 +290,7 @@ async def asyncio(
 
     Args:
         sandbox_id (str):
+        body (SandboxPauseRequest | Unset): Optional pause options.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -246,5 +304,6 @@ async def asyncio(
         await asyncio_detailed(
             sandbox_id=sandbox_id,
             client=client,
+            body=body,
         )
     ).parsed

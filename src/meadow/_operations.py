@@ -8,6 +8,7 @@ source is read here (``read_source``).
 
 from __future__ import annotations
 
+import base64
 import io
 import math
 import re
@@ -39,6 +40,7 @@ from ._generated.api.budgets import (
 )
 from ._generated.api.images import create_image, delete_image, get_image, list_images
 from ._generated.api.keys import create_key, get_current_key, get_key, list_keys, revoke_key, rotate_key, update_key
+from ._generated.api.models import get_gemini_model, get_model, list_gemini_models, list_models
 from ._generated.api.people import (
     accept_invite,
     create_access_request,
@@ -77,15 +79,22 @@ from ._generated.api.provider_keys import (
     verify_provider_key,
 )
 from ._generated.api.sandboxes import (
+    bulk_read_files,
+    bulk_write_files,
+    chmod_file,
+    copy_file,
     create_sandbox,
     create_snapshot,
     create_ssh_access,
+    create_symlink,
     create_volume,
+    delete_file,
     delete_sandbox,
     delete_snapshot,
     delete_volume,
     download_file,
     exec_in_sandbox,
+    find_in_files,
     get_desktop_screen,
     get_desktop_stream,
     get_exec,
@@ -95,16 +104,31 @@ from ._generated.api.sandboxes import (
     get_snapshot,
     get_volume,
     kill_exec,
+    list_exec_ports,
+    list_files,
     list_providers,
     list_sandboxes,
     list_snapshots,
     list_volumes,
+    make_directory,
+    move_file,
     pause_sandbox,
+    publish_port,
+    replace_in_files,
     resume_sandbox,
+    revoke_file_links,
+    revoke_ssh_access,
     route_sandbox,
+    search_file_contents,
+    search_files,
     send_desktop_input,
+    set_file_permissions,
+    sign_file_link,
+    stat_file,
+    unpublish_port,
     update_sandbox,
     upload_file,
+    watch_files,
     write_exec_stdin,
 )
 from ._generated.api.usage import get_generation, get_pricing, get_retention, get_usage, list_usage_requests
@@ -124,8 +148,30 @@ from ._generated.models import (
     DesktopStream,
     DownloadFileArchive,
     Exec,
+    ExecPortList,
     ExecRequest,
     ExecResult,
+    FileBulkReadRequest,
+    FileBulkReadResponse,
+    FileBulkWriteRequest,
+    FileBulkWriteResponse,
+    FileContentSearchResult,
+    FileCopyRequest,
+    FileEntry,
+    FileFindRequest,
+    FileFindResult,
+    FileLink,
+    FileLinkRequest,
+    FileLinkRevocation,
+    FileList,
+    FilePermissionsRequest,
+    FileReplaceRequest,
+    FileReplaceResult,
+    FileSearchRequest,
+    FileSearchResult,
+    FileSymlinkRequest,
+    GeminiModel,
+    GeminiModelList,
     Generation,
     GenerationResponse,
     GetUsageBucket,
@@ -150,8 +196,11 @@ from ._generated.models import (
     MemberUpdate,
     ModalEnvironmentList,
     ModalEnvironmentsRequest,
+    Model,
+    ModelList,
     NamedProviderKeyWrite,
     PortAccess,
+    PortPublishRequest,
     PricingTable,
     Project,
     ProjectCreate,
@@ -482,6 +531,7 @@ def _call(
     download: bool = False,
     auth: bool = True,
     auto_idempotency: bool = False,
+    checked: bool = False,
 ) -> Call[T]:
     """The ``Call`` for the request a generated ``_get_kwargs`` describes.
     Every ``Call`` is built here, so every path goes through ``check_path``.
@@ -493,6 +543,8 @@ def _call(
         default_timeout: The timeout when the caller gave none, in place of
             the client's. Calls the server holds open use a longer one.
         extra_body: Fields merged over the JSON body.
+        checked: The caller has checked the path's ids itself, because one
+            may hold an encoded slash (a model id). Only ``_model_path`` sets it.
     """
     body = kwargs.get("json")
     if extra_body:
@@ -503,7 +555,7 @@ def _call(
     headers = {k: str(v) for k, v in kwargs.get("headers", {}).items()}
     return Call(
         method=kwargs["method"].upper(),
-        path=check_path(kwargs["url"]),
+        path=kwargs["url"] if checked else check_path(kwargs["url"]),
         parse=parse,
         params=dict(kwargs.get("params", {})),
         json=body,
@@ -875,13 +927,15 @@ def sandboxes_send_desktop_input(sandbox_id: str, *, body: Mapping[str, Any], ti
 
 
 def sandboxes_get_port_access(sandbox_id: str, port: int, *, timeout: Timeout) -> Call[PortAccess]:
-    if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
-        raise MeadowError("port must be an integer from 1 to 65535")
-    return _call(get_port._get_kwargs(sandbox_id, port), _parser(get_port, PortAccess), timeout=timeout)
+    return _call(get_port._get_kwargs(sandbox_id, check_port(port)), _parser(get_port, PortAccess), timeout=timeout)
 
 
 def sandboxes_create_ssh(sandbox_id: str, *, timeout: Timeout) -> Call[SshAccess]:
     return _call(create_ssh_access._get_kwargs(sandbox_id), _parser(create_ssh_access, SshAccess), timeout=timeout)
+
+
+def sandboxes_revoke_ssh(sandbox_id: str, *, timeout: Timeout) -> Call[None]:
+    return _call(revoke_ssh_access._get_kwargs(sandbox_id), _none, timeout=timeout)
 
 
 def sandboxes_upload_file(
@@ -906,6 +960,172 @@ def sandboxes_download_file(
     kwargs = download_file._get_kwargs(sandbox_id, **params)
     kwargs.setdefault("headers", {})["Accept"] = "application/octet-stream"
     return _call(kwargs, _bytes, timeout=timeout, default_timeout=FILE_TRANSFER_TIMEOUT, stream=stream, download=True)
+
+
+def check_port(port: int) -> int:
+    """``port`` when it is an integer from 1 to 65535."""
+    if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
+        raise MeadowError("port must be an integer from 1 to 65535")
+    return port
+
+
+def _given_params(kwargs: dict[str, Any], given: Mapping[str, Any]) -> dict[str, Any]:
+    """``kwargs`` with only the query parameters in ``given`` and the ones
+    the spec requires. The generated code sends the spec's default for a
+    parameter that was left out; the server applies its own."""
+    kwargs["params"] = {k: v for k, v in kwargs.get("params", {}).items() if k in given}
+    return kwargs
+
+
+# Sandbox files
+
+
+def files_delete(sandbox_id: str, *, path: str, recursive: bool | None, timeout: Timeout) -> Call[None]:
+    given = _not_none(path=path, recursive=recursive)
+    kwargs = _given_params(delete_file._get_kwargs(sandbox_id, **given), given)
+    return _call(kwargs, _none, timeout=timeout)
+
+
+def files_list(
+    sandbox_id: str, *, path: str, limit: int | None, cursor: str | None, timeout: Timeout
+) -> Call[FileList]:
+    given = _not_none(path=path, limit=limit, cursor=cursor)
+    kwargs = _given_params(list_files._get_kwargs(sandbox_id, **given), given)
+    return _call(kwargs, _parser(list_files, FileList), timeout=timeout)
+
+
+def files_stat(sandbox_id: str, *, path: str, timeout: Timeout) -> Call[FileEntry]:
+    return _call(stat_file._get_kwargs(sandbox_id, path=path), _parser(stat_file, FileEntry), timeout=timeout)
+
+
+def files_move(sandbox_id: str, *, path: str, to: str, overwrite: bool | None, timeout: Timeout) -> Call[None]:
+    given = _not_none(path=path, to=to, overwrite=overwrite)
+    kwargs = _given_params(move_file._get_kwargs(sandbox_id, **given), given)
+    return _call(kwargs, _none, timeout=timeout)
+
+
+def files_mkdir(sandbox_id: str, *, path: str, timeout: Timeout) -> Call[None]:
+    return _call(make_directory._get_kwargs(sandbox_id, path=path), _none, timeout=timeout)
+
+
+def files_chmod(sandbox_id: str, *, path: str, mode: str, timeout: Timeout) -> Call[None]:
+    return _call(chmod_file._get_kwargs(sandbox_id, path=path, mode=mode), _none, timeout=timeout)
+
+
+def files_set_permissions(sandbox_id: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[None]:
+    kwargs = set_file_permissions._get_kwargs(sandbox_id, body=_body(FilePermissionsRequest, body))
+    return _call(kwargs, _none, timeout=timeout)
+
+
+def files_symlink(sandbox_id: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[None]:
+    kwargs = create_symlink._get_kwargs(sandbox_id, body=_body(FileSymlinkRequest, body))
+    return _call(kwargs, _none, timeout=timeout)
+
+
+def files_copy(sandbox_id: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[None]:
+    kwargs = copy_file._get_kwargs(sandbox_id, body=_body(FileCopyRequest, body))
+    return _call(kwargs, _none, timeout=timeout)
+
+
+def files_search_contents(
+    sandbox_id: str, *, path: str, query: str, limit: int | None, timeout: Timeout
+) -> Call[FileContentSearchResult]:
+    given = _not_none(path=path, query=query, limit=limit)
+    kwargs = _given_params(search_file_contents._get_kwargs(sandbox_id, **given), given)
+    return _call(kwargs, _parser(search_file_contents, FileContentSearchResult), timeout=timeout)
+
+
+def files_search(sandbox_id: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[FileSearchResult]:
+    kwargs = search_files._get_kwargs(sandbox_id, body=_body(FileSearchRequest, body))
+    return _call(kwargs, _parser(search_files, FileSearchResult), timeout=timeout)
+
+
+def files_find(sandbox_id: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[FileFindResult]:
+    kwargs = find_in_files._get_kwargs(sandbox_id, body=_body(FileFindRequest, body))
+    return _call(kwargs, _parser(find_in_files, FileFindResult), timeout=timeout)
+
+
+def files_replace(sandbox_id: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[FileReplaceResult]:
+    kwargs = replace_in_files._get_kwargs(sandbox_id, body=_body(FileReplaceRequest, body))
+    return _call(kwargs, _parser(replace_in_files, FileReplaceResult), timeout=timeout)
+
+
+def bulk_write_entry(path: str, data: bytes | str | Any) -> dict[str, str]:
+    """One file of a bulk write: text goes as ``content``, anything else is
+    read as bytes and goes as ``content_base64``."""
+    if isinstance(data, str):
+        return {"path": path, "content": data}
+    return {"path": path, "content_base64": base64.b64encode(read_source(data)).decode("ascii")}
+
+
+def files_write_many(
+    sandbox_id: str, *, files: Mapping[str, bytes | str | Any], timeout: Timeout
+) -> Call[FileBulkWriteResponse]:
+    entries = [bulk_write_entry(path, data) for path, data in files.items()]
+    kwargs = bulk_write_files._get_kwargs(sandbox_id, body=FileBulkWriteRequest.from_dict({"files": entries}))
+    return _call(
+        kwargs,
+        _parser(bulk_write_files, FileBulkWriteResponse),
+        timeout=timeout,
+        default_timeout=FILE_TRANSFER_TIMEOUT,
+    )
+
+
+def files_read_many(sandbox_id: str, *, paths: Sequence[str], timeout: Timeout) -> Call[FileBulkReadResponse]:
+    kwargs = bulk_read_files._get_kwargs(sandbox_id, body=FileBulkReadRequest(paths=list(paths)))
+    return _call(
+        kwargs,
+        _parser(bulk_read_files, FileBulkReadResponse),
+        timeout=timeout,
+        default_timeout=FILE_TRANSFER_TIMEOUT,
+    )
+
+
+def files_sign_link(sandbox_id: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[FileLink]:
+    kwargs = sign_file_link._get_kwargs(sandbox_id, body=_body(FileLinkRequest, body))
+    return _call(kwargs, _parser(sign_file_link, FileLink), timeout=timeout)
+
+
+def files_revoke_links(sandbox_id: str, *, timeout: Timeout) -> Call[FileLinkRevocation]:
+    kwargs = revoke_file_links._get_kwargs(sandbox_id)
+    return _call(kwargs, _parser(revoke_file_links, FileLinkRevocation), timeout=timeout)
+
+
+def files_watch(
+    sandbox_id: str, *, path: str, idle_timeout_seconds: int | None, read_timeout: float | None
+) -> Call[httpx.Response]:
+    """``GET .../files/watch``: a stream of server-sent events, returned open."""
+    given = _not_none(path=path, idle_timeout_seconds=idle_timeout_seconds)
+    kwargs = _given_params(watch_files._get_kwargs(sandbox_id, **given), given)
+    kwargs.setdefault("headers", {})["Accept"] = "text/event-stream"
+    call = _call(kwargs, _raw, timeout=None, stream=True)
+    call.read_timeout = read_timeout
+    return call
+
+
+# Sandbox ports
+
+
+def ports_publish(
+    sandbox_id: str,
+    port: int,
+    *,
+    ttl_seconds: int | None,
+    cors_origins: Sequence[str] | None,
+    timeout: Timeout,
+) -> Call[PortAccess]:
+    body = {"public": True, "ttl_seconds": ttl_seconds, "cors_origins": list(cors_origins) if cors_origins else None}
+    kwargs = publish_port._get_kwargs(sandbox_id, check_port(port), body=_body(PortPublishRequest, body))
+    return _call(kwargs, _parser(publish_port, PortAccess), timeout=timeout)
+
+
+def ports_unpublish(sandbox_id: str, port: int, *, timeout: Timeout) -> Call[None]:
+    return _call(unpublish_port._get_kwargs(sandbox_id, check_port(port)), _none, timeout=timeout)
+
+
+def ports_list_for_exec(sandbox_id: str, exec_id: str, *, timeout: Timeout) -> Call[ExecPortList]:
+    kwargs = list_exec_ports._get_kwargs(sandbox_id, exec_id)
+    return _call(kwargs, _parser(list_exec_ports, ExecPortList), timeout=timeout)
 
 
 # Snapshots
@@ -950,12 +1170,77 @@ def volumes_delete(volume_id: str, *, timeout: Timeout) -> Call[Volume | None]:
 # Providers
 
 
+def _provider_body(body: Any) -> Any:
+    """A provider as the API sends it, with ``configurations`` filled in as
+    empty when it is left out. The spec requires the field and says it is
+    empty for a provider whose ``access`` is ``not_allowed``; a server that
+    leaves an empty list out must not make the whole answer fail to parse."""
+    if isinstance(body, dict) and "configurations" not in body:
+        return {**body, "configurations": []}
+    return body
+
+
+def _parse_provider_list(response: httpx.Response) -> ProviderList:
+    """``GET /v1/providers``: ``{"providers": [...], "capabilities": [...]}``.
+    A left-out ``capabilities`` or ``configurations`` reads as empty."""
+    body = response.json()
+    if not isinstance(body, dict):
+        raise TypeError("the answer is not an object")
+    providers = body.get("providers")
+    if not isinstance(providers, list):
+        raise TypeError("the answer has no providers list")
+    fixed = {**body, "providers": [_provider_body(p) for p in providers]}
+    fixed.setdefault("capabilities", [])
+    return ProviderList.from_dict(fixed)
+
+
+def _parse_provider(response: httpx.Response) -> Provider:
+    return Provider.from_dict(_provider_body(response.json()))
+
+
 def providers_list(*, timeout: Timeout) -> Call[ProviderList]:
-    return _call(list_providers._get_kwargs(), _parser(list_providers, ProviderList), timeout=timeout)
+    return _call(list_providers._get_kwargs(), _parse_provider_list, timeout=timeout)
 
 
 def providers_get(provider: str, *, timeout: Timeout) -> Call[Provider]:
-    return _call(get_provider._get_kwargs(provider), _parser(get_provider, Provider), timeout=timeout)
+    return _call(get_provider._get_kwargs(provider), _parse_provider, timeout=timeout)
+
+
+# Models
+
+# A model id: a check_id segment that may also hold slashes, such as
+# ``openrouter/meta-llama/llama-3.3-70b-instruct``. Sent with each slash as ``%2F``.
+_MODEL_ID = re.compile(r"[A-Za-z0-9._:@-]+(?:/[A-Za-z0-9._:@-]+)*")
+
+
+def _model_path(kwargs: dict[str, Any], model: str) -> dict[str, Any]:
+    """``kwargs`` with a model id checked. The generated code puts it in the
+    path with ``quote(model, safe="")``, so a slash goes as ``%2F``, as the
+    API asks; ``check_path`` would refuse that, so it is checked here."""
+    if not isinstance(model, str) or len(model) > 256 or not _MODEL_ID.fullmatch(model):
+        raise MeadowError("invalid model id")
+    if any(part in (".", "..") for part in model.split("/")):
+        raise MeadowError("invalid model id")
+    return kwargs
+
+
+def models_list(*, timeout: Timeout) -> Call[ModelList]:
+    return _call(list_models._get_kwargs(), _parser(list_models, ModelList), timeout=timeout)
+
+
+def models_get(model: str, *, timeout: Timeout) -> Call[Model]:
+    kwargs = _model_path(get_model._get_kwargs(model), model)
+    return _call(kwargs, _parser(get_model, Model), timeout=timeout, checked=True)
+
+
+def models_list_gemini(*, page_size: int | None, page_token: str | None, timeout: Timeout) -> Call[GeminiModelList]:
+    kwargs = list_gemini_models._get_kwargs(**_not_none(page_size=page_size, page_token=page_token))
+    return _call(kwargs, _parser(list_gemini_models, GeminiModelList), timeout=timeout)
+
+
+def models_get_gemini(model: str, *, timeout: Timeout) -> Call[GeminiModel]:
+    kwargs = _model_path(get_gemini_model._get_kwargs(model), model)
+    return _call(kwargs, _parser(get_gemini_model, GeminiModel), timeout=timeout, checked=True)
 
 
 # Images

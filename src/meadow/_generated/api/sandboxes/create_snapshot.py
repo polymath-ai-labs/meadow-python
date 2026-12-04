@@ -137,6 +137,17 @@ def sync_detailed(
       a memory snapshot, so on Modal send `end_sandbox: true` to allow that. Without
       it the call returns 400 with code `unsupported`. The source sandbox then becomes
       `terminated` and the snapshot reads `sandbox_ended: true`.
+    - Vercel (`snapshot_and_stop`, behind the feature flag `sandbox-snapshots-vercel`,
+      off by default; while it is off the call returns 403 `feature_disabled`): a
+      snapshot saves the files and stops the source sandbox, so send `end_sandbox: true`,
+      or the call returns 400 `unsupported`. Meadow then deletes the source, settles its
+      hold, and the snapshot reads `sandbox_ended: true`. Files only: `memory: true` and
+      `path` return 400. A sandbox created with `egress_secrets` returns 400
+      `unsupported`. Vercel bills snapshot storage on your team, and Meadow does not
+      count it toward a spend limit, so when the key or a key above it has a spend
+      limit, or the project a hard budget, the snapshot is kept at most 7 days (the
+      default then) and a larger `ttl_seconds` returns 400. No configuration lists
+      `snapshot_and_stop` yet.
 
     A sandbox that holds credentials Meadow put there, such as an agent sign-in
     (`agent`), cannot be snapshotted yet: the call returns 400 with code
@@ -204,6 +215,17 @@ def sync(
       a memory snapshot, so on Modal send `end_sandbox: true` to allow that. Without
       it the call returns 400 with code `unsupported`. The source sandbox then becomes
       `terminated` and the snapshot reads `sandbox_ended: true`.
+    - Vercel (`snapshot_and_stop`, behind the feature flag `sandbox-snapshots-vercel`,
+      off by default; while it is off the call returns 403 `feature_disabled`): a
+      snapshot saves the files and stops the source sandbox, so send `end_sandbox: true`,
+      or the call returns 400 `unsupported`. Meadow then deletes the source, settles its
+      hold, and the snapshot reads `sandbox_ended: true`. Files only: `memory: true` and
+      `path` return 400. A sandbox created with `egress_secrets` returns 400
+      `unsupported`. Vercel bills snapshot storage on your team, and Meadow does not
+      count it toward a spend limit, so when the key or a key above it has a spend
+      limit, or the project a hard budget, the snapshot is kept at most 7 days (the
+      default then) and a larger `ttl_seconds` returns 400. No configuration lists
+      `snapshot_and_stop` yet.
 
     A sandbox that holds credentials Meadow put there, such as an agent sign-in
     (`agent`), cannot be snapshotted yet: the call returns 400 with code
@@ -266,6 +288,17 @@ async def asyncio_detailed(
       a memory snapshot, so on Modal send `end_sandbox: true` to allow that. Without
       it the call returns 400 with code `unsupported`. The source sandbox then becomes
       `terminated` and the snapshot reads `sandbox_ended: true`.
+    - Vercel (`snapshot_and_stop`, behind the feature flag `sandbox-snapshots-vercel`,
+      off by default; while it is off the call returns 403 `feature_disabled`): a
+      snapshot saves the files and stops the source sandbox, so send `end_sandbox: true`,
+      or the call returns 400 `unsupported`. Meadow then deletes the source, settles its
+      hold, and the snapshot reads `sandbox_ended: true`. Files only: `memory: true` and
+      `path` return 400. A sandbox created with `egress_secrets` returns 400
+      `unsupported`. Vercel bills snapshot storage on your team, and Meadow does not
+      count it toward a spend limit, so when the key or a key above it has a spend
+      limit, or the project a hard budget, the snapshot is kept at most 7 days (the
+      default then) and a larger `ttl_seconds` returns 400. No configuration lists
+      `snapshot_and_stop` yet.
 
     A sandbox that holds credentials Meadow put there, such as an agent sign-in
     (`agent`), cannot be snapshotted yet: the call returns 400 with code
@@ -331,6 +364,17 @@ async def asyncio(
       a memory snapshot, so on Modal send `end_sandbox: true` to allow that. Without
       it the call returns 400 with code `unsupported`. The source sandbox then becomes
       `terminated` and the snapshot reads `sandbox_ended: true`.
+    - Vercel (`snapshot_and_stop`, behind the feature flag `sandbox-snapshots-vercel`,
+      off by default; while it is off the call returns 403 `feature_disabled`): a
+      snapshot saves the files and stops the source sandbox, so send `end_sandbox: true`,
+      or the call returns 400 `unsupported`. Meadow then deletes the source, settles its
+      hold, and the snapshot reads `sandbox_ended: true`. Files only: `memory: true` and
+      `path` return 400. A sandbox created with `egress_secrets` returns 400
+      `unsupported`. Vercel bills snapshot storage on your team, and Meadow does not
+      count it toward a spend limit, so when the key or a key above it has a spend
+      limit, or the project a hard budget, the snapshot is kept at most 7 days (the
+      default then) and a larger `ttl_seconds` returns 400. No configuration lists
+      `snapshot_and_stop` yet.
 
     A sandbox that holds credentials Meadow put there, such as an agent sign-in
     (`agent`), cannot be snapshotted yet: the call returns 400 with code

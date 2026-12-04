@@ -11,6 +11,7 @@ from ..models.key_allowed_provider import KeyAllowedProvider
 from ..models.key_allowed_sandbox_provider import KeyAllowedSandboxProvider
 from ..models.key_limit_action import KeyLimitAction
 from ..models.key_limit_reset import KeyLimitReset
+from ..models.key_sandbox_scope import KeySandboxScope
 from ..models.key_scope import KeyScope
 from ..types import UNSET, Unset
 
@@ -27,9 +28,12 @@ class KeyCreate:
             given or only spaces.
         scopes (list[KeyScope] | Unset): What the key may do. `models` covers model calls. `sandboxes` covers
             sandboxes, images, and build contexts. `admin` covers projects, keys, and
-            provider keys. When left out, the new key gets the minting key's scopes among
-            `models` and `sandboxes`. It gets `admin` only when this names it. Must not
-            be empty.
+            provider keys. `egress_secrets` lets the key name the project's egress
+            secrets in a sandbox create. `workload_identity` lets the key ask for a
+            workload identity token in a sandbox create. When left out, the new key gets
+            the minting key's scopes among `models` and `sandboxes`. It gets `admin`,
+            `egress_secrets` or `workload_identity` only when this names it. Must not be
+            empty.
         allowed_models (list[str] | Unset): Model ids the key may call. Left out, the key may call any model. An empty
             list returns 400: leave the field out instead. Absent from responses when
             not set.
@@ -117,7 +121,9 @@ class KeyCreate:
             the provider that serves them: a route that includes any other provider
             returns 403 `key_spend_price_unknown`. A sandbox provider with no list
             price for the size asked is left out of the route, and a create with no
-            priced provider left returns the same 403. See the Spend limits guide.
+            priced provider left returns the same 403. A macOS create returns it too
+            while no Daytona bill has confirmed what a sandbox on a reserved Mac
+            costs while it runs. See the Spend limits guide.
 
             A minted key does not need a `limit` of its own. It spends from what the
             keys above it have left. When it has one, it cannot be higher than the
@@ -187,6 +193,40 @@ class KeyCreate:
             while the feature `sandbox-egress-cap` is on for the account (`features`
             on `GET /v1/key`); until then it is stored and does nothing. Null or left out, the default, sets no cap, or
             uses the project's.
+        sandbox_scope (KeySandboxScope | None | Unset): `own` limits the key to the sandboxes it creates and the
+            sandboxes the
+            keys minted from it create, with their snapshots, and to the volumes those
+            keys create. Every other sandbox, snapshot and volume of the project
+            answers 404 to the key, as if it did not exist, and lists leave it out.
+            A fork or a restore from a snapshot belongs to the key that makes it.
+
+            A key minted from an `own` key is `own` too, whatever the request says,
+            and sees only its own sandboxes, not those of the key above it. A key
+            Meadow puts in a sandbox for `sandbox_access` is `own` while the feature
+            `sandbox-scoped-keys` is on for the account. Null or left out, the
+            default, keeps today's access: every sandbox of the project. It cannot
+            be changed after the key is minted.
+
+            Off by default behind the feature `sandbox-scoped-keys` (`features` on
+            `GET /v1/key`): sending `own` while it is off answers 403
+            `feature_disabled`.
+        zdr (bool | Unset): Zero data retention (ZDR) for every model call made with this key and with
+            every key minted from it, including a key Meadow puts in a sandbox for
+            `model_access`. Meadow keeps no request or response content; it keeps the
+            metadata listed in the data retention guide. Your provider's retention is set
+            by your account with that provider. A ZDR call goes only to a provider key
+            that is eligible under ZDR, and answers 422 `no_provider_meets_zdr` when none
+            is.
+
+            A key minted from a ZDR key is ZDR whatever the request says, and a key under a
+            key that turns ZDR on later becomes ZDR too (`zdr_inherited`). Only an owner, or
+            a key with the `admin` scope, may set it (403 `role_not_allowed`). ZDR narrows
+            downward only (403 `zdr_change_refused`): a key under ZDR cannot set `zdr` false
+            anywhere, a key changes `zdr` only on keys below it, and a key under a ZDR key or
+            in a ZDR project cannot be given `zdr` false. Off by
+            default behind the feature `zero-data-retention` (`features` on `GET /v1/key`):
+            sending it while the feature is off answers 403 `feature_disabled`.
+             Default: False.
         limit_reset (KeyLimitReset | None | Unset): When the key's `max_requests`, `max_tokens` and `limit` counters go
             back to zero. The
             name, the values and the clock are OpenRouter's `limit_reset`: `daily` resets
@@ -219,6 +259,8 @@ class KeyCreate:
     max_sandboxes: int | None | Unset = UNSET
     default_output_cap: int | None | Unset = UNSET
     max_egress_gb: float | None | Unset = UNSET
+    sandbox_scope: KeySandboxScope | None | Unset = UNSET
+    zdr: bool | Unset = False
     limit_reset: KeyLimitReset | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
@@ -305,6 +347,16 @@ class KeyCreate:
         else:
             max_egress_gb = self.max_egress_gb
 
+        sandbox_scope: None | str | Unset
+        if isinstance(self.sandbox_scope, Unset):
+            sandbox_scope = UNSET
+        elif isinstance(self.sandbox_scope, KeySandboxScope):
+            sandbox_scope = self.sandbox_scope.value
+        else:
+            sandbox_scope = self.sandbox_scope
+
+        zdr = self.zdr
+
         limit_reset: None | str | Unset
         if isinstance(self.limit_reset, Unset):
             limit_reset = UNSET
@@ -346,6 +398,10 @@ class KeyCreate:
             field_dict["default_output_cap"] = default_output_cap
         if max_egress_gb is not UNSET:
             field_dict["max_egress_gb"] = max_egress_gb
+        if sandbox_scope is not UNSET:
+            field_dict["sandbox_scope"] = sandbox_scope
+        if zdr is not UNSET:
+            field_dict["zdr"] = zdr
         if limit_reset is not UNSET:
             field_dict["limit_reset"] = limit_reset
 
@@ -475,6 +531,25 @@ class KeyCreate:
 
         max_egress_gb = _parse_max_egress_gb(d.pop("max_egress_gb", UNSET))
 
+        def _parse_sandbox_scope(data: object) -> KeySandboxScope | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                sandbox_scope_type_1 = KeySandboxScope(data)
+
+                return sandbox_scope_type_1
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(KeySandboxScope | None | Unset, data)
+
+        sandbox_scope = _parse_sandbox_scope(d.pop("sandbox_scope", UNSET))
+
+        zdr = d.pop("zdr", UNSET)
+
         def _parse_limit_reset(data: object) -> KeyLimitReset | None | Unset:
             if data is None:
                 return data
@@ -507,6 +582,8 @@ class KeyCreate:
             max_sandboxes=max_sandboxes,
             default_output_cap=default_output_cap,
             max_egress_gb=max_egress_gb,
+            sandbox_scope=sandbox_scope,
+            zdr=zdr,
             limit_reset=limit_reset,
         )
 
