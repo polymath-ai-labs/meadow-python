@@ -76,8 +76,8 @@ def sync_detailed(
     project sees every key of the projects they may see, each with its
     `project_id`.
 
-    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` entry also carries `sandbox_health`:
-    whether recent
+    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect` entry also
+    carries `sandbox_health`: whether recent
     sandbox creates on that provider failed, and whether Meadow is trying it last
     for now. It is read-only.
 
@@ -115,8 +115,8 @@ def sync(
     project sees every key of the projects they may see, each with its
     `project_id`.
 
-    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` entry also carries `sandbox_health`:
-    whether recent
+    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect` entry also
+    carries `sandbox_health`: whether recent
     sandbox creates on that provider failed, and whether Meadow is trying it last
     for now. It is read-only.
 
@@ -150,8 +150,8 @@ async def asyncio_detailed(
     project sees every key of the projects they may see, each with its
     `project_id`.
 
-    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` entry also carries `sandbox_health`:
-    whether recent
+    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect` entry also
+    carries `sandbox_health`: whether recent
     sandbox creates on that provider failed, and whether Meadow is trying it last
     for now. It is read-only.
 
@@ -187,8 +187,8 @@ async def asyncio(
     project sees every key of the projects they may see, each with its
     `project_id`.
 
-    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` entry also carries `sandbox_health`:
-    whether recent
+    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect` entry also
+    carries `sandbox_health`: whether recent
     sandbox creates on that provider failed, and whether Meadow is trying it last
     for now. It is read-only.
 

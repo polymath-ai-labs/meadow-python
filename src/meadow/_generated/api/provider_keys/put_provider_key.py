@@ -128,6 +128,10 @@ def sync_detailed(
     | `blaxel` | `api_key`, `workspace` (a Blaxel API key and the name of the workspace it reaches) |
     | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and
     the project that holds the sandboxes) |
+    | `instabox` | `api_key` (an InstaBox API key, `ibk_...`; the key selects the workspace) |
+    | `boat` | `api_key` (a Boat API key, `boat_...`; the key acts as its account or organization) |
+    | `primeintellect` | `api_key`, and optionally `team_id` (a Prime Intellect API key with the
+    `sandbox` scope, and the team that holds and pays for the sandboxes) |
 
     Rules:
 
@@ -189,7 +193,7 @@ def sync_detailed(
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`, `blaxel`, `vercel`.
+            `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
         body (ProviderKeyWrite):
 
     Raises:
@@ -244,6 +248,10 @@ def sync(
     | `blaxel` | `api_key`, `workspace` (a Blaxel API key and the name of the workspace it reaches) |
     | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and
     the project that holds the sandboxes) |
+    | `instabox` | `api_key` (an InstaBox API key, `ibk_...`; the key selects the workspace) |
+    | `boat` | `api_key` (a Boat API key, `boat_...`; the key acts as its account or organization) |
+    | `primeintellect` | `api_key`, and optionally `team_id` (a Prime Intellect API key with the
+    `sandbox` scope, and the team that holds and pays for the sandboxes) |
 
     Rules:
 
@@ -305,7 +313,7 @@ def sync(
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`, `blaxel`, `vercel`.
+            `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
         body (ProviderKeyWrite):
 
     Raises:
@@ -355,6 +363,10 @@ async def asyncio_detailed(
     | `blaxel` | `api_key`, `workspace` (a Blaxel API key and the name of the workspace it reaches) |
     | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and
     the project that holds the sandboxes) |
+    | `instabox` | `api_key` (an InstaBox API key, `ibk_...`; the key selects the workspace) |
+    | `boat` | `api_key` (a Boat API key, `boat_...`; the key acts as its account or organization) |
+    | `primeintellect` | `api_key`, and optionally `team_id` (a Prime Intellect API key with the
+    `sandbox` scope, and the team that holds and pays for the sandboxes) |
 
     Rules:
 
@@ -416,7 +428,7 @@ async def asyncio_detailed(
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`, `blaxel`, `vercel`.
+            `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
         body (ProviderKeyWrite):
 
     Raises:
@@ -469,6 +481,10 @@ async def asyncio(
     | `blaxel` | `api_key`, `workspace` (a Blaxel API key and the name of the workspace it reaches) |
     | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and
     the project that holds the sandboxes) |
+    | `instabox` | `api_key` (an InstaBox API key, `ibk_...`; the key selects the workspace) |
+    | `boat` | `api_key` (a Boat API key, `boat_...`; the key acts as its account or organization) |
+    | `primeintellect` | `api_key`, and optionally `team_id` (a Prime Intellect API key with the
+    `sandbox` scope, and the team that holds and pays for the sandboxes) |
 
     Rules:
 
@@ -530,7 +546,7 @@ async def asyncio(
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`, `blaxel`, `vercel`.
+            `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
         body (ProviderKeyWrite):
 
     Raises:

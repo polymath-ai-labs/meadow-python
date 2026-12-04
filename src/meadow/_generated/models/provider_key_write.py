@@ -60,6 +60,10 @@ class ProviderKeyWrite:
             - `blaxel`: `{api_key, workspace}`, a Blaxel API key and the workspace name.
             - `vercel`: `{token, team_id, project_id}`, a Vercel access token with access to the team, the team id and the
             id or name of the project that holds the sandboxes.
+            - `instabox`: `{api_key}`, an InstaBox API key.
+            - `boat`: `{api_key}`, a Boat API key (`boat_...`).
+            - `primeintellect`: `{api_key}`, and optionally `team_id`, a Prime Intellect API key and the team its sandboxes
+            go to.
 
             Any other field returns 400. A string field longer than 8192 bytes returns
             400 `parameter_invalid` naming it, before any call to the vendor.

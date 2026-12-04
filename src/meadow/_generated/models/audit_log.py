@@ -80,6 +80,8 @@ class AuditLog:
                 session, and `details` holds `role`. |
                 | `sandbox.stopped_at_limit` | Meadow deleted a running sandbox because a key with `limit_action`
                 `stop_sandboxes` spent its `limit`. |
+                | `sandbox.stopped_at_egress_cap` | Meadow deleted a running sandbox that reached its `max_egress_gb`, because
+                its provider refused to block its network. |
             effective_at (datetime.datetime): When the change was made.
             actor (AuditLogActor): Who made the change.
             project_id (None | str): The project the change is about. Null for a change to the account, such as a provider

@@ -69,6 +69,9 @@ def sync_detailed(
     only at this key's own limits. A limit on a key above it can still refuse a
     call first.
 
+    `features` lists every feature flag and whether it is on for this key's account
+    and project, so an SDK or the CLI can check a feature before calling it.
+
     Scope: any.
 
     ```bash
@@ -107,6 +110,9 @@ def sync(
     only at this key's own limits. A limit on a key above it can still refuse a
     call first.
 
+    `features` lists every feature flag and whether it is on for this key's account
+    and project, so an SDK or the CLI can check a feature before calling it.
+
     Scope: any.
 
     ```bash
@@ -140,6 +146,9 @@ async def asyncio_detailed(
     The secret is never returned. `requests_remaining` and `tokens_remaining` look
     only at this key's own limits. A limit on a key above it can still refuse a
     call first.
+
+    `features` lists every feature flag and whether it is on for this key's account
+    and project, so an SDK or the CLI can check a feature before calling it.
 
     Scope: any.
 
@@ -176,6 +185,9 @@ async def asyncio(
     The secret is never returned. `requests_remaining` and `tokens_remaining` look
     only at this key's own limits. A limit on a key above it can still refuse a
     call first.
+
+    `features` lists every feature flag and whether it is on for this key's account
+    and project, so an SDK or the CLI can check a feature before calling it.
 
     Scope: any.
 

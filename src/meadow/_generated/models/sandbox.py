@@ -11,15 +11,18 @@ from ..models.agent import Agent
 from ..models.sandbox_failure_reason import SandboxFailureReason
 from ..models.sandbox_provider import SandboxProvider
 from ..models.sandbox_status import SandboxStatus
+from ..models.sandbox_status_reason import SandboxStatusReason
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.attempt import Attempt
     from ..models.network_rules import NetworkRules
     from ..models.resources import Resources
+    from ..models.sandbox_always_on_window import SandboxAlwaysOnWindow
     from ..models.sandbox_cost import SandboxCost
     from ..models.sandbox_gpu import SandboxGpu
     from ..models.sandbox_labels import SandboxLabels
+    from ..models.sandbox_network_usage import SandboxNetworkUsage
     from ..models.skipped_provider import SkippedProvider
     from ..models.volume_mount import VolumeMount
 
@@ -84,13 +87,21 @@ class Sandbox:
             present. Null for a sandbox created before Meadow recorded the rules.
         started_at (datetime.datetime | None | Unset): When the sandbox became `running`. Null before that.
         expires_at (datetime.datetime | None | Unset): When `timeout_seconds` ends the sandbox: `started_at` plus the
-            timeout. Null until it is running.
+            timeout. Null until it is running. For an always-on sandbox, the end of the 24 hour window Meadow holds; Meadow
+            moves it a window ahead at each renewal, and it never ends the sandbox.
+        timeout_seconds (int | Unset): The longest the sandbox lives, in seconds: the `timeout_seconds` sent at create,
+            or the 3600 second default when none was sent. `expires_at` is `started_at` plus this. Left out for an always-on
+            sandbox, which has no end time.
+        idle_timeout_seconds (int | None | Unset): The `idle_timeout_seconds` sent at create. Null when none was sent:
+            the sandbox then ends at `timeout_seconds` or on delete. For an always-on sandbox, 3600 when none was sent, and
+            null when it was sent as 0.
         terminated_at (datetime.datetime | None | Unset): When the sandbox became `terminated`. Null otherwise.
         cost (SandboxCost | Unset): What the vendor billed for this sandbox, as the vendor reports it. Returned by
             `GET /v1/sandboxes/{sandbox_id}` and `GET /v1/sandboxes`, and left out of the
             other sandbox responses. It covers every vendor sandbox the create started, a
-            provider that Meadow moved on from included. Meadow states no cost of its own
-            for a sandbox: no list price times time, and nothing while the sandbox runs.
+            provider that Meadow moved on from included. `cost` is never Meadow's own
+            figure: no list price times time, and nothing while the sandbox runs. The one
+            figure of Meadow's own is `egress_cost`, kept apart.
 
             - `provider_reported`: `cost` is the sum of what the vendor billed, read from
               the vendor after the sandbox ended. Daytona and Modal report dollars per
@@ -106,13 +117,32 @@ class Sandbox:
               sandbox: no current vendor), or `not_recorded` (no usage
               record exists yet, or the create never reached a vendor). When one vendor
               sandbox of the create has no cost, `cost` is null for the whole sandbox.
+        network_usage (SandboxNetworkUsage | Unset): The data the sandbox sent and received, summed over every provider
+            sandbox the
+            create started. Returned by `GET /v1/sandboxes/{sandbox_id}` and
+            `GET /v1/sandboxes`, and left out of the other sandbox responses.
+
+            Meadow reads the network interface counters inside the sandbox about once a
+            minute while it runs, and again before it pauses, ends or reaches
+            `expires_at`. A root user in the sandbox can change or route around those
+            counters, so a `measured` figure is a floor.
+
+            - `measured`: Meadow's readings cover the sandbox's life up to the last read.
+            - `partial`: the sandbox ended before Meadow's last read, so the figure leaves
+              out what it sent after the reading before. It is still charged.
+            - `provider_reported`: the provider's own figure. No provider on main reports
+              one yet.
+            - `unknown`: no figure. The provider configuration is not measured (see
+              `network_usage` in `GET /v1/providers`), or no reading has succeeded yet.
+              Unknown never means none was sent.
         paused_at (datetime.datetime | None | Unset): When the sandbox was paused. Null unless it is `paused`.
         image (None | str | Unset): The `image` or `image_id` sent at create. For a create that named neither, the
             provider's default image once a provider serves it, and null before that. Null for a sandbox created before
             2026-12-03, and for one started from a snapshot.
         gpu (None | SandboxGpu | Unset): The GPUs asked for, as `resources.gpu`. Null without GPUs.
-        os (None | str | Unset): The guest operating system of the configuration that served, `linux`. Null until a
-            provider serves the sandbox, and for a sandbox that started before Meadow recorded it (December 2026).
+        os (None | str | Unset): The guest operating system of the configuration that served: `linux`, or `macos` for a
+            Daytona macOS sandbox. Null until a provider serves the sandbox, and for a sandbox that started before Meadow
+            recorded it (December 2026).
         isolation (None | str | Unset): The isolation of the configuration that served: `container` on Daytona, `gvisor`
             or `vm` on Modal. Null until a provider serves the sandbox, and for a sandbox that started before Meadow
             recorded it (December 2026).
@@ -123,12 +153,36 @@ class Sandbox:
             capability the provider fixes at create is listed only when the create asked for it: `pause` (also listed with
             `memory_pause`), `memory_pause`, `memory_snapshot`, and `ssh` (or `ssh: true`). `ports` is listed when the
             create listed ports. `snapshot` and `memory_snapshot` are left out while the sandbox holds credentials Meadow
-            put there. `desktop` is listed for Daytona's default image or when the create asked for it. Empty until a
-            provider serves the sandbox, and for a sandbox that started before Meadow recorded it (December 2026).
+            put there. `desktop` and `desktop_stream` are listed for Daytona's default image or when the create asked for
+            either. Empty until a provider serves the sandbox, and for a sandbox that started before Meadow recorded it
+            (December 2026).
         snapshot_id (None | str | Unset): The snapshot the sandbox started from. Null otherwise.
         volumes (list[VolumeMount] | Unset): The volumes mounted at create. Empty when none.
         billing (None | str | Unset): `direct`: the provider bills the account behind the project's provider key. Always
             `direct`.
+        always_on (bool | Unset): True for a sandbox created with `capabilities: ["always_on"]`. It has no end time: its
+            `expires_at` is the end of the 24 hour window Meadow holds, and Meadow renews the window before it ends.
+        status_reason (None | SandboxStatusReason | Unset): Why Meadow paused or ended the sandbox on its own. Null
+            otherwise, and after a
+            resume.
+
+            - `idle`: an always-on sandbox passed its `idle_timeout_seconds` and was paused.
+            - `always_on_spend_limit`: the next 24 hour window does not fit the dollar `limit` of the key that created the
+            sandbox, or of a key above it.
+            - `always_on_budget`: the next window does not fit a hard budget.
+            - `always_on_key_revoked`: the key that created the sandbox is revoked, was minted from a key that is, or no
+            longer exists.
+            - `always_on_key_expired`: that key has expired.
+            - `always_on_key_disabled`: that key, or a key above it, is disabled.
+            - `always_on_account_disabled`: the account is disabled.
+
+            For the `always_on_` reasons Meadow pauses the sandbox, or ends it on a
+            provider that cannot pause. A paused one stays paused until it is resumed or
+            deleted, and a resume renews the window first, so it is refused with the same
+            reason until the limit, budget or key allows it.
+        always_on_window (None | SandboxAlwaysOnWindow | Unset): The spend of an always-on sandbox. Returned by `GET
+            /v1/sandboxes/{sandbox_id}` and `GET /v1/sandboxes`, and left out of the other sandbox responses. Null for every
+            other sandbox.
     """
 
     id: str
@@ -150,8 +204,11 @@ class Sandbox:
     network: NetworkRules | None | Unset = UNSET
     started_at: datetime.datetime | None | Unset = UNSET
     expires_at: datetime.datetime | None | Unset = UNSET
+    timeout_seconds: int | Unset = UNSET
+    idle_timeout_seconds: int | None | Unset = UNSET
     terminated_at: datetime.datetime | None | Unset = UNSET
     cost: SandboxCost | Unset = UNSET
+    network_usage: SandboxNetworkUsage | Unset = UNSET
     paused_at: datetime.datetime | None | Unset = UNSET
     image: None | str | Unset = UNSET
     gpu: None | SandboxGpu | Unset = UNSET
@@ -162,11 +219,15 @@ class Sandbox:
     snapshot_id: None | str | Unset = UNSET
     volumes: list[VolumeMount] | Unset = UNSET
     billing: None | str | Unset = UNSET
+    always_on: bool | Unset = UNSET
+    status_reason: None | SandboxStatusReason | Unset = UNSET
+    always_on_window: None | SandboxAlwaysOnWindow | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
         from ..models.network_rules import NetworkRules  # noqa: PLC0415
+        from ..models.sandbox_always_on_window import SandboxAlwaysOnWindow  # noqa: PLC0415
         from ..models.sandbox_gpu import SandboxGpu  # noqa: PLC0415
 
         id = self.id
@@ -271,6 +332,14 @@ class Sandbox:
         else:
             expires_at = self.expires_at
 
+        timeout_seconds = self.timeout_seconds
+
+        idle_timeout_seconds: int | None | Unset
+        if isinstance(self.idle_timeout_seconds, Unset):
+            idle_timeout_seconds = UNSET
+        else:
+            idle_timeout_seconds = self.idle_timeout_seconds
+
         terminated_at: None | str | Unset
         if isinstance(self.terminated_at, Unset):
             terminated_at = UNSET
@@ -282,6 +351,10 @@ class Sandbox:
         cost: dict[str, Any] | Unset = UNSET
         if not isinstance(self.cost, Unset):
             cost = self.cost.to_dict()
+
+        network_usage: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.network_usage, Unset):
+            network_usage = self.network_usage.to_dict()
 
         paused_at: None | str | Unset
         if isinstance(self.paused_at, Unset):
@@ -346,6 +419,24 @@ class Sandbox:
         else:
             billing = self.billing
 
+        always_on = self.always_on
+
+        status_reason: None | str | Unset
+        if isinstance(self.status_reason, Unset):
+            status_reason = UNSET
+        elif isinstance(self.status_reason, SandboxStatusReason):
+            status_reason = self.status_reason.value
+        else:
+            status_reason = self.status_reason
+
+        always_on_window: dict[str, Any] | None | Unset
+        if isinstance(self.always_on_window, Unset):
+            always_on_window = UNSET
+        elif isinstance(self.always_on_window, SandboxAlwaysOnWindow):
+            always_on_window = self.always_on_window.to_dict()
+        else:
+            always_on_window = self.always_on_window
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -386,10 +477,16 @@ class Sandbox:
             field_dict["started_at"] = started_at
         if expires_at is not UNSET:
             field_dict["expires_at"] = expires_at
+        if timeout_seconds is not UNSET:
+            field_dict["timeout_seconds"] = timeout_seconds
+        if idle_timeout_seconds is not UNSET:
+            field_dict["idle_timeout_seconds"] = idle_timeout_seconds
         if terminated_at is not UNSET:
             field_dict["terminated_at"] = terminated_at
         if cost is not UNSET:
             field_dict["cost"] = cost
+        if network_usage is not UNSET:
+            field_dict["network_usage"] = network_usage
         if paused_at is not UNSET:
             field_dict["paused_at"] = paused_at
         if image is not UNSET:
@@ -410,6 +507,12 @@ class Sandbox:
             field_dict["volumes"] = volumes
         if billing is not UNSET:
             field_dict["billing"] = billing
+        if always_on is not UNSET:
+            field_dict["always_on"] = always_on
+        if status_reason is not UNSET:
+            field_dict["status_reason"] = status_reason
+        if always_on_window is not UNSET:
+            field_dict["always_on_window"] = always_on_window
 
         return field_dict
 
@@ -418,9 +521,11 @@ class Sandbox:
         from ..models.attempt import Attempt  # noqa: PLC0415
         from ..models.network_rules import NetworkRules  # noqa: PLC0415
         from ..models.resources import Resources  # noqa: PLC0415
+        from ..models.sandbox_always_on_window import SandboxAlwaysOnWindow  # noqa: PLC0415
         from ..models.sandbox_cost import SandboxCost  # noqa: PLC0415
         from ..models.sandbox_gpu import SandboxGpu  # noqa: PLC0415
         from ..models.sandbox_labels import SandboxLabels  # noqa: PLC0415
+        from ..models.sandbox_network_usage import SandboxNetworkUsage  # noqa: PLC0415
         from ..models.skipped_provider import SkippedProvider  # noqa: PLC0415
         from ..models.volume_mount import VolumeMount  # noqa: PLC0415
 
@@ -598,6 +703,17 @@ class Sandbox:
 
         expires_at = _parse_expires_at(d.pop("expires_at", UNSET))
 
+        timeout_seconds = d.pop("timeout_seconds", UNSET)
+
+        def _parse_idle_timeout_seconds(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        idle_timeout_seconds = _parse_idle_timeout_seconds(d.pop("idle_timeout_seconds", UNSET))
+
         def _parse_terminated_at(data: object) -> datetime.datetime | None | Unset:
             if data is None:
                 return data
@@ -621,6 +737,13 @@ class Sandbox:
             cost = UNSET
         else:
             cost = SandboxCost.from_dict(_cost)
+
+        _network_usage = d.pop("network_usage", UNSET)
+        network_usage: SandboxNetworkUsage | Unset
+        if isinstance(_network_usage, Unset):
+            network_usage = UNSET
+        else:
+            network_usage = SandboxNetworkUsage.from_dict(_network_usage)
 
         def _parse_paused_at(data: object) -> datetime.datetime | None | Unset:
             if data is None:
@@ -721,6 +844,42 @@ class Sandbox:
 
         billing = _parse_billing(d.pop("billing", UNSET))
 
+        always_on = d.pop("always_on", UNSET)
+
+        def _parse_status_reason(data: object) -> None | SandboxStatusReason | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                status_reason_type_1 = SandboxStatusReason(data)
+
+                return status_reason_type_1
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | SandboxStatusReason | Unset, data)
+
+        status_reason = _parse_status_reason(d.pop("status_reason", UNSET))
+
+        def _parse_always_on_window(data: object) -> None | SandboxAlwaysOnWindow | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                always_on_window_type_0 = SandboxAlwaysOnWindow.from_dict(data)
+
+                return always_on_window_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | SandboxAlwaysOnWindow | Unset, data)
+
+        always_on_window = _parse_always_on_window(d.pop("always_on_window", UNSET))
+
         sandbox = cls(
             id=id,
             project_id=project_id,
@@ -741,8 +900,11 @@ class Sandbox:
             network=network,
             started_at=started_at,
             expires_at=expires_at,
+            timeout_seconds=timeout_seconds,
+            idle_timeout_seconds=idle_timeout_seconds,
             terminated_at=terminated_at,
             cost=cost,
+            network_usage=network_usage,
             paused_at=paused_at,
             image=image,
             gpu=gpu,
@@ -753,6 +915,9 @@ class Sandbox:
             snapshot_id=snapshot_id,
             volumes=volumes,
             billing=billing,
+            always_on=always_on,
+            status_reason=status_reason,
+            always_on_window=always_on_window,
         )
 
         sandbox.additional_properties = d

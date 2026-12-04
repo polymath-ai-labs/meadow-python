@@ -233,3 +233,22 @@ class_overrides:
   SandboxCreateGpuType1:
     class_name: SandboxCreateGpu
     module_name: sandbox_create_gpu
+  # A sandbox's `status_reason` and an egress cap's `action` are nullable enums.
+  SandboxStatusReasonType1:
+    class_name: SandboxStatusReason
+    module_name: sandbox_status_reason
+  SandboxStatusReasonType2Type1:
+    class_name: SandboxStatusReason
+    module_name: sandbox_status_reason
+  SandboxStatusReasonType3Type1:
+    class_name: SandboxStatusReason
+    module_name: sandbox_status_reason
+  SandboxEgressCapActionType1:
+    class_name: SandboxEgressCapAction
+    module_name: sandbox_egress_cap_action
+  SandboxEgressCapActionType2Type1:
+    class_name: SandboxEgressCapAction
+    module_name: sandbox_egress_cap_action
+  SandboxEgressCapActionType3Type1:
+    class_name: SandboxEgressCapAction
+    module_name: sandbox_egress_cap_action

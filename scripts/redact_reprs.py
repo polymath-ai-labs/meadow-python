@@ -12,6 +12,7 @@ unchanged.
   `credential` (an agent sign-in), `token_id` and `token_secret` (a Modal token).
 - SSH access: `username`, which the API says is the credential on Daytona.
 - Port access: `url`.
+- A live desktop link: `url` and `websocket_url`, which are bearer links.
 - Whole maps of unknown properties: stored vendor credentials, environment
   maps and port access headers.
 
@@ -42,6 +43,7 @@ SENSITIVE = (
 PER_FILE = {
     "ssh_access.py": ("username",),
     "port_access.py": ("url",),
+    "desktop_stream.py": ("url", "websocket_url"),
 }
 WHOLE_CLASS = (
     "provider_key_write_credentials.py",

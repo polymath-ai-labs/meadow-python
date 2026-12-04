@@ -92,8 +92,8 @@ def sync_detailed(
     position. Model calls stop using it at once. Project routing that names it
     skips it.
 
-    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` key that still has sandboxes starting,
-    running or
+    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect` key that
+    still has sandboxes starting, running or
     stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
     the message says how many and suggests disabling the key instead
     (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
@@ -107,7 +107,7 @@ def sync_detailed(
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`, `blaxel`, `vercel`.
+            `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
         name (str):
 
     Raises:
@@ -142,8 +142,8 @@ def sync(
     position. Model calls stop using it at once. Project routing that names it
     skips it.
 
-    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` key that still has sandboxes starting,
-    running or
+    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect` key that
+    still has sandboxes starting, running or
     stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
     the message says how many and suggests disabling the key instead
     (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
@@ -157,7 +157,7 @@ def sync(
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`, `blaxel`, `vercel`.
+            `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
         name (str):
 
     Raises:
@@ -187,8 +187,8 @@ async def asyncio_detailed(
     position. Model calls stop using it at once. Project routing that names it
     skips it.
 
-    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` key that still has sandboxes starting,
-    running or
+    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect` key that
+    still has sandboxes starting, running or
     stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
     the message says how many and suggests disabling the key instead
     (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
@@ -202,7 +202,7 @@ async def asyncio_detailed(
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`, `blaxel`, `vercel`.
+            `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
         name (str):
 
     Raises:
@@ -235,8 +235,8 @@ async def asyncio(
     position. Model calls stop using it at once. Project routing that names it
     skips it.
 
-    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel` key that still has sandboxes starting,
-    running or
+    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect` key that
+    still has sandboxes starting, running or
     stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
     the message says how many and suggests disabling the key instead
     (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
@@ -250,7 +250,7 @@ async def asyncio(
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`, `blaxel`, `vercel`.
+            `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
         name (str):
 
     Raises:

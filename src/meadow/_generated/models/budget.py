@@ -31,8 +31,8 @@ class Budget:
         object_ (BudgetObject): Always `budget`.
         scope (BudgetScope): Whether the budget covers the whole account or one project.
         spend_usd (float): What was spent in the current window, from the usage records: model calls at list price, and
-            sandboxes that ended in the window with a cost the vendor reported. A running sandbox adds nothing until it ends
-            and the vendor reports it. The name is OpenRouter's.
+            sandboxes that ended in the window with a cost the vendor reported, plus their `egress_cost`. A running sandbox
+            adds nothing until it ends and the vendor reports it. The name is OpenRouter's.
         remaining_usd (float): `limit_usd` minus `spend_usd`. It can be negative: an alert-only budget does not stop
             spend, and one call may end above a hard limit.
         resets_at (datetime.datetime): When the current window ends.

@@ -18,8 +18,9 @@ class SandboxCost:
     """What the vendor billed for this sandbox, as the vendor reports it. Returned by
     `GET /v1/sandboxes/{sandbox_id}` and `GET /v1/sandboxes`, and left out of the
     other sandbox responses. It covers every vendor sandbox the create started, a
-    provider that Meadow moved on from included. Meadow states no cost of its own
-    for a sandbox: no list price times time, and nothing while the sandbox runs.
+    provider that Meadow moved on from included. `cost` is never Meadow's own
+    figure: no list price times time, and nothing while the sandbox runs. The one
+    figure of Meadow's own is `egress_cost`, kept apart.
 
     - `provider_reported`: `cost` is the sum of what the vendor billed, read from
       the vendor after the sandbox ended. Daytona and Modal report dollars per
@@ -50,6 +51,14 @@ class SandboxCost:
             billed_seconds (float | None | Unset): Seconds the vendor billed, added over the vendor sandboxes whose billed
                 time Meadow has read. Null until it has read one. Meadow's own count of time is `sandbox_seconds` in `GET
                 /v1/usage`.
+            egress_cost (float | None | Unset): The data the sandbox sent out, priced at the provider's list egress price
+                with no free allowance taken off: `network_usage.egress_bytes` times
+                `egress.usd_per_gib` of the provider in `GET /v1/providers`. It is Meadow's
+                figure, kept apart from `cost`, and it counts toward key limits and hard
+                budgets on top of the sandbox's other charge. It is 0 on a provider that
+                lists no egress price, and only goes up. Null when `network_usage.status` is
+                `unknown`. Left out of responses other than `GET /v1/sandboxes/{sandbox_id}`
+                and `GET /v1/sandboxes`.
     """
 
     currency: str
@@ -59,6 +68,7 @@ class SandboxCost:
     billed_from: datetime.datetime | None | Unset = UNSET
     billed_to: datetime.datetime | None | Unset = UNSET
     billed_seconds: float | None | Unset = UNSET
+    egress_cost: float | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -101,6 +111,12 @@ class SandboxCost:
         else:
             billed_seconds = self.billed_seconds
 
+        egress_cost: float | None | Unset
+        if isinstance(self.egress_cost, Unset):
+            egress_cost = UNSET
+        else:
+            egress_cost = self.egress_cost
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -119,6 +135,8 @@ class SandboxCost:
             field_dict["billed_to"] = billed_to
         if billed_seconds is not UNSET:
             field_dict["billed_seconds"] = billed_seconds
+        if egress_cost is not UNSET:
+            field_dict["egress_cost"] = egress_cost
 
         return field_dict
 
@@ -190,6 +208,15 @@ class SandboxCost:
 
         billed_seconds = _parse_billed_seconds(d.pop("billed_seconds", UNSET))
 
+        def _parse_egress_cost(data: object) -> float | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(float | None | Unset, data)
+
+        egress_cost = _parse_egress_cost(d.pop("egress_cost", UNSET))
+
         sandbox_cost = cls(
             currency=currency,
             cost_status=cost_status,
@@ -198,6 +225,7 @@ class SandboxCost:
             billed_from=billed_from,
             billed_to=billed_to,
             billed_seconds=billed_seconds,
+            egress_cost=egress_cost,
         )
 
         sandbox_cost.additional_properties = d

@@ -28,8 +28,8 @@ class SandboxRouteCandidate:
         create_timeout_seconds (int): How long the create would wait on this vendor before it tries the next one.
         cost_status (str): `price_table`, `price_estimated` or `price_unknown`, as on the sandbox `cost` object.
         health (SandboxProviderHealth): What Meadow remembers about recent sandbox creates on this provider with this
-            account's key. Present for sandbox providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`) only. It is a
-            circuit breaker.
+            account's key. Present for sandbox providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`,
+            `primeintellect`) only. It is a circuit breaker.
             `closed`: the provider is tried in its usual place. `open`: it failed lately, so a
             create with another provider in its route tries the other one first, until
             `retry_at`. `half_open`: one create is trying it again, and that create's result

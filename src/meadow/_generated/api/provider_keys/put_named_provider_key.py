@@ -138,7 +138,7 @@ def sync_detailed(
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`, `blaxel`, `vercel`.
+            `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
         name (str):
         body (NamedProviderKeyWrite): A credential to store under a key name, with its settings.
             The fields are
@@ -206,7 +206,7 @@ def sync(
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`, `blaxel`, `vercel`.
+            `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
         name (str):
         body (NamedProviderKeyWrite): A credential to store under a key name, with its settings.
             The fields are
@@ -269,7 +269,7 @@ async def asyncio_detailed(
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`, `blaxel`, `vercel`.
+            `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
         name (str):
         body (NamedProviderKeyWrite): A credential to store under a key name, with its settings.
             The fields are
@@ -335,7 +335,7 @@ async def asyncio(
             one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`, `blaxel`, `vercel`.
+            `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
         name (str):
         body (NamedProviderKeyWrite): A credential to store under a key name, with its settings.
             The fields are

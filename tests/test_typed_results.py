@@ -91,6 +91,7 @@ def test_every_generated_model_has_the_request_id_field() -> None:
     """Except request bodies and nested objects that allow no unknown fields:
     no call returns one as its whole answer."""
     nested = {"ModelRoutingMaxPrice", "ModelRoutingSortOptions", "AgentCredentialPut", "ModalEnvironmentsRequest"}
+    nested |= {"SandboxCreateReservation"}
     missing = [
         name
         for name in types.__all__

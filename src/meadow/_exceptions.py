@@ -12,6 +12,7 @@ OpenAI errors reads the same way here::
                 BadRequestError           400
                 AuthenticationError       401
                 PermissionDeniedError     403
+                    FeatureDisabledError  403 feature_disabled
                 NotFoundError             404
                 ConflictError             409
                 UnprocessableEntityError  422
@@ -49,6 +50,7 @@ __all__ = [
     "BadRequestError",
     "AuthenticationError",
     "PermissionDeniedError",
+    "FeatureDisabledError",
     "NotFoundError",
     "ConflictError",
     "UnprocessableEntityError",
@@ -403,6 +405,26 @@ class PermissionDeniedError(APIStatusError):
     session token (``code`` ``scope_missing``)."""
 
 
+class FeatureDisabledError(PermissionDeniedError):
+    """403 ``feature_disabled``: the call needs a feature that is off for the
+    account or project, such as a sandbox provider (``provider-blaxel``),
+    always-on sandboxes (``sandbox-always-on``) or the live desktop link
+    (``desktop-stream``). The Meadow team turns features on;
+    ``keys.get_current().features`` shows which are on.
+
+    Attributes:
+        feature: The feature's key, from ``details.feature``, or None when the
+            answer has none.
+    """
+
+    feature: str | None
+
+    def __init__(self, message: str, *, response: httpx.Response, body: Any, secret: Secrets = None) -> None:
+        super().__init__(message, response=response, body=body, secret=secret)
+        feature = self.details.get("feature")
+        self.feature = feature[:MAX_FIELD] if isinstance(feature, str) else None
+
+
 class NotFoundError(APIStatusError):
     """404: no such resource in this project, or no such route."""
 
@@ -489,6 +511,9 @@ class SandboxFailedError(MeadowError):
         started_sandbox_ids: For ``create_batch``, the ids of the copies that
             did not fail. They are running or starting and cost money until
             you delete them. Empty otherwise.
+        spend_code: Why a spend check stopped the create, from the first
+            attempt that has one (``key_spend_limit_exceeded`` or
+            ``budget_exceeded``), or None.
     """
 
     def __init__(
@@ -508,6 +533,9 @@ class SandboxFailedError(MeadowError):
         self.request_id = request_id
         self.attempts = attempts
         self.started_sandbox_ids = started_sandbox_ids or []
+        self.spend_code = next(
+            (a["spend_code"] for a in attempts if isinstance(a.get("spend_code"), str) and a["spend_code"]), None
+        )
 
 
 def sandbox_failed(
@@ -551,6 +579,9 @@ def sandbox_failed(
         said = [error_message]
     text = f"sandbox {sid} failed" if sid else "a sandbox of the batch was not created"
     text += f": {reason or 'no failure_reason'}"
+    spend = next((a["spend_code"] for a in clean if isinstance(a.get("spend_code"), str) and a["spend_code"]), None)
+    if spend:
+        text += f" ({spend})"
     if rid:
         text += f" (request id {rid})"
     if said:
@@ -612,6 +643,9 @@ def status_error(response: httpx.Response, raw: bytes, secret: Secrets = None) -
         # No server message: str(err) shows "(no message)".
         message = ""
     cls = _BY_STATUS.get(response.status_code)
+    error = body.get("error") if isinstance(body, dict) else None
+    if response.status_code == 403 and isinstance(error, dict) and error.get("code") == "feature_disabled":
+        cls = FeatureDisabledError
     if cls is None and response.status_code >= 500:
         cls = InternalServerError
     return (cls or APIStatusError)(message, response=response, body=body, secret=secret)
