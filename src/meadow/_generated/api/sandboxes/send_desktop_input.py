@@ -113,7 +113,9 @@ def sync_detailed(
     Args:
         sandbox_id (str):
         body (DesktopInput): The body of `POST /v1/sandboxes/{sandbox_id}/desktop/input`. Unknown
-            fields return 400.
+            fields return 400. Extra input types and click options (`button`, `double`, `mouse_move`,
+            `mouse_down`, `mouse_up`, `key_down`, `key_up`, `hotkey`) require the `desktop-extras`
+            feature flag.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -157,7 +159,9 @@ def sync(
     Args:
         sandbox_id (str):
         body (DesktopInput): The body of `POST /v1/sandboxes/{sandbox_id}/desktop/input`. Unknown
-            fields return 400.
+            fields return 400. Extra input types and click options (`button`, `double`, `mouse_move`,
+            `mouse_down`, `mouse_up`, `key_down`, `key_up`, `hotkey`) require the `desktop-extras`
+            feature flag.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -196,7 +200,9 @@ async def asyncio_detailed(
     Args:
         sandbox_id (str):
         body (DesktopInput): The body of `POST /v1/sandboxes/{sandbox_id}/desktop/input`. Unknown
-            fields return 400.
+            fields return 400. Extra input types and click options (`button`, `double`, `mouse_move`,
+            `mouse_down`, `mouse_up`, `key_down`, `key_up`, `hotkey`) require the `desktop-extras`
+            feature flag.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -238,7 +244,9 @@ async def asyncio(
     Args:
         sandbox_id (str):
         body (DesktopInput): The body of `POST /v1/sandboxes/{sandbox_id}/desktop/input`. Unknown
-            fields return 400.
+            fields return 400. Extra input types and click options (`button`, `double`, `mouse_move`,
+            `mouse_down`, `mouse_up`, `key_down`, `key_up`, `hotkey`) require the `desktop-extras`
+            feature flag.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

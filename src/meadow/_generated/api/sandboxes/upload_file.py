@@ -14,20 +14,20 @@ def _get_kwargs(
     sandbox_id: str,
     *,
     body: File,
-    path: str,
     archive: UploadFileArchive | Unset = UNSET,
+    path: str,
 ) -> dict[str, Any]:
     headers: dict[str, Any] = {}
 
     params: dict[str, Any] = {}
-
-    params["path"] = path
 
     json_archive: str | Unset = UNSET
     if not isinstance(archive, Unset):
         json_archive = archive.value
 
     params["archive"] = json_archive
+
+    params["path"] = path
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -115,8 +115,8 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: File,
-    path: str,
     archive: UploadFileArchive | Unset = UNSET,
+    path: str,
 ) -> Response[Any | Error]:
     """ Write a file, or unpack a tar into a directory
 
@@ -165,8 +165,8 @@ def sync_detailed(
 
     Args:
         sandbox_id (str):
-        path (str):
         archive (UploadFileArchive | Unset):
+        path (str):
         body (File):
 
     Raises:
@@ -180,8 +180,8 @@ def sync_detailed(
     kwargs = _get_kwargs(
         sandbox_id=sandbox_id,
         body=body,
-        path=path,
         archive=archive,
+        path=path,
     )
 
     response = client.get_httpx_client().request(
@@ -196,8 +196,8 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     body: File,
-    path: str,
     archive: UploadFileArchive | Unset = UNSET,
+    path: str,
 ) -> Any | Error | None:
     """ Write a file, or unpack a tar into a directory
 
@@ -246,8 +246,8 @@ def sync(
 
     Args:
         sandbox_id (str):
-        path (str):
         archive (UploadFileArchive | Unset):
+        path (str):
         body (File):
 
     Raises:
@@ -262,8 +262,8 @@ def sync(
         sandbox_id=sandbox_id,
         client=client,
         body=body,
-        path=path,
         archive=archive,
+        path=path,
     ).parsed
 
 
@@ -272,8 +272,8 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     body: File,
-    path: str,
     archive: UploadFileArchive | Unset = UNSET,
+    path: str,
 ) -> Response[Any | Error]:
     """ Write a file, or unpack a tar into a directory
 
@@ -322,8 +322,8 @@ async def asyncio_detailed(
 
     Args:
         sandbox_id (str):
-        path (str):
         archive (UploadFileArchive | Unset):
+        path (str):
         body (File):
 
     Raises:
@@ -337,8 +337,8 @@ async def asyncio_detailed(
     kwargs = _get_kwargs(
         sandbox_id=sandbox_id,
         body=body,
-        path=path,
         archive=archive,
+        path=path,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -351,8 +351,8 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     body: File,
-    path: str,
     archive: UploadFileArchive | Unset = UNSET,
+    path: str,
 ) -> Any | Error | None:
     """ Write a file, or unpack a tar into a directory
 
@@ -401,8 +401,8 @@ async def asyncio(
 
     Args:
         sandbox_id (str):
-        path (str):
         archive (UploadFileArchive | Unset):
+        path (str):
         body (File):
 
     Raises:
@@ -418,7 +418,7 @@ async def asyncio(
             sandbox_id=sandbox_id,
             client=client,
             body=body,
-            path=path,
             archive=archive,
+            path=path,
         )
     ).parsed

@@ -23,7 +23,7 @@ make test
 
 `scripts/open_enums.py` makes every generated enum a subclass of `OpenStrEnum`, which takes a value the spec does not list, so an answer with a new enum value still parses. Do not undo it by hand: change the script.
 
-The generator version, its config (`scripts/openapi-python-client.yaml`) and the ruff version are pinned in the repository, so `make generate` gives the same files on every machine. On a clean checkout it changes nothing. CI runs `make check-generated`, which regenerates and fails on any difference.
+The generator version, its config (`scripts/openapi-python-client.yaml`) and the ruff version are pinned in the repository, so `make generate` gives the same files on every machine. On a clean checkout it changes nothing. CI runs `make check-generated`, which regenerates and fails on any difference. `scripts/generate` also fails when the generator skips an endpoint it is not expected to skip (today only `POST /v1/build-contexts`, whose gzip body is built by hand), so a spec change cannot drop an operation unseen.
 
 To change the sync client, edit `src/meadow/_async_api.py` and run `python3 scripts/make_sync.py`.
 
@@ -38,8 +38,8 @@ The SDK is generated from a copy of Meadow's OpenAPI spec. The copy is updated b
    make update-spec SPEC=/path/to/openapi.yaml COMMIT=<40-digit commit>
    ```
 
-   This writes `openapi.yaml` (the operations outside the Models tag, with made-up example values, and the commit in its header), then runs `make generate`. It writes nothing and exits 1 if an example value in the result does not look made up.
-3. Run `make test`. Fix the hand-written layer (`src/meadow/_async_api.py`, `src/meadow/_operations.py`) where an operation was added, removed or changed, then run `python3 scripts/make_sync.py`. A new operation fails `tests/test_coverage.py` until it has a method and a line in that test's table; add it to the README's method table too.
+   This writes `openapi.yaml` (the operations outside the Models tag, plus the model lists named in `KEPT_MODEL_OPERATIONS` in `scripts/update_spec.py`, with made-up example values, and the commit in its header), then runs `make generate`. It writes nothing and exits 1 if an example value in the result does not look made up.
+3. Run `make test`. Fix the hand-written layer (`src/meadow/_async_api.py`, `src/meadow/_operations.py`) where an operation was added, removed or changed, then run `python3 scripts/make_sync.py`. A new operation fails `tests/test_coverage.py`, which names every operation with no method, until it has a method and a line in that test's `WRAPPED` table; add it to the README's method table too. An operation that cannot get a method in the same change goes in `GAPS` in that test, and its line comes out when the method lands. A generated name that carries a status code or a `TypeN` suffix fails `tests/test_typed_results.py`: name it in `scripts/openapi-python-client.yaml`.
 4. Add a `CHANGELOG.md` entry under `[Unreleased]` for every change a caller can see.
 5. Open a pull request with the spec copy, the generated code and the hand-written changes together.
 

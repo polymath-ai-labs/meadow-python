@@ -39,11 +39,46 @@ class SandboxCreateNetwork:
                 `https://` URL that redirects to `http://` therefore works on Daytona
                 and fails on Modal. Seen on both vendors on 2026-11-27.
             allow_cidrs (list[str] | Unset): Allow outbound traffic only to these CIDR ranges, such as `203.0.113.0/24`.
+            deny_domains (list[str] | Unset): Block outbound traffic to these host names, in the form `allow_domains`
+                takes. A deny entry wins over an allow entry. A provider that cannot make
+                it win refuses a request with both an allow list and a deny list. At most
+                100 entries with `deny_cidrs`. Cannot be combined with `block_all`.
+                Prime Intellect and Blaxel enforce it; Blaxel at create only. Every other
+                provider is skipped with reason `unsupported`. Behind the feature flag
+                `sandbox-network-rules-v2`, off by default: while it is off, sending it
+                returns 403 `feature_disabled`.
+            deny_cidrs (list[str] | Unset): Block outbound traffic to these CIDR ranges, such as `198.51.100.0/24`. A
+                deny entry wins over an allow entry, as for `deny_domains`. Vercel, E2B and
+                Prime Intellect enforce it; every other provider is skipped with reason
+                `unsupported`. Behind the feature flag `sandbox-network-rules-v2`.
+            dns_servers (list[str] | Unset): The DNS resolvers the sandbox uses, as IP addresses such as `1.1.1.1`. At
+                most 4. Private, loopback, shared, link-local and metadata addresses
+                (such as `169.254.169.254`) return 400. Set at create only: `PATCH
+                /v1/sandboxes/{sandbox_id}` keeps it. E2B sets it; every other provider is
+                skipped with reason `unsupported`. Behind the feature flag
+                `sandbox-network-rules-v2`.
+            inbound_allow_cidrs (list[str] | Unset): Only these IPv4 ranges may connect to the sandbox's ports, such as
+                `["203.0.113.0/24"]`. At most 20 entries. An empty list returns 400; send
+                `["0.0.0.0/0"]` to allow every address. Modal enforces it on the port links
+                `POST /v1/sandboxes/{sandbox_id}/ports/{port}` returns. Boat enforces it on
+                its host, and Meadow waits for Boat to report it enforced before the
+                sandbox is served; Boat takes it only while `sandbox-network-rules-v2` is
+                on for the account. A create with it
+                leaves out every other provider with reason `missing_capability`. Modal
+                refuses it with `ssh` (Modal's SSH tunnel is not covered) and with
+                `block_all` unless the account has live network rules. `PATCH
+                /v1/sandboxes/{sandbox_id}` does not take it and keeps the list. Behind the
+                feature flag `modal-inbound-cidrs`, off by default: while it is off, a create
+                or route dry run that sends it returns 403 `feature_disabled`.
     """
 
     block_all: bool | Unset = False
     allow_domains: list[str] | Unset = UNSET
     allow_cidrs: list[str] | Unset = UNSET
+    deny_domains: list[str] | Unset = UNSET
+    deny_cidrs: list[str] | Unset = UNSET
+    dns_servers: list[str] | Unset = UNSET
+    inbound_allow_cidrs: list[str] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -58,6 +93,22 @@ class SandboxCreateNetwork:
         if not isinstance(self.allow_cidrs, Unset):
             allow_cidrs = self.allow_cidrs
 
+        deny_domains: list[str] | Unset = UNSET
+        if not isinstance(self.deny_domains, Unset):
+            deny_domains = self.deny_domains
+
+        deny_cidrs: list[str] | Unset = UNSET
+        if not isinstance(self.deny_cidrs, Unset):
+            deny_cidrs = self.deny_cidrs
+
+        dns_servers: list[str] | Unset = UNSET
+        if not isinstance(self.dns_servers, Unset):
+            dns_servers = self.dns_servers
+
+        inbound_allow_cidrs: list[str] | Unset = UNSET
+        if not isinstance(self.inbound_allow_cidrs, Unset):
+            inbound_allow_cidrs = self.inbound_allow_cidrs
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
@@ -67,6 +118,14 @@ class SandboxCreateNetwork:
             field_dict["allow_domains"] = allow_domains
         if allow_cidrs is not UNSET:
             field_dict["allow_cidrs"] = allow_cidrs
+        if deny_domains is not UNSET:
+            field_dict["deny_domains"] = deny_domains
+        if deny_cidrs is not UNSET:
+            field_dict["deny_cidrs"] = deny_cidrs
+        if dns_servers is not UNSET:
+            field_dict["dns_servers"] = dns_servers
+        if inbound_allow_cidrs is not UNSET:
+            field_dict["inbound_allow_cidrs"] = inbound_allow_cidrs
 
         return field_dict
 
@@ -79,10 +138,22 @@ class SandboxCreateNetwork:
 
         allow_cidrs = cast(list[str], d.pop("allow_cidrs", UNSET))
 
+        deny_domains = cast(list[str], d.pop("deny_domains", UNSET))
+
+        deny_cidrs = cast(list[str], d.pop("deny_cidrs", UNSET))
+
+        dns_servers = cast(list[str], d.pop("dns_servers", UNSET))
+
+        inbound_allow_cidrs = cast(list[str], d.pop("inbound_allow_cidrs", UNSET))
+
         sandbox_create_network = cls(
             block_all=block_all,
             allow_domains=allow_domains,
             allow_cidrs=allow_cidrs,
+            deny_domains=deny_domains,
+            deny_cidrs=deny_cidrs,
+            dns_servers=dns_servers,
+            inbound_allow_cidrs=inbound_allow_cidrs,
         )
 
         sandbox_create_network.additional_properties = d

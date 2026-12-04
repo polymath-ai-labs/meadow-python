@@ -10,8 +10,8 @@ from ..models.image_create_build_on_item import ImageCreateBuildOnItem
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
-    from ..models.image_create_registry_auth import ImageCreateRegistryAuth
     from ..models.image_registration import ImageRegistration
+    from ..models.registry_auth import RegistryAuth
 
 
 T = TypeVar("T", bound="ImageCreate")
@@ -26,8 +26,30 @@ class ImageCreate:
         dockerfile (str | Unset): The Dockerfile text, at most 512 KiB. Not a path.
         build_context_id (str | Unset): Local files for the build, from `POST /v1/build-contexts`. Without it, `COPY` of
             local files fails.
-        registry_auth (ImageCreateRegistryAuth | Unset): Login for a private base image. Both fields are required when
-            it is sent. Not supported on Daytona.
+        registry_auth (RegistryAuth | Unset): Login for a private registry image. On `POST /v1/sandboxes` it needs
+            `image`, and
+            cannot be combined with `image_id` or a Meadow image id in `image`. On
+            `POST /v1/images` it is the login for the Dockerfile's base image.
+
+            Meadow passes the login to the provider for this create or build only and never
+            stores it after that. While the create or build is queued, it is kept encrypted
+            and erased when it ends, whether it succeeded or failed. It is never returned,
+            logged or kept with an `Idempotency-Key`.
+
+            `type` picks the form:
+
+            - `basic` (the default): `username` and `password`. E2B and Modal.
+            - `aws_ecr`: `aws_access_key_id`, `aws_secret_access_key` and `aws_region`, for
+              a private Amazon ECR image. E2B and Modal.
+            - `gcp_artifact`: `gcp_service_account_json`, for a Google Artifact Registry or
+              Container Registry image. E2B and Modal.
+
+            `aws_ecr` and `gcp_artifact` answer 403 `feature_disabled` while the
+            `sandbox-registry-auth` feature is off for the account. A provider that does
+            not take the form is skipped. Daytona takes no `registry_auth` and is skipped:
+            it pulls private images only through registries added to the Daytona
+            organization, which every create in the organization can use. Add the
+            registry there and send no `registry_auth`.
         rebuild (bool | Unset): Build again even when an image with these inputs exists. The `id` stays the same.
             The previous build's vendor image is removed, unless a sandbox created with this
             `image_id` is still live.
@@ -44,7 +66,7 @@ class ImageCreate:
     name: str | Unset = UNSET
     dockerfile: str | Unset = UNSET
     build_context_id: str | Unset = UNSET
-    registry_auth: ImageCreateRegistryAuth | Unset = UNSET
+    registry_auth: RegistryAuth | Unset = UNSET
     rebuild: bool | Unset = False
     build_on: list[ImageCreateBuildOnItem] | Unset = UNSET
     builds: list[ImageRegistration] | Unset = UNSET
@@ -100,8 +122,8 @@ class ImageCreate:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.image_create_registry_auth import ImageCreateRegistryAuth  # noqa: PLC0415
         from ..models.image_registration import ImageRegistration  # noqa: PLC0415
+        from ..models.registry_auth import RegistryAuth  # noqa: PLC0415
 
         d = dict(src_dict)
         name = d.pop("name", UNSET)
@@ -111,11 +133,11 @@ class ImageCreate:
         build_context_id = d.pop("build_context_id", UNSET)
 
         _registry_auth = d.pop("registry_auth", UNSET)
-        registry_auth: ImageCreateRegistryAuth | Unset
+        registry_auth: RegistryAuth | Unset
         if isinstance(_registry_auth, Unset):
             registry_auth = UNSET
         else:
-            registry_auth = ImageCreateRegistryAuth.from_dict(_registry_auth)
+            registry_auth = RegistryAuth.from_dict(_registry_auth)
 
         rebuild = d.pop("rebuild", UNSET)
 

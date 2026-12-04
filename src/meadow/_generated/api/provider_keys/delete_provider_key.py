@@ -95,8 +95,9 @@ def sync_detailed(
     the message says how many. Disable the key instead (`PATCH
     /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
     sandbox starts on it and the running ones stay reachable. Delete it once they
-    have ended. Images built with the key do not block the delete, and stop working
-    once the key is deleted.
+    have ended. A key that holds a volume that is not deleted also returns 409
+    `provider_key_in_use`: delete the volumes first. Images built with the key do
+    not block the delete, and stop working once the key is deleted.
 
     Returns 404 when no credential is stored for the provider.
 
@@ -145,8 +146,9 @@ def sync(
     the message says how many. Disable the key instead (`PATCH
     /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
     sandbox starts on it and the running ones stay reachable. Delete it once they
-    have ended. Images built with the key do not block the delete, and stop working
-    once the key is deleted.
+    have ended. A key that holds a volume that is not deleted also returns 409
+    `provider_key_in_use`: delete the volumes first. Images built with the key do
+    not block the delete, and stop working once the key is deleted.
 
     Returns 404 when no credential is stored for the provider.
 
@@ -190,8 +192,9 @@ async def asyncio_detailed(
     the message says how many. Disable the key instead (`PATCH
     /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
     sandbox starts on it and the running ones stay reachable. Delete it once they
-    have ended. Images built with the key do not block the delete, and stop working
-    once the key is deleted.
+    have ended. A key that holds a volume that is not deleted also returns 409
+    `provider_key_in_use`: delete the volumes first. Images built with the key do
+    not block the delete, and stop working once the key is deleted.
 
     Returns 404 when no credential is stored for the provider.
 
@@ -238,8 +241,9 @@ async def asyncio(
     the message says how many. Disable the key instead (`PATCH
     /v1/provider-keys/{provider}/keys/{name}` with `{"disabled": true}`): no new
     sandbox starts on it and the running ones stay reachable. Delete it once they
-    have ended. Images built with the key do not block the delete, and stop working
-    once the key is deleted.
+    have ended. A key that holds a volume that is not deleted also returns 409
+    `provider_key_in_use`: delete the volumes first. Images built with the key do
+    not block the delete, and stop working once the key is deleted.
 
     Returns 404 when no credential is stored for the provider.
 

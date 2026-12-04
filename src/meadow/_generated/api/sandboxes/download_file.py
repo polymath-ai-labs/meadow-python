@@ -14,19 +14,19 @@ from ...types import UNSET, File, Response, Unset
 def _get_kwargs(
     sandbox_id: str,
     *,
-    path: str,
     archive: DownloadFileArchive | Unset = UNSET,
+    path: str,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
-
-    params["path"] = path
 
     json_archive: str | Unset = UNSET
     if not isinstance(archive, Unset):
         json_archive = archive.value
 
     params["archive"] = json_archive
+
+    params["path"] = path
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -105,8 +105,8 @@ def sync_detailed(
     sandbox_id: str,
     *,
     client: AuthenticatedClient | Client,
-    path: str,
     archive: DownloadFileArchive | Unset = UNSET,
+    path: str,
 ) -> Response[Error | File]:
     """ Read a file, or a directory as tar
 
@@ -130,8 +130,8 @@ def sync_detailed(
 
     Args:
         sandbox_id (str):
-        path (str):
         archive (DownloadFileArchive | Unset):
+        path (str):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -143,8 +143,8 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         sandbox_id=sandbox_id,
-        path=path,
         archive=archive,
+        path=path,
     )
 
     response = client.get_httpx_client().request(
@@ -158,8 +158,8 @@ def sync(
     sandbox_id: str,
     *,
     client: AuthenticatedClient | Client,
-    path: str,
     archive: DownloadFileArchive | Unset = UNSET,
+    path: str,
 ) -> Error | File | None:
     """ Read a file, or a directory as tar
 
@@ -183,8 +183,8 @@ def sync(
 
     Args:
         sandbox_id (str):
-        path (str):
         archive (DownloadFileArchive | Unset):
+        path (str):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -197,8 +197,8 @@ def sync(
     return sync_detailed(
         sandbox_id=sandbox_id,
         client=client,
-        path=path,
         archive=archive,
+        path=path,
     ).parsed
 
 
@@ -206,8 +206,8 @@ async def asyncio_detailed(
     sandbox_id: str,
     *,
     client: AuthenticatedClient | Client,
-    path: str,
     archive: DownloadFileArchive | Unset = UNSET,
+    path: str,
 ) -> Response[Error | File]:
     """ Read a file, or a directory as tar
 
@@ -231,8 +231,8 @@ async def asyncio_detailed(
 
     Args:
         sandbox_id (str):
-        path (str):
         archive (DownloadFileArchive | Unset):
+        path (str):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -244,8 +244,8 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         sandbox_id=sandbox_id,
-        path=path,
         archive=archive,
+        path=path,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -257,8 +257,8 @@ async def asyncio(
     sandbox_id: str,
     *,
     client: AuthenticatedClient | Client,
-    path: str,
     archive: DownloadFileArchive | Unset = UNSET,
+    path: str,
 ) -> Error | File | None:
     """ Read a file, or a directory as tar
 
@@ -282,8 +282,8 @@ async def asyncio(
 
     Args:
         sandbox_id (str):
-        path (str):
         archive (DownloadFileArchive | Unset):
+        path (str):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -297,7 +297,7 @@ async def asyncio(
         await asyncio_detailed(
             sandbox_id=sandbox_id,
             client=client,
-            path=path,
             archive=archive,
+            path=path,
         )
     ).parsed

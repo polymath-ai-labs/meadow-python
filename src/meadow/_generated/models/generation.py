@@ -9,6 +9,9 @@ from attrs import field as _attrs_field
 
 from ..models.generation_api_type import GenerationApiType
 from ..models.generation_data_region import GenerationDataRegion
+from ..models.zdr_basis import ZdrBasis
+from ..models.zdr_request_change import ZdrRequestChange
+from ..models.zdr_source import ZdrSource
 
 T = TypeVar("T", bound="Generation")
 
@@ -88,7 +91,8 @@ class Generation:
             project_id (str): Meadow. The project of the key that made the call. Example: prj_0000223e.
             key_id (str): Meadow. The key that made the call. Example: key_00009946.
             provider_model_id (str): Meadow. The model id Meadow sent to the provider. Example: claude-haiku-4-5-20251001.
-            format_ (str): Meadow. `chat_completions`, `messages`, `responses` or `generate_content`. Example: messages.
+            format_ (str): Meadow. `chat_completions`, `messages`, `responses`, `generate_content`, `embeddings`,
+                `embed_content` or `moderations`. Example: messages.
             status (int | None): Meadow. The HTTP status Meadow returned. 499 when the caller left first. Example: 200.
             attempts (int): Meadow. Providers tried for the call. Example: 1.
             fell_back (bool | None): Meadow. True when an earlier provider failed and this one answered. Example: False.
@@ -100,6 +104,19 @@ class Generation:
             error_code (None | str): Meadow. The `error.code` Meadow answered with when it refused or failed the call, such
                 as `key_request_limit_exceeded` or `budget_exceeded`. `null` for a served call, for a provider error passed
                 through as written, and for calls before 2026-11-30.
+            zdr (bool): Meadow. True when the call was handled under zero data retention (ZDR): Meadow kept no request or
+                response content and routed the call only to a provider key eligible under ZDR. It describes what Meadow did;
+                your provider's retention is set by your account with that provider. False for calls before 2026-12-04. Example:
+                False.
+            zdr_sources (list[ZdrSource] | None): Meadow. The settings that turned ZDR on for the call: the project's `zdr`,
+                the key's own or inherited `zdr`, or the request's `provider.zdr`. `null` when the call was not ZDR.
+            zdr_basis (None | ZdrBasis): Meadow. On a ZDR call a provider key served: why that key was eligible.
+                `provider_default` means the provider's own pages say the format and model are not stored by default; `attested`
+                means you attested the key's account; `verified` means Meadow also read the setting with the stored key. `null`
+                otherwise.
+            zdr_request_changes (list[ZdrRequestChange] | None): Meadow. The fields Meadow wrote into a ZDR call to ask the
+                provider not to store it: `store_false` (`store: false`) and `openrouter_zdr` (OpenRouter's `provider.zdr: true`
+                and `provider.data_collection: "deny"`). `null` when it wrote none.
     """
 
     id: str
@@ -158,6 +175,10 @@ class Generation:
     cost_status: None | str
     cost_reason: None | str
     error_code: None | str
+    zdr: bool
+    zdr_sources: list[ZdrSource] | None
+    zdr_basis: None | ZdrBasis
+    zdr_request_changes: list[ZdrRequestChange] | None
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -315,6 +336,34 @@ class Generation:
         error_code: None | str
         error_code = self.error_code
 
+        zdr = self.zdr
+
+        zdr_sources: list[str] | None
+        if isinstance(self.zdr_sources, list):
+            zdr_sources = []
+            for zdr_sources_type_0_item_data in self.zdr_sources:
+                zdr_sources_type_0_item = zdr_sources_type_0_item_data.value
+                zdr_sources.append(zdr_sources_type_0_item)
+
+        else:
+            zdr_sources = self.zdr_sources
+
+        zdr_basis: None | str
+        if isinstance(self.zdr_basis, ZdrBasis):
+            zdr_basis = self.zdr_basis.value
+        else:
+            zdr_basis = self.zdr_basis
+
+        zdr_request_changes: list[str] | None
+        if isinstance(self.zdr_request_changes, list):
+            zdr_request_changes = []
+            for zdr_request_changes_type_0_item_data in self.zdr_request_changes:
+                zdr_request_changes_type_0_item = zdr_request_changes_type_0_item_data.value
+                zdr_request_changes.append(zdr_request_changes_type_0_item)
+
+        else:
+            zdr_request_changes = self.zdr_request_changes
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -375,6 +424,10 @@ class Generation:
                 "cost_status": cost_status,
                 "cost_reason": cost_reason,
                 "error_code": error_code,
+                "zdr": zdr,
+                "zdr_sources": zdr_sources,
+                "zdr_basis": zdr_basis,
+                "zdr_request_changes": zdr_request_changes,
             }
         )
 
@@ -702,6 +755,63 @@ class Generation:
 
         error_code = _parse_error_code(d.pop("error_code"))
 
+        zdr = d.pop("zdr")
+
+        def _parse_zdr_sources(data: object) -> list[ZdrSource] | None:
+            if data is None:
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                zdr_sources_type_0 = []
+                _zdr_sources_type_0 = data
+                for zdr_sources_type_0_item_data in _zdr_sources_type_0:
+                    zdr_sources_type_0_item = ZdrSource(zdr_sources_type_0_item_data)
+
+                    zdr_sources_type_0.append(zdr_sources_type_0_item)
+
+                return zdr_sources_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[ZdrSource] | None, data)
+
+        zdr_sources = _parse_zdr_sources(d.pop("zdr_sources"))
+
+        def _parse_zdr_basis(data: object) -> None | ZdrBasis:
+            if data is None:
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                zdr_basis_type_1 = ZdrBasis(data)
+
+                return zdr_basis_type_1
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | ZdrBasis, data)
+
+        zdr_basis = _parse_zdr_basis(d.pop("zdr_basis"))
+
+        def _parse_zdr_request_changes(data: object) -> list[ZdrRequestChange] | None:
+            if data is None:
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                zdr_request_changes_type_0 = []
+                _zdr_request_changes_type_0 = data
+                for zdr_request_changes_type_0_item_data in _zdr_request_changes_type_0:
+                    zdr_request_changes_type_0_item = ZdrRequestChange(zdr_request_changes_type_0_item_data)
+
+                    zdr_request_changes_type_0.append(zdr_request_changes_type_0_item)
+
+                return zdr_request_changes_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[ZdrRequestChange] | None, data)
+
+        zdr_request_changes = _parse_zdr_request_changes(d.pop("zdr_request_changes"))
+
         generation = cls(
             id=id,
             upstream_id=upstream_id,
@@ -759,6 +869,10 @@ class Generation:
             cost_status=cost_status,
             cost_reason=cost_reason,
             error_code=error_code,
+            zdr=zdr,
+            zdr_sources=zdr_sources,
+            zdr_basis=zdr_basis,
+            zdr_request_changes=zdr_request_changes,
         )
 
         generation.additional_properties = d

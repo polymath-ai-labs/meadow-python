@@ -74,7 +74,10 @@ class Attempt:
             differ from the request, such as `provider granted cpu 2 instead of 1.5` or
             `gpu type H200 instead of H100`. It says
             `provider built a copy of the image for this size` when this create made a
-            new Daytona snapshot for an `image_id`. On an `unsupported` attempt it
+            new Daytona snapshot for an `image_id`. On the `served` attempt of a
+            sandbox that became `failed` with `provider_lost`, it also says why the
+            provider ended the sandbox when the provider reports a reason, such as
+            `e2b ended the sandbox by an e2b administrative action`. On an `unsupported` attempt it
             carries the vendor's size limit, such as
             `daytona cannot serve this size: CPU request 8 exceeds maximum allowed per sandbox (4)`.
             Absent when there is nothing to say.

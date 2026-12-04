@@ -11,6 +11,7 @@ from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.model_routing_max_price import ModelRoutingMaxPrice
+    from ..models.model_routing_options import ModelRoutingOptions
     from ..models.model_routing_sort_options import ModelRoutingSortOptions
 
 
@@ -28,9 +29,10 @@ class ModelRouting:
     (`GET /v1/provider-keys`), and a rate limit or an error before any output moves
     the call to the next key, as OpenRouter does with your keys. An unknown field
     returns 400 with `param` naming it, such as `provider.quantizations`: OpenRouter's
-    `require_parameters`, `data_collection`, `zdr`, `enforce_distillable_text`,
-    `quantizations`, `preferred_min_throughput`, `preferred_max_latency` and
-    `options` are not supported yet, and say why.
+    `require_parameters`, `data_collection`, `enforce_distillable_text`,
+    `quantizations`, `preferred_min_throughput` and `preferred_max_latency` are not
+    supported yet at this level, and say why. Send OpenRouter's own preferences in
+    `options.openrouter`.
 
         Attributes:
             order (list[str] | Unset): Providers to try first, in this order. An entry `provider:key` puts that key
@@ -90,6 +92,9 @@ class ModelRouting:
                 When no provider is left, the call returns 404 `no_provider_under_max_price`
                 and no provider is called. OpenRouter's `request`, `image` and `audio` caps
                 return 400 naming the field: Meadow has no such prices.
+            options (ModelRoutingOptions | Unset): Preferences for one provider, on a model request only. A project's
+                `routing.models` refuses it. While the `openrouter-routing-options` flag is
+                off, it returns 400 with `param` `provider.options`.
     """
 
     order: list[str] | Unset = UNSET
@@ -98,6 +103,7 @@ class ModelRouting:
     allow_fallbacks: bool | Unset = True
     sort: ModelRoutingSortBy | ModelRoutingSortOptions | Unset = UNSET
     max_price: ModelRoutingMaxPrice | Unset = UNSET
+    options: ModelRoutingOptions | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -128,6 +134,10 @@ class ModelRouting:
         if not isinstance(self.max_price, Unset):
             max_price = self.max_price.to_dict()
 
+        options: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.options, Unset):
+            options = self.options.to_dict()
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
@@ -143,12 +153,15 @@ class ModelRouting:
             field_dict["sort"] = sort
         if max_price is not UNSET:
             field_dict["max_price"] = max_price
+        if options is not UNSET:
+            field_dict["options"] = options
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.model_routing_max_price import ModelRoutingMaxPrice  # noqa: PLC0415
+        from ..models.model_routing_options import ModelRoutingOptions  # noqa: PLC0415
         from ..models.model_routing_sort_options import ModelRoutingSortOptions  # noqa: PLC0415
 
         d = dict(src_dict)
@@ -186,6 +199,13 @@ class ModelRouting:
         else:
             max_price = ModelRoutingMaxPrice.from_dict(_max_price)
 
+        _options = d.pop("options", UNSET)
+        options: ModelRoutingOptions | Unset
+        if isinstance(_options, Unset):
+            options = UNSET
+        else:
+            options = ModelRoutingOptions.from_dict(_options)
+
         model_routing = cls(
             order=order,
             only=only,
@@ -193,6 +213,7 @@ class ModelRouting:
             allow_fallbacks=allow_fallbacks,
             sort=sort,
             max_price=max_price,
+            options=options,
         )
 
         model_routing.additional_properties = d

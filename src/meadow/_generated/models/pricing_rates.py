@@ -21,6 +21,11 @@ class PricingRates:
         cache_read (str | Unset):  Example: 0.10.
         cache_write (str | Unset): A 5 minute cache write. Example: 1.25.
         cache_write_long (str | Unset): A 1 hour cache write. Example: 2.
+        audio_input (str | Unset): An audio input token. Left out when the provider prints no audio rate; a call with
+            audio tokens then has no cost.
+        audio_output (str | Unset): An audio output token, on the same terms as `audio_input`.
+        image_output (str | Unset): An image output token (Gemini's `IMAGE` modality). Applied only while the `model-
+            image-generation` flag is on. Example: 60.
     """
 
     input_: str | Unset = UNSET
@@ -28,6 +33,9 @@ class PricingRates:
     cache_read: str | Unset = UNSET
     cache_write: str | Unset = UNSET
     cache_write_long: str | Unset = UNSET
+    audio_input: str | Unset = UNSET
+    audio_output: str | Unset = UNSET
+    image_output: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -42,6 +50,12 @@ class PricingRates:
 
         cache_write_long = self.cache_write_long
 
+        audio_input = self.audio_input
+
+        audio_output = self.audio_output
+
+        image_output = self.image_output
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
@@ -55,6 +69,12 @@ class PricingRates:
             field_dict["cache_write"] = cache_write
         if cache_write_long is not UNSET:
             field_dict["cache_write_long"] = cache_write_long
+        if audio_input is not UNSET:
+            field_dict["audio_input"] = audio_input
+        if audio_output is not UNSET:
+            field_dict["audio_output"] = audio_output
+        if image_output is not UNSET:
+            field_dict["image_output"] = image_output
 
         return field_dict
 
@@ -71,12 +91,21 @@ class PricingRates:
 
         cache_write_long = d.pop("cache_write_long", UNSET)
 
+        audio_input = d.pop("audio_input", UNSET)
+
+        audio_output = d.pop("audio_output", UNSET)
+
+        image_output = d.pop("image_output", UNSET)
+
         pricing_rates = cls(
             input_=input_,
             output=output,
             cache_read=cache_read,
             cache_write=cache_write,
             cache_write_long=cache_write_long,
+            audio_input=audio_input,
+            audio_output=audio_output,
+            image_output=image_output,
         )
 
         pricing_rates.additional_properties = d

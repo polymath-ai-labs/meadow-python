@@ -97,8 +97,9 @@ def sync_detailed(
     stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
     the message says how many and suggests disabling the key instead
     (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
-    running ones reachable. Images built with the key do not block the delete,
-    and stop working once the key is deleted.
+    running ones reachable. A key that holds a volume that is not deleted also
+    returns 409 `provider_key_in_use`: delete the volumes first. Images built with
+    the key do not block the delete, and stop working once the key is deleted.
 
     Scope: `admin`. People: `owner` and `admin`.
 
@@ -147,8 +148,9 @@ def sync(
     stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
     the message says how many and suggests disabling the key instead
     (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
-    running ones reachable. Images built with the key do not block the delete,
-    and stop working once the key is deleted.
+    running ones reachable. A key that holds a volume that is not deleted also
+    returns 409 `provider_key_in_use`: delete the volumes first. Images built with
+    the key do not block the delete, and stop working once the key is deleted.
 
     Scope: `admin`. People: `owner` and `admin`.
 
@@ -192,8 +194,9 @@ async def asyncio_detailed(
     stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
     the message says how many and suggests disabling the key instead
     (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
-    running ones reachable. Images built with the key do not block the delete,
-    and stop working once the key is deleted.
+    running ones reachable. A key that holds a volume that is not deleted also
+    returns 409 `provider_key_in_use`: delete the volumes first. Images built with
+    the key do not block the delete, and stop working once the key is deleted.
 
     Scope: `admin`. People: `owner` and `admin`.
 
@@ -240,8 +243,9 @@ async def asyncio(
     stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
     the message says how many and suggests disabling the key instead
     (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
-    running ones reachable. Images built with the key do not block the delete,
-    and stop working once the key is deleted.
+    running ones reachable. A key that holds a volume that is not deleted also
+    returns 409 `provider_key_in_use`: delete the volumes first. Images built with
+    the key do not block the delete, and stop working once the key is deleted.
 
     Scope: `admin`. People: `owner` and `admin`.
 

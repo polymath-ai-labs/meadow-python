@@ -4,9 +4,10 @@
     scripts/update_spec.py PATH/TO/openapi.yaml [--commit SHA]
 
 PATH is Meadow's full OpenAPI spec. This SDK covers Meadow's own surface,
-so the copy keeps every operation outside the Models tag and the
-components they use (model calls use the official OpenAI and Anthropic
-SDKs with Meadow's base URL). The copy is public, so its examples are
+so the copy keeps every operation outside the Models tag, the model
+lists of the Models tag (KEPT_MODEL_OPERATIONS), and the components they
+use. Model calls use the official OpenAI, Anthropic and Google SDKs with
+Meadow's base URL. The copy is public, so its examples are
 rebuilt from made-up values: ids keep their prefix and length and become
 zeros and a few hex digits, numbers keep one significant digit, and
 timestamps become one minute apart from 2026-01-01. Notes on how an
@@ -41,11 +42,15 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "openapi.yaml"
 
 EXCLUDED_TAGS = frozenset({"Models"})
+# Operations of an excluded tag that the copy keeps all the same: the model
+# lists, which the SDK's `models` group wraps.
+KEPT_MODEL_OPERATIONS = frozenset({"listModels", "getModel", "listGeminiModels", "getGeminiModel"})
 METHODS = ("get", "put", "post", "delete", "options", "head", "patch", "trace")
 HEADER = (
     "# The part of the Meadow API's OpenAPI spec that this SDK covers: every\n"
-    "# operation outside the Models tag, and the components they use. Model\n"
-    "# calls use the official OpenAI and Anthropic SDKs with Meadow's base URL.\n"
+    "# operation outside the Models tag, the model lists, and the components\n"
+    "# they use. Model calls use the official OpenAI, Anthropic and Google SDKs\n"
+    "# with Meadow's base URL.\n"
     "# The examples are illustrative: their ids, tokens and secrets are not\n"
     "# real. This file is generated from Meadow's spec: do not edit it.\n"
 )
@@ -90,13 +95,17 @@ def _refs(node: Any, found: set[tuple[str, str]]) -> None:
 
 
 def filter_spec(spec: dict[str, Any]) -> dict[str, Any]:
-    """The operations outside EXCLUDED_TAGS and the components they reach."""
+    """The operations outside EXCLUDED_TAGS, those in KEPT_MODEL_OPERATIONS, and the components they reach."""
     out = {k: v for k, v in spec.items() if k not in ("paths", "components", "tags", "webhooks")}
     paths: dict[str, Any] = {}
     for path, item in spec.get("paths", {}).items():
         kept: dict[str, Any] = {}
         for key, value in item.items():
-            if key in METHODS and EXCLUDED_TAGS & set(value.get("tags", [])):
+            if (
+                key in METHODS
+                and EXCLUDED_TAGS & set(value.get("tags", []))
+                and value.get("operationId") not in KEPT_MODEL_OPERATIONS
+            ):
                 continue
             kept[key] = value
         if any(key in METHODS for key in kept):
@@ -105,7 +114,10 @@ def filter_spec(spec: dict[str, Any]) -> dict[str, Any]:
     if spec.get("webhooks"):
         out["webhooks"] = spec["webhooks"]
     if spec.get("tags"):
-        out["tags"] = [t for t in spec["tags"] if t.get("name") not in EXCLUDED_TAGS]
+        used = {
+            tag for item in paths.values() for key, op in item.items() if key in METHODS for tag in op.get("tags", [])
+        }
+        out["tags"] = [t for t in spec["tags"] if t.get("name") not in EXCLUDED_TAGS or t.get("name") in used]
 
     components = spec.get("components", {})
     reached: set[tuple[str, str]] = set()
@@ -249,7 +261,9 @@ def fix(text: str) -> str:
 CAPTURE_NOTE = re.compile(
     r"\s*\((?:[^()]*\b(?:captured live|by hand|replaced|shortened)\b[^()]*)\)"
     r"|,\s*(?:shortened|cut|trimmed)\b"
-    r"|(?:(?<=[.!?])|^)\s*[^.!?()]*\b(?:added by hand|captured live|written by hand|is replaced here|captured)\b"
+    # A sentence that says it, which may hold a parenthesis of its own.
+    r"|(?:(?<=[.!?])|^)\s*[^.!?()]*(?:\([^()]*\)[^.!?()]*)*"
+    r"\b(?:added by hand|captured live|written by hand|is replaced here|captured)\b"
     r"[^.!?()]*[.!?]?",
     re.I,
 )

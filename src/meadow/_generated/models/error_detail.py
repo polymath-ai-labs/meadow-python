@@ -39,7 +39,9 @@ class ErrorDetail:
             - `rate_limited`: too many requests (429).
             - `insufficient_quota`: a dollar `limit` on the key, or on a key above
               it, is spent (402). The name is OpenAI's.
-            - `unavailable`: a dependency Meadow needs is not set up (503).
+            - `unavailable`: a dependency Meadow needs is not set up, or the
+              providers tried were rate limited or overloaded and the last was
+              overloaded (`provider_overloaded`) (503).
             - `internal`: Meadow failed (500), or the feature is not set up (501).
         message (str): A sentence for people. It can change, so do not match on it.
         code (str | Unset): A stable name for the specific failure. Every Meadow error carries one.

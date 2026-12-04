@@ -27,7 +27,11 @@ class ResourcesGpu:
             - Modal offers `T4`, `L4`, `A10`, `A100`, `A100-40GB`, `A100-80GB`,
               `L40S`, `RTX-PRO-6000`, `H100`, `H200`, `B200`, `B200+` and `B300`. It
               takes the first name it offers and does not try the next one when that
-              type has no capacity.
+              type has no capacity. Where the `sandbox-gpu-extras` feature flag is
+              on, a list of more than one name is a fallback list: Modal gets every
+              name and takes the first with capacity, a list with a name Modal does
+              not offer skips Modal with an `unsupported` attempt, and the create
+              holds the price of the dearest name in the list.
 
             A name may end in `!`, which means exactly this type, such as `H100!`.
             Modal may place a plain `H100` on an H200 and a plain `A100` on an 80 GB

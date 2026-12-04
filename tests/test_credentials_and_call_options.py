@@ -276,10 +276,15 @@ def _public_methods() -> list[tuple[str, Any]]:
                 if not name.startswith("_"):
                     found.append((f"{owner.__name__}.{group_name}.{name}", method))
         handle = _handle(client)
-        for name, method in inspect.getmembers(handle, inspect.ismethod):
-            if not name.startswith("_"):
-                found.append((f"{type(handle).__name__}.{name}", method))
+        for owner_object in (handle, handle.files, handle.ports):
+            for name, method in inspect.getmembers(owner_object, inspect.ismethod):
+                if not name.startswith("_"):
+                    found.append((f"{type(owner_object).__name__}.{name}", method))
     return found
+
+
+# Methods that send no request, so they take no per-call options.
+SENDS_NOTHING = {"files", "ports", "openai_base_url", "anthropic_base_url", "google_base_url"}
 
 
 def test_every_public_method_takes_max_retries_and_extra_headers() -> None:
@@ -288,7 +293,8 @@ def test_every_public_method_takes_max_retries_and_extra_headers() -> None:
     missing = [
         name
         for name, method in methods
-        if not {"max_retries", "extra_headers"} <= set(inspect.signature(method).parameters)
+        if name.rsplit(".", 1)[1] not in SENDS_NOTHING
+        and not {"max_retries", "extra_headers"} <= set(inspect.signature(method).parameters)
     ]
     assert missing == []
 

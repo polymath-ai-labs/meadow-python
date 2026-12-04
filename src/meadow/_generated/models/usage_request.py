@@ -9,6 +9,9 @@ from attrs import field as _attrs_field
 
 from ..models.usage_request_kind import UsageRequestKind
 from ..models.usage_request_usage_status import UsageRequestUsageStatus
+from ..models.zdr_basis import ZdrBasis
+from ..models.zdr_request_change import ZdrRequestChange
+from ..models.zdr_source import ZdrSource
 from ..types import UNSET, Unset
 
 T = TypeVar("T", bound="UsageRequest")
@@ -28,8 +31,8 @@ class UsageRequest:
         provider (str): The provider that answered, or the last one tried. Empty when no provider was reached. Example:
             anthropic.
         model (str): The model id Meadow sent to the provider. Example: claude-haiku-4-5-20251001.
-        format_ (str): The format of the call: `chat_completions`, `messages`, `responses` or `generate_content`.
-            Example: messages.
+        format_ (str): The format of the call: `chat_completions`, `messages`, `responses`, `generate_content`,
+            `embeddings`, `embed_content` or `moderations`. Example: messages.
         attempts (int): Providers tried for the call. Example: 1.
         usage_status (UsageRequestUsageStatus): `measured`: the vendor reported the tokens. `estimated`: Meadow
             estimated them from sizes. `unmeasured`: the provider may have billed and nothing is known. `none`: no provider
@@ -79,7 +82,9 @@ class UsageRequest:
             `stream_cut` (the stream ended before the vendor sent its counts, so the tokens are estimated from the text
             sent) or `usage_not_reported` (the answer carried no counts). With `price_estimated` only:
             `repriced_no_token_classes` (priced after the fact from list prices, for a record written before token classes
-            were stored). With `provider_reported`: `vendor_lookup` (a cut stream read back from the vendor's own record).
+            were stored), and `grounding_full_rate` (the call used Google Search grounding, and every search query is priced
+            at the full rate in `GET /v1/pricing`; Google's monthly free allowance is not taken off, so the bill can be
+            lower). With `provider_reported`: `vendor_lookup` (a cut stream read back from the vendor's own record).
             `repriced`: priced after the fact with nothing assumed. `interrupted`: on an `abandoned_attempt`, the Meadow
             server stopped while the call was at the vendor, so nothing is known of its tokens or cost. `null` otherwise.
         duration_ms (int | None | Unset): From the request arriving to the last byte sent. Example: 2000.
@@ -99,6 +104,19 @@ class UsageRequest:
             `all_providers_failed`. The codes are listed in the errors guide. `null` for a served call, for a provider error
             passed through as written (read `status`), on an `abandoned_attempt`, and on records written before 2026-11-30.
             Example: key_request_limit_exceeded.
+        zdr (bool | Unset): True when the call was handled under zero data retention (ZDR): Meadow kept no request or
+            response content and routed the call only to a provider key eligible under ZDR. It describes what Meadow did;
+            your provider's retention is set by your account with that provider. False on records written before 2026-12-04.
+            Example: False.
+        zdr_sources (list[ZdrSource] | None | Unset): The settings that turned ZDR on for the call: the project's `zdr`,
+            the key's own or inherited `zdr`, or the request's `provider.zdr`. `null` when the call was not ZDR.
+        zdr_basis (None | Unset | ZdrBasis): On a ZDR call a provider key served: why that key was eligible.
+            `provider_default` means the provider's own pages say the format and model are not stored by default; `attested`
+            means you attested the key's account; `verified` means Meadow also read the setting with the stored key. `null`
+            otherwise.
+        zdr_request_changes (list[ZdrRequestChange] | None | Unset): The fields Meadow wrote into a ZDR call to ask the
+            provider not to store it: `store_false` (`store: false`) and `openrouter_zdr` (OpenRouter's `provider.zdr: true`
+            and `provider.data_collection: "deny"`). `null` when it wrote none.
     """
 
     id: str
@@ -134,6 +152,10 @@ class UsageRequest:
     held_usd: float | None | Unset = UNSET
     held_tokens: int | None | Unset = UNSET
     error_code: None | str | Unset = UNSET
+    zdr: bool | Unset = UNSET
+    zdr_sources: list[ZdrSource] | None | Unset = UNSET
+    zdr_basis: None | Unset | ZdrBasis = UNSET
+    zdr_request_changes: list[ZdrRequestChange] | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -292,6 +314,40 @@ class UsageRequest:
         else:
             error_code = self.error_code
 
+        zdr = self.zdr
+
+        zdr_sources: list[str] | None | Unset
+        if isinstance(self.zdr_sources, Unset):
+            zdr_sources = UNSET
+        elif isinstance(self.zdr_sources, list):
+            zdr_sources = []
+            for zdr_sources_type_0_item_data in self.zdr_sources:
+                zdr_sources_type_0_item = zdr_sources_type_0_item_data.value
+                zdr_sources.append(zdr_sources_type_0_item)
+
+        else:
+            zdr_sources = self.zdr_sources
+
+        zdr_basis: None | str | Unset
+        if isinstance(self.zdr_basis, Unset):
+            zdr_basis = UNSET
+        elif isinstance(self.zdr_basis, ZdrBasis):
+            zdr_basis = self.zdr_basis.value
+        else:
+            zdr_basis = self.zdr_basis
+
+        zdr_request_changes: list[str] | None | Unset
+        if isinstance(self.zdr_request_changes, Unset):
+            zdr_request_changes = UNSET
+        elif isinstance(self.zdr_request_changes, list):
+            zdr_request_changes = []
+            for zdr_request_changes_type_0_item_data in self.zdr_request_changes:
+                zdr_request_changes_type_0_item = zdr_request_changes_type_0_item_data.value
+                zdr_request_changes.append(zdr_request_changes_type_0_item)
+
+        else:
+            zdr_request_changes = self.zdr_request_changes
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -354,6 +410,14 @@ class UsageRequest:
             field_dict["held_tokens"] = held_tokens
         if error_code is not UNSET:
             field_dict["error_code"] = error_code
+        if zdr is not UNSET:
+            field_dict["zdr"] = zdr
+        if zdr_sources is not UNSET:
+            field_dict["zdr_sources"] = zdr_sources
+        if zdr_basis is not UNSET:
+            field_dict["zdr_basis"] = zdr_basis
+        if zdr_request_changes is not UNSET:
+            field_dict["zdr_request_changes"] = zdr_request_changes
 
         return field_dict
 
@@ -580,6 +644,69 @@ class UsageRequest:
 
         error_code = _parse_error_code(d.pop("error_code", UNSET))
 
+        zdr = d.pop("zdr", UNSET)
+
+        def _parse_zdr_sources(data: object) -> list[ZdrSource] | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                zdr_sources_type_0 = []
+                _zdr_sources_type_0 = data
+                for zdr_sources_type_0_item_data in _zdr_sources_type_0:
+                    zdr_sources_type_0_item = ZdrSource(zdr_sources_type_0_item_data)
+
+                    zdr_sources_type_0.append(zdr_sources_type_0_item)
+
+                return zdr_sources_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[ZdrSource] | None | Unset, data)
+
+        zdr_sources = _parse_zdr_sources(d.pop("zdr_sources", UNSET))
+
+        def _parse_zdr_basis(data: object) -> None | Unset | ZdrBasis:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                zdr_basis_type_1 = ZdrBasis(data)
+
+                return zdr_basis_type_1
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | Unset | ZdrBasis, data)
+
+        zdr_basis = _parse_zdr_basis(d.pop("zdr_basis", UNSET))
+
+        def _parse_zdr_request_changes(data: object) -> list[ZdrRequestChange] | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                zdr_request_changes_type_0 = []
+                _zdr_request_changes_type_0 = data
+                for zdr_request_changes_type_0_item_data in _zdr_request_changes_type_0:
+                    zdr_request_changes_type_0_item = ZdrRequestChange(zdr_request_changes_type_0_item_data)
+
+                    zdr_request_changes_type_0.append(zdr_request_changes_type_0_item)
+
+                return zdr_request_changes_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[ZdrRequestChange] | None | Unset, data)
+
+        zdr_request_changes = _parse_zdr_request_changes(d.pop("zdr_request_changes", UNSET))
+
         usage_request = cls(
             id=id,
             occurred_at=occurred_at,
@@ -614,6 +741,10 @@ class UsageRequest:
             held_usd=held_usd,
             held_tokens=held_tokens,
             error_code=error_code,
+            zdr=zdr,
+            zdr_sources=zdr_sources,
+            zdr_basis=zdr_basis,
+            zdr_request_changes=zdr_request_changes,
         )
 
         usage_request.additional_properties = d

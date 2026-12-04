@@ -34,6 +34,18 @@ uvx --quiet --from "openapi-python-client==$OPC_VERSION" openapi-python-client g
   --path openapi.yaml --config scripts/openapi-python-client.yaml --meta none \
   --output-path "$work/_generated" >"$work/log" 2>&1 || { cat "$work/log" >&2; exit 1; }
 grep -E "^WARNING|Unable|will not be generated" "$work/log" >&2 || true
+# An endpoint the generator skips has no request builder, so the SDK cannot
+# wrap it. Only these are expected; a new one fails here, so a spec change
+# cannot drop an operation without anyone seeing it. POST /v1/build-contexts
+# takes a gzip body and is built by hand in src/meadow/_operations.py.
+expected_skips="POST /v1/build-contexts"
+skipped="$(sed -n -E 's/^WARNING parsing ([A-Z]+ [^ ]+) within .*Endpoint will not be generated\.$/\1/p' "$work/log")"
+unexpected="$(comm -23 <(printf '%s\n' "$skipped" | sed '/^$/d' | sort) <(printf '%s\n' "$expected_skips" | sort))"
+if [ -n "$unexpected" ]; then
+  echo "scripts/generate: the generator skipped endpoints it is expected to build:" >&2
+  printf '%s\n' "$unexpected" | sed 's/^/  /' >&2
+  exit 1
+fi
 
 python3 scripts/redact_reprs.py "$work/_generated"
 python3 scripts/stub_client.py "$work/_generated"

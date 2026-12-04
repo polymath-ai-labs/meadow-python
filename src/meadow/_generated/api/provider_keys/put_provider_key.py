@@ -116,12 +116,18 @@ def sync_detailed(
 
     | Provider | Fields |
     | --- | --- |
-    | `anthropic`, `openai`, `google`, `xai`, `openrouter`, `fireworks`, `deepseek` | `api_key` |
+    | `google`, `deepseek` | `api_key` |
+    | `openai` | `api_key`, and optionally `organization`, `project` and `region` (`us` or `eu`) |
+    | `anthropic` | `api_key`, and optionally `workspace_id` |
+    | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
+    | `fireworks` | `api_key`, and optionally `region` (`us`) and `account_id` |
+    | `openrouter` | `api_key`, and optionally `region` (`us` or `eu`) |
     | `azure` | `api_key`, `endpoint`, `deployments`, and optionally `api_version` and
     `deployment_types` |
     | `bedrock` | `access_key_id`, `secret_access_key`, `region`, and optionally `session_token` and
     `inference_profile`; or `api_key`, `region`, and optionally `inference_profile` |
-    | `vertex` | `service_account_json`, `project`, `region` |
+    | `vertex` | `service_account_json`, `project`, `region`; or `auth` and the fields its mode takes;
+    and optionally `tuned_endpoints` |
     | `daytona` | `api_key`, and optionally `organization_id` |
     | `modal` | `token_id`, `token_secret`, and optionally `environment` |
     | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
@@ -129,7 +135,10 @@ def sync_detailed(
     | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and
     the project that holds the sandboxes) |
     | `instabox` | `api_key` (an InstaBox API key, `ibk_...`; the key selects the workspace) |
-    | `boat` | `api_key` (a Boat API key, `boat_...`; the key acts as its account or organization) |
+    | `boat` | `api_key`, and optionally `org` (a Boat API key, `boat_...`; the key acts as its account
+    or organization. `org` pins the organization wallet Boat bills for every call with the key, by id
+    `team_...`, name or `personal`; a create cannot change it. Setting `org` needs the `sandbox-native-
+    extras-v2` feature, or the call returns 403 `feature_disabled`) |
     | `primeintellect` | `api_key`, and optionally `team_id` (a Prime Intellect API key with the
     `sandbox` scope, and the team that holds and pays for the sandboxes) |
 
@@ -169,6 +178,49 @@ def sync_detailed(
     - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
       `deepseek`: the check is `GET https://api.deepseek.com/models`.
     - `anthropic`: a Claude Code login token is accepted as `api_key`.
+    - `organization`, `project`, `workspace_id` and `region` pin a model call to
+      one place at the provider, and only an admin sets them. Meadow sends
+      `organization` as `OpenAI-Organization`, `project` as `OpenAI-Project`, and
+      `workspace_id` as `anthropic-workspace-id` on every call the key serves,
+      and checks them with the provider when the key is stored. A caller can
+      never send or replace those headers, also on a key that sets none: with
+      the `model-headers-and-regions` flag on, a call that sends one returns 400.
+      `region` sends every call to the provider's regional host (OpenAI
+      `us.api.openai.com` or `eu.api.openai.com`, xAI `us-east-1.api.x.ai`,
+      Fireworks `us.api.fireworks.ai`, OpenRouter `us.openrouter.ai` or
+      `eu.openrouter.ai`), and the call is held and charged at 1.1 times the
+      global price. A value outside the list, or an identifier that is not 1 to
+      128 of `A-Z`, `a-z`, `0-9`, `_`, `.` and `-`, returns 400. The four fields
+      return 403 `feature_disabled` while the `model-headers-and-regions` flag is
+      off. A key stored with them keeps them when the flag is off.
+    - The enterprise fields need the `model-enterprise-auth-pt` flag, and
+      return 403 `feature_disabled` while it is off. A key stored with them
+      keeps them when the flag is off. `vertex` `auth` is `service_account`
+      (the default), `access_token` (`access_token`, `project`, `region`: a
+      short-lived Google OAuth token, sent as stored and never refreshed),
+      `workload_identity` (`workload_identity_provider`, optionally
+      `service_account_email`, `project`, `region`: Meadow exchanges its own
+      Google identity token, minted with the audience
+      `urn:meadow:account:<account_id>:project:<project_id>`, at Google STS
+      for your pool provider, then impersonates the service account. The
+      pool provider must allow that audience only. The key serves exactly
+      one project, and the write returns 400 when the pool refuses that
+      audience or also accepts another account or project), or `express_api_key` (`api_key` only: Vertex
+    AI
+      express mode, Gemini `generateContent` calls only). A mode refuses the
+      fields of the others. `tuned_endpoints` maps a numeric Vertex endpoint
+      id to the publisher model it was tuned from, such as
+      `gemini-2.5-flash`. A call to `vertex/endpoints/<id>` reaches only a
+      listed endpoint, in the Gemini format, and is priced as the base model:
+      at 1.5 times its global price outside the `global` region, an estimate
+      until a live bill confirms it. `xai` `client_cert_pem` and
+      `client_key_pem` are a PEM certificate chain and the PEM private key
+      of its first certificate, set together and checked as a pair. A key
+      with them calls `https://mtls.api.x.ai` and takes no `region`. They are
+      encrypted with the rest of the credential, never returned, and gone
+      when the credential is replaced without them. `fireworks`
+      `account_id` names the Fireworks account the key belongs to, and turns
+      on the daily cost comparison with Fireworks' `usageCosts:query`.
     - A key belongs to one project, and a new project starts with no provider key.
       A new key belongs to the calling API key's project, or to the project in
       `x-meadow-project` for a signed-in person. `project_id` may name that same
@@ -236,12 +288,18 @@ def sync(
 
     | Provider | Fields |
     | --- | --- |
-    | `anthropic`, `openai`, `google`, `xai`, `openrouter`, `fireworks`, `deepseek` | `api_key` |
+    | `google`, `deepseek` | `api_key` |
+    | `openai` | `api_key`, and optionally `organization`, `project` and `region` (`us` or `eu`) |
+    | `anthropic` | `api_key`, and optionally `workspace_id` |
+    | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
+    | `fireworks` | `api_key`, and optionally `region` (`us`) and `account_id` |
+    | `openrouter` | `api_key`, and optionally `region` (`us` or `eu`) |
     | `azure` | `api_key`, `endpoint`, `deployments`, and optionally `api_version` and
     `deployment_types` |
     | `bedrock` | `access_key_id`, `secret_access_key`, `region`, and optionally `session_token` and
     `inference_profile`; or `api_key`, `region`, and optionally `inference_profile` |
-    | `vertex` | `service_account_json`, `project`, `region` |
+    | `vertex` | `service_account_json`, `project`, `region`; or `auth` and the fields its mode takes;
+    and optionally `tuned_endpoints` |
     | `daytona` | `api_key`, and optionally `organization_id` |
     | `modal` | `token_id`, `token_secret`, and optionally `environment` |
     | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
@@ -249,7 +307,10 @@ def sync(
     | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and
     the project that holds the sandboxes) |
     | `instabox` | `api_key` (an InstaBox API key, `ibk_...`; the key selects the workspace) |
-    | `boat` | `api_key` (a Boat API key, `boat_...`; the key acts as its account or organization) |
+    | `boat` | `api_key`, and optionally `org` (a Boat API key, `boat_...`; the key acts as its account
+    or organization. `org` pins the organization wallet Boat bills for every call with the key, by id
+    `team_...`, name or `personal`; a create cannot change it. Setting `org` needs the `sandbox-native-
+    extras-v2` feature, or the call returns 403 `feature_disabled`) |
     | `primeintellect` | `api_key`, and optionally `team_id` (a Prime Intellect API key with the
     `sandbox` scope, and the team that holds and pays for the sandboxes) |
 
@@ -289,6 +350,49 @@ def sync(
     - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
       `deepseek`: the check is `GET https://api.deepseek.com/models`.
     - `anthropic`: a Claude Code login token is accepted as `api_key`.
+    - `organization`, `project`, `workspace_id` and `region` pin a model call to
+      one place at the provider, and only an admin sets them. Meadow sends
+      `organization` as `OpenAI-Organization`, `project` as `OpenAI-Project`, and
+      `workspace_id` as `anthropic-workspace-id` on every call the key serves,
+      and checks them with the provider when the key is stored. A caller can
+      never send or replace those headers, also on a key that sets none: with
+      the `model-headers-and-regions` flag on, a call that sends one returns 400.
+      `region` sends every call to the provider's regional host (OpenAI
+      `us.api.openai.com` or `eu.api.openai.com`, xAI `us-east-1.api.x.ai`,
+      Fireworks `us.api.fireworks.ai`, OpenRouter `us.openrouter.ai` or
+      `eu.openrouter.ai`), and the call is held and charged at 1.1 times the
+      global price. A value outside the list, or an identifier that is not 1 to
+      128 of `A-Z`, `a-z`, `0-9`, `_`, `.` and `-`, returns 400. The four fields
+      return 403 `feature_disabled` while the `model-headers-and-regions` flag is
+      off. A key stored with them keeps them when the flag is off.
+    - The enterprise fields need the `model-enterprise-auth-pt` flag, and
+      return 403 `feature_disabled` while it is off. A key stored with them
+      keeps them when the flag is off. `vertex` `auth` is `service_account`
+      (the default), `access_token` (`access_token`, `project`, `region`: a
+      short-lived Google OAuth token, sent as stored and never refreshed),
+      `workload_identity` (`workload_identity_provider`, optionally
+      `service_account_email`, `project`, `region`: Meadow exchanges its own
+      Google identity token, minted with the audience
+      `urn:meadow:account:<account_id>:project:<project_id>`, at Google STS
+      for your pool provider, then impersonates the service account. The
+      pool provider must allow that audience only. The key serves exactly
+      one project, and the write returns 400 when the pool refuses that
+      audience or also accepts another account or project), or `express_api_key` (`api_key` only: Vertex
+    AI
+      express mode, Gemini `generateContent` calls only). A mode refuses the
+      fields of the others. `tuned_endpoints` maps a numeric Vertex endpoint
+      id to the publisher model it was tuned from, such as
+      `gemini-2.5-flash`. A call to `vertex/endpoints/<id>` reaches only a
+      listed endpoint, in the Gemini format, and is priced as the base model:
+      at 1.5 times its global price outside the `global` region, an estimate
+      until a live bill confirms it. `xai` `client_cert_pem` and
+      `client_key_pem` are a PEM certificate chain and the PEM private key
+      of its first certificate, set together and checked as a pair. A key
+      with them calls `https://mtls.api.x.ai` and takes no `region`. They are
+      encrypted with the rest of the credential, never returned, and gone
+      when the credential is replaced without them. `fireworks`
+      `account_id` names the Fireworks account the key belongs to, and turns
+      on the daily cost comparison with Fireworks' `usageCosts:query`.
     - A key belongs to one project, and a new project starts with no provider key.
       A new key belongs to the calling API key's project, or to the project in
       `x-meadow-project` for a signed-in person. `project_id` may name that same
@@ -351,12 +455,18 @@ async def asyncio_detailed(
 
     | Provider | Fields |
     | --- | --- |
-    | `anthropic`, `openai`, `google`, `xai`, `openrouter`, `fireworks`, `deepseek` | `api_key` |
+    | `google`, `deepseek` | `api_key` |
+    | `openai` | `api_key`, and optionally `organization`, `project` and `region` (`us` or `eu`) |
+    | `anthropic` | `api_key`, and optionally `workspace_id` |
+    | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
+    | `fireworks` | `api_key`, and optionally `region` (`us`) and `account_id` |
+    | `openrouter` | `api_key`, and optionally `region` (`us` or `eu`) |
     | `azure` | `api_key`, `endpoint`, `deployments`, and optionally `api_version` and
     `deployment_types` |
     | `bedrock` | `access_key_id`, `secret_access_key`, `region`, and optionally `session_token` and
     `inference_profile`; or `api_key`, `region`, and optionally `inference_profile` |
-    | `vertex` | `service_account_json`, `project`, `region` |
+    | `vertex` | `service_account_json`, `project`, `region`; or `auth` and the fields its mode takes;
+    and optionally `tuned_endpoints` |
     | `daytona` | `api_key`, and optionally `organization_id` |
     | `modal` | `token_id`, `token_secret`, and optionally `environment` |
     | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
@@ -364,7 +474,10 @@ async def asyncio_detailed(
     | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and
     the project that holds the sandboxes) |
     | `instabox` | `api_key` (an InstaBox API key, `ibk_...`; the key selects the workspace) |
-    | `boat` | `api_key` (a Boat API key, `boat_...`; the key acts as its account or organization) |
+    | `boat` | `api_key`, and optionally `org` (a Boat API key, `boat_...`; the key acts as its account
+    or organization. `org` pins the organization wallet Boat bills for every call with the key, by id
+    `team_...`, name or `personal`; a create cannot change it. Setting `org` needs the `sandbox-native-
+    extras-v2` feature, or the call returns 403 `feature_disabled`) |
     | `primeintellect` | `api_key`, and optionally `team_id` (a Prime Intellect API key with the
     `sandbox` scope, and the team that holds and pays for the sandboxes) |
 
@@ -404,6 +517,49 @@ async def asyncio_detailed(
     - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
       `deepseek`: the check is `GET https://api.deepseek.com/models`.
     - `anthropic`: a Claude Code login token is accepted as `api_key`.
+    - `organization`, `project`, `workspace_id` and `region` pin a model call to
+      one place at the provider, and only an admin sets them. Meadow sends
+      `organization` as `OpenAI-Organization`, `project` as `OpenAI-Project`, and
+      `workspace_id` as `anthropic-workspace-id` on every call the key serves,
+      and checks them with the provider when the key is stored. A caller can
+      never send or replace those headers, also on a key that sets none: with
+      the `model-headers-and-regions` flag on, a call that sends one returns 400.
+      `region` sends every call to the provider's regional host (OpenAI
+      `us.api.openai.com` or `eu.api.openai.com`, xAI `us-east-1.api.x.ai`,
+      Fireworks `us.api.fireworks.ai`, OpenRouter `us.openrouter.ai` or
+      `eu.openrouter.ai`), and the call is held and charged at 1.1 times the
+      global price. A value outside the list, or an identifier that is not 1 to
+      128 of `A-Z`, `a-z`, `0-9`, `_`, `.` and `-`, returns 400. The four fields
+      return 403 `feature_disabled` while the `model-headers-and-regions` flag is
+      off. A key stored with them keeps them when the flag is off.
+    - The enterprise fields need the `model-enterprise-auth-pt` flag, and
+      return 403 `feature_disabled` while it is off. A key stored with them
+      keeps them when the flag is off. `vertex` `auth` is `service_account`
+      (the default), `access_token` (`access_token`, `project`, `region`: a
+      short-lived Google OAuth token, sent as stored and never refreshed),
+      `workload_identity` (`workload_identity_provider`, optionally
+      `service_account_email`, `project`, `region`: Meadow exchanges its own
+      Google identity token, minted with the audience
+      `urn:meadow:account:<account_id>:project:<project_id>`, at Google STS
+      for your pool provider, then impersonates the service account. The
+      pool provider must allow that audience only. The key serves exactly
+      one project, and the write returns 400 when the pool refuses that
+      audience or also accepts another account or project), or `express_api_key` (`api_key` only: Vertex
+    AI
+      express mode, Gemini `generateContent` calls only). A mode refuses the
+      fields of the others. `tuned_endpoints` maps a numeric Vertex endpoint
+      id to the publisher model it was tuned from, such as
+      `gemini-2.5-flash`. A call to `vertex/endpoints/<id>` reaches only a
+      listed endpoint, in the Gemini format, and is priced as the base model:
+      at 1.5 times its global price outside the `global` region, an estimate
+      until a live bill confirms it. `xai` `client_cert_pem` and
+      `client_key_pem` are a PEM certificate chain and the PEM private key
+      of its first certificate, set together and checked as a pair. A key
+      with them calls `https://mtls.api.x.ai` and takes no `region`. They are
+      encrypted with the rest of the credential, never returned, and gone
+      when the credential is replaced without them. `fireworks`
+      `account_id` names the Fireworks account the key belongs to, and turns
+      on the daily cost comparison with Fireworks' `usageCosts:query`.
     - A key belongs to one project, and a new project starts with no provider key.
       A new key belongs to the calling API key's project, or to the project in
       `x-meadow-project` for a signed-in person. `project_id` may name that same
@@ -469,12 +625,18 @@ async def asyncio(
 
     | Provider | Fields |
     | --- | --- |
-    | `anthropic`, `openai`, `google`, `xai`, `openrouter`, `fireworks`, `deepseek` | `api_key` |
+    | `google`, `deepseek` | `api_key` |
+    | `openai` | `api_key`, and optionally `organization`, `project` and `region` (`us` or `eu`) |
+    | `anthropic` | `api_key`, and optionally `workspace_id` |
+    | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
+    | `fireworks` | `api_key`, and optionally `region` (`us`) and `account_id` |
+    | `openrouter` | `api_key`, and optionally `region` (`us` or `eu`) |
     | `azure` | `api_key`, `endpoint`, `deployments`, and optionally `api_version` and
     `deployment_types` |
     | `bedrock` | `access_key_id`, `secret_access_key`, `region`, and optionally `session_token` and
     `inference_profile`; or `api_key`, `region`, and optionally `inference_profile` |
-    | `vertex` | `service_account_json`, `project`, `region` |
+    | `vertex` | `service_account_json`, `project`, `region`; or `auth` and the fields its mode takes;
+    and optionally `tuned_endpoints` |
     | `daytona` | `api_key`, and optionally `organization_id` |
     | `modal` | `token_id`, `token_secret`, and optionally `environment` |
     | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
@@ -482,7 +644,10 @@ async def asyncio(
     | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and
     the project that holds the sandboxes) |
     | `instabox` | `api_key` (an InstaBox API key, `ibk_...`; the key selects the workspace) |
-    | `boat` | `api_key` (a Boat API key, `boat_...`; the key acts as its account or organization) |
+    | `boat` | `api_key`, and optionally `org` (a Boat API key, `boat_...`; the key acts as its account
+    or organization. `org` pins the organization wallet Boat bills for every call with the key, by id
+    `team_...`, name or `personal`; a create cannot change it. Setting `org` needs the `sandbox-native-
+    extras-v2` feature, or the call returns 403 `feature_disabled`) |
     | `primeintellect` | `api_key`, and optionally `team_id` (a Prime Intellect API key with the
     `sandbox` scope, and the team that holds and pays for the sandboxes) |
 
@@ -522,6 +687,49 @@ async def asyncio(
     - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
       `deepseek`: the check is `GET https://api.deepseek.com/models`.
     - `anthropic`: a Claude Code login token is accepted as `api_key`.
+    - `organization`, `project`, `workspace_id` and `region` pin a model call to
+      one place at the provider, and only an admin sets them. Meadow sends
+      `organization` as `OpenAI-Organization`, `project` as `OpenAI-Project`, and
+      `workspace_id` as `anthropic-workspace-id` on every call the key serves,
+      and checks them with the provider when the key is stored. A caller can
+      never send or replace those headers, also on a key that sets none: with
+      the `model-headers-and-regions` flag on, a call that sends one returns 400.
+      `region` sends every call to the provider's regional host (OpenAI
+      `us.api.openai.com` or `eu.api.openai.com`, xAI `us-east-1.api.x.ai`,
+      Fireworks `us.api.fireworks.ai`, OpenRouter `us.openrouter.ai` or
+      `eu.openrouter.ai`), and the call is held and charged at 1.1 times the
+      global price. A value outside the list, or an identifier that is not 1 to
+      128 of `A-Z`, `a-z`, `0-9`, `_`, `.` and `-`, returns 400. The four fields
+      return 403 `feature_disabled` while the `model-headers-and-regions` flag is
+      off. A key stored with them keeps them when the flag is off.
+    - The enterprise fields need the `model-enterprise-auth-pt` flag, and
+      return 403 `feature_disabled` while it is off. A key stored with them
+      keeps them when the flag is off. `vertex` `auth` is `service_account`
+      (the default), `access_token` (`access_token`, `project`, `region`: a
+      short-lived Google OAuth token, sent as stored and never refreshed),
+      `workload_identity` (`workload_identity_provider`, optionally
+      `service_account_email`, `project`, `region`: Meadow exchanges its own
+      Google identity token, minted with the audience
+      `urn:meadow:account:<account_id>:project:<project_id>`, at Google STS
+      for your pool provider, then impersonates the service account. The
+      pool provider must allow that audience only. The key serves exactly
+      one project, and the write returns 400 when the pool refuses that
+      audience or also accepts another account or project), or `express_api_key` (`api_key` only: Vertex
+    AI
+      express mode, Gemini `generateContent` calls only). A mode refuses the
+      fields of the others. `tuned_endpoints` maps a numeric Vertex endpoint
+      id to the publisher model it was tuned from, such as
+      `gemini-2.5-flash`. A call to `vertex/endpoints/<id>` reaches only a
+      listed endpoint, in the Gemini format, and is priced as the base model:
+      at 1.5 times its global price outside the `global` region, an estimate
+      until a live bill confirms it. `xai` `client_cert_pem` and
+      `client_key_pem` are a PEM certificate chain and the PEM private key
+      of its first certificate, set together and checked as a pair. A key
+      with them calls `https://mtls.api.x.ai` and takes no `region`. They are
+      encrypted with the rest of the credential, never returned, and gone
+      when the credential is replaced without them. `fireworks`
+      `account_id` names the Fireworks account the key belongs to, and turns
+      on the daily cost comparison with Fireworks' `usageCosts:query`.
     - A key belongs to one project, and a new project starts with no provider key.
       A new key belongs to the calling API key's project, or to the project in
       `x-meadow-project` for a signed-in person. `project_id` may name that same

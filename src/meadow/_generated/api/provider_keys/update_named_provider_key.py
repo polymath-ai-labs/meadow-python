@@ -103,7 +103,8 @@ def sync_detailed(
     """ Rename, switch off, limit or move a named key
 
      Changes a key without its credential: its `name`, `disabled`,
-    `allowed_models` or `position`. A rename keeps the key's `id`, so project
+    `allowed_models`, `position` or `allowed_provider_secrets`. A rename keeps the key's `id`, so
+    project
     routing that names the key keeps working. A name another key of the provider
     has in the same project returns 409 `provider_key_name_taken`. The key is
     found in the project in context, as on `PUT`.
@@ -158,7 +159,8 @@ def sync(
     """ Rename, switch off, limit or move a named key
 
      Changes a key without its credential: its `name`, `disabled`,
-    `allowed_models` or `position`. A rename keeps the key's `id`, so project
+    `allowed_models`, `position` or `allowed_provider_secrets`. A rename keeps the key's `id`, so
+    project
     routing that names the key keeps working. A name another key of the provider
     has in the same project returns 409 `provider_key_name_taken`. The key is
     found in the project in context, as on `PUT`.
@@ -208,7 +210,8 @@ async def asyncio_detailed(
     """ Rename, switch off, limit or move a named key
 
      Changes a key without its credential: its `name`, `disabled`,
-    `allowed_models` or `position`. A rename keeps the key's `id`, so project
+    `allowed_models`, `position` or `allowed_provider_secrets`. A rename keeps the key's `id`, so
+    project
     routing that names the key keeps working. A name another key of the provider
     has in the same project returns 409 `provider_key_name_taken`. The key is
     found in the project in context, as on `PUT`.
@@ -261,7 +264,8 @@ async def asyncio(
     """ Rename, switch off, limit or move a named key
 
      Changes a key without its credential: its `name`, `disabled`,
-    `allowed_models` or `position`. A rename keeps the key's `id`, so project
+    `allowed_models`, `position` or `allowed_provider_secrets`. A rename keeps the key's `id`, so
+    project
     routing that names the key keeps working. A name another key of the provider
     has in the same project returns 409 `provider_key_name_taken`. The key is
     found in the project in context, as on `PUT`.

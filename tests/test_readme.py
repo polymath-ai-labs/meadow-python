@@ -49,7 +49,10 @@ def test_a_readme_snippet_runs(line: int, code: str, monkeypatch: pytest.MonkeyP
     seen = openai_stub(monkeypatch)
     with patched_clients(monkeypatch) as server:
         exec(compile(code, f"README.md:{line}", "exec"), {"__name__": "__readme__"})
-    if "from openai import OpenAI" in code:
+    if "client.models.openai_base_url()" in code:
+        assert seen["base_url"].endswith("/v1")
+        assert server.requests, "the snippet made no call"
+    elif "from openai import OpenAI" in code:
         assert seen["base_url"] == meadow.DEFAULT_BASE_URL + "/v1"
     else:
         assert server.requests, "the snippet made no call"

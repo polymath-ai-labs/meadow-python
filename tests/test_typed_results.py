@@ -92,6 +92,12 @@ def test_every_generated_model_has_the_request_id_field() -> None:
     no call returns one as its whole answer."""
     nested = {"ModelRoutingMaxPrice", "ModelRoutingSortOptions", "AgentCredentialPut", "ModalEnvironmentsRequest"}
     nested |= {"SandboxCreateReservation"}
+    # Request bodies, and nested objects of requests, added with the spec at cf15c35.
+    nested |= {"DesktopRecordingStart", "EgressSecretPut", "FileLinkRequest", "MCPSecretPut", "PortPublishRequest"}
+    nested |= {"ModelRoutingOptions", "OpenRouterRouting", "OpenRouterRoutingMaxPrice", "ResourcesChange"}
+    nested |= {"SandboxPauseRequest", "SandboxResumeRequest", "SandboxResumeRequestReservation", "SshAccessRequest"}
+    nested |= {"SandboxProviderSecrets", "VolumeFork", "WorkloadIdentityRequest", "WorkloadIdentityToken"}
+    nested |= {"WorkloadIdentityAudienceGrant", "WorkloadIdentityGrants"}
     missing = [
         name
         for name in types.__all__
@@ -139,7 +145,7 @@ def test_public_methods_name_their_types() -> None:
     for client_class in (meadow.Meadow, meadow.AsyncMeadow):
         client = client_class(api_key=API_KEY)
         groups = [group for name, group in vars(client).items() if hasattr(group, "_client")]
-        assert len(groups) == 16
+        assert len(groups) == 17
         for resource in map(type, groups):
             for name, fn in inspect.getmembers(resource, inspect.isfunction):
                 if name.startswith("_"):

@@ -11,6 +11,7 @@ from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.model_routing_max_price import ModelRoutingMaxPrice
+    from ..models.model_routing_options import ModelRoutingOptions
     from ..models.model_routing_sort_options import ModelRoutingSortOptions
     from ..models.project_write_routing_models_per_model import ProjectWriteRoutingModelsPerModel
 
@@ -80,6 +81,9 @@ class ProjectWriteRoutingModels:
             When no provider is left, the call returns 404 `no_provider_under_max_price`
             and no provider is called. OpenRouter's `request`, `image` and `audio` caps
             return 400 naming the field: Meadow has no such prices.
+        options (ModelRoutingOptions | Unset): Preferences for one provider, on a model request only. A project's
+            `routing.models` refuses it. While the `openrouter-routing-options` flag is
+            off, it returns 400 with `param` `provider.options`.
         per_model (ProjectWriteRoutingModelsPerModel | Unset): Overrides for one model, keyed by model id. A field set
             here replaces the same project-wide field for that model.
     """
@@ -90,6 +94,7 @@ class ProjectWriteRoutingModels:
     allow_fallbacks: bool | Unset = True
     sort: ModelRoutingSortBy | ModelRoutingSortOptions | Unset = UNSET
     max_price: ModelRoutingMaxPrice | Unset = UNSET
+    options: ModelRoutingOptions | Unset = UNSET
     per_model: ProjectWriteRoutingModelsPerModel | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
@@ -121,6 +126,10 @@ class ProjectWriteRoutingModels:
         if not isinstance(self.max_price, Unset):
             max_price = self.max_price.to_dict()
 
+        options: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.options, Unset):
+            options = self.options.to_dict()
+
         per_model: dict[str, Any] | Unset = UNSET
         if not isinstance(self.per_model, Unset):
             per_model = self.per_model.to_dict()
@@ -140,6 +149,8 @@ class ProjectWriteRoutingModels:
             field_dict["sort"] = sort
         if max_price is not UNSET:
             field_dict["max_price"] = max_price
+        if options is not UNSET:
+            field_dict["options"] = options
         if per_model is not UNSET:
             field_dict["per_model"] = per_model
 
@@ -148,6 +159,7 @@ class ProjectWriteRoutingModels:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.model_routing_max_price import ModelRoutingMaxPrice  # noqa: PLC0415
+        from ..models.model_routing_options import ModelRoutingOptions  # noqa: PLC0415
         from ..models.model_routing_sort_options import ModelRoutingSortOptions  # noqa: PLC0415
         from ..models.project_write_routing_models_per_model import ProjectWriteRoutingModelsPerModel  # noqa: PLC0415
 
@@ -186,6 +198,13 @@ class ProjectWriteRoutingModels:
         else:
             max_price = ModelRoutingMaxPrice.from_dict(_max_price)
 
+        _options = d.pop("options", UNSET)
+        options: ModelRoutingOptions | Unset
+        if isinstance(_options, Unset):
+            options = UNSET
+        else:
+            options = ModelRoutingOptions.from_dict(_options)
+
         _per_model = d.pop("per_model", UNSET)
         per_model: ProjectWriteRoutingModelsPerModel | Unset
         if isinstance(_per_model, Unset):
@@ -200,6 +219,7 @@ class ProjectWriteRoutingModels:
             allow_fallbacks=allow_fallbacks,
             sort=sort,
             max_price=max_price,
+            options=options,
             per_model=per_model,
         )
 

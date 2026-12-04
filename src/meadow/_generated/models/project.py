@@ -53,6 +53,14 @@ class Project:
             `max_egress_gb` on `POST /v1/keys`.
         routing (ProjectWriteRouting | Unset): Defaults for every request made with this project's keys. On update it is
             replaced as a whole.
+        zdr (bool | Unset): True when every model call made with this project's keys is a zero data retention (ZDR)
+            call. See `zdr` on `updateProject`.
+        allow_external_snapshot_shares (bool | Unset): True when a sandbox create in this project may start from a Boat
+            snapshot share code another account made. See `allow_external_snapshot_shares` on `updateProject`.
+        allow_direct_signed_file_urls (bool | Unset): True when signed file links may be the provider's own link. See
+            `allow_direct_signed_file_urls` on `updateProject`.
+        allow_public_ports (bool | Unset): True when a sandbox port in this project may be made public. See
+            `allow_public_ports` on `updateProject`.
         webhook_secret (str | Unset): The secret that signs webhook deliveries, starting with `whsec_`. Returned on
             create and when `rotate_webhook_secret` is true. Absent otherwise.
     """
@@ -67,6 +75,10 @@ class Project:
     default_output_cap: int | None | Unset = UNSET
     max_egress_gb: float | None | Unset = UNSET
     routing: ProjectWriteRouting | Unset = UNSET
+    zdr: bool | Unset = UNSET
+    allow_external_snapshot_shares: bool | Unset = UNSET
+    allow_direct_signed_file_urls: bool | Unset = UNSET
+    allow_public_ports: bool | Unset = UNSET
     webhook_secret: str | Unset = _attrs_field(default=UNSET, repr=False)
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
@@ -110,6 +122,14 @@ class Project:
         if not isinstance(self.routing, Unset):
             routing = self.routing.to_dict()
 
+        zdr = self.zdr
+
+        allow_external_snapshot_shares = self.allow_external_snapshot_shares
+
+        allow_direct_signed_file_urls = self.allow_direct_signed_file_urls
+
+        allow_public_ports = self.allow_public_ports
+
         webhook_secret = self.webhook_secret
 
         field_dict: dict[str, Any] = {}
@@ -134,6 +154,14 @@ class Project:
             field_dict["max_egress_gb"] = max_egress_gb
         if routing is not UNSET:
             field_dict["routing"] = routing
+        if zdr is not UNSET:
+            field_dict["zdr"] = zdr
+        if allow_external_snapshot_shares is not UNSET:
+            field_dict["allow_external_snapshot_shares"] = allow_external_snapshot_shares
+        if allow_direct_signed_file_urls is not UNSET:
+            field_dict["allow_direct_signed_file_urls"] = allow_direct_signed_file_urls
+        if allow_public_ports is not UNSET:
+            field_dict["allow_public_ports"] = allow_public_ports
         if webhook_secret is not UNSET:
             field_dict["webhook_secret"] = webhook_secret
 
@@ -197,6 +225,14 @@ class Project:
         else:
             routing = ProjectWriteRouting.from_dict(_routing)
 
+        zdr = d.pop("zdr", UNSET)
+
+        allow_external_snapshot_shares = d.pop("allow_external_snapshot_shares", UNSET)
+
+        allow_direct_signed_file_urls = d.pop("allow_direct_signed_file_urls", UNSET)
+
+        allow_public_ports = d.pop("allow_public_ports", UNSET)
+
         webhook_secret = d.pop("webhook_secret", UNSET)
 
         project = cls(
@@ -210,6 +246,10 @@ class Project:
             default_output_cap=default_output_cap,
             max_egress_gb=max_egress_gb,
             routing=routing,
+            zdr=zdr,
+            allow_external_snapshot_shares=allow_external_snapshot_shares,
+            allow_direct_signed_file_urls=allow_direct_signed_file_urls,
+            allow_public_ports=allow_public_ports,
             webhook_secret=webhook_secret,
         )
 

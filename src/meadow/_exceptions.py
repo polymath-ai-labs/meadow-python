@@ -22,6 +22,7 @@ OpenAI errors reads the same way here::
             InvalidResponseError
         ExecStreamError
             ExecStreamTimeoutError
+        CommandFailedError
         SandboxFailedError
 
 Server text is sanitized before it reaches an error's message and its
@@ -58,6 +59,7 @@ __all__ = [
     "InternalServerError",
     "ExecStreamError",
     "ExecStreamTimeoutError",
+    "CommandFailedError",
     "SandboxFailedError",
     "ResponseTooLargeError",
     "InvalidResponseError",
@@ -175,6 +177,25 @@ def _sanitize_json(value: Any, secret: Secrets, depth: int = 0) -> Any:
                 out[name] = _sanitize_json(item, secret, depth + 1)
         return out
     return None
+
+
+# The longest docs link an error keeps.
+MAX_URL = 512
+
+
+def _docs_url(value: Any, secret: Secrets) -> str | None:
+    """``value`` when it is an ``https`` URL with a host and no user name or
+    password, sanitized and at most ``MAX_URL`` characters, else None."""
+    if not isinstance(value, str) or len(value) > MAX_URL:
+        return None
+    try:
+        parts = urllib.parse.urlsplit(value)
+    except ValueError:
+        return None
+    if parts.scheme != "https" or not parts.hostname or parts.username or parts.password:
+        return None
+    text = sanitize(value, secret, MAX_URL)
+    return text if text == value else None
 
 
 class MeadowError(Exception):
@@ -308,14 +329,16 @@ class APIStatusError(APIError):
     this class and names only the scheme, host and port it pointed to.
 
     The fields come from Meadow's error body,
-    ``{"error": {"type", "code", "message", "param", "attempts", "details"}, "request_id"}``.
+    ``{"error": {"type", "code", "message", "param", "hint", "docs_url", "attempts", "details"}, "request_id"}``.
     Branch on ``status_code`` and ``code``. Every field below is sanitized:
     credentials redacted, control characters escaped, then cut (``message``
-    to 500 characters, the others to 128). ``str(err)`` is the status, the
-    code, the message and the request id, then ``details`` as JSON when the
-    answer has them::
+    and ``hint`` to 500 characters, ``docs_url`` to 512, the others to 128).
+    ``str(err)`` is the status, the code, the message and the request id,
+    then the hint, the docs link and ``details`` as JSON when the answer has
+    them::
 
         404 sandbox_not_found: no such sandbox (request_id: req_123)
+        409 sandbox_paused: sandbox is paused (request_id: req_7) hint: resume it first docs: https://docs.usemeadow.ai/...
         400 no_eligible_provider: no provider ... (request_id: req_456) details: {"excluded":[...]}
 
     Attributes:
@@ -326,6 +349,9 @@ class APIStatusError(APIError):
         message: The server's message alone, or ``""`` when it sent none.
         request_id: The ``request_id`` of the body, else the ``x-request-id``
             header, or None. Quote it when you report a problem.
+        hint: What to do about the error, or None when the answer has none.
+        docs_url: An ``https`` link to the docs page about the error, or None
+            when the answer has none or it is not an ``https`` URL.
         attempts: For a sandbox create, what happened at each provider it tried, as dicts.
         details: More about the error, such as ``{"excluded": [...]}`` for
             ``no_eligible_provider``: the providers the route left out and why.
@@ -337,6 +363,8 @@ class APIStatusError(APIError):
     code: str | None
     param: str | None
     request_id: str | None
+    hint: str | None
+    docs_url: str | None
     attempts: list[dict[str, Any]]
     details: dict[str, Any]
 
@@ -350,6 +378,8 @@ class APIStatusError(APIError):
         self.type = sanitize(error.get("type"), secret, MAX_FIELD)
         self.code = sanitize(error.get("code"), secret, MAX_FIELD)
         self.param = sanitize(error.get("param"), secret, MAX_FIELD)
+        self.hint = sanitize(error.get("hint"), secret) or None
+        self.docs_url = _docs_url(error.get("docs_url"), secret)
         attempts = error.get("attempts")
         self.attempts = (
             [_sanitize_attempt(a, secret) for a in attempts[:32] if isinstance(a, dict)]
@@ -387,6 +417,10 @@ class APIStatusError(APIError):
         text = f"{head}: {self.message or '(no message)'}"
         if self.request_id:
             text += f" (request_id: {self.request_id})"
+        if self.hint:
+            text += f" hint: {self.hint}"
+        if self.docs_url:
+            text += f" docs: {self.docs_url}"
         if self.details:
             text += " details: " + (sanitize(json.dumps(self.details, separators=(",", ":"))) or "{}")
         return text
@@ -487,6 +521,50 @@ class ExecStreamTimeoutError(ExecStreamError):
             "the command may still be running until its timeout_seconds"
         )
         self.idle_timeout = idle_timeout
+
+
+class CommandFailedError(MeadowError):
+    """A command run with ``check=True`` ended with an exit code other than 0,
+    or, for ``wait_exec``, without one (it was killed or failed to start).
+
+    The message names the exit code only, such as
+    ``command exited with code 2``, and says when the command was killed at
+    its ``timeout_seconds``. The output is on the error, not in its message
+    or its ``repr()``, since a command's output can hold secrets.
+
+    Attributes:
+        exit_code: The command's exit code, or None when it has none.
+        stdout: What the command wrote to standard output, as the API
+            returned it (a long output may be cut: see ``stdout_truncated``
+            on the result).
+        stderr: What the command wrote to standard error.
+        timed_out: True when the command was killed at its ``timeout_seconds``.
+        exec_id: The background command's id, or None for a command run with
+            ``exec`` or ``exec_stream``.
+    """
+
+    def __init__(
+        self,
+        *,
+        exit_code: int | None,
+        stdout: str,
+        stderr: str,
+        timed_out: bool = False,
+        exec_id: str | None = None,
+    ) -> None:
+        message = "command ended without an exit code" if exit_code is None else f"command exited with code {exit_code}"
+        if timed_out:
+            message += " (killed at its timeout_seconds)"
+        super().__init__(message)
+        self.message = message
+        self.exit_code = exit_code
+        self.stdout = stdout
+        self.stderr = stderr
+        self.timed_out = timed_out
+        self.exec_id = exec_id
+
+    def __repr__(self) -> str:
+        return f"CommandFailedError(exit_code={self.exit_code!r}, timed_out={self.timed_out!r})"
 
 
 class SandboxFailedError(MeadowError):

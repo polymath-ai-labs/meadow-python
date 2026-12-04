@@ -1,0 +1,63 @@
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any, TypeVar
+
+from attrs import define as _attrs_define
+from attrs import field as _attrs_field
+
+T = TypeVar("T", bound="SandboxUpdateProviderSecrets")
+
+
+@_attrs_define
+class SandboxUpdateProviderSecrets:
+    """Daytona Linux only. Replaces the Daytona organization secrets mounted in the
+    running sandbox: each environment variable name maps to a secret name, in the
+    shape of `provider.options.daytona.secrets`. `{}` detaches every secret. Every
+    name must be in the `allowed_provider_secrets` of the provider key the sandbox
+    runs on, or the call returns 403 `provider_secret_not_allowed` and nothing
+    changes. Meadow never creates, reads or lists the secrets themselves. A key
+    minted into a sandbox cannot send it (403). The names
+    appear in the sandbox's `provider_secrets`, and each change is in the audit
+    log as `sandbox.provider_secrets_named`. Daytona applies a change to new
+    outbound requests within seconds; a new environment variable reaches only
+    processes started after it, and a sandbox created with no secrets must be
+    restarted before new ones work. Another provider returns 400 `unsupported`.
+    While the `sandbox-native-extras-v2` feature is off for the account, sending it
+    returns 403 `feature_disabled`.
+
+    """
+
+    additional_properties: dict[str, str] = _attrs_field(init=False, factory=dict)
+    _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
+
+    def to_dict(self) -> dict[str, Any]:
+
+        field_dict: dict[str, Any] = {}
+        field_dict.update(self.additional_properties)
+
+        return field_dict
+
+    @classmethod
+    def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        d = dict(src_dict)
+        sandbox_update_provider_secrets = cls()
+
+        sandbox_update_provider_secrets.additional_properties = d
+        return sandbox_update_provider_secrets
+
+    @property
+    def additional_keys(self) -> list[str]:
+        return list(self.additional_properties.keys())
+
+    def __getitem__(self, key: str) -> str:
+        return self.additional_properties[key]
+
+    def __setitem__(self, key: str, value: str) -> None:
+        self.additional_properties[key] = value
+
+    def __delitem__(self, key: str) -> None:
+        del self.additional_properties[key]
+
+    def __contains__(self, key: str) -> bool:
+        return key in self.additional_properties

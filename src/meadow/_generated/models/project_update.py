@@ -54,6 +54,38 @@ class ProjectUpdate:
             fields of the same request are applied together or not at all.
         restricted (bool | Unset): When true, only owners, admins and the people added with `addProjectMember` see the
             project.
+        zdr (bool | Unset): Zero data retention (ZDR) for every model call made with this project's keys.
+            Meadow keeps no request or response content; it keeps the metadata listed in
+            the data retention guide. Your provider's retention is set by your account
+            with that provider. A ZDR call goes only to a provider key that is eligible
+            under ZDR, and answers 422 `no_provider_meets_zdr` when none is. An owner, or a
+            key with the `admin` scope, may turn it on; only an owner, signed in, may turn
+            it off, and never while the calling key is under ZDR (403 `role_not_allowed` or
+            `zdr_change_refused`). Each change is in the audit log with the value before and
+            after. While the
+            `zero-data-retention` feature is off for the account, sending it returns 403
+            `feature_disabled`.
+        allow_external_snapshot_shares (bool | Unset): When true, a sandbox create in this project may start from a Boat
+            snapshot
+            share code (`provider.options.boat.share_code`) that another Boat account
+            made. False, the default, refuses such a create with 403
+            `external_snapshot_share_not_allowed`. A share code starts a disk Meadow has
+            not seen, made by an account that is not yours. Needs the `admin` scope.
+            While the `sandbox-native-extras-v2` feature is off for the account, sending
+            it returns 403 `feature_disabled`. Each change is in the project's audit entry.
+        allow_direct_signed_file_urls (bool | Unset): When true, `POST /v1/sandboxes/{sandbox_id}/files/sign` may return
+            the
+            provider's own signed link when asked with `direct: true`. A direct link
+            keeps working after the Meadow key that asked for it is revoked, until it
+            expires (at most 300 seconds). False by default. Needs an owner or admin,
+            or a key with the `admin` scope. While the `sandbox-signed-file-urls`
+            feature is off for the project, sending it returns 403 `feature_disabled`.
+        allow_public_ports (bool | Unset): When true, a sandbox port in this project may be made public with
+            `POST /v1/sandboxes/{sandbox_id}/ports/{port}` and `public: true`. False, the
+            default, keeps every port private. Each change is in the audit log with the
+            value before. Turning it off does not close ports that are already public:
+            call `DELETE` on the port. While the `sandbox-public-ports` feature is off for
+            the account or project, sending it returns 403 `feature_disabled`.
     """
 
     name: str | Unset = UNSET
@@ -65,6 +97,10 @@ class ProjectUpdate:
     routing: ProjectWriteRouting | Unset = UNSET
     rotate_webhook_secret: bool | Unset = UNSET
     restricted: bool | Unset = UNSET
+    zdr: bool | Unset = UNSET
+    allow_external_snapshot_shares: bool | Unset = UNSET
+    allow_direct_signed_file_urls: bool | Unset = UNSET
+    allow_public_ports: bool | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -105,6 +141,14 @@ class ProjectUpdate:
 
         restricted = self.restricted
 
+        zdr = self.zdr
+
+        allow_external_snapshot_shares = self.allow_external_snapshot_shares
+
+        allow_direct_signed_file_urls = self.allow_direct_signed_file_urls
+
+        allow_public_ports = self.allow_public_ports
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
@@ -126,6 +170,14 @@ class ProjectUpdate:
             field_dict["rotate_webhook_secret"] = rotate_webhook_secret
         if restricted is not UNSET:
             field_dict["restricted"] = restricted
+        if zdr is not UNSET:
+            field_dict["zdr"] = zdr
+        if allow_external_snapshot_shares is not UNSET:
+            field_dict["allow_external_snapshot_shares"] = allow_external_snapshot_shares
+        if allow_direct_signed_file_urls is not UNSET:
+            field_dict["allow_direct_signed_file_urls"] = allow_direct_signed_file_urls
+        if allow_public_ports is not UNSET:
+            field_dict["allow_public_ports"] = allow_public_ports
 
         return field_dict
 
@@ -185,6 +237,14 @@ class ProjectUpdate:
 
         restricted = d.pop("restricted", UNSET)
 
+        zdr = d.pop("zdr", UNSET)
+
+        allow_external_snapshot_shares = d.pop("allow_external_snapshot_shares", UNSET)
+
+        allow_direct_signed_file_urls = d.pop("allow_direct_signed_file_urls", UNSET)
+
+        allow_public_ports = d.pop("allow_public_ports", UNSET)
+
         project_update = cls(
             name=name,
             webhook_url=webhook_url,
@@ -195,6 +255,10 @@ class ProjectUpdate:
             routing=routing,
             rotate_webhook_secret=rotate_webhook_secret,
             restricted=restricted,
+            zdr=zdr,
+            allow_external_snapshot_shares=allow_external_snapshot_shares,
+            allow_direct_signed_file_urls=allow_direct_signed_file_urls,
+            allow_public_ports=allow_public_ports,
         )
 
         project_update.additional_properties = d

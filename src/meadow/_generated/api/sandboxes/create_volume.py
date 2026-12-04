@@ -94,7 +94,9 @@ def sync_detailed(
     at first (`status` `unbound`). The first create that mounts it, with `volumes` on
     `POST /v1/sandboxes`, binds it to one provider and key before any sandbox
     starts. From then on it mounts only there. Names are unique in the project among
-    volumes that are not deleted. A name in use returns 409.
+    volumes that are not deleted. A name in use returns 409. A project holds at most
+    20 volumes that are not deleted; the 21st returns 403
+    `project_volume_limit_exceeded`.
 
     Scope: `sandboxes`.
 
@@ -134,7 +136,9 @@ def sync(
     at first (`status` `unbound`). The first create that mounts it, with `volumes` on
     `POST /v1/sandboxes`, binds it to one provider and key before any sandbox
     starts. From then on it mounts only there. Names are unique in the project among
-    volumes that are not deleted. A name in use returns 409.
+    volumes that are not deleted. A name in use returns 409. A project holds at most
+    20 volumes that are not deleted; the 21st returns 403
+    `project_volume_limit_exceeded`.
 
     Scope: `sandboxes`.
 
@@ -169,7 +173,9 @@ async def asyncio_detailed(
     at first (`status` `unbound`). The first create that mounts it, with `volumes` on
     `POST /v1/sandboxes`, binds it to one provider and key before any sandbox
     starts. From then on it mounts only there. Names are unique in the project among
-    volumes that are not deleted. A name in use returns 409.
+    volumes that are not deleted. A name in use returns 409. A project holds at most
+    20 volumes that are not deleted; the 21st returns 403
+    `project_volume_limit_exceeded`.
 
     Scope: `sandboxes`.
 
@@ -207,7 +213,9 @@ async def asyncio(
     at first (`status` `unbound`). The first create that mounts it, with `volumes` on
     `POST /v1/sandboxes`, binds it to one provider and key before any sandbox
     starts. From then on it mounts only there. Names are unique in the project among
-    volumes that are not deleted. A name in use returns 409.
+    volumes that are not deleted. A name in use returns 409. A project holds at most
+    20 volumes that are not deleted; the 21st returns 403
+    `project_volume_limit_exceeded`.
 
     Scope: `sandboxes`.
 

@@ -1,10 +1,10 @@
 # Meadow Python SDK
 
-The official Python SDK for [Meadow](https://docs.usemeadow.ai)'s own API: sandboxes, snapshots, volumes, images, projects, keys, provider keys, agent sign-ins, usage, budgets, the audit log, and the people of an account. It has a sync client, `Meadow`, and an async one, `AsyncMeadow`. Every method returns a typed model, and the client retries, times out and pages for you.
+The official Python SDK for [Meadow](https://docs.usemeadow.ai)'s own API: sandboxes and their files and ports, snapshots, volumes, images, projects, keys, provider keys, agent sign-ins, the models your key can reach, usage, budgets, the audit log, and the people of an account. It has a sync client, `Meadow`, and an async one, `AsyncMeadow`. Every method returns a typed model, and the client retries, times out and pages for you.
 
 Version 0.2.0, a preview. What changed in each release is in [`CHANGELOG.md`](CHANGELOG.md).
 
-For model calls, keep the official OpenAI or Anthropic SDK and point it at Meadow:
+For model calls, keep the official OpenAI, Anthropic or Google SDK and point it at Meadow (see [Models](#models)):
 
 ```python
 from openai import OpenAI
@@ -106,8 +106,8 @@ with Meadow() as client:
         print("exit code", result.exit_code)
         print(result.stdout, end="")
 
-        sandbox.upload_file("/tmp/hello.txt", "hello from your machine\n")
-        print(sandbox.download_file("/tmp/hello.txt").decode(), end="")
+        sandbox.files.write("/tmp/hello.txt", "hello from your machine\n")
+        print(sandbox.files.read_text("/tmp/hello.txt"), end="")
 
         for event in sandbox.exec_stream("for i in 1 2 3; do echo line $i; sleep 1; done"):
             if event.event == "stdout":
@@ -181,10 +181,11 @@ except meadow.APIConnectionError:
     print("no answer from Meadow")
 ```
 
-Each status error has `status_code`, `type`, `code`, `param`, `message`, `request_id`, `attempts`, `details` and `headers`. Branch on `status_code` and `code`, and quote `request_id` when you report a problem. `err.message` is the server's message alone. `err.details` is a dict with more about some errors, such as `excluded` for `no_eligible_provider`: each provider the route left out and why. `str(err)` is the status, the error code, the message and the request id, then the details when the answer has them:
+Each status error has `status_code`, `type`, `code`, `param`, `message`, `hint`, `docs_url`, `request_id`, `attempts`, `details` and `headers`. Branch on `status_code` and `code`, and quote `request_id` when you report a problem. `err.message` is the server's message alone. `err.details` is a dict with more about some errors, such as `excluded` for `no_eligible_provider`: each provider the route left out and why. `err.hint` says what to do about the error and `err.docs_url` links to its docs page; both are None when the answer has none, and `docs_url` is kept only when it is a plain `https` link. `str(err)` is the status, the error code, the message and the request id, then the hint, the docs link and the details when the answer has them:
 
 ```text
 404 sandbox_not_found: no such sandbox (request_id: req_123)
+409 sandbox_paused: sandbox is paused (request_id: req_7) hint: resume it first docs: https://docs.usemeadow.ai/...
 400 no_eligible_provider: no provider in the route can serve this request: daytona (...) (request_id: req_456) details: {"excluded":[{"provider":"daytona","reason":"isolation",...}]}
 ```
 
@@ -210,7 +211,7 @@ sandbox sbx_... failed: image_pull_failed (request id req_...): daytona: <what D
 
 From `create_batch`, the error describes the first copy that failed, and `err.started_sandbox_ids` lists the copies that did start. They keep running until you delete them.
 
-Any other `MeadowError` that is not an `APIError` comes from your side of the call: a missing credential, an invalid argument or id (raised before any request), a sandbox that ended while `wait_running` waited, a snapshot that failed while `snapshots.wait_ready` waited, or a local file that could not be read or written. A streamed command that ends with an `error` event, or without an `exit` event, raises `meadow.ExecStreamError`, and one that sends nothing for `idle_timeout` seconds raises its subclass `meadow.ExecStreamTimeoutError`. An answer that does not match the API schema raises `meadow.InvalidResponseError`, which usually means the SDK is older than the server.
+Any other `MeadowError` that is not an `APIError` comes from your side of the call: a missing credential, an invalid argument or id (raised before any request), a sandbox that ended while `wait_running` waited, a snapshot that failed while `snapshots.wait_ready` waited, or a local file that could not be read or written. A streamed command that ends with an `error` event, or without an `exit` event, raises `meadow.ExecStreamError`, and one that sends nothing for `idle_timeout` seconds raises its subclass `meadow.ExecStreamTimeoutError`. An answer that does not match the API schema raises `meadow.InvalidResponseError`, which usually means the SDK is older than the server. A command run with `check=True` that exits with a code other than 0 raises `meadow.CommandFailedError` (see [Commands that fail](#commands-that-fail)).
 
 ## Pagination
 
@@ -276,6 +277,86 @@ with Meadow() as client:
 ```
 
 `wait_exec` waits 300 seconds unless you pass `timeout=` (`None` for no limit), and then raises `meadow.MeadowError` while the command keeps running. Any status but `running` is final. [`examples/background_command.py`](examples/background_command.py) reads the output by offset as it comes.
+
+## Commands that fail
+
+A command that exits with a code other than 0 is not an error by default: read `result.exit_code`. Pass `check=True` to `exec`, `exec_stream` or `wait_exec` to raise `meadow.CommandFailedError` instead. It has `exit_code`, `stdout`, `stderr`, `timed_out` and, from `wait_exec`, `exec_id`. Its message names the exit code only, never the command or its output. Pass `on_stdout=` or `on_stderr=` to see the output as it comes; `exec` then streams the command and still returns the whole result:
+
+```python
+from meadow import CommandFailedError, Meadow
+
+with Meadow() as client:
+    with client.sandboxes.create(image="python:3.12-slim", wait=True) as sandbox:
+        sandbox.exec("pip install requests", check=True, on_stdout=lambda text: print(text, end=""))
+        try:
+            sandbox.exec("python -c 'import sys; sys.exit(3)'", check=True)
+        except CommandFailedError as err:
+            print("exit code", err.exit_code, err.stderr)
+```
+
+With `AsyncMeadow` a callback may also be a coroutine function. With a callback, `exec`'s `timeout` bounds each wait for more output, as `exec_stream`'s `idle_timeout` does. `exec_stream(..., check=True)` raises after the `exit` event, and keeps the output in memory until then. `wait_exec(..., check=True)` also raises for a command that ended with no exit code, such as one that was killed.
+
+## Files
+
+`sandbox.files` reads and writes the sandbox's files. Use `client.sandboxes.files(sandbox_id)` when you hold only the id:
+
+```python
+from meadow import Meadow
+
+with Meadow() as client:
+    with client.sandboxes.create(image="python:3.12-slim", wait=True) as sandbox:
+        sandbox.files.mkdir("/tmp/project")
+        sandbox.files.write("/tmp/project/notes.txt", "hello\n")
+        print(sandbox.files.read_text("/tmp/project/notes.txt"), end="")
+        for entry in sandbox.files.list("/tmp/project"):
+            print(entry.name, entry.type_, entry.size)
+```
+
+| Method | What it does |
+| --- | --- |
+| `read`, `read_text`, `write` | Read a file into memory, or write one. |
+| `upload`, `download`, `download_to` | The same with `archive="tar"` for a whole directory; `download_to` writes to a file object chunk by chunk. |
+| `list`, `stat`, `exists` | List a directory (a page you can iterate over), describe one path, or check that it is there. |
+| `mkdir`, `move`, `copy`, `delete` | Make a directory, move or rename, copy, delete (`recursive=True` for a full directory). |
+| `chmod`, `set_permissions`, `symlink` | Change the mode, owner or group, or make a symbolic link. |
+| `search`, `search_contents`, `find`, `replace` | Find paths by name, files that hold a string, lines that hold a string, and replace text across files. |
+| `read_many`, `write_many` | Read or write up to 100 files in one call. |
+| `sign_link`, `revoke_links` | A single-use link to read or write one file without a Meadow key, and revoking every such link. |
+| `watch` | Yield `meadow.FileWatchEvent`s as the entries of a directory change. |
+
+`read`, `write`, `upload`, `download` and `download_to` work on every provider. The other calls are behind feature flags that are off by default, and may be off for your account: then they raise `meadow.FeatureDisabledError` with the flag in `err.feature`, such as `sandbox-file-ops`. `revoke_links` is never off. A provider that cannot do a call raises `meadow.BadRequestError` with code `unsupported`. The older `sandbox.upload_file`, `download_file` and `download_file_to`, and the same on `client.sandboxes`, still work and do the same as `files.upload`, `download` and `download_to`.
+
+## Ports
+
+`sandbox.ports` is the list of ports opened at create (`8000 in sandbox.ports`), and has the calls on them:
+
+```python
+from meadow import Meadow
+
+with Meadow() as client:
+    with client.sandboxes.create(image="python:3.12-slim", ports=[8000], wait=True) as sandbox:
+        access = sandbox.ports.get(8000)
+        print(access.port, list(sandbox.ports))
+```
+
+`get(port)` returns the port's `url` and the `headers` to send with each request; they grant access, so do not log them. `publish(port, ttl_seconds=, cors_origins=)` makes a port public, behind the `sandbox-public-ports` flag (off by default, and it may be off for your account), and `unpublish(port)` makes it private again. `list_for_exec(exec_id)` lists the ports a background command listens on. `sandbox.ports.opened` is the raw list, or `UNSET` when the API left it out. `client.sandboxes.ports(sandbox_id)` gives the same calls from an id.
+
+## Models
+
+Model calls go through the official SDKs. `client.models` gives each SDK's base URL from the client's `base_url`, and lists the models your key can reach:
+
+```python
+from openai import OpenAI
+
+from meadow import Meadow
+
+client = Meadow()
+openai = OpenAI(base_url=client.models.openai_base_url(), api_key=client.api_key)
+for model in client.models.list().data:
+    print(model.id)
+```
+
+`anthropic_base_url()` is for `anthropic.Anthropic(base_url=...)` and `google_base_url()` for `google.genai.Client(http_options={"base_url": ...})`; both are the base URL itself, since those SDKs add `/v1` and `/v1beta`. `models.get(model)` reads one model, and `list_gemini()` and `get_gemini(model)` give the Gemini API's shape. `get`, `list_gemini` and `get_gemini` are behind the `model-catalog-v2` flag, off by default; while it is off for your account they raise `meadow.NotFoundError`.
 
 ## Pause, snapshots and volumes
 
@@ -365,7 +446,7 @@ print(key._request_id)
 
 ## Types
 
-Each method returns the generated model for its answer, such as `meadow.types.Key`, and each list returns a page of them. The models are attrs classes with `to_dict()`, and fields a newer server sends are kept in `additional_properties`. A sandbox is a `meadow.Sandbox` handle, which has a typed property for each field of the API's object and adds `exec`, `exec_background`, `exec_stream`, `get_exec`, `wait_exec`, `kill_exec`, `upload_file`, `download_file`, `download_file_to`, `pause`, `resume`, `snapshot`, `get_desktop_screen`, `get_desktop_stream`, `send_desktop_input`, `refresh`, `wait_running` and `delete`. The package ships `py.typed`, so mypy and editors check field names and types.
+Each method returns the generated model for its answer, such as `meadow.types.Key`, and each list returns a page of them. The models are attrs classes with `to_dict()`, and fields a newer server sends are kept in `additional_properties`. A sandbox is a `meadow.Sandbox` handle, which has a typed property for each field of the API's object, the `files` and `ports` groups, and `exec`, `exec_background`, `exec_stream`, `get_exec`, `wait_exec`, `kill_exec`, `upload_file`, `download_file`, `download_file_to`, `pause`, `resume`, `snapshot`, `get_desktop_screen`, `get_desktop_stream`, `send_desktop_input`, `refresh`, `wait_running` and `delete`. The package ships `py.typed`, so mypy and editors check field names and types.
 
 Meadow adds enum values without notice, such as a new sandbox `status` or provider. A value this version does not list still parses: it compares equal to its string (`sandbox.status == "hibernating"`) and is sent back unchanged. `wait_running` treats a status it does not know as not running yet, and `snapshots.wait_ready` one it does not know as not ready yet; both keep polling until `timeout`.
 
@@ -430,7 +511,10 @@ with Meadow() as client:
 
 | Group | Methods |
 | --- | --- |
-| `client.sandboxes` | `create`, `create_batch`, `preview_route`, `get`, `list`, `update`, `delete`, `wait_running`, `pause`, `resume`, `snapshot`, `exec`, `exec_background`, `exec_stream`, `get_exec`, `wait_exec`, `kill_exec`, `write_stdin`, `upload_file`, `download_file`, `download_file_to`, `get_port_access`, `create_ssh_access`, `get_desktop_screen`, `get_desktop_stream`, `send_desktop_input` |
+| `client.sandboxes` | `create`, `create_batch`, `preview_route`, `get`, `list`, `update`, `delete`, `wait_running`, `pause`, `resume`, `snapshot`, `exec`, `exec_background`, `exec_stream`, `get_exec`, `wait_exec`, `kill_exec`, `write_stdin`, `upload_file`, `download_file`, `download_file_to`, `get_port_access`, `create_ssh_access`, `revoke_ssh_access`, `get_desktop_screen`, `get_desktop_stream`, `send_desktop_input`, `files`, `ports` |
+| `sandbox.files` | `read`, `read_text`, `write`, `upload`, `download`, `download_to`, `list`, `stat`, `exists`, `mkdir`, `move`, `copy`, `delete`, `chmod`, `set_permissions`, `symlink`, `search`, `search_contents`, `find`, `replace`, `read_many`, `write_many`, `sign_link`, `revoke_links`, `watch` |
+| `sandbox.ports` | `get`, `publish`, `unpublish`, `list_for_exec` |
+| `client.models` | `list`, `get`, `list_gemini`, `get_gemini`, `openai_base_url`, `anthropic_base_url`, `google_base_url` |
 | `client.snapshots` | `list`, `get`, `delete`, `wait_ready` |
 | `client.volumes` | `create`, `list`, `get`, `delete` |
 | `client.providers` | `list`, `get` |
@@ -449,7 +533,7 @@ with Meadow() as client:
 
 `sandboxes.update(sandbox_id, network=...)` replaces the network rules of a running sandbox; `network=None` opens the network. `sandboxes.preview_route(...)` takes the fields of `create` and shows where that create would go, without creating anything. Create, `create_batch` and `preview_route` also take `capabilities` (such as `["docker"]`), `isolation` (`container`, `gvisor` or `vm`), `os`, `gpu` (`"H100"` or `{"type": [...], "count": 2}`) and `provider={"order"|"only"|"ignore"|"options": ...}`. `providers.list()` shows each provider's configurations and capabilities, and whether your project has a usable key for it. `sandboxes.get_desktop_stream(sandbox_id, ttl_seconds=900, view_only=False)` returns a short-lived link to a Daytona sandbox's live desktop (`kind`, `url`, `websocket_url`, `expires_at`); anyone who holds the link can use it, so do not log it. `sandboxes.get_desktop_screen(sandbox_id)` returns a PNG of a Daytona sandbox's screen, and `send_desktop_input(sandbox_id, "click", x=..., y=...)` sends one click, drag, scroll, text or key press. `images.register(builds=[{"provider": ..., "provider_image_ref": ...}])` registers an image you already have at a provider. `keys` and `projects` take `default_output_cap`, the output token limit Meadow sends with a model call that sets none, and `max_egress_gb`, the most a sandbox may send out; projects also take `max_always_on_sandboxes`. `capabilities=["always_on"]` with no `timeout_seconds` makes a sandbox with no end time, and `os="macos"` with `reservation={"accept_minimum_charge": True}` buys a Mac on Daytona; both need their feature turned on. A sandbox shows `network_usage`, `cost.egress_cost`, `timeout_seconds`, `idle_timeout_seconds`, and for an always-on sandbox `always_on`, `status_reason` and `always_on_window`. `provider_keys.verify(provider)` checks the stored credential with the provider again. `usage.get_generation(id)` reads one model call by Meadow's request id or by the `id` in the provider's answer, in OpenRouter's generation shape: provider, model, tokens, latency and cost.
 
-The method names are the same in the Python, Node and Go SDKs, in each language's casing: `client.sandboxes.create_ssh_access` here is `client.sandboxes.createSSHAccess` in Node and `client.Sandboxes.CreateSSHAccess` in Go. Every operation in the spec has a method; a unit test checks it.
+The method names are the same in the Python, Node and Go SDKs, in each language's casing: `client.sandboxes.create_ssh_access` here is `client.sandboxes.createSSHAccess` in Node and `client.Sandboxes.CreateSSHAccess` in Go. A unit test, `tests/test_coverage.py`, maps each operation in the spec to its method, and names each operation that has no method yet: newer sandbox calls such as forks, sidecars, code contexts and desktop recordings, networks, egress and MCP secrets, provider templates and E2B webhooks.
 
 The files in [`examples/`](examples) run against a live Meadow. A unit test runs each of them, and every Python snippet in this README, against an in-process fake of the API.
 
@@ -457,7 +541,7 @@ The files in [`examples/`](examples) run against a live Meadow. A unit test runs
 
 - The base URL must be `https`. `http` is accepted for a loopback host (`localhost`, `127.0.0.1`, `::1`), or anywhere with `Meadow(allow_insecure_http=True)` for local development. A base URL with a user name, a password, a query or a fragment is refused. A custom HTTPS base URL receives your key: set it only to a host you trust.
 - Redirects are never followed, so a `307` or `308` cannot send your key or a request body to another host. A redirect is raised as `meadow.APIStatusError`.
-- `repr()` of the client and of the models hides the API key or session token, a new key's `secret`, a project's `webhook_secret`, an SSH `private_key` and `username`, a port's `url` and `headers`, a live desktop link's `url` and `websocket_url`, a registry `password`, stored `credentials`, an agent sign-in's `credential`, a Modal `token_id` and `token_secret`, environment maps, and command `stdout` and `stderr`. A streamed output event shows only its length. The values are still on the objects: do not log them yourself.
+- `repr()` of the client and of the models hides the API key or session token, a new key's `secret`, a project's `webhook_secret`, an SSH `private_key` and `username`, a port's `url` and `headers`, a live desktop link's `url` and `websocket_url`, a signed file link's `url`, `ticket` and `header`, file content read or written in bulk, an egress or MCP secret's `value`, a registry `password`, stored `credentials`, an agent sign-in's `credential`, a Modal `token_id` and `token_secret`, environment maps, and command `stdout` and `stderr`. A streamed output event shows only its length. The values are still on the objects: do not log them yourself.
 - An error's message holds at most 500 characters of the server's message, and `type`, `code`, `param` and `request_id` at most 128. Each is dropped unless it is a string, has your key, every string of 8 or more characters the request sent (body fields such as provider credentials and registry passwords, header and query values) and common credential shapes replaced by `[redacted]`, and has control characters escaped. A secret the request did not send is caught only when it has one of those shapes. A redirect error names only the scheme, host and port of its `location`, sanitized the same way; a location that does not parse is called unreadable. `err.body`, `err.response` and `err.headers` hold the raw response.
 - A local file that cannot be read for an upload or written for a download gives a fixed message with the cause on `err.raw_error`. A failure to close a response never replaces the error being raised.
 - A connection or timeout error names only the kind of transport error. The transport's own exception is not chained, so a traceback does not print it: read it from `err.transport_error`.

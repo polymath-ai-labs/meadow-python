@@ -1,12 +1,17 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, TypeVar, cast
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..types import UNSET, Unset
+
+if TYPE_CHECKING:
+    from ..models.provider_bucket_grant import ProviderBucketGrant
+    from ..models.workload_identity_grants import WorkloadIdentityGrants
+
 
 T = TypeVar("T", bound="ProviderKeyUpdate")
 
@@ -23,6 +28,21 @@ class ProviderKeyUpdate:
             another project and more than one project return 400.
         allowed_models (list[str] | None | Unset): Null lets the key serve every model.
         position (int | Unset):
+        allowed_provider_secrets (list[str] | Unset): Replaces the names of secrets in the key's provider account that
+            sandbox creates
+            on this key may name: 1 to 64 of letters, digits, `.`, `_` and `-` each, at
+            most 50. An empty list allows none. Only for a `modal`, `daytona` or `e2b` key.
+            Writes an audit entry `provider_key.secrets_changed`. Behind the feature flag
+            `provider-named-secrets`, off by default: while it is off, a `PATCH` that
+            sends this field returns 403 `feature_disabled`. An `e2b` key also needs the
+            flag `sandbox-egress-secrets-extras`.
+        allowed_provider_buckets (list[ProviderBucketGrant] | Unset): Replaces the buckets in the key's provider account
+            that sandbox creates on this
+            key may mount, at most 50, each once. An empty list allows none. Only for a
+            `modal` key. Writes an audit entry `provider_key.buckets_changed`. Behind the
+            feature flag `bucket-mounts`, off by default: while it is off, a `PATCH` that
+            sends this field returns 403 `feature_disabled`.
+        allowed_workload_identities (WorkloadIdentityGrants | Unset):
     """
 
     name: str | Unset = UNSET
@@ -30,6 +50,9 @@ class ProviderKeyUpdate:
     project_ids: list[str] | None | Unset = UNSET
     allowed_models: list[str] | None | Unset = UNSET
     position: int | Unset = UNSET
+    allowed_provider_secrets: list[str] | Unset = UNSET
+    allowed_provider_buckets: list[ProviderBucketGrant] | Unset = UNSET
+    allowed_workload_identities: WorkloadIdentityGrants | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -58,6 +81,21 @@ class ProviderKeyUpdate:
 
         position = self.position
 
+        allowed_provider_secrets: list[str] | Unset = UNSET
+        if not isinstance(self.allowed_provider_secrets, Unset):
+            allowed_provider_secrets = self.allowed_provider_secrets
+
+        allowed_provider_buckets: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.allowed_provider_buckets, Unset):
+            allowed_provider_buckets = []
+            for allowed_provider_buckets_item_data in self.allowed_provider_buckets:
+                allowed_provider_buckets_item = allowed_provider_buckets_item_data.to_dict()
+                allowed_provider_buckets.append(allowed_provider_buckets_item)
+
+        allowed_workload_identities: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.allowed_workload_identities, Unset):
+            allowed_workload_identities = self.allowed_workload_identities.to_dict()
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
@@ -71,11 +109,20 @@ class ProviderKeyUpdate:
             field_dict["allowed_models"] = allowed_models
         if position is not UNSET:
             field_dict["position"] = position
+        if allowed_provider_secrets is not UNSET:
+            field_dict["allowed_provider_secrets"] = allowed_provider_secrets
+        if allowed_provider_buckets is not UNSET:
+            field_dict["allowed_provider_buckets"] = allowed_provider_buckets
+        if allowed_workload_identities is not UNSET:
+            field_dict["allowed_workload_identities"] = allowed_workload_identities
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.provider_bucket_grant import ProviderBucketGrant  # noqa: PLC0415
+        from ..models.workload_identity_grants import WorkloadIdentityGrants  # noqa: PLC0415
+
         d = dict(src_dict)
         name = d.pop("name", UNSET)
 
@@ -117,12 +164,33 @@ class ProviderKeyUpdate:
 
         position = d.pop("position", UNSET)
 
+        allowed_provider_secrets = cast(list[str], d.pop("allowed_provider_secrets", UNSET))
+
+        _allowed_provider_buckets = d.pop("allowed_provider_buckets", UNSET)
+        allowed_provider_buckets: list[ProviderBucketGrant] | Unset = UNSET
+        if _allowed_provider_buckets is not UNSET:
+            allowed_provider_buckets = []
+            for allowed_provider_buckets_item_data in _allowed_provider_buckets:
+                allowed_provider_buckets_item = ProviderBucketGrant.from_dict(allowed_provider_buckets_item_data)
+
+                allowed_provider_buckets.append(allowed_provider_buckets_item)
+
+        _allowed_workload_identities = d.pop("allowed_workload_identities", UNSET)
+        allowed_workload_identities: WorkloadIdentityGrants | Unset
+        if isinstance(_allowed_workload_identities, Unset):
+            allowed_workload_identities = UNSET
+        else:
+            allowed_workload_identities = WorkloadIdentityGrants.from_dict(_allowed_workload_identities)
+
         provider_key_update = cls(
             name=name,
             disabled=disabled,
             project_ids=project_ids,
             allowed_models=allowed_models,
             position=position,
+            allowed_provider_secrets=allowed_provider_secrets,
+            allowed_provider_buckets=allowed_provider_buckets,
+            allowed_workload_identities=allowed_workload_identities,
         )
 
         provider_key_update.additional_properties = d

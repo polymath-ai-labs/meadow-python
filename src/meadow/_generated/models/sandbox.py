@@ -16,6 +16,7 @@ from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.attempt import Attempt
+    from ..models.bucket_mount import BucketMount
     from ..models.network_rules import NetworkRules
     from ..models.resources import Resources
     from ..models.sandbox_always_on_window import SandboxAlwaysOnWindow
@@ -23,6 +24,10 @@ if TYPE_CHECKING:
     from ..models.sandbox_gpu import SandboxGpu
     from ..models.sandbox_labels import SandboxLabels
     from ..models.sandbox_network_usage import SandboxNetworkUsage
+    from ..models.sandbox_persistent_storage import SandboxPersistentStorage
+    from ..models.sandbox_provider_secrets import SandboxProviderSecrets
+    from ..models.sandbox_sidecars import SandboxSidecars
+    from ..models.sandbox_workload_identity import SandboxWorkloadIdentity
     from ..models.skipped_provider import SkippedProvider
     from ..models.volume_mount import VolumeMount
 
@@ -104,17 +109,19 @@ class Sandbox:
             figure of Meadow's own is `egress_cost`, kept apart.
 
             - `provider_reported`: `cost` is the sum of what the vendor billed, read from
-              the vendor after the sandbox ended. Daytona and Modal report dollars per
+              the vendor after the sandbox ended. Daytona, Modal and Blaxel report dollars per
               sandbox. `cost_reason` is `vendor_never_started` when the vendor billed nothing
               because no sandbox started there.
             - `price_unknown`: `cost` is null. Unknown never means free. `cost_reason`
               says why: `running` (the sandbox has not ended), `awaiting_vendor` (it has
               ended and Meadow has not yet read the vendor's figure: Daytona's and
-              Modal's are usually readable within minutes), `vendor_window_unavailable` (it has ended and
+              Modal's are usually readable within minutes, Blaxel's 30 minutes after the end), `vendor_window_unavailable`
+            (it has ended and
               Meadow can no longer read the vendor's figure: the account stores no key for
               the vendor, or the sandbox ended more than 4 days ago),
-              `vendor_reports_no_sandbox_cost` (the vendor bills per app and hour, not per
-              sandbox: no current vendor), or `not_recorded` (no usage
+              `vendor_reports_no_sandbox_cost` (this provider does not report a cost per
+              sandbox to Meadow: every provider but Daytona, Modal and Blaxel, and a Daytona
+              macOS sandbox), or `not_recorded` (no usage
               record exists yet, or the create never reached a vendor). When one vendor
               sandbox of the create has no cost, `cost` is null for the whole sandbox.
         network_usage (SandboxNetworkUsage | Unset): The data the sandbox sent and received, summed over every provider
@@ -146,20 +153,36 @@ class Sandbox:
         isolation (None | str | Unset): The isolation of the configuration that served: `container` on Daytona, `gvisor`
             or `vm` on Modal. Null until a provider serves the sandbox, and for a sandbox that started before Meadow
             recorded it (December 2026).
-        region (None | str | Unset): The region the sandbox runs in: Daytona's `target`, such as `us`, or the Modal
-            region when `provider.options.modal.regions` names exactly one. Null otherwise, until a provider serves the
-            sandbox, and for a sandbox that started before Meadow recorded it (December 2026).
+        region (None | str | Unset): The region the sandbox runs in: Daytona's `target`, such as `us`, the Modal region
+            when `region` or `provider.options.modal.regions` names exactly one, the Vercel region the sandbox ran in, such
+            as `iad1`, or Blaxel's region code, such as `us-pdx-1`. Null otherwise, until a provider serves the sandbox, and
+            for a sandbox that started before Meadow recorded it (December 2026).
         capabilities (list[str] | Unset): The capabilities this sandbox can use, from the configuration that served. A
             capability the provider fixes at create is listed only when the create asked for it: `pause` (also listed with
             `memory_pause`), `memory_pause`, `memory_snapshot`, and `ssh` (or `ssh: true`). `ports` is listed when the
             create listed ports. `snapshot` and `memory_snapshot` are left out while the sandbox holds credentials Meadow
             put there. `desktop` and `desktop_stream` are listed for Daytona's default image or when the create asked for
-            either. Empty until a provider serves the sandbox, and for a sandbox that started before Meadow recorded it
+            either. `code_interpreter` is listed when the create asked for it. `extend_lifetime` is left out for an always-
+            on sandbox. Empty until a provider serves the sandbox, and for a sandbox that started before Meadow recorded it
             (December 2026).
         snapshot_id (None | str | Unset): The snapshot the sandbox started from. Null otherwise.
+        provider_secrets (None | SandboxProviderSecrets | Unset): The provider secret names the create named, by
+            provider, such as
+            `{"modal": ["openai"]}`, with those a create from a snapshot took over from the
+            snapshot's sandbox. Names only, never a value. Null when it named none.
+        bucket_mounts (list[BucketMount] | Unset): The buckets mounted at create, as sent: names, paths and modes, never
+            a credential. Left out when none.
+        workload_identity (SandboxWorkloadIdentity | Unset): The workload identity the create granted. Left out when
+            none. It never holds a
+            token or a claim.
+        sidecars (SandboxSidecars | Unset): The sidecars a sandbox declared at create, without their commands.
+        mcp_servers (list[str] | Unset): The names of the MCP servers the create configured with
+            `provider.options.e2b.mcp`, sorted. Names only, never a key or the gateway token. Left out when none.
         volumes (list[VolumeMount] | Unset): The volumes mounted at create. Empty when none.
         billing (None | str | Unset): `direct`: the provider bills the account behind the project's provider key. Always
             `direct`.
+        persistent_storage (SandboxPersistentStorage | Unset): The kept disk of a persistent macOS sandbox (`persistent`
+            true at create). Left out for any other sandbox.
         always_on (bool | Unset): True for a sandbox created with `capabilities: ["always_on"]`. It has no end time: its
             `expires_at` is the end of the 24 hour window Meadow holds, and Meadow renews the window before it ends.
         status_reason (None | SandboxStatusReason | Unset): Why Meadow paused or ended the sandbox on its own. Null
@@ -217,8 +240,14 @@ class Sandbox:
     region: None | str | Unset = UNSET
     capabilities: list[str] | Unset = UNSET
     snapshot_id: None | str | Unset = UNSET
+    provider_secrets: None | SandboxProviderSecrets | Unset = UNSET
+    bucket_mounts: list[BucketMount] | Unset = UNSET
+    workload_identity: SandboxWorkloadIdentity | Unset = UNSET
+    sidecars: SandboxSidecars | Unset = UNSET
+    mcp_servers: list[str] | Unset = UNSET
     volumes: list[VolumeMount] | Unset = UNSET
     billing: None | str | Unset = UNSET
+    persistent_storage: SandboxPersistentStorage | Unset = UNSET
     always_on: bool | Unset = UNSET
     status_reason: None | SandboxStatusReason | Unset = UNSET
     always_on_window: None | SandboxAlwaysOnWindow | Unset = UNSET
@@ -229,6 +258,7 @@ class Sandbox:
         from ..models.network_rules import NetworkRules  # noqa: PLC0415
         from ..models.sandbox_always_on_window import SandboxAlwaysOnWindow  # noqa: PLC0415
         from ..models.sandbox_gpu import SandboxGpu  # noqa: PLC0415
+        from ..models.sandbox_provider_secrets import SandboxProviderSecrets  # noqa: PLC0415
 
         id = self.id
 
@@ -406,6 +436,33 @@ class Sandbox:
         else:
             snapshot_id = self.snapshot_id
 
+        provider_secrets: dict[str, Any] | None | Unset
+        if isinstance(self.provider_secrets, Unset):
+            provider_secrets = UNSET
+        elif isinstance(self.provider_secrets, SandboxProviderSecrets):
+            provider_secrets = self.provider_secrets.to_dict()
+        else:
+            provider_secrets = self.provider_secrets
+
+        bucket_mounts: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.bucket_mounts, Unset):
+            bucket_mounts = []
+            for bucket_mounts_item_data in self.bucket_mounts:
+                bucket_mounts_item = bucket_mounts_item_data.to_dict()
+                bucket_mounts.append(bucket_mounts_item)
+
+        workload_identity: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.workload_identity, Unset):
+            workload_identity = self.workload_identity.to_dict()
+
+        sidecars: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.sidecars, Unset):
+            sidecars = self.sidecars.to_dict()
+
+        mcp_servers: list[str] | Unset = UNSET
+        if not isinstance(self.mcp_servers, Unset):
+            mcp_servers = self.mcp_servers
+
         volumes: list[dict[str, Any]] | Unset = UNSET
         if not isinstance(self.volumes, Unset):
             volumes = []
@@ -418,6 +475,10 @@ class Sandbox:
             billing = UNSET
         else:
             billing = self.billing
+
+        persistent_storage: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.persistent_storage, Unset):
+            persistent_storage = self.persistent_storage.to_dict()
 
         always_on = self.always_on
 
@@ -503,10 +564,22 @@ class Sandbox:
             field_dict["capabilities"] = capabilities
         if snapshot_id is not UNSET:
             field_dict["snapshot_id"] = snapshot_id
+        if provider_secrets is not UNSET:
+            field_dict["provider_secrets"] = provider_secrets
+        if bucket_mounts is not UNSET:
+            field_dict["bucket_mounts"] = bucket_mounts
+        if workload_identity is not UNSET:
+            field_dict["workload_identity"] = workload_identity
+        if sidecars is not UNSET:
+            field_dict["sidecars"] = sidecars
+        if mcp_servers is not UNSET:
+            field_dict["mcp_servers"] = mcp_servers
         if volumes is not UNSET:
             field_dict["volumes"] = volumes
         if billing is not UNSET:
             field_dict["billing"] = billing
+        if persistent_storage is not UNSET:
+            field_dict["persistent_storage"] = persistent_storage
         if always_on is not UNSET:
             field_dict["always_on"] = always_on
         if status_reason is not UNSET:
@@ -519,6 +592,7 @@ class Sandbox:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.attempt import Attempt  # noqa: PLC0415
+        from ..models.bucket_mount import BucketMount  # noqa: PLC0415
         from ..models.network_rules import NetworkRules  # noqa: PLC0415
         from ..models.resources import Resources  # noqa: PLC0415
         from ..models.sandbox_always_on_window import SandboxAlwaysOnWindow  # noqa: PLC0415
@@ -526,6 +600,10 @@ class Sandbox:
         from ..models.sandbox_gpu import SandboxGpu  # noqa: PLC0415
         from ..models.sandbox_labels import SandboxLabels  # noqa: PLC0415
         from ..models.sandbox_network_usage import SandboxNetworkUsage  # noqa: PLC0415
+        from ..models.sandbox_persistent_storage import SandboxPersistentStorage  # noqa: PLC0415
+        from ..models.sandbox_provider_secrets import SandboxProviderSecrets  # noqa: PLC0415
+        from ..models.sandbox_sidecars import SandboxSidecars  # noqa: PLC0415
+        from ..models.sandbox_workload_identity import SandboxWorkloadIdentity  # noqa: PLC0415
         from ..models.skipped_provider import SkippedProvider  # noqa: PLC0415
         from ..models.volume_mount import VolumeMount  # noqa: PLC0415
 
@@ -826,6 +904,48 @@ class Sandbox:
 
         snapshot_id = _parse_snapshot_id(d.pop("snapshot_id", UNSET))
 
+        def _parse_provider_secrets(data: object) -> None | SandboxProviderSecrets | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                provider_secrets_type_0 = SandboxProviderSecrets.from_dict(data)
+
+                return provider_secrets_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | SandboxProviderSecrets | Unset, data)
+
+        provider_secrets = _parse_provider_secrets(d.pop("provider_secrets", UNSET))
+
+        _bucket_mounts = d.pop("bucket_mounts", UNSET)
+        bucket_mounts: list[BucketMount] | Unset = UNSET
+        if _bucket_mounts is not UNSET:
+            bucket_mounts = []
+            for bucket_mounts_item_data in _bucket_mounts:
+                bucket_mounts_item = BucketMount.from_dict(bucket_mounts_item_data)
+
+                bucket_mounts.append(bucket_mounts_item)
+
+        _workload_identity = d.pop("workload_identity", UNSET)
+        workload_identity: SandboxWorkloadIdentity | Unset
+        if isinstance(_workload_identity, Unset):
+            workload_identity = UNSET
+        else:
+            workload_identity = SandboxWorkloadIdentity.from_dict(_workload_identity)
+
+        _sidecars = d.pop("sidecars", UNSET)
+        sidecars: SandboxSidecars | Unset
+        if isinstance(_sidecars, Unset):
+            sidecars = UNSET
+        else:
+            sidecars = SandboxSidecars.from_dict(_sidecars)
+
+        mcp_servers = cast(list[str], d.pop("mcp_servers", UNSET))
+
         _volumes = d.pop("volumes", UNSET)
         volumes: list[VolumeMount] | Unset = UNSET
         if _volumes is not UNSET:
@@ -843,6 +963,13 @@ class Sandbox:
             return cast(None | str | Unset, data)
 
         billing = _parse_billing(d.pop("billing", UNSET))
+
+        _persistent_storage = d.pop("persistent_storage", UNSET)
+        persistent_storage: SandboxPersistentStorage | Unset
+        if isinstance(_persistent_storage, Unset):
+            persistent_storage = UNSET
+        else:
+            persistent_storage = SandboxPersistentStorage.from_dict(_persistent_storage)
 
         always_on = d.pop("always_on", UNSET)
 
@@ -913,8 +1040,14 @@ class Sandbox:
             region=region,
             capabilities=capabilities,
             snapshot_id=snapshot_id,
+            provider_secrets=provider_secrets,
+            bucket_mounts=bucket_mounts,
+            workload_identity=workload_identity,
+            sidecars=sidecars,
+            mcp_servers=mcp_servers,
             volumes=volumes,
             billing=billing,
+            persistent_storage=persistent_storage,
             always_on=always_on,
             status_reason=status_reason,
             always_on_window=always_on_window,

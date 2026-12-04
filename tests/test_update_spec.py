@@ -97,3 +97,28 @@ def test_a_short_commit_is_refused(tmp_path: Path) -> None:
     assert (
         update_spec.main([str(source), "--commit", "1b00893e", "--no-generate", "--output", str(tmp_path / "o")]) == 2
     )
+
+
+def test_it_keeps_the_model_lists_of_the_models_tag() -> None:
+    spec = {
+        **SPEC,
+        "paths": {
+            **SPEC["paths"],
+            "/v1/models": {
+                "get": {
+                    "tags": ["Models"],
+                    "operationId": "listModels",
+                    "responses": {"200": {"$ref": "#/components/responses/ModelOnly"}},
+                }
+            },
+        },
+    }
+    out = update_spec.filter_spec(spec)
+    assert list(out["paths"]) == ["/v1/sandboxes", "/v1/models"]
+    assert sorted(out["components"]["schemas"]) == ["M", "S"]
+    assert [t["name"] for t in out["tags"]] == ["Models", "Sandboxes"]
+
+
+def test_a_note_with_a_parenthesis_inside_is_dropped_from_a_summary() -> None:
+    text = "A key with one model. The list fields (object, has_more) were added by hand and not captured live."
+    assert update_spec.clean_summary(text) == "A key with one model."

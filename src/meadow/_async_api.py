@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import datetime
+import inspect
 import ipaddress
 import os
 import platform
@@ -12,6 +13,7 @@ import sys
 import time
 import urllib.parse
 from collections.abc import AsyncIterator, Callable, Mapping, Sequence
+from collections.abc import Iterator as _Iterator
 from types import TracebackType
 from typing import TYPE_CHECKING, Any, Generic, TypeVar, cast
 
@@ -24,6 +26,7 @@ from ._exceptions import (
     MAX_ERROR_BODY,
     APIConnectionError,
     APITimeoutError,
+    CommandFailedError,
     ExecStreamError,
     ExecStreamTimeoutError,
     MeadowError,
@@ -43,12 +46,25 @@ from ._generated.models import (
     AgentCredential,
     Attempt,
     AuditLog,
+    BucketMount,
     Budget,
     BuildContext,
     CreatedKey,
     DesktopStream,
     Exec,
+    ExecPortList,
     ExecResult,
+    FileBulkReadResponse,
+    FileBulkWriteResponse,
+    FileContentSearchResult,
+    FileEntry,
+    FileFindResult,
+    FileLink,
+    FileLinkRevocation,
+    FileReplaceResult,
+    FileSearchResult,
+    GeminiModel,
+    GeminiModelList,
     Generation,
     Image,
     Invite,
@@ -57,6 +73,8 @@ from ._generated.models import (
     Member,
     Membership,
     ModalEnvironment,
+    Model,
+    ModelList,
     NetworkRules,
     PortAccess,
     PricingTable,
@@ -74,9 +92,13 @@ from ._generated.models import (
     SandboxGpu,
     SandboxLabels,
     SandboxNetworkUsage,
+    SandboxPersistentStorage,
     SandboxProvider,
+    SandboxProviderSecrets,
     SandboxRoute,
+    SandboxSidecars,
     SandboxStatusReason,
+    SandboxWorkloadIdentity,
     SkippedProvider,
     Snapshot,
     SshAccess,
@@ -91,7 +113,7 @@ from ._generated.models import Sandbox as SandboxObject
 from ._generated.types import UNSET, Unset
 from ._operations import NOT_GIVEN, Call, NotGiven, Timeout, parse_response
 from ._retry import DEFAULT_MAX_RETRIES, backoff, delay_before_retry, should_retry_status
-from ._streaming import ExecEvent, ExecStreamParser, StreamTooLarge
+from ._streaming import WATCH_EVENTS, ExecEvent, ExecStreamParser, FileWatchEvent, StreamTooLarge
 from ._version import __version__
 
 T = TypeVar("T")
@@ -423,6 +445,7 @@ class AsyncMeadow:
         self.invites = AsyncInvites(self)
         self.me = AsyncMe(self)
         self.access_requests = AsyncAccessRequests(self)
+        self.models = AsyncModels(self)
 
     @property
     def api_key(self) -> str | None:
@@ -780,9 +803,18 @@ class AsyncSandbox:
         return self.data.labels
 
     @property
-    def ports(self) -> list[int] | Unset:
-        """The ports opened at create."""
-        return self.data.ports
+    def ports(self) -> AsyncSandboxPorts:
+        """The ports opened at create, and the calls on this sandbox's ports:
+        ``get``, ``publish``, ``unpublish`` and ``list_for_exec``. It acts as
+        the list of ports opened at create (``8000 in sandbox.ports``);
+        ``sandbox.ports.opened`` is that list, or ``UNSET``."""
+        return AsyncSandboxPorts(self._client, self.id, self.data.ports)
+
+    @property
+    def files(self) -> AsyncSandboxFiles:
+        """The calls on this sandbox's files: ``read``, ``write``, ``list``,
+        ``stat``, ``mkdir``, ``move``, ``copy``, ``delete``, ``watch`` and more."""
+        return AsyncSandboxFiles(self._client, self.id)
 
     @property
     def ssh(self) -> bool | Unset:
@@ -910,6 +942,36 @@ class AsyncSandbox:
         return self.data.billing
 
     @property
+    def provider_secrets(self) -> SandboxProviderSecrets | None | Unset:
+        """The provider secret names the create named, by provider. Names only."""
+        return self.data.provider_secrets
+
+    @property
+    def bucket_mounts(self) -> list[BucketMount] | Unset:
+        """The buckets mounted at create: names, paths and modes, never a credential."""
+        return self.data.bucket_mounts
+
+    @property
+    def workload_identity(self) -> SandboxWorkloadIdentity | Unset:
+        """The workload identity the create granted. Never a token or a claim."""
+        return self.data.workload_identity
+
+    @property
+    def sidecars(self) -> SandboxSidecars | Unset:
+        """The sidecars the create declared, without their commands."""
+        return self.data.sidecars
+
+    @property
+    def mcp_servers(self) -> list[str] | Unset:
+        """The names of the MCP servers the create configured."""
+        return self.data.mcp_servers
+
+    @property
+    def persistent_storage(self) -> SandboxPersistentStorage | Unset:
+        """The sandbox's persistent storage, when it has some."""
+        return self.data.persistent_storage
+
+    @property
     def additional_properties(self) -> dict[str, Any]:
         """Fields the server sent that this version does not know."""
         return self.data.additional_properties
@@ -1011,6 +1073,9 @@ class AsyncSandbox:
         env: Mapping[str, str] | None = None,
         user: str | None = None,
         timeout_seconds: int | None = None,
+        check: bool = False,
+        on_stdout: Callable[[str], Any] | None = None,
+        on_stderr: Callable[[str], Any] | None = None,
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
@@ -1020,6 +1085,10 @@ class AsyncSandbox:
         It is not resent after a 5xx, a timeout or a lost connection, since a
         second send could run the command twice. A 429, a 503 the server
         marks safe, and a connection that never opened are still retried.
+
+        With ``on_stdout`` or ``on_stderr``, the command runs as ``exec_stream``
+        does: each callback gets the output as it comes, and the result holds
+        all of it.
 
         Args:
             command: The command. A string runs through ``sh -c``; a list runs as
@@ -1031,8 +1100,13 @@ class AsyncSandbox:
             timeout_seconds: Kill the command after this many seconds (600 by
                 default). Without ``timeout``, the client waits that long plus 30
                 seconds.
+            check: True to raise ``CommandFailedError`` when the exit code is not 0.
+            on_stdout: Called with each chunk of standard output as it comes.
+                With ``AsyncMeadow`` it may be a coroutine function.
+            on_stderr: Called with each chunk of standard error as it comes.
             timeout: Seconds for this call, in place of the client's ``timeout``.
-                None for no limit.
+                None for no limit. With ``on_stdout`` or ``on_stderr``, the
+                longest the output may go quiet, as ``exec_stream``'s ``idle_timeout``.
             max_retries: Retries for this call, in place of the client's ``max_retries``.
             extra_headers: Headers for this call. They replace headers of the same
                 name, and cannot set ``Authorization``.
@@ -1041,6 +1115,8 @@ class AsyncSandbox:
             ``exit_code``, ``stdout``, ``stderr`` and ``timed_out``.
 
         Raises:
+            CommandFailedError: ``check`` is True and the exit code is not 0.
+                It has ``exit_code``, ``stdout`` and ``stderr``.
             ConflictError: the sandbox is not running.
 
         Example::
@@ -1055,6 +1131,9 @@ class AsyncSandbox:
             env=env,
             user=user,
             timeout_seconds=timeout_seconds,
+            check=check,
+            on_stdout=on_stdout,
+            on_stderr=on_stderr,
             timeout=timeout,
             max_retries=max_retries,
             extra_headers=extra_headers,
@@ -1124,6 +1203,9 @@ class AsyncSandbox:
         user: str | None = None,
         timeout_seconds: int | None = None,
         idle_timeout: float | None | NotGiven = NOT_GIVEN,
+        check: bool = False,
+        on_stdout: Callable[[str], Any] | None = None,
+        on_stderr: Callable[[str], Any] | None = None,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> AsyncIterator[ExecEvent]:
@@ -1149,6 +1231,13 @@ class AsyncSandbox:
                 counts) before ``ExecStreamTimeoutError``. Left out, 120, or
                 ``timeout_seconds`` plus 30 when that is longer, for a server
                 that sends no keepalives. None for no limit.
+            check: True to raise ``CommandFailedError`` after the ``exit`` event
+                when the exit code is not 0. The output is then kept in memory
+                for the error.
+            on_stdout: Called with each chunk of standard output, before its
+                event is yielded. With ``AsyncMeadow`` it may be a coroutine function.
+            on_stderr: Called with each chunk of standard error, before its
+                event is yielded.
             max_retries: Retries for this call, in place of the client's.
             extra_headers: Headers for this call. They cannot set ``Authorization``.
 
@@ -1157,6 +1246,7 @@ class AsyncSandbox:
             ``exit_code``.
 
         Raises:
+            CommandFailedError: ``check`` is True and the exit code is not 0.
             ExecStreamError: the stream sent an ``error`` event, ended without an
                 ``exit`` event, or sent a line or an event over its size limit.
             ExecStreamTimeoutError: the stream sent nothing for ``idle_timeout``
@@ -1178,6 +1268,9 @@ class AsyncSandbox:
             user=user,
             timeout_seconds=timeout_seconds,
             idle_timeout=idle_timeout,
+            check=check,
+            on_stdout=on_stdout,
+            on_stderr=on_stderr,
             max_retries=max_retries,
             extra_headers=extra_headers,
         )
@@ -1231,6 +1324,7 @@ class AsyncSandbox:
         exec_id: str,
         *,
         timeout: float | None = 300.0,
+        check: bool = False,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Exec:
@@ -1241,6 +1335,8 @@ class AsyncSandbox:
             exec_id: The command id from ``exec_background``.
             timeout: The longest wait in seconds, every read included. None for
                 no limit.
+            check: True to raise ``CommandFailedError`` when the command ended
+                with an exit code other than 0, or with none.
             max_retries: Retries for each read, in place of the client's.
             extra_headers: Headers for each read. They cannot set ``Authorization``.
 
@@ -1249,6 +1345,7 @@ class AsyncSandbox:
             all of the output Meadow kept.
 
         Raises:
+            CommandFailedError: ``check`` is True and the command did not exit with 0.
             MeadowError: the command was still running when ``timeout`` passed.
                 It keeps running.
 
@@ -1259,7 +1356,7 @@ class AsyncSandbox:
             print(done.status, done.exit_code, done.stdout)
         """
         return await self._client.sandboxes.wait_exec(
-            self.id, exec_id, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+            self.id, exec_id, timeout=timeout, check=check, max_retries=max_retries, extra_headers=extra_headers
         )
 
     async def kill_exec(
@@ -1518,7 +1615,7 @@ class AsyncSandbox:
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> None:
-        """Write a file into the sandbox.
+        """Write a file into the sandbox. The same as ``files.upload``.
 
         Args:
             path: The absolute path in the sandbox. With ``archive="tar"``, the
@@ -1535,14 +1632,8 @@ class AsyncSandbox:
         Raises:
             MeadowError: ``data`` could not be read. The cause is on ``raw_error``.
         """
-        await self._client.sandboxes.upload_file(
-            self.id,
-            path,
-            data,
-            archive=archive,
-            timeout=timeout,
-            max_retries=max_retries,
-            extra_headers=extra_headers,
+        await self.files.upload(
+            path, data, archive=archive, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
         )
 
     async def download_file(
@@ -1554,7 +1645,7 @@ class AsyncSandbox:
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> bytes:
-        """Read a file from the sandbox into memory.
+        """Read a file from the sandbox into memory. The same as ``files.download``.
 
         Args:
             path: The absolute path in the sandbox.
@@ -1572,8 +1663,8 @@ class AsyncSandbox:
             ResponseTooLargeError: the file is larger than the client's
                 ``max_download_bytes``. Use ``download_file_to`` for a large file.
         """
-        return await self._client.sandboxes.download_file(
-            self.id, path, archive=archive, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+        return await self.files.download(
+            path, archive=archive, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
         )
 
     async def download_file_to(
@@ -1586,7 +1677,8 @@ class AsyncSandbox:
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> int:
-        """Write a file from the sandbox to a binary file object, chunk by chunk.
+        """Write a file from the sandbox to a binary file object, chunk by
+        chunk. The same as ``files.download_to``.
 
         The file is never held in memory whole. A short write is retried with
         the rest of the chunk.
@@ -1615,14 +1707,8 @@ class AsyncSandbox:
             with open("results.tar", "wb") as out:
                 await sandbox.download_file_to("/work", out, archive="tar")
         """
-        return await self._client.sandboxes.download_file_to(
-            self.id,
-            path,
-            destination,
-            archive=archive,
-            timeout=timeout,
-            max_retries=max_retries,
-            extra_headers=extra_headers,
+        return await self.files.download_to(
+            path, destination, archive=archive, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
         )
 
     async def delete(
@@ -1796,11 +1882,1160 @@ def _check_batch(client: AsyncMeadow, batch: Any, sent: tuple[str, ...]) -> list
     )
 
 
+async def _call_back(callback: Callable[[str], Any], text: str) -> None:
+    """Pass ``text`` to an output callback. With ``AsyncMeadow`` a callback
+    may also be a coroutine function; its result is awaited."""
+    result = callback(text)
+    if inspect.isawaitable(result):
+        _ = await result
+
+
+class AsyncSandboxFiles:
+    """The files of one sandbox: ``sandbox.files``, or
+    ``client.sandboxes.files(sandbox_id)`` when you hold only the id.
+
+    ``read``, ``write``, ``upload``, ``download`` and ``download_to`` work on
+    every provider. The other calls are off by default behind feature flags
+    (``sandbox-file-ops``, ``sandbox-file-ops-extras``, ``sandbox-file-extras``,
+    ``sandbox-signed-file-urls`` and ``sandbox-file-watch``): while one is off
+    for your account, its calls raise ``FeatureDisabledError`` with the flag
+    in ``err.feature``. A provider that cannot do one raises
+    ``BadRequestError`` with code ``unsupported``.
+
+    Example::
+
+        await sandbox.files.write("/tmp/project/notes.txt", "hello")
+        print((await sandbox.files.read("/tmp/project/notes.txt")).decode())
+        for entry in (await sandbox.files.list("/tmp/project")).data:
+            print(entry.name, entry.type_, entry.size)
+    """
+
+    def __init__(self, client: AsyncMeadow, sandbox_id: str) -> None:
+        self._client = client
+        self.sandbox_id = sandbox_id
+
+    def __repr__(self) -> str:
+        return f"AsyncSandboxFiles(sandbox_id={self.sandbox_id!r})"
+
+    async def read(
+        self,
+        path: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> bytes:
+        """Read a file into memory.
+
+        Args:
+            path: The absolute path in the sandbox.
+            timeout: Seconds for this call (600 by default for a file transfer).
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The file's bytes.
+
+        Raises:
+            ResponseTooLargeError: the file is larger than the client's
+                ``max_download_bytes``. Use ``download_to`` for a large file.
+        """
+        return await self.download(path, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def read_text(
+        self,
+        path: str,
+        *,
+        encoding: str = "utf-8",
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> str:
+        """Read a text file.
+
+        Args:
+            path: The absolute path in the sandbox.
+            encoding: The file's text encoding.
+            timeout: Seconds for this call (600 by default for a file transfer).
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The file's text.
+        """
+        data = await self.download(path, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers)
+        return data.decode(encoding)
+
+    async def write(
+        self,
+        path: str,
+        data: bytes | str | Any,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Write a file, replacing one that is there.
+
+        Args:
+            path: The absolute path in the sandbox.
+            data: The content: bytes, text (sent as UTF-8) or a binary file object.
+                It is read whole before the call is sent.
+            timeout: Seconds for this call (600 by default for a file transfer).
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Raises:
+            MeadowError: ``data`` could not be read. The cause is on ``raw_error``.
+        """
+        await self.upload(path, data, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def upload(
+        self,
+        path: str,
+        data: bytes | str | Any,
+        *,
+        archive: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Write a file, or unpack a tar stream into a directory.
+
+        Args:
+            path: The absolute path in the sandbox. With ``archive="tar"``, the
+                directory to unpack into.
+            data: The content: bytes, text (sent as UTF-8) or a binary file object.
+                It is read whole before the call is sent.
+            archive: ``"tar"`` to send a tar stream that is unpacked into ``path``.
+            timeout: Seconds for this call (600 by default for a file transfer).
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Raises:
+            MeadowError: ``data`` could not be read. The cause is on ``raw_error``.
+        """
+        call = ops.sandboxes_upload_file(self.sandbox_id, path=path, data=data, archive=archive, timeout=timeout)
+        await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def download(
+        self,
+        path: str,
+        *,
+        archive: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> bytes:
+        """Read a file, or a directory as a tar stream, into memory.
+
+        Args:
+            path: The absolute path in the sandbox.
+            archive: ``"tar"`` to read the directory ``path`` as a tar stream.
+            timeout: Seconds for this call (600 by default for a file transfer).
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The bytes.
+
+        Raises:
+            ResponseTooLargeError: the answer is larger than the client's
+                ``max_download_bytes``. Use ``download_to`` for a large file.
+        """
+        call = ops.sandboxes_download_file(self.sandbox_id, path=path, archive=archive, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def download_to(
+        self,
+        path: str,
+        destination: Any,
+        *,
+        archive: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> int:
+        """Write a file, or a directory as a tar stream, to a binary file
+        object, chunk by chunk.
+
+        The file is never held in memory whole. A short write is retried with
+        the rest of the chunk.
+
+        Args:
+            path: The absolute path in the sandbox.
+            destination: A binary file object with ``write``, such as
+                ``open(name, "wb")``.
+            archive: ``"tar"`` to read the directory ``path`` as a tar stream.
+            timeout: Seconds for the connection and each read, in place of the
+                client's ``timeout``. It does not bound the whole download.
+            max_retries: Retries for this call, in place of the client's.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The number of bytes written.
+
+        Raises:
+            ResponseTooLargeError: the file is larger than ``max_download_bytes``.
+                What was read so far has been written.
+            MeadowError: ``destination`` raised, or took no bytes. The cause of a
+                raise is on ``raw_error``.
+        """
+        call = ops.sandboxes_download_file(self.sandbox_id, path=path, archive=archive, timeout=timeout, stream=True)
+        response = await self._client._send(call, max_retries=max_retries, extra_headers=extra_headers)
+        written = 0
+        try:
+            async for chunk in _body_chunks(response, limit=self._client.max_download_bytes, deadline=None):
+                _write_all(destination, chunk)
+                written += len(chunk)
+        finally:
+            await _close_quietly(response)
+        return written
+
+    async def list(
+        self,
+        path: str,
+        *,
+        limit: int | None = None,
+        cursor: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> AsyncCursorPage[FileEntry]:
+        """List a directory. Behind the ``sandbox-file-ops`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            path: The directory's absolute path.
+            limit: The most entries on a page (100 by default, at most 1000).
+            cursor: The ``next_cursor`` of the page before.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            A page of ``meadow.types.FileEntry``. Iterating over it fetches
+            the next pages.
+        """
+
+        async def fetch(next_cursor: str) -> AsyncCursorPage[FileEntry]:
+            return await self.list(
+                path,
+                limit=limit,
+                cursor=next_cursor,
+                timeout=timeout,
+                max_retries=max_retries,
+                extra_headers=extra_headers,
+            )
+
+        call = ops.files_list(self.sandbox_id, path=path, limit=limit, cursor=cursor, timeout=timeout)
+        result = await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+        return _page(result, fetch, _unchanged)
+
+    async def stat(
+        self,
+        path: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> FileEntry:
+        """Describe one path: its type, size, mode, modification time and link
+        target. Behind the ``sandbox-file-ops`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            path: The absolute path in the sandbox.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The entry.
+
+        Raises:
+            NotFoundError: nothing is at ``path``.
+        """
+        call = ops.files_stat(self.sandbox_id, path=path, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def exists(
+        self,
+        path: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> bool:
+        """Whether something is at ``path``: ``stat``, with a 404 as False.
+        Behind the ``sandbox-file-ops`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            path: The absolute path in the sandbox.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            True when the path exists.
+        """
+        try:
+            await self.stat(path, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers)
+        except NotFoundError:
+            return False
+        return True
+
+    async def mkdir(
+        self,
+        path: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Make a directory, and its parents. Behind the ``sandbox-file-ops`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            path: The directory's absolute path.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+        """
+        call = ops.files_mkdir(self.sandbox_id, path=path, timeout=timeout)
+        await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def move(
+        self,
+        path: str,
+        to: str,
+        *,
+        overwrite: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Move or rename a path. Behind the ``sandbox-file-ops`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            path: The absolute path to move.
+            to: The absolute path to move it to.
+            overwrite: True to replace what is at ``to``. Left out, the server's
+                default, which refuses.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+        """
+        call = ops.files_move(self.sandbox_id, path=path, to=to, overwrite=overwrite, timeout=timeout)
+        await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def copy(
+        self,
+        path: str,
+        to: str,
+        *,
+        overwrite: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Copy a file or a directory inside the sandbox. Behind the
+        ``sandbox-file-extras`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            path: The absolute path to copy.
+            to: The absolute path of the copy.
+            overwrite: True to replace what is at ``to``.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+        """
+        body = {"path": path, "to": to, "overwrite": overwrite}
+        call = ops.files_copy(self.sandbox_id, body=body, timeout=timeout)
+        await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def delete(
+        self,
+        path: str,
+        *,
+        recursive: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Delete a file, a link or a directory. Behind the ``sandbox-file-ops`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            path: The absolute path to delete.
+            recursive: True to delete a directory that is not empty.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+        """
+        call = ops.files_delete(self.sandbox_id, path=path, recursive=recursive, timeout=timeout)
+        await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def chmod(
+        self,
+        path: str,
+        mode: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Change a path's permission bits. Behind the ``sandbox-file-ops-extras`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            path: The absolute path.
+            mode: The octal mode as a string, such as ``"0755"``.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+        """
+        call = ops.files_chmod(self.sandbox_id, path=path, mode=mode, timeout=timeout)
+        await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def set_permissions(
+        self,
+        path: str,
+        *,
+        mode: str | None = None,
+        owner: str | None = None,
+        group: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Set a path's mode, owner or group. Behind the ``sandbox-file-extras`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            path: The absolute path.
+            mode: The octal mode as a string, such as ``"0644"``.
+            owner: The user name or uid to own it.
+            group: The group name or gid.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+        """
+        body = {"path": path, "mode": mode, "owner": owner, "group": group}
+        call = ops.files_set_permissions(self.sandbox_id, body=body, timeout=timeout)
+        await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def symlink(
+        self,
+        path: str,
+        target: str,
+        *,
+        overwrite: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Make a symbolic link at ``path`` that points to ``target``. Behind
+        the ``sandbox-file-extras`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            path: The absolute path of the new link.
+            target: What the link points to.
+            overwrite: True to replace what is at ``path``.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+        """
+        body = {"path": path, "target": target, "overwrite": overwrite}
+        call = ops.files_symlink(self.sandbox_id, body=body, timeout=timeout)
+        await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def search(
+        self,
+        path: str,
+        *,
+        pattern: str | None = None,
+        type: str | None = None,
+        exclude_dirs: Sequence[str] | None = None,
+        exclude_hidden: bool | None = None,
+        fuzzy: bool | None = None,
+        limit: int | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> FileSearchResult:
+        """Find files and directories by name under ``path``. Behind the
+        ``sandbox-file-extras`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            path: The directory to search.
+            pattern: A glob for the name, such as ``"*.py"``.
+            type: ``file`` or ``directory`` to keep one kind.
+            exclude_dirs: Directory names to skip, such as ``["node_modules"]``.
+            exclude_hidden: True to skip names that start with a dot.
+            fuzzy: True to match ``pattern`` loosely.
+            limit: The most matches.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The matches.
+        """
+        body = {
+            "path": path,
+            "pattern": pattern,
+            "type": type,
+            "exclude_dirs": list(exclude_dirs) if exclude_dirs is not None else None,
+            "exclude_hidden": exclude_hidden,
+            "fuzzy": fuzzy,
+            "limit": limit,
+        }
+        call = ops.files_search(self.sandbox_id, body=body, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def search_contents(
+        self,
+        path: str,
+        query: str,
+        *,
+        limit: int | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> FileContentSearchResult:
+        """Find the files under ``path`` that contain ``query``. Behind the
+        ``sandbox-file-ops-extras`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            path: The directory to search.
+            query: The literal text to look for.
+            limit: The most files to return (100 by default).
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The files that matched.
+        """
+        call = ops.files_search_contents(self.sandbox_id, path=path, query=query, limit=limit, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def find(
+        self,
+        path: str,
+        query: str,
+        *,
+        case_sensitive: bool | None = None,
+        file_pattern: str | None = None,
+        exclude_dirs: Sequence[str] | None = None,
+        context_lines: int | None = None,
+        limit: int | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> FileFindResult:
+        """Find the lines that hold ``query`` in the files under ``path``.
+        Behind the ``sandbox-file-extras`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            path: The directory to search.
+            query: The text to look for.
+            case_sensitive: False to ignore case.
+            file_pattern: A glob for the file names to read, such as ``"*.py"``.
+            exclude_dirs: Directory names to skip.
+            context_lines: Lines to return around each match.
+            limit: The most matches.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The matches, with their file, line and text.
+        """
+        body = {
+            "path": path,
+            "query": query,
+            "case_sensitive": case_sensitive,
+            "file_pattern": file_pattern,
+            "exclude_dirs": list(exclude_dirs) if exclude_dirs is not None else None,
+            "context_lines": context_lines,
+            "limit": limit,
+        }
+        call = ops.files_find(self.sandbox_id, body=body, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def replace(
+        self,
+        files: Sequence[str],
+        pattern: str,
+        new_value: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> FileReplaceResult:
+        """Replace literal text in each of ``files``. Behind the
+        ``sandbox-file-extras`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            files: The absolute paths of the files to change.
+            pattern: The literal text to replace.
+            new_value: The text to put in its place.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            What changed in each file.
+        """
+        body = {"files": list(files), "pattern": pattern, "new_value": new_value}
+        call = ops.files_replace(self.sandbox_id, body=body, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def read_many(
+        self,
+        paths: Sequence[str],
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> FileBulkReadResponse:
+        """Read many files in one call. Behind the ``sandbox-file-extras`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            paths: The absolute paths to read.
+            timeout: Seconds for this call (600 by default for a file transfer).
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            One entry per path in ``data``, with ``content`` (UTF-8 text) or
+            ``content_base64``, or ``error`` for a path that could not be read.
+        """
+        call = ops.files_read_many(self.sandbox_id, paths=paths, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def write_many(
+        self,
+        files: Mapping[str, bytes | str | Any],
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> FileBulkWriteResponse:
+        """Write many files in one call. Behind the ``sandbox-file-extras`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            files: Each absolute path and its content. Text is sent as is;
+                bytes or a binary file object are sent base64-encoded. At most
+                100 files.
+            timeout: Seconds for this call (600 by default for a file transfer).
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            One outcome per file in ``data``, with ``bytes`` written, or ``error``.
+
+        Raises:
+            MeadowError: a file object could not be read. The cause is on ``raw_error``.
+        """
+        call = ops.files_write_many(self.sandbox_id, files=files, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def sign_link(
+        self,
+        path: str,
+        operation: str,
+        *,
+        max_bytes: int | None = None,
+        ttl_seconds: int | None = None,
+        direct: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> FileLink:
+        """Get a single-use link to read or write one file, for a caller that
+        holds no Meadow key. Behind the ``sandbox-signed-file-urls`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+        Anyone who holds the link can use it until it expires: do not log it.
+
+        Args:
+            path: The file's absolute path.
+            operation: ``read`` or ``write``.
+            max_bytes: For ``write``, the largest body the link takes.
+            ttl_seconds: How long the link lives.
+            direct: True to ask for a link straight to the provider, when it
+                can give one.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The link: ``method``, ``url``, and with ``mode`` ``proxy`` the
+            ``ticket`` to send in the ``header`` it names.
+        """
+        body = {
+            "path": path,
+            "operation": operation,
+            "max_bytes": max_bytes,
+            "ttl_seconds": ttl_seconds,
+            "direct": direct,
+        }
+        call = ops.files_sign_link(self.sandbox_id, body=body, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def revoke_links(
+        self,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> FileLinkRevocation:
+        """Revoke every signed file link of the sandbox. No feature flag turns
+        this off, so links can be revoked after a leak.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            How many links were revoked.
+        """
+        call = ops.files_revoke_links(self.sandbox_id, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def watch(
+        self,
+        path: str,
+        *,
+        idle_timeout_seconds: int | None = None,
+        idle_timeout: float | None = ops.STREAM_IDLE_TIMEOUT,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> AsyncIterator[FileWatchEvent]:
+        """Watch one directory, and yield a change as each is seen. Behind the
+        ``sandbox-file-watch`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+        Meadow reads the directory every 2 seconds; subdirectories are not
+        watched. The watch ends with an ``end`` event (``reason`` says why),
+        and the iterator ends after it. Closing the iterator early closes the
+        connection.
+
+        Args:
+            path: The directory's absolute path.
+            idle_timeout_seconds: End the watch after this many seconds with no
+                change (300 by default, on the server).
+            idle_timeout: Seconds the stream may send no bytes (a keepalive
+                counts) before ``ExecStreamTimeoutError``. None for no limit.
+            max_retries: Retries for this call, in place of the client's.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Yields:
+            A ``ready`` event, then ``created``, ``modified`` and ``deleted``
+            events with the ``entry``, then an ``end`` event.
+
+        Raises:
+            ExecStreamError: the stream sent an ``error`` event, such as when
+                the directory was deleted, or a line or an event over its size limit.
+            ExecStreamTimeoutError: the stream sent nothing for ``idle_timeout`` seconds.
+
+        Example::
+
+            async for change in sandbox.files.watch("/tmp/project"):
+                if change.entry is not None:
+                    print(change.event, change.entry.path)
+        """
+        idle = None if idle_timeout is None else ops.check_seconds(idle_timeout, "idle_timeout")
+        call = ops.files_watch(self.sandbox_id, path=path, idle_timeout_seconds=idle_timeout_seconds, read_timeout=idle)
+        response = await self._client._send(call, max_retries=max_retries, extra_headers=extra_headers)
+        parser = ExecStreamParser(WATCH_EVENTS)
+        secret = (self._client._key.value, *ops.request_values(call))
+        try:
+            async for chunk in _body_chunks(response, limit=None, deadline=None):
+                for event in parser.feed(chunk):
+                    if event.event == "error":
+                        raise stream_error(event, secret)
+                    yield FileWatchEvent(event=event.event, data=event.data)
+            for event in parser.finish():
+                if event.event == "error":
+                    raise stream_error(event, secret)
+                yield FileWatchEvent(event=event.event, data=event.data)
+        except StreamTooLarge as err:
+            raise ExecStreamError(err.safe_message) from None
+        except APITimeoutError:
+            raise ExecStreamTimeoutError(idle_timeout=cast(float, idle)) from None
+        finally:
+            await _close_quietly(response)
+
+
+class AsyncSandboxPorts:
+    """The ports of one sandbox: ``sandbox.ports``, or
+    ``client.sandboxes.ports(sandbox_id)`` when you hold only the id.
+
+    It is also the list of ports opened at create, as ``sandbox.ports`` was
+    before: it iterates, indexes, has a length and compares equal to a list
+    of ints. ``opened`` is that list, or ``UNSET`` when the API left it out.
+
+    Example::
+
+        access = await sandbox.ports.get(8000)
+        print(access.url)
+        if 8000 in sandbox.ports:
+            print("8000 was opened at create")
+    """
+
+    def __init__(self, client: AsyncMeadow, sandbox_id: str, opened: list[int] | Unset = UNSET) -> None:
+        self._client = client
+        self.sandbox_id = sandbox_id
+        self.opened = opened
+
+    def _list(self) -> list[int]:
+        return [] if isinstance(self.opened, Unset) else list(self.opened)
+
+    def __iter__(self) -> _Iterator[int]:
+        return iter(self._list())
+
+    def __len__(self) -> int:
+        return len(self._list())
+
+    def __getitem__(self, index: int) -> int:
+        return self._list()[index]
+
+    def __contains__(self, port: object) -> bool:
+        return port in self._list()
+
+    def __eq__(self, other: object) -> bool:
+        if isinstance(other, AsyncSandboxPorts):
+            return self.sandbox_id == other.sandbox_id and self._list() == other._list()
+        if isinstance(other, list | tuple):
+            return self._list() == list(other)
+        return NotImplemented
+
+    __hash__ = None  # type: ignore[assignment]
+
+    def __repr__(self) -> str:
+        return f"AsyncSandboxPorts(sandbox_id={self.sandbox_id!r}, opened={self._list()!r})"
+
+    async def get(
+        self,
+        port: int,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> PortAccess:
+        """Get the address of a port: ``client.sandboxes.get_port_access``.
+
+        Args:
+            port: The port, from 1 to 65535.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            ``url``, and the ``headers`` to send with each request to it. The
+            URL and headers grant access: do not log them.
+        """
+        call = ops.sandboxes_get_port_access(self.sandbox_id, port, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def publish(
+        self,
+        port: int,
+        *,
+        ttl_seconds: int | None = None,
+        cors_origins: Sequence[str] | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> PortAccess:
+        """Make a port public: anyone with its URL can reach it, with no
+        headers. Behind the ``sandbox-public-ports`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            port: The port, from 1 to 65535.
+            ttl_seconds: Make it private again after this many seconds.
+            cors_origins: The origins a browser may call it from.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The port's public ``url`` and ``expires_at``.
+        """
+        call = ops.ports_publish(
+            self.sandbox_id, port, ttl_seconds=ttl_seconds, cors_origins=cors_origins, timeout=timeout
+        )
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def unpublish(
+        self,
+        port: int,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Make a public port private again. No feature flag turns this off.
+
+        Args:
+            port: The port, from 1 to 65535.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+        """
+        call = ops.ports_unpublish(self.sandbox_id, port, timeout=timeout)
+        await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def list_for_exec(
+        self,
+        exec_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> ExecPortList:
+        """List the ports a background command is listening on.
+
+        Args:
+            exec_id: The command id from ``exec_background``.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The command's ``pid`` and its ``ports``.
+        """
+        call = ops.ports_list_for_exec(self.sandbox_id, exec_id, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+
 class _AsyncResource:
     """The base of every resource group: it holds the client the group sends through."""
 
     def __init__(self, client: AsyncMeadow) -> None:
         self._client = client
+
+
+class AsyncModels(_AsyncResource):
+    """The models your key can reach, and the base URLs for model calls:
+    ``client.models``.
+
+    Model calls themselves go through the official OpenAI, Anthropic or
+    Google SDK pointed at Meadow. ``openai_base_url()``,
+    ``anthropic_base_url()`` and ``google_base_url()`` give the base URL each
+    one needs, from this client's ``base_url``.
+
+    Example::
+
+        from openai import OpenAI
+
+        openai = OpenAI(base_url=client.models.openai_base_url(), api_key=os.environ["MEADOW_API_KEY"])
+    """
+
+    def openai_base_url(self) -> str:
+        """The base URL for the OpenAI SDK: this client's ``base_url`` plus ``/v1``.
+
+        Returns:
+            Such as ``https://api.usemeadow.ai/v1``.
+        """
+        return self._client.base_url.rstrip("/") + "/v1"
+
+    def anthropic_base_url(self) -> str:
+        """The base URL for the Anthropic SDK, which adds ``/v1`` itself:
+        this client's ``base_url``.
+
+        Returns:
+            Such as ``https://api.usemeadow.ai``.
+        """
+        return self._client.base_url.rstrip("/")
+
+    def google_base_url(self) -> str:
+        """The base URL for the Google GenAI SDK (``http_options={"base_url": ...}``),
+        which adds ``/v1beta`` itself: this client's ``base_url``. Send the
+        Meadow key as the SDK's API key; it goes in ``x-goog-api-key``.
+
+        Returns:
+            Such as ``https://api.usemeadow.ai``.
+        """
+        return self._client.base_url.rstrip("/")
+
+    async def list(
+        self,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> ModelList:
+        """List the models the calling key can use now, with the providers that
+        can serve each one. Not paginated.
+
+        A model is listed only when the project has a usable provider key for
+        one of its providers and the key's ``allowed_models`` permit it. While
+        the ``provider-model-lists`` feature is on for your account, the list
+        also holds the models each stored provider key's own list names; that
+        feature may be off for your account.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The models in ``data``.
+        """
+        return await self._client._run(
+            ops.models_list(timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    async def get(
+        self,
+        model: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Model:
+        """Read one model that ``list`` shows for the calling key. Behind the
+        ``model-catalog-v2`` flag.
+
+        This may be off for your account: then the API answers 404 and this
+        raises ``NotFoundError``.
+
+        Args:
+            model: The model id, such as ``claude-haiku-4-5-20251001``. An id
+                with a slash is sent with the slash escaped, as the API asks.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The model, with what Meadow's catalog knows about it.
+
+        Raises:
+            NotFoundError: the key cannot reach the model, or the id is unknown.
+        """
+        return await self._client._run(
+            ops.models_get(model, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    async def list_gemini(
+        self,
+        *,
+        page_size: int | None = None,
+        page_token: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> GeminiModelList:
+        """List the models a provider serves in the Gemini ``generateContent``
+        format, in the Gemini API's shape. Behind the ``model-catalog-v2`` flag.
+
+        This may be off for your account: then the API answers 404 and this
+        raises ``NotFoundError``.
+
+        Args:
+            page_size: The most models on a page (50 by default, at most 1000).
+            page_token: The ``next_page_token`` of the page before.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            ``models``, each named ``models/{id}``, and ``next_page_token``
+            when there is another page.
+        """
+        call = ops.models_list_gemini(page_size=page_size, page_token=page_token, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def get_gemini(
+        self,
+        model: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> GeminiModel:
+        """Read one model in the Gemini API's shape. Behind the ``model-catalog-v2`` flag.
+
+        This may be off for your account: then the API answers 404 and this
+        raises ``NotFoundError``.
+
+        Args:
+            model: The model id, such as ``gemini-2.5-flash``, without ``models/``.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The model.
+        """
+        return await self._client._run(
+            ops.models_get_gemini(model, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
+        )
 
 
 class AsyncSandboxes(_AsyncResource):
@@ -2520,6 +3755,9 @@ class AsyncSandboxes(_AsyncResource):
         env: Mapping[str, str] | None = None,
         user: str | None = None,
         timeout_seconds: int | None = None,
+        check: bool = False,
+        on_stdout: Callable[[str], Any] | None = None,
+        on_stderr: Callable[[str], Any] | None = None,
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
@@ -2529,6 +3767,10 @@ class AsyncSandboxes(_AsyncResource):
         It is not resent after a 5xx, a timeout or a lost connection, since a
         second send could run the command twice. A 429, a 503 the server
         marks safe, and a connection that never opened are still retried.
+
+        With ``on_stdout`` or ``on_stderr``, the command runs as ``exec_stream``
+        does: each callback gets the output as it comes, and the result holds
+        all of it.
 
         Args:
             sandbox_id: The sandbox id.
@@ -2541,8 +3783,13 @@ class AsyncSandboxes(_AsyncResource):
             timeout_seconds: Kill the command after this many seconds (600 by
                 default). Without ``timeout``, the client waits that long plus 30
                 seconds.
+            check: True to raise ``CommandFailedError`` when the exit code is not 0.
+            on_stdout: Called with each chunk of standard output as it comes.
+                With ``AsyncMeadow`` it may be a coroutine function.
+            on_stderr: Called with each chunk of standard error as it comes.
             timeout: Seconds for this call, in place of the client's ``timeout``.
-                None for no limit.
+                None for no limit. With ``on_stdout`` or ``on_stderr``, the
+                longest the output may go quiet, as ``exec_stream``'s ``idle_timeout``.
             max_retries: Retries for this call, in place of the client's ``max_retries``.
             extra_headers: Headers for this call. They replace headers of the same
                 name, and cannot set ``Authorization``.
@@ -2551,6 +3798,8 @@ class AsyncSandboxes(_AsyncResource):
             ``exit_code``, ``stdout``, ``stderr`` and ``timed_out``.
 
         Raises:
+            CommandFailedError: ``check`` is True and the exit code is not 0.
+                It has ``exit_code``, ``stdout`` and ``stderr``.
             ConflictError: the sandbox is not running.
 
         Example::
@@ -2565,8 +3814,74 @@ class AsyncSandboxes(_AsyncResource):
             "user": user,
             "timeout_seconds": timeout_seconds,
         }
-        call = ops.sandboxes_exec(sandbox_id, body=body, idempotency_key=None, timeout=timeout)
-        return cast(ExecResult, await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers))
+        if on_stdout is not None or on_stderr is not None:
+            result = await self._exec_streamed(
+                sandbox_id,
+                command,
+                cwd=cwd,
+                env=env,
+                user=user,
+                timeout_seconds=timeout_seconds,
+                on_stdout=on_stdout,
+                on_stderr=on_stderr,
+                idle_timeout=timeout,
+                max_retries=max_retries,
+                extra_headers=extra_headers,
+            )
+        else:
+            call = ops.sandboxes_exec(sandbox_id, body=body, idempotency_key=None, timeout=timeout)
+            sent = await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+            result = cast(ExecResult, sent)
+        if check:
+            _check_result(result.exit_code, result.stdout, result.stderr, result.timed_out is True, None)
+        return result
+
+    async def _exec_streamed(
+        self,
+        sandbox_id: str,
+        command: str | Sequence[str],
+        *,
+        cwd: str | None,
+        env: Mapping[str, str] | None,
+        user: str | None,
+        timeout_seconds: int | None,
+        on_stdout: Callable[[str], Any] | None,
+        on_stderr: Callable[[str], Any] | None,
+        idle_timeout: float | None | NotGiven,
+        max_retries: int | None,
+        extra_headers: Mapping[str, str] | None,
+    ) -> ExecResult:
+        """``exec`` with output callbacks: the stream, gathered into a result."""
+        stdout: list[str] = []
+        stderr: list[str] = []
+        exit_event: ExecEvent | None = None
+        async for event in self.exec_stream(
+            sandbox_id,
+            command,
+            cwd=cwd,
+            env=env,
+            user=user,
+            timeout_seconds=timeout_seconds,
+            idle_timeout=idle_timeout,
+            on_stdout=on_stdout,
+            on_stderr=on_stderr,
+            max_retries=max_retries,
+            extra_headers=extra_headers,
+        ):
+            if event.event == "stdout" and isinstance(event.data, str):
+                stdout.append(event.data)
+            elif event.event == "stderr" and isinstance(event.data, str):
+                stderr.append(event.data)
+            elif event.event == "exit":
+                exit_event = event
+        # exec_stream raises when the stream ends without a valid exit event.
+        assert exit_event is not None and exit_event.exit_code is not None
+        return ExecResult(
+            exit_code=exit_event.exit_code,
+            stdout="".join(stdout),
+            stderr="".join(stderr),
+            timed_out=exit_event.timed_out,
+        )
 
     async def exec_background(
         self,
@@ -2633,6 +3948,9 @@ class AsyncSandboxes(_AsyncResource):
         user: str | None = None,
         timeout_seconds: int | None = None,
         idle_timeout: float | None | NotGiven = NOT_GIVEN,
+        check: bool = False,
+        on_stdout: Callable[[str], Any] | None = None,
+        on_stderr: Callable[[str], Any] | None = None,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> AsyncIterator[ExecEvent]:
@@ -2659,6 +3977,13 @@ class AsyncSandboxes(_AsyncResource):
                 counts) before ``ExecStreamTimeoutError``. Left out, 120, or
                 ``timeout_seconds`` plus 30 when that is longer, for a server
                 that sends no keepalives. None for no limit.
+            check: True to raise ``CommandFailedError`` after the ``exit`` event
+                when the exit code is not 0. The output is then kept in memory
+                for the error.
+            on_stdout: Called with each chunk of standard output, before its
+                event is yielded. With ``AsyncMeadow`` it may be a coroutine function.
+            on_stderr: Called with each chunk of standard error, before its
+                event is yielded.
             max_retries: Retries for this call, in place of the client's.
             extra_headers: Headers for this call. They cannot set ``Authorization``.
 
@@ -2667,6 +3992,7 @@ class AsyncSandboxes(_AsyncResource):
             ``exit_code``.
 
         Raises:
+            CommandFailedError: ``check`` is True and the exit code is not 0.
             ExecStreamError: the stream sent an ``error`` event, ended without an
                 ``exit`` event, or sent a line or an event over its size limit.
             ExecStreamTimeoutError: the stream sent nothing for ``idle_timeout``
@@ -2693,14 +4019,20 @@ class AsyncSandboxes(_AsyncResource):
         )
         response = await self._client._send(call, max_retries=max_retries, extra_headers=extra_headers)
         parser = ExecStreamParser()
-        exited = False
+        exit_event: ExecEvent | None = None
+        kept: dict[str, list[str]] = {"stdout": [], "stderr": []}
+        callbacks = {"stdout": on_stdout, "stderr": on_stderr}
         try:
             async for chunk in _body_chunks(response, limit=None, deadline=None):
                 for event in parser.feed(chunk):
-                    exited = _check_event(event, self._client, call) or exited
+                    if _check_event(event, self._client, call):
+                        exit_event = event
+                    await _pass_output(event, callbacks, kept if check else None)
                     yield event
             for event in parser.finish():
-                exited = _check_event(event, self._client, call) or exited
+                if _check_event(event, self._client, call):
+                    exit_event = event
+                await _pass_output(event, callbacks, kept if check else None)
                 yield event
         except StreamTooLarge as err:
             raise ExecStreamError(err.safe_message) from None
@@ -2710,8 +4042,11 @@ class AsyncSandboxes(_AsyncResource):
             raise ExecStreamTimeoutError(idle_timeout=cast(float, idle)) from None
         finally:
             await _close_quietly(response)
-        if not exited:
+        if exit_event is None:
             raise ExecStreamError("the exec stream ended without an exit event")
+        if check:
+            code = cast(int, exit_event.exit_code)
+            _check_result(code, "".join(kept["stdout"]), "".join(kept["stderr"]), exit_event.timed_out, None)
 
     async def get_exec(
         self,
@@ -2794,6 +4129,7 @@ class AsyncSandboxes(_AsyncResource):
         exec_id: str,
         *,
         timeout: float | None = 300.0,
+        check: bool = False,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Exec:
@@ -2814,6 +4150,9 @@ class AsyncSandboxes(_AsyncResource):
                 that fails after the client's retries ends the wait with its
                 error, so a stalled connection is bounded by the client's
                 ``timeout`` for each read.
+            check: True to raise ``CommandFailedError`` when the command ended
+                with an exit code other than 0, or with none (it was killed or
+                failed to start).
             max_retries: Retries for each read, in place of the client's.
             extra_headers: Headers for each read. They cannot set ``Authorization``.
 
@@ -2823,6 +4162,7 @@ class AsyncSandboxes(_AsyncResource):
             ``stderr_truncated`` set when any read had it set.
 
         Raises:
+            CommandFailedError: ``check`` is True and the command did not exit with 0.
             MeadowError: the command was still running when ``timeout`` passed.
                 It keeps running: wait again, or stop it with ``kill_exec``.
                 Also raised, before any read, when ``timeout`` is not above 0.
@@ -2879,6 +4219,8 @@ class AsyncSandboxes(_AsyncResource):
                 )
                 final.additional_properties = dict(current.additional_properties)
                 final._request_id = current._request_id
+                if check:
+                    _check_result(final.exit_code, final.stdout, final.stderr, _status(final) == "timed_out", final.id)
                 return final
             if deadline is not None and time.monotonic() >= deadline:
                 raise MeadowError("the command was still running when the wait ended; it keeps running")
@@ -3230,6 +4572,31 @@ class AsyncSandboxes(_AsyncResource):
             ops.sandboxes_create_ssh(sandbox_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
 
+    async def revoke_ssh_access(
+        self,
+        sandbox_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Revoke the SSH credentials ``create_ssh_access`` gave out for a sandbox.
+        Behind the ``sandbox-ssh-providers`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            sandbox_id: The sandbox id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
+        await self._client._run(
+            ops.sandboxes_revoke_ssh(sandbox_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
+        )
+
     async def upload_file(
         self,
         sandbox_id: str,
@@ -3241,7 +4608,7 @@ class AsyncSandboxes(_AsyncResource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> None:
-        """Write a file into the sandbox.
+        """Write a file into the sandbox. The same as ``files.upload``.
 
         Args:
             sandbox_id: The sandbox id.
@@ -3259,8 +4626,9 @@ class AsyncSandboxes(_AsyncResource):
         Raises:
             MeadowError: ``data`` could not be read. The cause is on ``raw_error``.
         """
-        call = ops.sandboxes_upload_file(sandbox_id, path=path, data=data, archive=archive, timeout=timeout)
-        await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+        await self.files(sandbox_id).upload(
+            path, data, archive=archive, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+        )
 
     async def download_file(
         self,
@@ -3272,7 +4640,7 @@ class AsyncSandboxes(_AsyncResource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> bytes:
-        """Read a file from the sandbox into memory.
+        """Read a file from the sandbox into memory. The same as ``files.download``.
 
         Args:
             sandbox_id: The sandbox id.
@@ -3291,8 +4659,9 @@ class AsyncSandboxes(_AsyncResource):
             ResponseTooLargeError: the file is larger than the client's
                 ``max_download_bytes``. Use ``download_file_to`` for a large file.
         """
-        call = ops.sandboxes_download_file(sandbox_id, path=path, archive=archive, timeout=timeout)
-        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+        return await self.files(sandbox_id).download(
+            path, archive=archive, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+        )
 
     async def download_file_to(
         self,
@@ -3305,7 +4674,8 @@ class AsyncSandboxes(_AsyncResource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> int:
-        """Write a file from the sandbox to a binary file object, chunk by chunk.
+        """Write a file from the sandbox to a binary file object, chunk by
+        chunk. The same as ``files.download_to``.
 
         The file is never held in memory whole. A short write is retried with
         the rest of the chunk.
@@ -3335,16 +4705,33 @@ class AsyncSandboxes(_AsyncResource):
             with open("results.tar", "wb") as out:
                 await client.sandboxes.download_file_to(sandbox_id, "/work", out, archive="tar")
         """
-        call = ops.sandboxes_download_file(sandbox_id, path=path, archive=archive, timeout=timeout, stream=True)
-        response = await self._client._send(call, max_retries=max_retries, extra_headers=extra_headers)
-        written = 0
-        try:
-            async for chunk in _body_chunks(response, limit=self._client.max_download_bytes, deadline=None):
-                _write_all(destination, chunk)
-                written += len(chunk)
-        finally:
-            await _close_quietly(response)
-        return written
+        return await self.files(sandbox_id).download_to(
+            path, destination, archive=archive, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    def files(self, sandbox_id: str) -> AsyncSandboxFiles:
+        """The files of a sandbox you hold only the id of; the same as
+        ``sandbox.files`` on a handle. Sends nothing.
+
+        Args:
+            sandbox_id: The sandbox id.
+
+        Returns:
+            The sandbox's file calls.
+        """
+        return AsyncSandboxFiles(self._client, sandbox_id)
+
+    def ports(self, sandbox_id: str) -> AsyncSandboxPorts:
+        """The ports of a sandbox you hold only the id of; the same as
+        ``sandbox.ports`` on a handle, with no list of opened ports. Sends nothing.
+
+        Args:
+            sandbox_id: The sandbox id.
+
+        Returns:
+            The sandbox's port calls.
+        """
+        return AsyncSandboxPorts(self._client, sandbox_id)
 
 
 def _write_all(destination: Any, chunk: bytes) -> None:
@@ -3361,6 +4748,35 @@ def _write_all(destination: Any, chunk: bytes) -> None:
         if not isinstance(count, int) or isinstance(count, bool) or count <= 0:
             raise MeadowError("the download destination made no progress; the download is incomplete")
         view = view[count:]
+
+
+async def _pass_output(
+    event: ExecEvent,
+    callbacks: Mapping[str, Callable[[str], Any] | None],
+    kept: dict[str, list[str]] | None,
+) -> None:
+    """Give a ``stdout`` or ``stderr`` event's text to its callback, and keep
+    it in ``kept`` when that is not None."""
+    if event.event not in ("stdout", "stderr") or not isinstance(event.data, str):
+        return
+    if kept is not None:
+        kept[event.event].append(event.data)
+    callback = callbacks.get(event.event)
+    if callback is not None:
+        await _call_back(callback, event.data)
+
+
+def _check_result(exit_code: Any, stdout: Any, stderr: Any, timed_out: bool, exec_id: str | None) -> None:
+    """Raise ``CommandFailedError`` for an exit code other than 0, for ``check=True``."""
+    if isinstance(exit_code, int) and not isinstance(exit_code, bool) and exit_code == 0:
+        return
+    raise CommandFailedError(
+        exit_code=exit_code if isinstance(exit_code, int) and not isinstance(exit_code, bool) else None,
+        stdout=stdout if isinstance(stdout, str) else "",
+        stderr=stderr if isinstance(stderr, str) else "",
+        timed_out=timed_out,
+        exec_id=exec_id,
+    )
 
 
 def _check_event(event: ExecEvent, client: AsyncMeadow, call: Call[Any]) -> bool:

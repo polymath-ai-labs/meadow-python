@@ -182,7 +182,8 @@ def sync_detailed(
 
     **Rules.**
 
-    - Exactly one of `image` and `image_id` is required.
+    - Send at most one of `image`, `image_id` and `snapshot_id`. With none of them, each
+      provider starts its default image, as `image` describes.
     - Unknown fields return 400, and so does a known field set to `null`. The removed
       fields `model_access`, `sandbox_access`, and `provider_options` return 400. To
       let code in the sandbox call Meadow, mint a narrow key with `POST /v1/keys`
@@ -289,7 +290,8 @@ def sync(
 
     **Rules.**
 
-    - Exactly one of `image` and `image_id` is required.
+    - Send at most one of `image`, `image_id` and `snapshot_id`. With none of them, each
+      provider starts its default image, as `image` describes.
     - Unknown fields return 400, and so does a known field set to `null`. The removed
       fields `model_access`, `sandbox_access`, and `provider_options` return 400. To
       let code in the sandbox call Meadow, mint a narrow key with `POST /v1/keys`
@@ -391,7 +393,8 @@ async def asyncio_detailed(
 
     **Rules.**
 
-    - Exactly one of `image` and `image_id` is required.
+    - Send at most one of `image`, `image_id` and `snapshot_id`. With none of them, each
+      provider starts its default image, as `image` describes.
     - Unknown fields return 400, and so does a known field set to `null`. The removed
       fields `model_access`, `sandbox_access`, and `provider_options` return 400. To
       let code in the sandbox call Meadow, mint a narrow key with `POST /v1/keys`
@@ -496,7 +499,8 @@ async def asyncio(
 
     **Rules.**
 
-    - Exactly one of `image` and `image_id` is required.
+    - Send at most one of `image`, `image_id` and `snapshot_id`. With none of them, each
+      provider starts its default image, as `image` describes.
     - Unknown fields return 400, and so does a known field set to `null`. The removed
       fields `model_access`, `sandbox_access`, and `provider_options` return 400. To
       let code in the sandbox call Meadow, mint a narrow key with `POST /v1/keys`

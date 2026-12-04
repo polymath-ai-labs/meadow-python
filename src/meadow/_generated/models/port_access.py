@@ -26,12 +26,14 @@ class PortAccess:
         headers (PortAccessHeaders | Unset): Send these with every request to `url`. Empty when the provider needs none.
         expires_at (datetime.datetime | None | Unset): When the URL and headers stop working. Null when the provider
             gives no expiry.
+        public (bool | Unset): True when anyone with `url` reaches the port with no header: set only by `publishPort`.
     """
 
     port: int
     url: str = _attrs_field(repr=False)
     headers: PortAccessHeaders | Unset = _attrs_field(default=UNSET, repr=False)
     expires_at: datetime.datetime | None | Unset = UNSET
+    public: bool | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -52,6 +54,8 @@ class PortAccess:
         else:
             expires_at = self.expires_at
 
+        public = self.public
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -64,6 +68,8 @@ class PortAccess:
             field_dict["headers"] = headers
         if expires_at is not UNSET:
             field_dict["expires_at"] = expires_at
+        if public is not UNSET:
+            field_dict["public"] = public
 
         return field_dict
 
@@ -100,11 +106,14 @@ class PortAccess:
 
         expires_at = _parse_expires_at(d.pop("expires_at", UNSET))
 
+        public = d.pop("public", UNSET)
+
         port_access = cls(
             port=port,
             url=url,
             headers=headers,
             expires_at=expires_at,
+            public=public,
         )
 
         port_access.additional_properties = d

@@ -146,7 +146,9 @@ def sync_detailed(
     `registered: true`. The same references always give the same image `id` within
     a project, and a repeated call returns it with 200. A sandbox from a registered
     image runs only on the providers it names. Deleting it deletes only Meadow's
-    record: Meadow did not make the provider's image, so it never deletes it.
+    record: Meadow did not make the provider's image, so it never deletes it. An
+    E2B `provider_image_ref` with a `:tag` or `:build_id` suffix returns 403
+    `feature_disabled` while `e2b-template-management` is off.
 
     Rules:
 
@@ -161,8 +163,8 @@ def sync_detailed(
     - `rebuild: true` builds again and keeps the same `id`. The previous build's
       vendor image is removed, unless a sandbox created from this image is still
       `creating`, `running`, or `terminating`.
-    - Daytona does not support `registry_auth`. A build that sends it fails on
-      Daytona.
+    - Daytona does not support `registry_auth` on a build. A build that sends it
+      fails on Daytona.
     - A sandbox from `image_id` gets the size it asks for on both vendors. Daytona
       fixes resources on a snapshot, so Meadow keeps one Daytona snapshot per image
       and size, and the first sandbox of a new size waits for that snapshot to be
@@ -251,7 +253,9 @@ def sync(
     `registered: true`. The same references always give the same image `id` within
     a project, and a repeated call returns it with 200. A sandbox from a registered
     image runs only on the providers it names. Deleting it deletes only Meadow's
-    record: Meadow did not make the provider's image, so it never deletes it.
+    record: Meadow did not make the provider's image, so it never deletes it. An
+    E2B `provider_image_ref` with a `:tag` or `:build_id` suffix returns 403
+    `feature_disabled` while `e2b-template-management` is off.
 
     Rules:
 
@@ -266,8 +270,8 @@ def sync(
     - `rebuild: true` builds again and keeps the same `id`. The previous build's
       vendor image is removed, unless a sandbox created from this image is still
       `creating`, `running`, or `terminating`.
-    - Daytona does not support `registry_auth`. A build that sends it fails on
-      Daytona.
+    - Daytona does not support `registry_auth` on a build. A build that sends it
+      fails on Daytona.
     - A sandbox from `image_id` gets the size it asks for on both vendors. Daytona
       fixes resources on a snapshot, so Meadow keeps one Daytona snapshot per image
       and size, and the first sandbox of a new size waits for that snapshot to be
@@ -351,7 +355,9 @@ async def asyncio_detailed(
     `registered: true`. The same references always give the same image `id` within
     a project, and a repeated call returns it with 200. A sandbox from a registered
     image runs only on the providers it names. Deleting it deletes only Meadow's
-    record: Meadow did not make the provider's image, so it never deletes it.
+    record: Meadow did not make the provider's image, so it never deletes it. An
+    E2B `provider_image_ref` with a `:tag` or `:build_id` suffix returns 403
+    `feature_disabled` while `e2b-template-management` is off.
 
     Rules:
 
@@ -366,8 +372,8 @@ async def asyncio_detailed(
     - `rebuild: true` builds again and keeps the same `id`. The previous build's
       vendor image is removed, unless a sandbox created from this image is still
       `creating`, `running`, or `terminating`.
-    - Daytona does not support `registry_auth`. A build that sends it fails on
-      Daytona.
+    - Daytona does not support `registry_auth` on a build. A build that sends it
+      fails on Daytona.
     - A sandbox from `image_id` gets the size it asks for on both vendors. Daytona
       fixes resources on a snapshot, so Meadow keeps one Daytona snapshot per image
       and size, and the first sandbox of a new size waits for that snapshot to be
@@ -454,7 +460,9 @@ async def asyncio(
     `registered: true`. The same references always give the same image `id` within
     a project, and a repeated call returns it with 200. A sandbox from a registered
     image runs only on the providers it names. Deleting it deletes only Meadow's
-    record: Meadow did not make the provider's image, so it never deletes it.
+    record: Meadow did not make the provider's image, so it never deletes it. An
+    E2B `provider_image_ref` with a `:tag` or `:build_id` suffix returns 403
+    `feature_disabled` while `e2b-template-management` is off.
 
     Rules:
 
@@ -469,8 +477,8 @@ async def asyncio(
     - `rebuild: true` builds again and keeps the same `id`. The previous build's
       vendor image is removed, unless a sandbox created from this image is still
       `creating`, `running`, or `terminating`.
-    - Daytona does not support `registry_auth`. A build that sends it fails on
-      Daytona.
+    - Daytona does not support `registry_auth` on a build. A build that sends it
+      fails on Daytona.
     - A sandbox from `image_id` gets the size it asks for on both vendors. Daytona
       fixes resources on a snapshot, so Meadow keeps one Daytona snapshot per image
       and size, and the first sandbox of a new size waits for that snapshot to be

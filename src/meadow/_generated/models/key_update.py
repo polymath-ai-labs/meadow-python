@@ -41,6 +41,9 @@ class KeyUpdate:
             it. See `default_output_cap` on `POST /v1/keys`. A call already running keeps the cap it was sent with.
         max_egress_gb (float | None | Unset): The new egress cap per sandbox, in GB. Null removes it. See
             `max_egress_gb` on `POST /v1/keys`. Running sandboxes of the key get the new cap at their next reading.
+        zdr (bool | Unset): The key's own zero data retention setting. See `zdr` on `POST /v1/keys`. False does not turn
+            off ZDR the key inherits from a key above it or from its project. Each change is in the audit log with the value
+            before and after.
         limit_reset (KeyLimitReset | None | Unset): When the counters reset. Null means no reset. See `limit_reset` on
             `POST /v1/keys`.
         allowed_models (list[str] | None | Unset): The new list of models the key may call, written as on `POST
@@ -64,6 +67,7 @@ class KeyUpdate:
     max_sandboxes: int | None | Unset = UNSET
     default_output_cap: int | None | Unset = UNSET
     max_egress_gb: float | None | Unset = UNSET
+    zdr: bool | Unset = UNSET
     limit_reset: KeyLimitReset | None | Unset = UNSET
     allowed_models: list[str] | None | Unset = UNSET
     allowed_providers: list[KeyAllowedProvider] | None | Unset = UNSET
@@ -123,6 +127,8 @@ class KeyUpdate:
             max_egress_gb = UNSET
         else:
             max_egress_gb = self.max_egress_gb
+
+        zdr = self.zdr
 
         limit_reset: None | str | Unset
         if isinstance(self.limit_reset, Unset):
@@ -186,6 +192,8 @@ class KeyUpdate:
             field_dict["default_output_cap"] = default_output_cap
         if max_egress_gb is not UNSET:
             field_dict["max_egress_gb"] = max_egress_gb
+        if zdr is not UNSET:
+            field_dict["zdr"] = zdr
         if limit_reset is not UNSET:
             field_dict["limit_reset"] = limit_reset
         if allowed_models is not UNSET:
@@ -283,6 +291,8 @@ class KeyUpdate:
 
         max_egress_gb = _parse_max_egress_gb(d.pop("max_egress_gb", UNSET))
 
+        zdr = d.pop("zdr", UNSET)
+
         def _parse_limit_reset(data: object) -> KeyLimitReset | None | Unset:
             if data is None:
                 return data
@@ -373,6 +383,7 @@ class KeyUpdate:
             max_sandboxes=max_sandboxes,
             default_output_cap=default_output_cap,
             max_egress_gb=max_egress_gb,
+            zdr=zdr,
             limit_reset=limit_reset,
             allowed_models=allowed_models,
             allowed_providers=allowed_providers,

@@ -7,20 +7,26 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..models.agent import Agent
+from ..models.sandbox_create_architecture import SandboxCreateArchitecture
 from ..models.sandbox_create_isolation import SandboxCreateIsolation
 from ..models.sandbox_create_os import SandboxCreateOs
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
+    from ..models.bucket_mount import BucketMount
+    from ..models.registry_auth import RegistryAuth
     from ..models.resources import Resources
     from ..models.sandbox_create_env import SandboxCreateEnv
     from ..models.sandbox_create_gpu import SandboxCreateGpu
     from ..models.sandbox_create_labels import SandboxCreateLabels
     from ..models.sandbox_create_network import SandboxCreateNetwork
-    from ..models.sandbox_create_registry_auth import SandboxCreateRegistryAuth
     from ..models.sandbox_create_reservation import SandboxCreateReservation
     from ..models.sandbox_routing import SandboxRouting
+    from ..models.sandbox_sidecar_create import SandboxSidecarCreate
+    from ..models.sandbox_sidecar_proxy import SandboxSidecarProxy
+    from ..models.snapshot_mount import SnapshotMount
     from ..models.volume_mount import VolumeMount
+    from ..models.workload_identity_request import WorkloadIdentityRequest
 
 
 T = TypeVar("T", bound="SandboxCreate")
@@ -48,9 +54,8 @@ class SandboxCreate:
                 `python:3.12-slim` on Modal, Vercel's managed
                 `vcr.vercel.com/vercel/sandbox/universal:latest` on Vercel and
                 `blaxel/base-image:latest` on Blaxel and `instabox/agent-browser:latest`
-                (InstaBox's default template) on InstaBox. E2B has no default image
-                in Meadow yet and is skipped with an `unsupported` attempt. The sandbox's `image` says which image it got. An
-                empty
+                (InstaBox's default template) on InstaBox, and `e2b/base` (E2B's base
+                template) on E2B. The sandbox's `image` says which image it got. An empty
                 string returns 400.
             image_id (str | Unset): An image built with `POST /v1/images`. Providers where its build is `ready` start
                 at once. A provider with no build yet builds it first, which counts toward
@@ -63,13 +68,35 @@ class SandboxCreate:
                 `detail` says `provider built a copy of the image for this size`. Later
                 sandboxes of that size start at once. A size Daytona cannot serve skips
                 Daytona with an `unsupported` attempt that carries Daytona's reason.
-            registry_auth (SandboxCreateRegistryAuth | Unset): Login for a private `image`. Both fields are required when it
-                is sent. Needs `image`, and cannot be combined with `image_id` or a Meadow image id in `image`. Daytona does not
-                support it and is skipped. To give the login once, build the image with `POST /v1/images` and its own
-                `registry_auth`, then start sandboxes from the image id.
+            registry_auth (RegistryAuth | Unset): Login for a private registry image. On `POST /v1/sandboxes` it needs
+                `image`, and
+                cannot be combined with `image_id` or a Meadow image id in `image`. On
+                `POST /v1/images` it is the login for the Dockerfile's base image.
+
+                Meadow passes the login to the provider for this create or build only and never
+                stores it after that. While the create or build is queued, it is kept encrypted
+                and erased when it ends, whether it succeeded or failed. It is never returned,
+                logged or kept with an `Idempotency-Key`.
+
+                `type` picks the form:
+
+                - `basic` (the default): `username` and `password`. E2B and Modal.
+                - `aws_ecr`: `aws_access_key_id`, `aws_secret_access_key` and `aws_region`, for
+                  a private Amazon ECR image. E2B and Modal.
+                - `gcp_artifact`: `gcp_service_account_json`, for a Google Artifact Registry or
+                  Container Registry image. E2B and Modal.
+
+                `aws_ecr` and `gcp_artifact` answer 403 `feature_disabled` while the
+                `sandbox-registry-auth` feature is off for the account. A provider that does
+                not take the form is skipped. Daytona takes no `registry_auth` and is skipped:
+                it pulls private images only through registries added to the Daytona
+                organization, which every create in the organization can use. Add the
+                registry there and send no `registry_auth`.
             resources (Resources | Unset): The size of the sandbox. Unknown fields return 400.
             env (SandboxCreateEnv | Unset): Environment variables for every command in the sandbox. Keys must not be empty.
                 Values are never returned by the API.
+                Meadow does not set `MEADOW_BASE_URL` or `MEADOW_API_KEY` in a sandbox: to let code in it call Meadow, mint a
+                narrow key with `POST /v1/keys` and pass both here.
             timeout_seconds (int | Unset): Longest lifetime, in seconds, from 1 to 86400 (24 hours). The sandbox is
                 terminated when it passes. Meadow enforces this itself. Where the provider
                 has its own lifetime setting, Meadow sets that too, so the sandbox still ends
@@ -129,6 +156,48 @@ class SandboxCreate:
                 longest, so creates spread across that person's sign-ins. A `codex` sign-in is always named
                 `default`. Returns 400 `parameter_invalid` when the project has no sign-in
                 with this name, and when `agent` is left out.
+            private_network_id (str | Unset): A network of the key's project (`POST /v1/networks`) for the sandbox to join.
+                The route keeps only the network's provider, pinned to the network's provider
+                key; a route that leaves no provider returns 400 `no_eligible_provider`. An id
+                of another project, or of a deleted network, returns 404. Returns 409 when the
+                sandbox's `max_egress_gb` differs from that of a live member, or when a live
+                member reached its `max_egress_gb`, so no member can send its traffic out
+                through another. With `count` above 1, every copy joins. The sandbox leaves
+                the network when it ends or fails. Behind the `sandbox-private-network`
+                feature flag: while it is off, sending it returns 403 `feature_disabled`.
+            egress_secrets (list[str] | Unset): Names of the project's egress secrets (`PUT /v1/egress-secrets/{name}`). The
+                provider adds each secret's header to the sandbox's outbound HTTPS requests to
+                the secret's hosts, outside the sandbox, so the value never enters it. Asks for
+                the `egress_secrets` capability, so the route keeps only providers that list it.
+                Needs the `egress_secrets` scope, which a key gets only when its mint names it;
+                an API key may name only a secret stored with `keys_may_use: true`. Returns 400
+                when a name is not stored, when two secrets set one header on one host, with
+                `network.block_all`, with `allow_cidrs` and no `allow_domains`, and when
+                `allow_domains` leaves out a secret's host. The network rules of such a sandbox
+                cannot change later, except on E2B while the `sandbox-egress-secrets-extras`
+                flag is on (see `PATCH /v1/sandboxes/{sandbox_id}`). Behind the
+                `sandbox-egress-secrets` feature flag: while it is off, sending it returns 403
+                `feature_disabled`. Modal serves it only where the
+                `sandbox-egress-secrets-extras` flag is also on, and not with
+                `capabilities: ["memory_snapshot"]`: Meadow stores each value as a Modal Secret
+                named after the sandbox in the key's Modal environment, and deletes it when it
+                deletes the sandbox.
+            workload_identity (WorkloadIdentityRequest | Unset): Ask the provider for an identity token that code in the
+                sandbox can exchange for
+                cloud credentials, such as with AWS `AssumeRoleWithWebIdentity`. Send exactly one
+                of `modal_oidc` and `tokens`. Needs the `workload_identity` key scope (403
+                `scope_missing` without it) and an entry in the `allowed_workload_identities` of
+                the provider key the create uses (403 `workload_identity_not_allowed` outside
+                it). The route keeps only the provider that issues the asked kind of token. Meadow
+                never sees, stores, logs or returns a token or its claims. A sandbox with workload
+                identity cannot be snapshotted or forked, and a create with it cannot ask for
+                `always_on` or `memory_snapshot` or send `snapshot_id` (400). Two Meadow projects that use one provider key get
+                tokens a cloud trust policy cannot tell
+                apart, and credentials exchanged from a token can outlive the sandbox. No provider
+                lists the `workload_identity` capability yet: it is built but not live-tested.
+                Behind the feature flag `sandbox-workload-identity`, off by default: while it is
+                off, a create or route dry run that sends this field returns 403
+                `feature_disabled`.
             network (SandboxCreateNetwork | Unset): Outbound network rules. Left out, outbound traffic is open. `block_all`
                 cannot be combined with the allow lists. On Modal `block_all` also blocks
                 inbound connections, so Modal is skipped for `block_all` with `ports` or
@@ -148,15 +217,17 @@ class SandboxCreate:
             webhook_url (str | Unset): Where to send this sandbox's status events. Must be `https`, and its host must
                 resolve now, only to public addresses. Left out, the project's `webhook_url` is used.
             gpu (SandboxCreateGpu | str | Unset): The GPUs to attach. A string such as `H100` means one GPU of that type. An
-                object is the same as `resources.gpu`. When both are sent they must ask for the
-                same types in the same order and the same count, or the call returns 400
-                `parameter_invalid`. The sandbox returns the GPUs in both `gpu` and
-                `resources.gpu`.
+                object is the same as `resources.gpu`, except that its `type` may also be one
+                string, which means a list of that one name: `{"type": "H100", "count": 2}`.
+                When both are sent they must ask for the same types in the same order and the
+                same count, or the call returns 400 `parameter_invalid`. The sandbox returns
+                the GPUs in both `gpu` and `resources.gpu`.
             os (SandboxCreateOs | Unset): The guest operating system. `linux` is the default of every provider.
-                `macos` runs on Daytona only where the `sandbox-macos` feature flag is on, else
-                it returns 403 `feature_disabled`; and only with
-                `reservation.accept_minimum_charge: true`, because each such create buys a Mac
-                for at least 24 hours (see `reservation`). `windows` leaves no provider and
+                `macos` runs on Daytona where the `sandbox-macos` feature flag is on, and on
+                InstaBox where the `sandbox-macos-instabox` feature flag is on; with neither it
+                returns 403 `feature_disabled`. It runs only with
+                `reservation.accept_minimum_charge: true`, because each such create may buy a
+                Mac for at least 24 hours (see `reservation`). `windows` leaves no provider and
                 returns 400 `no_eligible_provider`.
             reservation (SandboxCreateReservation | Unset): Only with `os: "macos"`; with any other `os` the call returns
                 400
@@ -168,6 +239,49 @@ class SandboxCreate:
                 period's price against the key's limit and hard budgets, so a key with less
                 room left is refused with 402 before anything is bought. A macOS create takes
                 `count` 1 only.
+            persistent (bool | Unset): Only with `os: "macos"`, where the `sandbox-macos-persistent` feature flag is
+                on (403 `feature_disabled` while it is off). `true` keeps the Mac sandbox's
+                disk after its Mac reservation ends or it is paused, for at most
+                `max_storage_days`, so `POST /v1/sandboxes/{sandbox_id}/resume` can start it
+                again on a Mac. Needs `accept_storage_billing: true`. A project holds at most
+                2 persistent Mac sandboxes whose disk is not deleted (409
+                `persistent_mac_limit`). The create holds the disk's price for
+                `max_storage_days` (`persistent_disk_gib_hour` in `GET /v1/pricing` x disk
+                GiB x 24 x days). While no Daytona bill has confirmed that rate, a key with
+                a dollar limit, a key under one, or a project under a hard budget gets 403
+                `key_spend_price_unknown` and nothing is called. A persistent sandbox
+                cannot be snapshotted, forked or exported when it had Meadow keys put in it
+                (`agent`, `model_access`, `sandbox_access`) or mounted provider secrets.
+                 Default: False.
+            accept_storage_billing (bool | Unset): Only with `persistent: true`, which needs it `true`: accepts that Daytona
+                bills the kept disk for as long as it is kept, also while the sandbox is
+                stopped, until the disk is deleted.
+            max_storage_days (int | Unset): Only with `persistent: true`. How many days after the create the disk may
+                be kept. Meadow sends `sandbox.storage_expiring` 3 days and 1 day before
+                the deadline. At the deadline the sandbox can no longer start and its
+                `persistent_storage.state` becomes `storage_expired` (webhook
+                `sandbox.storage_expired`), or it is deleted when
+                `auto_delete_on_storage_expiry` is `true`.
+                 Default: 7.
+            auto_delete_on_storage_expiry (bool | Unset): Only with `persistent: true`. `true` deletes the sandbox and its
+                disk at the
+                `max_storage_days` deadline. Left `false`, the disk is kept and still
+                billed past the deadline until you delete the sandbox, so no data is lost
+                by surprise.
+                 Default: False.
+            command (list[str] | Unset): Startup entrypoint command argv for the sandbox, overriding the image
+                default. Supported on Modal; other providers are excluded from the route
+                with reason `missing_capability`. Behind the `sandbox-start-command`
+                feature flag.
+            workdir (str | Unset): Default working directory for the sandbox at create. Supported on Modal;
+                other providers are excluded from the route with reason
+                `missing_capability`. Behind the `sandbox-start-command` feature flag.
+            architecture (SandboxCreateArchitecture | Unset): CPU architecture for the sandbox: `amd64` (default) or
+                `arm64`. When
+                `arm64` is requested, providers that do not support `arm64` are excluded
+                from the route with reason `missing_capability`. On Vercel, `arm64` is in
+                beta and runs only in `iad1` (billed at `amd64` rates). Behind the
+                `sandbox-architecture` feature flag.
             isolation (SandboxCreateIsolation | Unset): The weakest isolation the sandbox may get, ordered `container`,
                 `gvisor`, `vm`.
                 A provider configuration below it is left out, with reason `isolation`.
@@ -177,18 +291,86 @@ class SandboxCreate:
                 `gvisor`, which leaves Modal out. With a GPU in the request, a configuration
                 with no GPU types is left out. Left out, each provider uses its default
                 configuration.
+            region (str | Unset): Keep only providers whose configuration lists this region in `regions` of
+                `GET /v1/providers`, and start the sandbox there. The name is the provider's
+                own: `eu` is Daytona's Europe target and Modal's European Economic Area region,
+                `fra1` is Vercel's Frankfurt, `eu-fra-1` is Blaxel's Frankfurt. Meadow maps no
+                name to another provider's, so a provider that does not use the name is left
+                out with reason `region`. So is a provider whose `provider.options` names
+                another region, a GPU create on Daytona (Daytona runs GPUs in its own `earth`
+                region), and a `memory_snapshot` create on Modal with a narrow region. On Modal a region raises the
+                price 1.15 to 1.75 times, and the create holds 1.75 times. Vercel may start a
+                sandbox in a failover region the project names; Meadow then deletes it and
+                records a `no_capacity` attempt. A create that mounts a bound Vercel drive and
+                names a region other than the drive's returns 400 `parameter_invalid` with
+                `param` `region`, where the `sandbox-volume-extras` feature flag is on. Where the
+                `sandbox-region` feature flag is off it returns 403 `feature_disabled`.
             volumes (list[VolumeMount] | Unset): Volumes to mount, at most 8. A volume bound to a provider keeps the create
                 on
                 that provider and key. Every unbound volume in the request is bound to one
                 provider and key, the one the create picks, in one step before any sandbox
                 starts, so every copy of a `count` batch mounts the same volumes. A volume
                 bound elsewhere leaves that provider out with reason `volume_on_other_provider`.
+            bucket_mounts (list[BucketMount] | Unset): Cloud storage buckets (S3, R2 or Google Cloud Storage) to mount, at
+                most 8.
+                Each bucket must be in the `allowed_provider_buckets` of the provider key the
+                create uses, or the create returns 403 `provider_bucket_not_allowed`; a
+                read-write mount needs an entry with `read_write: true`. The credentials come
+                from a named provider secret, which must be in the key's
+                `allowed_provider_secrets`. Needs the `bucket_mounts` capability, which no
+                provider lists yet: Modal's support is built but not tested against a real
+                bucket, so a create with `bucket_mounts` finds no provider. Behind the feature
+                flag `bucket-mounts`, off by default: while it is off, a create or route dry run
+                that sends it gets 403 `feature_disabled`.
+            sidecars (list[SandboxSidecarCreate] | Unset): Up to 8 containers to run beside the sandbox's main one, on
+                Modal. They start
+                once the main container runs, before the sandbox reads `running`; a sidecar
+                Modal refuses fails the create and deletes the sandbox. They end with it.
+
+                Each sidecar needs egress rules no broader than the sandbox's `network`. A
+                sidecar that sends none is refused while the sandbox's network is open, and
+                gets no external egress when it is restricted.
+
+                A sidecar can reach the main container over Modal's internal bridge, so
+                sidecars are refused with `agent`, `model_access`, `sandbox_access` and
+                `ports`, with the `desktop`, `desktop_stream`, `always_on`, `pause`,
+                `memory_pause`, `snapshot`, `memory_snapshot` and `fork` capabilities, and
+                while the project, the key or a key above it sets `max_egress_gb`. A sandbox
+                with sidecars cannot be snapshotted, forked or given new network rules.
+
+                The create holds each sidecar's `hold` at Modal's list rate on top of the
+                main container's, for the whole lifetime. A key with a dollar limit, or a
+                project under a hard budget, must send `hold` on every sidecar, or the create
+                returns 403 `key_spend_price_unknown`. On the `vm` runtime each sidecar needs
+                `hold.memory_mb`, and `memory_mb` must leave at least 1024 MB for the main
+                container.
+
+                Needs the `sidecars` capability. Behind the `modal-sidecars` feature flag, off
+                by default: while it is off, a create that sends `sidecars` gets 403
+                `feature_disabled`.
+            proxy_traffic_via_sidecar (SandboxSidecarProxy | Unset): Send the main container's outbound TCP/443 traffic
+                through one sidecar. The
+                sidecar sees every such connection. Refused with `agent`, `model_access`,
+                `sandbox_access`, `egress_secrets` and `network.block_all`. While the sidecar
+                does not run, that traffic fails.
             snapshot_id (str | Unset): Start from a snapshot taken with `POST /v1/sandboxes/{sandbox_id}/snapshot`,
                 instead of `image` or `image_id`. The create runs only on the snapshot's
                 provider and key. The snapshot must be `ready`. Resources left out are the
                 snapshot's. On Daytona, and for a memory snapshot on Modal, different
                 resources return 400. Other providers leave the route with reason
-                `snapshot_on_other_provider`.
+                `snapshot_on_other_provider`. A directory snapshot returns 400: mount it with
+                `snapshot_mounts`.
+            snapshot_mounts (list[SnapshotMount] | Unset): Directory snapshots to mount into the sandbox, at most 8. Each is
+                a `ready`
+                snapshot taken with `path`. Meadow mounts them once the sandbox starts and
+                before it reads `running`; a mount that fails ends that create attempt and
+                deletes its sandbox. All of them must be on one provider and key, and the
+                create runs only there. Only Modal mounts them: other providers leave the route
+                with reason `missing_capability`, and a route that names another key leaves
+                the provider out with reason `snapshot_mount_on_other_key`. Not with a memory
+                `snapshot_id`. Behind the feature flag `modal-image-mounts`, off by default:
+                while it is off, a create or route dry run that sends `snapshot_mounts` gets 403
+                `feature_disabled`.
             count (int | Unset): How many sandboxes to start from this request, from 1 to 20. Above 1 the answer
                 is a batch (`object: list`): one entry per copy, in order, each with its sandbox
                 or the error that kept it from being created. Each copy is its own sandbox.
@@ -215,8 +397,20 @@ class SandboxCreate:
                 available yet (see Known limits). `desktop` routes the create to Daytona.
                 `desktop_stream` does too, where the `desktop-stream` feature flag is on; where it
                 is off, asking for it returns 403 `feature_disabled`.
+                `metrics` and `logs` keep the configurations where `GET .../metrics` and
+                `GET .../logs` ran live; each needs its feature flag (`sandbox-metrics`,
+                `sandbox-logs`) on, and returns 403 `feature_disabled` otherwise.
                 Meadow does not check the image at create: the desktop routes say what an
                 image lacks on first use.
+
+                `code_interpreter` routes the create to E2B or Daytona, for
+                `POST /v1/sandboxes/{sandbox_id}/code`, where the `sandbox-code-interpreter`
+                feature flag is on (403 `feature_disabled` otherwise). On E2B, a create with it
+                and no `image` starts from E2B's code-interpreter template, and the sandbox's
+                `image` reads `e2b/code-interpreter-v1`; an `image`, `image_id` or
+                `snapshot_id`, or `pause` without `memory_pause`, skips E2B. The exception is
+                `image: "e2b/base"`, which starts the same template; the sandbox's `image` then
+                reads `e2b/base`. It holds and costs what any sandbox of its size does.
 
                 `always_on` asks for a sandbox with no end time. Leave `timeout_seconds` out.
                 Only Daytona lists it. The project must allow it with
@@ -229,12 +423,21 @@ class SandboxCreate:
                 is revoked, expired or disabled, Meadow pauses the sandbox (or ends it on a
                 provider that cannot pause) and says why in `status_reason`. `model_access`
                 and `sandbox_access` cannot be combined with it yet.
+
+                `egress_secrets` asks for a provider that adds a stored header value to
+                outbound HTTPS outside the sandbox. A create that sends `egress_secrets` asks
+                for it already.
+
+                `extend_lifetime` routes the create to a configuration whose sandboxes can
+                get a longer `timeout_seconds` later with `PATCH /v1/sandboxes/{sandbox_id}`.
+                Where the `sandbox-extend-lifetime` feature is off, asking for it returns
+                403 `feature_disabled`.
     """
 
     name: str | Unset = UNSET
     image: str | Unset = UNSET
     image_id: str | Unset = UNSET
-    registry_auth: SandboxCreateRegistryAuth | Unset = UNSET
+    registry_auth: RegistryAuth | Unset = UNSET
     resources: Resources | Unset = UNSET
     env: SandboxCreateEnv | Unset = _attrs_field(default=UNSET, repr=False)
     timeout_seconds: int | Unset = 3600
@@ -243,6 +446,9 @@ class SandboxCreate:
     ssh: bool | Unset = False
     agent: Agent | Unset = UNSET
     agent_sign_in: str | Unset = UNSET
+    private_network_id: str | Unset = UNSET
+    egress_secrets: list[str] | Unset = UNSET
+    workload_identity: WorkloadIdentityRequest | Unset = UNSET
     network: SandboxCreateNetwork | Unset = UNSET
     provider: SandboxRouting | Unset = UNSET
     labels: SandboxCreateLabels | Unset = UNSET
@@ -250,9 +456,21 @@ class SandboxCreate:
     gpu: SandboxCreateGpu | str | Unset = UNSET
     os: SandboxCreateOs | Unset = UNSET
     reservation: SandboxCreateReservation | Unset = UNSET
+    persistent: bool | Unset = False
+    accept_storage_billing: bool | Unset = UNSET
+    max_storage_days: int | Unset = 7
+    auto_delete_on_storage_expiry: bool | Unset = False
+    command: list[str] | Unset = UNSET
+    workdir: str | Unset = UNSET
+    architecture: SandboxCreateArchitecture | Unset = UNSET
     isolation: SandboxCreateIsolation | Unset = UNSET
+    region: str | Unset = UNSET
     volumes: list[VolumeMount] | Unset = UNSET
+    bucket_mounts: list[BucketMount] | Unset = UNSET
+    sidecars: list[SandboxSidecarCreate] | Unset = UNSET
+    proxy_traffic_via_sidecar: SandboxSidecarProxy | Unset = UNSET
     snapshot_id: str | Unset = UNSET
+    snapshot_mounts: list[SnapshotMount] | Unset = UNSET
     count: int | Unset = 1
     capabilities: list[str] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -295,6 +513,16 @@ class SandboxCreate:
 
         agent_sign_in = self.agent_sign_in
 
+        private_network_id = self.private_network_id
+
+        egress_secrets: list[str] | Unset = UNSET
+        if not isinstance(self.egress_secrets, Unset):
+            egress_secrets = self.egress_secrets
+
+        workload_identity: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.workload_identity, Unset):
+            workload_identity = self.workload_identity.to_dict()
+
         network: dict[str, Any] | Unset = UNSET
         if not isinstance(self.network, Unset):
             network = self.network.to_dict()
@@ -325,9 +553,29 @@ class SandboxCreate:
         if not isinstance(self.reservation, Unset):
             reservation = self.reservation.to_dict()
 
+        persistent = self.persistent
+
+        accept_storage_billing = self.accept_storage_billing
+
+        max_storage_days = self.max_storage_days
+
+        auto_delete_on_storage_expiry = self.auto_delete_on_storage_expiry
+
+        command: list[str] | Unset = UNSET
+        if not isinstance(self.command, Unset):
+            command = self.command
+
+        workdir = self.workdir
+
+        architecture: str | Unset = UNSET
+        if not isinstance(self.architecture, Unset):
+            architecture = self.architecture.value
+
         isolation: str | Unset = UNSET
         if not isinstance(self.isolation, Unset):
             isolation = self.isolation.value
+
+        region = self.region
 
         volumes: list[dict[str, Any]] | Unset = UNSET
         if not isinstance(self.volumes, Unset):
@@ -336,7 +584,32 @@ class SandboxCreate:
                 volumes_item = volumes_item_data.to_dict()
                 volumes.append(volumes_item)
 
+        bucket_mounts: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.bucket_mounts, Unset):
+            bucket_mounts = []
+            for bucket_mounts_item_data in self.bucket_mounts:
+                bucket_mounts_item = bucket_mounts_item_data.to_dict()
+                bucket_mounts.append(bucket_mounts_item)
+
+        sidecars: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.sidecars, Unset):
+            sidecars = []
+            for sidecars_item_data in self.sidecars:
+                sidecars_item = sidecars_item_data.to_dict()
+                sidecars.append(sidecars_item)
+
+        proxy_traffic_via_sidecar: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.proxy_traffic_via_sidecar, Unset):
+            proxy_traffic_via_sidecar = self.proxy_traffic_via_sidecar.to_dict()
+
         snapshot_id = self.snapshot_id
+
+        snapshot_mounts: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.snapshot_mounts, Unset):
+            snapshot_mounts = []
+            for snapshot_mounts_item_data in self.snapshot_mounts:
+                snapshot_mounts_item = snapshot_mounts_item_data.to_dict()
+                snapshot_mounts.append(snapshot_mounts_item)
 
         count = self.count
 
@@ -371,6 +644,12 @@ class SandboxCreate:
             field_dict["agent"] = agent
         if agent_sign_in is not UNSET:
             field_dict["agent_sign_in"] = agent_sign_in
+        if private_network_id is not UNSET:
+            field_dict["private_network_id"] = private_network_id
+        if egress_secrets is not UNSET:
+            field_dict["egress_secrets"] = egress_secrets
+        if workload_identity is not UNSET:
+            field_dict["workload_identity"] = workload_identity
         if network is not UNSET:
             field_dict["network"] = network
         if provider is not UNSET:
@@ -385,12 +664,36 @@ class SandboxCreate:
             field_dict["os"] = os
         if reservation is not UNSET:
             field_dict["reservation"] = reservation
+        if persistent is not UNSET:
+            field_dict["persistent"] = persistent
+        if accept_storage_billing is not UNSET:
+            field_dict["accept_storage_billing"] = accept_storage_billing
+        if max_storage_days is not UNSET:
+            field_dict["max_storage_days"] = max_storage_days
+        if auto_delete_on_storage_expiry is not UNSET:
+            field_dict["auto_delete_on_storage_expiry"] = auto_delete_on_storage_expiry
+        if command is not UNSET:
+            field_dict["command"] = command
+        if workdir is not UNSET:
+            field_dict["workdir"] = workdir
+        if architecture is not UNSET:
+            field_dict["architecture"] = architecture
         if isolation is not UNSET:
             field_dict["isolation"] = isolation
+        if region is not UNSET:
+            field_dict["region"] = region
         if volumes is not UNSET:
             field_dict["volumes"] = volumes
+        if bucket_mounts is not UNSET:
+            field_dict["bucket_mounts"] = bucket_mounts
+        if sidecars is not UNSET:
+            field_dict["sidecars"] = sidecars
+        if proxy_traffic_via_sidecar is not UNSET:
+            field_dict["proxy_traffic_via_sidecar"] = proxy_traffic_via_sidecar
         if snapshot_id is not UNSET:
             field_dict["snapshot_id"] = snapshot_id
+        if snapshot_mounts is not UNSET:
+            field_dict["snapshot_mounts"] = snapshot_mounts
         if count is not UNSET:
             field_dict["count"] = count
         if capabilities is not UNSET:
@@ -400,15 +703,20 @@ class SandboxCreate:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.bucket_mount import BucketMount  # noqa: PLC0415
+        from ..models.registry_auth import RegistryAuth  # noqa: PLC0415
         from ..models.resources import Resources  # noqa: PLC0415
         from ..models.sandbox_create_env import SandboxCreateEnv  # noqa: PLC0415
         from ..models.sandbox_create_gpu import SandboxCreateGpu  # noqa: PLC0415
         from ..models.sandbox_create_labels import SandboxCreateLabels  # noqa: PLC0415
         from ..models.sandbox_create_network import SandboxCreateNetwork  # noqa: PLC0415
-        from ..models.sandbox_create_registry_auth import SandboxCreateRegistryAuth  # noqa: PLC0415
         from ..models.sandbox_create_reservation import SandboxCreateReservation  # noqa: PLC0415
         from ..models.sandbox_routing import SandboxRouting  # noqa: PLC0415
+        from ..models.sandbox_sidecar_create import SandboxSidecarCreate  # noqa: PLC0415
+        from ..models.sandbox_sidecar_proxy import SandboxSidecarProxy  # noqa: PLC0415
+        from ..models.snapshot_mount import SnapshotMount  # noqa: PLC0415
         from ..models.volume_mount import VolumeMount  # noqa: PLC0415
+        from ..models.workload_identity_request import WorkloadIdentityRequest  # noqa: PLC0415
 
         d = dict(src_dict)
         name = d.pop("name", UNSET)
@@ -418,11 +726,11 @@ class SandboxCreate:
         image_id = d.pop("image_id", UNSET)
 
         _registry_auth = d.pop("registry_auth", UNSET)
-        registry_auth: SandboxCreateRegistryAuth | Unset
+        registry_auth: RegistryAuth | Unset
         if isinstance(_registry_auth, Unset):
             registry_auth = UNSET
         else:
-            registry_auth = SandboxCreateRegistryAuth.from_dict(_registry_auth)
+            registry_auth = RegistryAuth.from_dict(_registry_auth)
 
         _resources = d.pop("resources", UNSET)
         resources: Resources | Unset
@@ -454,6 +762,17 @@ class SandboxCreate:
             agent = Agent(_agent)
 
         agent_sign_in = d.pop("agent_sign_in", UNSET)
+
+        private_network_id = d.pop("private_network_id", UNSET)
+
+        egress_secrets = cast(list[str], d.pop("egress_secrets", UNSET))
+
+        _workload_identity = d.pop("workload_identity", UNSET)
+        workload_identity: WorkloadIdentityRequest | Unset
+        if isinstance(_workload_identity, Unset):
+            workload_identity = UNSET
+        else:
+            workload_identity = WorkloadIdentityRequest.from_dict(_workload_identity)
 
         _network = d.pop("network", UNSET)
         network: SandboxCreateNetwork | Unset
@@ -507,12 +826,33 @@ class SandboxCreate:
         else:
             reservation = SandboxCreateReservation.from_dict(_reservation)
 
+        persistent = d.pop("persistent", UNSET)
+
+        accept_storage_billing = d.pop("accept_storage_billing", UNSET)
+
+        max_storage_days = d.pop("max_storage_days", UNSET)
+
+        auto_delete_on_storage_expiry = d.pop("auto_delete_on_storage_expiry", UNSET)
+
+        command = cast(list[str], d.pop("command", UNSET))
+
+        workdir = d.pop("workdir", UNSET)
+
+        _architecture = d.pop("architecture", UNSET)
+        architecture: SandboxCreateArchitecture | Unset
+        if isinstance(_architecture, Unset):
+            architecture = UNSET
+        else:
+            architecture = SandboxCreateArchitecture(_architecture)
+
         _isolation = d.pop("isolation", UNSET)
         isolation: SandboxCreateIsolation | Unset
         if isinstance(_isolation, Unset):
             isolation = UNSET
         else:
             isolation = SandboxCreateIsolation(_isolation)
+
+        region = d.pop("region", UNSET)
 
         _volumes = d.pop("volumes", UNSET)
         volumes: list[VolumeMount] | Unset = UNSET
@@ -523,7 +863,41 @@ class SandboxCreate:
 
                 volumes.append(volumes_item)
 
+        _bucket_mounts = d.pop("bucket_mounts", UNSET)
+        bucket_mounts: list[BucketMount] | Unset = UNSET
+        if _bucket_mounts is not UNSET:
+            bucket_mounts = []
+            for bucket_mounts_item_data in _bucket_mounts:
+                bucket_mounts_item = BucketMount.from_dict(bucket_mounts_item_data)
+
+                bucket_mounts.append(bucket_mounts_item)
+
+        _sidecars = d.pop("sidecars", UNSET)
+        sidecars: list[SandboxSidecarCreate] | Unset = UNSET
+        if _sidecars is not UNSET:
+            sidecars = []
+            for sidecars_item_data in _sidecars:
+                sidecars_item = SandboxSidecarCreate.from_dict(sidecars_item_data)
+
+                sidecars.append(sidecars_item)
+
+        _proxy_traffic_via_sidecar = d.pop("proxy_traffic_via_sidecar", UNSET)
+        proxy_traffic_via_sidecar: SandboxSidecarProxy | Unset
+        if isinstance(_proxy_traffic_via_sidecar, Unset):
+            proxy_traffic_via_sidecar = UNSET
+        else:
+            proxy_traffic_via_sidecar = SandboxSidecarProxy.from_dict(_proxy_traffic_via_sidecar)
+
         snapshot_id = d.pop("snapshot_id", UNSET)
+
+        _snapshot_mounts = d.pop("snapshot_mounts", UNSET)
+        snapshot_mounts: list[SnapshotMount] | Unset = UNSET
+        if _snapshot_mounts is not UNSET:
+            snapshot_mounts = []
+            for snapshot_mounts_item_data in _snapshot_mounts:
+                snapshot_mounts_item = SnapshotMount.from_dict(snapshot_mounts_item_data)
+
+                snapshot_mounts.append(snapshot_mounts_item)
 
         count = d.pop("count", UNSET)
 
@@ -542,6 +916,9 @@ class SandboxCreate:
             ssh=ssh,
             agent=agent,
             agent_sign_in=agent_sign_in,
+            private_network_id=private_network_id,
+            egress_secrets=egress_secrets,
+            workload_identity=workload_identity,
             network=network,
             provider=provider,
             labels=labels,
@@ -549,9 +926,21 @@ class SandboxCreate:
             gpu=gpu,
             os=os,
             reservation=reservation,
+            persistent=persistent,
+            accept_storage_billing=accept_storage_billing,
+            max_storage_days=max_storage_days,
+            auto_delete_on_storage_expiry=auto_delete_on_storage_expiry,
+            command=command,
+            workdir=workdir,
+            architecture=architecture,
             isolation=isolation,
+            region=region,
             volumes=volumes,
+            bucket_mounts=bucket_mounts,
+            sidecars=sidecars,
+            proxy_traffic_via_sidecar=proxy_traffic_via_sidecar,
             snapshot_id=snapshot_id,
+            snapshot_mounts=snapshot_mounts,
             count=count,
             capabilities=capabilities,
         )

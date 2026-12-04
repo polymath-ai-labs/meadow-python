@@ -1,8 +1,11 @@
-"""The server-sent events of a streamed command (``POST .../exec`` with ``stream``).
+"""The server-sent events of a streamed command (``POST .../exec`` with
+``stream``) and of a file watch (``GET .../files/watch``).
 
 ``ExecStreamParser`` turns the raw body into ``ExecEvent`` objects: it splits
 the bytes into lines (``LineReader``), the lines into events
-(``SSEDecoder``), and keeps the event types the API defines.
+(``SSEDecoder``), and keeps the event types the API defines. A file watch
+uses the same parser with its own event types, and turns each event into a
+``FileWatchEvent``.
 """
 
 from __future__ import annotations
@@ -17,6 +20,8 @@ MAX_LINE = 1 << 20
 # The largest event of the stream (the sum of its data lines), in bytes.
 MAX_EVENT = 4 << 20
 KNOWN_EVENTS = frozenset({"stdout", "stderr", "exit", "error"})
+WATCH_EVENTS = frozenset({"ready", "created", "modified", "deleted", "end", "error"})
+WATCH_CHANGES = frozenset({"created", "modified", "deleted"})
 
 
 class StreamTooLarge(ValueError):
@@ -99,6 +104,50 @@ class ExecEvent:
         return bool(isinstance(self.data, dict) and self.data.get("timed_out"))
 
 
+@dataclass(frozen=True)
+class FileWatchEvent:
+    """One event of a file watch (``sandbox.files.watch``), with the API's names.
+
+    Attributes:
+        event: ``ready`` (the watch started), ``created``, ``modified`` or
+            ``deleted`` (an entry of the directory changed), or ``end`` (the
+            watch ended; ``reason`` says why).
+        data: The event's JSON object as a dict.
+
+    ``repr()`` shows the event type only: a path can be private.
+
+    Example::
+
+        for change in sandbox.files.watch("/tmp/project"):
+            if change.entry is not None:
+                print(change.event, change.entry.path)
+    """
+
+    event: str
+    data: Any = field(repr=False)
+
+    def __repr__(self) -> str:
+        return f"FileWatchEvent(event={self.event!r})"
+
+    @property
+    def entry(self) -> Any:
+        """The changed entry as a ``meadow.types.FileEntry`` on a ``created``,
+        ``modified`` or ``deleted`` event, else None. A ``deleted`` entry is
+        as it was last read."""
+        if self.event not in WATCH_CHANGES or not isinstance(self.data, dict):
+            return None
+        from ._generated.models import FileEntry
+
+        return FileEntry.from_dict(self.data)
+
+    @property
+    def reason(self) -> str | None:
+        """Why the watch ended on the ``end`` event (``idle_timeout``,
+        ``max_duration`` or ``sandbox_stopped``), else None."""
+        value = self.data.get("reason") if self.event == "end" and isinstance(self.data, dict) else None
+        return value if isinstance(value, str) else None
+
+
 class SSEDecoder:
     """Turns lines of a ``text/event-stream`` body into events, by the WHATWG
     rules: ``event:`` and ``data:`` fields, a blank line ends an event, and a
@@ -151,9 +200,10 @@ class ExecStreamParser:
     or an event over its limit.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, known: frozenset[str] = KNOWN_EVENTS) -> None:
         self._lines = LineReader()
         self._decoder = SSEDecoder()
+        self._kinds = known
 
     def feed(self, chunk: bytes) -> Iterator[ExecEvent]:
         """Yield each event that ``chunk`` completes."""
@@ -162,10 +212,10 @@ class ExecStreamParser:
     def finish(self) -> Iterator[ExecEvent]:
         """Yield the events left when the body ended without a blank line."""
         yield from self._known(self._lines.flush())
-        yield from (event for event in self._decoder.flush() if event.event in KNOWN_EVENTS)
+        yield from (event for event in self._decoder.flush() if event.event in self._kinds)
 
     def _known(self, lines: Iterable[str]) -> Iterator[ExecEvent]:
         for line in lines:
             for event in self._decoder.feed(line):
-                if event.event in KNOWN_EVENTS:
+                if event.event in self._kinds:
                     yield event
