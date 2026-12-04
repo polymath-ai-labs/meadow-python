@@ -18,10 +18,18 @@ base URL (``client.models.openai_base_url()`` and the like) and your Meadow key.
 from ._async_api import (
     DEFAULT_BASE_URL,
     AsyncCursorPage,
+    AsyncDesktopAccessibility,
+    AsyncDesktopRecordings,
     AsyncMeadow,
+    AsyncMetrics,
     AsyncSandbox,
+    AsyncSandboxCode,
+    AsyncSandboxDesktop,
     AsyncSandboxFiles,
+    AsyncSandboxLogs,
+    AsyncSandboxMounts,
     AsyncSandboxPorts,
+    AsyncSidecars,
 )
 from ._exceptions import (
     APIConnectionError,
@@ -46,8 +54,22 @@ from ._exceptions import (
     UnprocessableEntityError,
 )
 from ._operations import NOT_GIVEN, NotGiven
-from ._streaming import ExecEvent, FileWatchEvent
-from ._sync_api import Meadow, Sandbox, SandboxFiles, SandboxPorts, SyncCursorPage
+from ._streaming import CodeRunEvent, ExecEvent, FileWatchEvent
+from ._sync_api import (
+    DesktopAccessibility,
+    DesktopRecordings,
+    Meadow,
+    Metrics,
+    Sandbox,
+    SandboxCode,
+    SandboxDesktop,
+    SandboxFiles,
+    SandboxLogs,
+    SandboxMounts,
+    SandboxPorts,
+    Sidecars,
+    SyncCursorPage,
+)
 from ._version import __version__
 
 __all__ = [
@@ -61,10 +83,27 @@ __all__ = [
     "AsyncSandboxFiles",
     "SandboxPorts",
     "AsyncSandboxPorts",
+    "SandboxCode",
+    "AsyncSandboxCode",
+    "SandboxDesktop",
+    "AsyncSandboxDesktop",
+    "DesktopAccessibility",
+    "AsyncDesktopAccessibility",
+    "DesktopRecordings",
+    "AsyncDesktopRecordings",
+    "Sidecars",
+    "AsyncSidecars",
+    "SandboxMounts",
+    "AsyncSandboxMounts",
+    "SandboxLogs",
+    "AsyncSandboxLogs",
+    "Metrics",
+    "AsyncMetrics",
     "SyncCursorPage",
     "AsyncCursorPage",
     "ExecEvent",
     "FileWatchEvent",
+    "CodeRunEvent",
     "NOT_GIVEN",
     "NotGiven",
     "MeadowError",

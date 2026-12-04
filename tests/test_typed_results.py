@@ -145,7 +145,7 @@ def test_public_methods_name_their_types() -> None:
     for client_class in (meadow.Meadow, meadow.AsyncMeadow):
         client = client_class(api_key=API_KEY)
         groups = [group for name, group in vars(client).items() if hasattr(group, "_client")]
-        assert len(groups) == 17
+        assert len(groups) == 22
         for resource in map(type, groups):
             for name, fn in inspect.getmembers(resource, inspect.isfunction):
                 if name.startswith("_"):

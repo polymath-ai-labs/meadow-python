@@ -26,7 +26,7 @@ class MCPGatewayToken:
 
     object_: MCPGatewayTokenObject
     sandbox_id: str
-    url: str
+    url: str = _attrs_field(repr=False)
     token: str = _attrs_field(repr=False)
     mcp_servers: list[str]
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)

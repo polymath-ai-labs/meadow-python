@@ -11,6 +11,7 @@ Made from the Meadow API spec at commit cf15c35f47a5bb09c1deb8871c0845f0854f8667
 - `sandbox.ports` is now the ports group (`get`, `publish`, `unpublish`, `list_for_exec`). It still acts as the list of ports opened at create: it iterates, indexes, has a length, supports `in` and compares equal to a list. When the API leaves `ports` out it is an empty list; the raw value, `UNSET` in that case, is `sandbox.ports.opened`.
 - `providers.list()` and `providers.get()` read a provider with no `configurations`, and a list with no `capabilities`, as empty lists. Before, an answer that left one of them out failed to parse.
 - `str()` of an API error ends with `hint: ...` and `docs: ...` when the answer has them.
+- `sandbox.sidecars` is now the sidecars group (see Added). What the sandbox declared at create, which `sandbox.sidecars` returned before, is `sandbox.sidecars.declared`.
 
 ### Added
 
@@ -22,12 +23,22 @@ Made from the Meadow API spec at commit cf15c35f47a5bb09c1deb8871c0845f0854f8667
 - `on_stdout=` and `on_stderr=` on `exec_stream` and `exec`. With them `exec` streams the command and still returns the whole result. With `AsyncMeadow` a callback may be a coroutine function.
 - `hint` and `docs_url` on `APIStatusError`, from the API's error body. Both are None when the answer has none, and `docs_url` is kept only when it is a plain `https` link.
 - `sandboxes.revoke_ssh_access(sandbox_id)` revokes the SSH credentials a sandbox gave out. It is behind the `sandbox-ssh-providers` flag, which may be off for your account.
-- Sandbox handle properties for the new fields: `provider_secrets`, `bucket_mounts`, `workload_identity`, `sidecars`, `mcp_servers` and `persistent_storage`.
+- Sandbox handle properties for the new fields: `provider_secrets`, `bucket_mounts`, `workload_identity`, `mcp_servers` and `persistent_storage`.
 - The types of the new spec, in `meadow.types`.
-
-### Not yet wrapped
-
-- The spec at this commit has operations with no SDK method yet, among them sandbox forks, recovery, sidecars, code contexts, desktop recordings and accessibility calls, logs and metrics, networks, egress and MCP secrets, provider templates, image build logs and E2B webhooks. `tests/test_coverage.py` lists each one in `GAPS`.
+- `sandbox.code`, and `client.sandboxes.code(sandbox_id)`: `run`, `run_stream`, `list_contexts`, `delete_context` and `restart_context`, for a sandbox created with `capabilities=["code_interpreter"]`. `run_stream` yields the new `meadow.CodeRunEvent`, with `text`, `result` (a `CodeResult`) and `error` (a `CodeError`). Behind the `sandbox-code-interpreter` and `sandbox-code-extras` flags.
+- `sandbox.desktop`, and `client.sandboxes.desktop(sandbox_id)`: `get_info` and `list_windows`; `desktop.accessibility` with `get_tree`, `find` and `run_action`; and `desktop.recordings` with `list`, `start`, `stop`, `delete`, `download` and `download_to`. Behind the `desktop-extras` and `desktop-recordings` flags.
+- `sandbox.sidecars`, and `client.sandboxes.sidecars(sandbox_id)`: `list`, `start`, `get`, `terminate`, `exec`, `read_file` and `write_file`. `exec` refuses a command given as a string. Behind the `modal-sidecars` flag.
+- `sandbox.mounts` with `add(path, snapshot_id=)` and `remove(path)` (`modal-runtime-mount` flag), `sandbox.logs.list(...)`, a page you can iterate across pages (`sandbox-logs` flag), and `sandbox.metrics.get(start=, end=)` (`sandbox-metrics` flag). Each is on `client.sandboxes` by id too.
+- `fork(count=, name=, labels=, volumes=, resources=, wait=)` on the handle and on `client.sandboxes` copies a running sandbox and returns a sandbox handle for each fork. It sends an `Idempotency-Key`, and raises `SandboxFailedError` with `started_sandbox_ids` when a fork fails. `recover()` asks the provider to recover a sandbox and returns the handle. Behind the `sandbox-fork` and `sandbox-recover` flags.
+- `attach_exec(exec_id, mode=)` returns a single-use ticket to attach to a command's terminal (`sandbox-pty` flag), and `exec_background` takes `tty`, `cols` and `rows`. `create_mcp_token()` returns an E2B sandbox's MCP gateway URL and token (`e2b-mcp-gateway` flag). `reload_volumes()` reloads mounted volumes (`volume-reload` flag). All are on the handle and on `client.sandboxes`.
+- `ttl_seconds=` on `create_ssh_access`, behind the `sandbox-ssh-providers` flag. Left out, no body is sent, as before. `create_ssh_access` and `revoke_ssh_access` are on the sandbox handle too.
+- `private_network_id`, `egress_secrets`, `sidecars`, `proxy_traffic_via_sidecar` and `snapshot_mounts` on `sandboxes.create`.
+- `client.networks` with `create`, `list`, `get` and `delete`, for private networks (`sandbox-private-network` flag).
+- `client.egress_secrets` and `client.mcp_secrets`, each with `list`, `set` and `delete`. A value is never returned, and stays out of errors and reprs. `mcp_secrets` is behind the `e2b-mcp-gateway` flag.
+- `client.e2b_webhooks` with `list`, `create` and `delete`, for receivers of E2B's lifecycle webhooks. `create` returns the signing secret once; its repr hides it.
+- `client.provider_templates` with `list`, `cleanup`, `list_tags`, `assign_tags` and `delete_tags` (`e2b-template-management` flag).
+- `providers.get_account(provider, region=, start=, end=)` (`provider-account-facts` flag), `images.get_build_logs(image_id, provider, limit=)` (`image-build-logs` flag), `volumes.fork(volume_id, name=)` (`sandbox-volume-advanced` flag), and `provider_keys.set_zdr` and `delete_zdr` for a named key's zero data retention statement (`zero-data-retention` flag).
+- Reprs hide an attach `ticket`, an MCP gateway's `url` (its `token` was already hidden), log and build log `message`s, the code sent to run, a code run's results and error text, and an accessibility node's `value` and the `value` an action sets.
 
 ## [0.2.0] - 2026-12-04
 

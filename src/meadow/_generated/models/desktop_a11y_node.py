@@ -38,7 +38,7 @@ class DesktopA11YNode:
     bounds: DesktopA11YBounds
     actions: list[str] | Unset = UNSET
     description: str | Unset = UNSET
-    value: None | str | Unset = UNSET
+    value: None | str | Unset = _attrs_field(default=UNSET, repr=False)
     value_truncated: bool | Unset = UNSET
     children: list[DesktopA11YNode] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)

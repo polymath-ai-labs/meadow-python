@@ -34,7 +34,7 @@ class ExecAttach:
     exec_id: str
     mode: ExecAttachMode
     websocket_url: str
-    ticket: str
+    ticket: str = _attrs_field(repr=False)
     ticket_expires_at: datetime.datetime
     expires_at: datetime.datetime
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)

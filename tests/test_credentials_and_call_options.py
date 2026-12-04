@@ -284,7 +284,19 @@ def _public_methods() -> list[tuple[str, Any]]:
 
 
 # Methods that send no request, so they take no per-call options.
-SENDS_NOTHING = {"files", "ports", "openai_base_url", "anthropic_base_url", "google_base_url"}
+SENDS_NOTHING = {
+    "files",
+    "ports",
+    "code",
+    "desktop",
+    "sidecars",
+    "mounts",
+    "logs",
+    "metrics",
+    "openai_base_url",
+    "anthropic_base_url",
+    "google_base_url",
+}
 
 
 def test_every_public_method_takes_max_retries_and_extra_headers() -> None:

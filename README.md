@@ -341,6 +341,38 @@ with Meadow() as client:
 
 `get(port)` returns the port's `url` and the `headers` to send with each request; they grant access, so do not log them. `publish(port, ttl_seconds=, cors_origins=)` makes a port public, behind the `sandbox-public-ports` flag (off by default, and it may be off for your account), and `unpublish(port)` makes it private again. `list_for_exec(exec_id)` lists the ports a background command listens on. `sandbox.ports.opened` is the raw list, or `UNSET` when the API left it out. `client.sandboxes.ports(sandbox_id)` gives the same calls from an id.
 
+## Code, logs and metrics
+
+A sandbox created with `capabilities=["code_interpreter"]` (E2B and Daytona) runs code in a kept interpreter: variables and imports stay for the next call. `sandbox.logs` reads the provider's log, and `sandbox.metrics` one sample of CPU, memory and disk use:
+
+```python
+from meadow import Meadow
+
+with Meadow() as client:
+    with client.sandboxes.create(capabilities=["code_interpreter"], wait=True) as sandbox:
+        print(sandbox.code.run("2 + 2").results[0].text)
+        for line in sandbox.logs.list(limit=50):
+            print(line.timestamp, line.message)
+        print(sandbox.metrics.get().cpu.used_percent)
+```
+
+`code.run_stream(code)` yields `meadow.CodeRunEvent`s (`stdout`, `stderr`, `result`, `error`, `done`) as the code prints. `code.run(..., new_context=True)` makes a context and returns its `context_id`; `list_contexts`, `delete_context` and `restart_context` manage them. A log page holds at most `limit` lines; iterating it reads the next pages, and `next_cursor` reads on later from the last line.
+
+The sandbox has more groups, each also on `client.sandboxes` by id (`client.sandboxes.sidecars(sandbox_id)`):
+
+| Group | Methods |
+| --- | --- |
+| `sandbox.code` | `run`, `run_stream`, `list_contexts`, `delete_context`, `restart_context` |
+| `sandbox.desktop` | `get_info`, `list_windows`; `desktop.accessibility`: `get_tree`, `find`, `run_action`; `desktop.recordings`: `list`, `start`, `stop`, `delete`, `download`, `download_to` |
+| `sandbox.sidecars` | `list`, `start`, `get`, `terminate`, `exec`, `read_file`, `write_file`, and `declared`, what the sandbox declared at create |
+| `sandbox.mounts` | `add`, `remove` |
+| `sandbox.logs` | `list` |
+| `sandbox.metrics` | `get` |
+
+On the handle and on `client.sandboxes` there are also `fork(count=...)`, which copies a running sandbox and returns a handle for each fork; `recover()`, which asks the provider to recover a sandbox from an error state; `attach_exec(exec_id)`, a single-use ticket to attach to the terminal of a command started with `exec_background(..., tty=True)`; `create_mcp_token()`, the URL and token of an E2B sandbox's MCP gateway; `reload_volumes()`; and `create_ssh_access(ttl_seconds=)` and `revoke_ssh_access()`. `create` takes `private_network_id` (from `client.networks`), `egress_secrets` (names from `client.egress_secrets`), `sidecars`, `proxy_traffic_via_sidecar` and `snapshot_mounts`.
+
+Most of these calls are behind feature flags that are off by default, and each may be off for your account: then it raises `meadow.FeatureDisabledError` with the flag in `err.feature`, such as `sandbox-code-interpreter`, `sandbox-logs`, `sandbox-metrics`, `sandbox-fork`, `modal-sidecars` or `desktop-recordings`. Each method's docstring names its flag. A provider that cannot do a call raises `meadow.BadRequestError` with code `unsupported`.
+
 ## Models
 
 Model calls go through the official SDKs. `client.models` gives each SDK's base URL from the client's `base_url`, and lists the models your key can reach:
@@ -511,17 +543,23 @@ with Meadow() as client:
 
 | Group | Methods |
 | --- | --- |
-| `client.sandboxes` | `create`, `create_batch`, `preview_route`, `get`, `list`, `update`, `delete`, `wait_running`, `pause`, `resume`, `snapshot`, `exec`, `exec_background`, `exec_stream`, `get_exec`, `wait_exec`, `kill_exec`, `write_stdin`, `upload_file`, `download_file`, `download_file_to`, `get_port_access`, `create_ssh_access`, `revoke_ssh_access`, `get_desktop_screen`, `get_desktop_stream`, `send_desktop_input`, `files`, `ports` |
+| `client.sandboxes` | `create`, `create_batch`, `preview_route`, `get`, `list`, `update`, `delete`, `wait_running`, `pause`, `resume`, `recover`, `fork`, `snapshot`, `exec`, `exec_background`, `exec_stream`, `get_exec`, `wait_exec`, `kill_exec`, `write_stdin`, `attach_exec`, `upload_file`, `download_file`, `download_file_to`, `get_port_access`, `create_ssh_access`, `revoke_ssh_access`, `create_mcp_token`, `reload_volumes`, `get_desktop_screen`, `get_desktop_stream`, `send_desktop_input`, `files`, `ports`, `code`, `desktop`, `sidecars`, `mounts`, `logs`, `metrics` |
 | `sandbox.files` | `read`, `read_text`, `write`, `upload`, `download`, `download_to`, `list`, `stat`, `exists`, `mkdir`, `move`, `copy`, `delete`, `chmod`, `set_permissions`, `symlink`, `search`, `search_contents`, `find`, `replace`, `read_many`, `write_many`, `sign_link`, `revoke_links`, `watch` |
 | `sandbox.ports` | `get`, `publish`, `unpublish`, `list_for_exec` |
+| `sandbox.code`, `desktop`, `sidecars`, `mounts`, `logs`, `metrics` | See [Code, logs and metrics](#code-logs-and-metrics) |
 | `client.models` | `list`, `get`, `list_gemini`, `get_gemini`, `openai_base_url`, `anthropic_base_url`, `google_base_url` |
 | `client.snapshots` | `list`, `get`, `delete`, `wait_ready` |
-| `client.volumes` | `create`, `list`, `get`, `delete` |
-| `client.providers` | `list`, `get` |
-| `client.images` | `create`, `register`, `list`, `get`, `delete`, `create_build_context` |
+| `client.volumes` | `create`, `list`, `get`, `delete`, `fork` |
+| `client.providers` | `list`, `get`, `get_account` |
+| `client.provider_templates` | `list`, `cleanup`, `list_tags`, `assign_tags`, `delete_tags` |
+| `client.images` | `create`, `register`, `list`, `get`, `delete`, `create_build_context`, `get_build_logs` |
+| `client.networks` | `create`, `list`, `get`, `delete` |
+| `client.egress_secrets` | `list`, `set`, `delete` |
+| `client.mcp_secrets` | `list`, `set`, `delete` |
+| `client.e2b_webhooks` | `list`, `create`, `delete` |
 | `client.projects` | `create`, `list`, `get`, `update`, `delete`, `list_members`, `add_member`, `remove_member` |
 | `client.keys` | `create`, `list`, `get`, `get_current`, `update`, `revoke`, `rotate` |
-| `client.provider_keys` | `list`, `set`, `delete`, `verify`, `set_key`, `update_key`, `delete_key`, `verify_key`, `reorder`, `list_modal_environments` |
+| `client.provider_keys` | `list`, `set`, `delete`, `verify`, `set_key`, `update_key`, `delete_key`, `verify_key`, `reorder`, `list_modal_environments`, `set_zdr`, `delete_zdr` |
 | `client.agent_credentials` | `list`, `put`, `delete` |
 | `client.usage` | `get`, `list_requests`, `get_generation`, `get_pricing`, `get_retention` |
 | `client.budgets` | `get`, `set`, `delete` for the account; `get_project`, `set_project`, `delete_project` for a project |
@@ -533,7 +571,7 @@ with Meadow() as client:
 
 `sandboxes.update(sandbox_id, network=...)` replaces the network rules of a running sandbox; `network=None` opens the network. `sandboxes.preview_route(...)` takes the fields of `create` and shows where that create would go, without creating anything. Create, `create_batch` and `preview_route` also take `capabilities` (such as `["docker"]`), `isolation` (`container`, `gvisor` or `vm`), `os`, `gpu` (`"H100"` or `{"type": [...], "count": 2}`) and `provider={"order"|"only"|"ignore"|"options": ...}`. `providers.list()` shows each provider's configurations and capabilities, and whether your project has a usable key for it. `sandboxes.get_desktop_stream(sandbox_id, ttl_seconds=900, view_only=False)` returns a short-lived link to a Daytona sandbox's live desktop (`kind`, `url`, `websocket_url`, `expires_at`); anyone who holds the link can use it, so do not log it. `sandboxes.get_desktop_screen(sandbox_id)` returns a PNG of a Daytona sandbox's screen, and `send_desktop_input(sandbox_id, "click", x=..., y=...)` sends one click, drag, scroll, text or key press. `images.register(builds=[{"provider": ..., "provider_image_ref": ...}])` registers an image you already have at a provider. `keys` and `projects` take `default_output_cap`, the output token limit Meadow sends with a model call that sets none, and `max_egress_gb`, the most a sandbox may send out; projects also take `max_always_on_sandboxes`. `capabilities=["always_on"]` with no `timeout_seconds` makes a sandbox with no end time, and `os="macos"` with `reservation={"accept_minimum_charge": True}` buys a Mac on Daytona; both need their feature turned on. A sandbox shows `network_usage`, `cost.egress_cost`, `timeout_seconds`, `idle_timeout_seconds`, and for an always-on sandbox `always_on`, `status_reason` and `always_on_window`. `provider_keys.verify(provider)` checks the stored credential with the provider again. `usage.get_generation(id)` reads one model call by Meadow's request id or by the `id` in the provider's answer, in OpenRouter's generation shape: provider, model, tokens, latency and cost.
 
-The method names are the same in the Python, Node and Go SDKs, in each language's casing: `client.sandboxes.create_ssh_access` here is `client.sandboxes.createSSHAccess` in Node and `client.Sandboxes.CreateSSHAccess` in Go. A unit test, `tests/test_coverage.py`, maps each operation in the spec to its method, and names each operation that has no method yet: newer sandbox calls such as forks, sidecars, code contexts and desktop recordings, networks, egress and MCP secrets, provider templates and E2B webhooks.
+The method names are the same in the Python, Node and Go SDKs, in each language's casing: `client.sandboxes.create_ssh_access` here is `client.sandboxes.createSSHAccess` in Node and `client.Sandboxes.CreateSSHAccess` in Go. A unit test, `tests/test_coverage.py`, maps each operation in the spec to its method. Every operation has one, except those a client never calls: the health and readiness checks, the spec itself, the webhook E2B sends to Meadow, and the two browser steps of Boat's sign-in. The test names each with its reason.
 
 The files in [`examples/`](examples) run against a live Meadow. A unit test runs each of them, and every Python snippet in this README, against an in-process fake of the API.
 
@@ -541,7 +579,7 @@ The files in [`examples/`](examples) run against a live Meadow. A unit test runs
 
 - The base URL must be `https`. `http` is accepted for a loopback host (`localhost`, `127.0.0.1`, `::1`), or anywhere with `Meadow(allow_insecure_http=True)` for local development. A base URL with a user name, a password, a query or a fragment is refused. A custom HTTPS base URL receives your key: set it only to a host you trust.
 - Redirects are never followed, so a `307` or `308` cannot send your key or a request body to another host. A redirect is raised as `meadow.APIStatusError`.
-- `repr()` of the client and of the models hides the API key or session token, a new key's `secret`, a project's `webhook_secret`, an SSH `private_key` and `username`, a port's `url` and `headers`, a live desktop link's `url` and `websocket_url`, a signed file link's `url`, `ticket` and `header`, file content read or written in bulk, an egress or MCP secret's `value`, a registry `password`, stored `credentials`, an agent sign-in's `credential`, a Modal `token_id` and `token_secret`, environment maps, and command `stdout` and `stderr`. A streamed output event shows only its length. The values are still on the objects: do not log them yourself.
+- `repr()` of the client and of the models hides the API key or session token, a new key's `secret`, a project's `webhook_secret`, an SSH `private_key` and `username`, a port's `url` and `headers`, a live desktop link's `url` and `websocket_url`, a signed file link's `url`, `ticket` and `header`, file content read or written in bulk, an egress or MCP secret's `value`, an E2B webhook receiver's `secret`, a terminal attach `ticket`, an MCP gateway's `url` and `token`, the code sent to run and its results and error text, a log or build log line's `message`, an accessibility node's `value`, a registry `password`, stored `credentials`, an agent sign-in's `credential`, a Modal `token_id` and `token_secret`, environment maps, and command `stdout` and `stderr`. A streamed output event shows only its length, and a code run event only its type. The values are still on the objects: do not log them yourself.
 - An error's message holds at most 500 characters of the server's message, and `type`, `code`, `param` and `request_id` at most 128. Each is dropped unless it is a string, has your key, every string of 8 or more characters the request sent (body fields such as provider credentials and registry passwords, header and query values) and common credential shapes replaced by `[redacted]`, and has control characters escaped. A secret the request did not send is caught only when it has one of those shapes. A redirect error names only the scheme, host and port of its `location`, sanitized the same way; a location that does not parse is called unreadable. `err.body`, `err.response` and `err.headers` hold the raw response.
 - A local file that cannot be read for an upload or written for a download gives a fixed message with the cause on `err.raw_error`. A failure to close a response never replaces the error being raised.
 - A connection or timeout error names only the kind of transport error. The transport's own exception is not chained, so a traceback does not print it: read it from `err.transport_error`.

@@ -78,6 +78,9 @@ class FakeMeadow:
             ("GET", re.compile(r"/v1/sandboxes/([^/]+)/files/list"), self.list_files),
             ("POST", re.compile(r"/v1/sandboxes/([^/]+)/files/mkdir"), lambda request, sandbox_id: httpx.Response(204)),
             ("GET", re.compile(r"/v1/sandboxes/([^/]+)/ports/(\d+)"), self.get_port),
+            ("POST", re.compile(r"/v1/sandboxes/([^/]+)/code"), self.run_code),
+            ("GET", re.compile(r"/v1/sandboxes/([^/]+)/logs"), self.read_logs),
+            ("GET", re.compile(r"/v1/sandboxes/([^/]+)/metrics"), self.read_metrics),
             ("GET", re.compile(r"/v1/models"), lambda request: self.json(200, spec_example("listModels"))),
             ("GET", re.compile(r"/v1/key"), lambda request: self.json(200, KEY)),
             ("GET", re.compile(r"/v1/me"), lambda request: self.json(200, spec_example("getMe"))),
@@ -125,6 +128,35 @@ class FakeMeadow:
                 key["position"] = names.index(key["name"]) + 1
         mine = sorted((k for k in self.provider_keys if k["provider"] == provider), key=lambda k: k["position"])
         return self.json(200, {"object": "list", "has_more": False, "data": mine})
+
+    def run_code(self, request: httpx.Request, sandbox_id: str) -> httpx.Response:
+        """Answers ``2 + 2`` with 4 and anything else with the spec's example."""
+        code = json.loads(request.content)["code"]
+        result = spec_example("runSandboxCode")
+        if code.strip() == "2 + 2":
+            result = {**result, "results": [{"main": True, "text": "4"}]}
+        return self.json(200, result)
+
+    def read_logs(self, request: httpx.Request, sandbox_id: str) -> httpx.Response:
+        """One page with one line, then nothing more."""
+        line = {"timestamp": T0, "message": "sandbox started", "stream": "system", "level": None, "truncated": False}
+        page = {"object": "list", "sandbox_id": sandbox_id, "provider": "e2b", "has_more": False}
+        return self.json(200, {**page, "data": [line], "next_cursor": NEXT_CURSOR})
+
+    def read_metrics(self, request: httpx.Request, sandbox_id: str) -> httpx.Response:
+        return self.json(
+            200,
+            {
+                "object": "sandbox_metrics",
+                "sandbox_id": sandbox_id,
+                "provider": "e2b",
+                "source": "provider",
+                "sampled_at": T0,
+                "cpu": {"count": 2, "used_percent": 12.5},
+                "memory": {"used_bytes": 268435456, "total_bytes": 1073741824},
+                "disk": {"used_bytes": 1073741824, "total_bytes": 10737418240},
+            },
+        )
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         request.read()
