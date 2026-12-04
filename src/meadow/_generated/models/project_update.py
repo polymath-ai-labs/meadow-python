@@ -29,11 +29,23 @@ class ProjectUpdate:
             `project_sandbox_limit_exceeded`. While a project has a cap, its sandbox
             creates are admitted one at a time, which is a few database statements each.
             It counts sandboxes, not dollars.
+        max_always_on_sandboxes (int | Unset): The most always-on sandboxes (`capabilities: ["always_on"]`) of this
+            project
+            that may be alive at once. 0, the default, allows none: a create asking for
+            one returns 403 `project_always_on_limit_exceeded`. Raise it to let the
+            project's keys create sandboxes that cost money with no end time. They also
+            count toward `max_sandboxes`. Lowering it ends no sandbox.
+             Default: 0.
         default_output_cap (int | None | Unset): The output token cap Meadow sends on a model call made with this
             project's
             keys when the call sets none and the key has no `default_output_cap` of its
             own. Null or left out, the default, sends the call unchanged. See
             `default_output_cap` on `POST /v1/keys`.
+        max_egress_gb (float | None | Unset): The most data, in GB (10^9 bytes), one sandbox of this project may send
+            out
+            before Meadow blocks its network or ends it, for a key with no
+            `max_egress_gb` of its own or above it. Null or left out, the default, sets no cap. See
+            `max_egress_gb` on `POST /v1/keys`.
         routing (ProjectWriteRouting | Unset): Defaults for every request made with this project's keys. On update it is
             replaced as a whole.
         rotate_webhook_secret (bool | Unset): When true, replace the webhook secret. The new secret is returned once in
@@ -47,7 +59,9 @@ class ProjectUpdate:
     name: str | Unset = UNSET
     webhook_url: None | str | Unset = UNSET
     max_sandboxes: int | None | Unset = UNSET
+    max_always_on_sandboxes: int | Unset = 0
     default_output_cap: int | None | Unset = UNSET
+    max_egress_gb: float | None | Unset = UNSET
     routing: ProjectWriteRouting | Unset = UNSET
     rotate_webhook_secret: bool | Unset = UNSET
     restricted: bool | Unset = UNSET
@@ -69,11 +83,19 @@ class ProjectUpdate:
         else:
             max_sandboxes = self.max_sandboxes
 
+        max_always_on_sandboxes = self.max_always_on_sandboxes
+
         default_output_cap: int | None | Unset
         if isinstance(self.default_output_cap, Unset):
             default_output_cap = UNSET
         else:
             default_output_cap = self.default_output_cap
+
+        max_egress_gb: float | None | Unset
+        if isinstance(self.max_egress_gb, Unset):
+            max_egress_gb = UNSET
+        else:
+            max_egress_gb = self.max_egress_gb
 
         routing: dict[str, Any] | Unset = UNSET
         if not isinstance(self.routing, Unset):
@@ -92,8 +114,12 @@ class ProjectUpdate:
             field_dict["webhook_url"] = webhook_url
         if max_sandboxes is not UNSET:
             field_dict["max_sandboxes"] = max_sandboxes
+        if max_always_on_sandboxes is not UNSET:
+            field_dict["max_always_on_sandboxes"] = max_always_on_sandboxes
         if default_output_cap is not UNSET:
             field_dict["default_output_cap"] = default_output_cap
+        if max_egress_gb is not UNSET:
+            field_dict["max_egress_gb"] = max_egress_gb
         if routing is not UNSET:
             field_dict["routing"] = routing
         if rotate_webhook_secret is not UNSET:
@@ -128,6 +154,8 @@ class ProjectUpdate:
 
         max_sandboxes = _parse_max_sandboxes(d.pop("max_sandboxes", UNSET))
 
+        max_always_on_sandboxes = d.pop("max_always_on_sandboxes", UNSET)
+
         def _parse_default_output_cap(data: object) -> int | None | Unset:
             if data is None:
                 return data
@@ -136,6 +164,15 @@ class ProjectUpdate:
             return cast(int | None | Unset, data)
 
         default_output_cap = _parse_default_output_cap(d.pop("default_output_cap", UNSET))
+
+        def _parse_max_egress_gb(data: object) -> float | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(float | None | Unset, data)
+
+        max_egress_gb = _parse_max_egress_gb(d.pop("max_egress_gb", UNSET))
 
         _routing = d.pop("routing", UNSET)
         routing: ProjectWriteRouting | Unset
@@ -152,7 +189,9 @@ class ProjectUpdate:
             name=name,
             webhook_url=webhook_url,
             max_sandboxes=max_sandboxes,
+            max_always_on_sandboxes=max_always_on_sandboxes,
             default_output_cap=default_output_cap,
+            max_egress_gb=max_egress_gb,
             routing=routing,
             rotate_webhook_secret=rotate_webhook_secret,
             restricted=restricted,

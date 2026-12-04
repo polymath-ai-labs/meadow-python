@@ -6,8 +6,11 @@ from typing import TYPE_CHECKING, Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import UNSET, Unset
+
 if TYPE_CHECKING:
     from ..models.provider_configuration import ProviderConfiguration
+    from ..models.provider_egress_price import ProviderEgressPrice
 
 
 T = TypeVar("T", bound="Provider")
@@ -18,7 +21,7 @@ class Provider:
     """One sandbox provider, with each way it can run a sandbox.
 
     Attributes:
-        id (str): The provider, `daytona`, `modal`, `e2b`, `blaxel`, `vercel` or `vercel`.
+        id (str): The provider, `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect`.
         access (str): - `direct`: the key's project stores a usable key for this provider, and
               the provider bills that account.
             - `unavailable`: the project stores no usable key for it.
@@ -27,11 +30,16 @@ class Provider:
             and capabilities. A create uses the first configuration that has every
             capability it asks for and meets its `os` and `isolation`. The caller does not
             pick one by name.
+        egress (ProviderEgressPrice | Unset): What the provider lists for data a sandbox sends out, as Meadow prices it
+            for
+            `egress_cost`. Meadow takes no free allowance off, because it cannot see the
+            account's other traffic.
     """
 
     id: str
     access: str
     configurations: list[ProviderConfiguration]
+    egress: ProviderEgressPrice | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -45,6 +53,10 @@ class Provider:
             configurations_item = configurations_item_data.to_dict()
             configurations.append(configurations_item)
 
+        egress: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.egress, Unset):
+            egress = self.egress.to_dict()
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -54,12 +66,15 @@ class Provider:
                 "configurations": configurations,
             }
         )
+        if egress is not UNSET:
+            field_dict["egress"] = egress
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.provider_configuration import ProviderConfiguration  # noqa: PLC0415
+        from ..models.provider_egress_price import ProviderEgressPrice  # noqa: PLC0415
 
         d = dict(src_dict)
         id = d.pop("id")
@@ -73,10 +88,18 @@ class Provider:
 
             configurations.append(configurations_item)
 
+        _egress = d.pop("egress", UNSET)
+        egress: ProviderEgressPrice | Unset
+        if isinstance(_egress, Unset):
+            egress = UNSET
+        else:
+            egress = ProviderEgressPrice.from_dict(_egress)
+
         provider = cls(
             id=id,
             access=access,
             configurations=configurations,
+            egress=egress,
         )
 
         provider.additional_properties = d

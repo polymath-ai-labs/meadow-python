@@ -11,6 +11,7 @@ from .agent_credential_put import AgentCredentialPut
 from .attempt import Attempt
 from .attempt_outcome import AttemptOutcome
 from .attempt_reason import AttemptReason
+from .attempt_spend_code import AttemptSpendCode
 from .audit_log import AuditLog
 from .audit_log_actor import AuditLogActor
 from .audit_log_actor_api_key import AuditLogActorApiKey
@@ -36,6 +37,9 @@ from .created_key import CreatedKey
 from .desktop_input import DesktopInput
 from .desktop_input_direction import DesktopInputDirection
 from .desktop_input_type import DesktopInputType
+from .desktop_stream import DesktopStream
+from .desktop_stream_kind import DesktopStreamKind
+from .desktop_stream_object import DesktopStreamObject
 from .download_file_archive import DownloadFileArchive
 from .error import Error
 from .error_detail import ErrorDetail
@@ -78,6 +82,7 @@ from .key import Key
 from .key_allowed_provider import KeyAllowedProvider
 from .key_allowed_sandbox_provider import KeyAllowedSandboxProvider
 from .key_create import KeyCreate
+from .key_features import KeyFeatures
 from .key_limit_action import KeyLimitAction
 from .key_limit_reset import KeyLimitReset
 from .key_list import KeyList
@@ -87,6 +92,7 @@ from .key_update import KeyUpdate
 from .list_object import ListObject
 from .list_usage_requests_status import ListUsageRequestsStatus
 from .me import Me
+from .me_features import MeFeatures
 from .me_object import MeObject
 from .me_user import MeUser
 from .member import Member
@@ -134,6 +140,9 @@ from .project_write_routing_models import ProjectWriteRoutingModels
 from .project_write_routing_models_per_model import ProjectWriteRoutingModelsPerModel
 from .provider import Provider
 from .provider_configuration import ProviderConfiguration
+from .provider_configuration_network_usage import ProviderConfigurationNetworkUsage
+from .provider_egress_price import ProviderEgressPrice
+from .provider_egress_price_status import ProviderEgressPriceStatus
 from .provider_key import ProviderKey
 from .provider_key_list import ProviderKeyList
 from .provider_key_order import ProviderKeyOrder
@@ -150,6 +159,7 @@ from .retention_object import RetentionObject
 from .role import Role
 from .rotated_key import RotatedKey
 from .sandbox import Sandbox
+from .sandbox_always_on_window import SandboxAlwaysOnWindow
 from .sandbox_batch import SandboxBatch
 from .sandbox_batch_error import SandboxBatchError
 from .sandbox_batch_item import SandboxBatchItem
@@ -163,12 +173,17 @@ from .sandbox_create_labels import SandboxCreateLabels
 from .sandbox_create_network import SandboxCreateNetwork
 from .sandbox_create_os import SandboxCreateOs
 from .sandbox_create_registry_auth import SandboxCreateRegistryAuth
+from .sandbox_create_reservation import SandboxCreateReservation
+from .sandbox_egress_cap import SandboxEgressCap
+from .sandbox_egress_cap_action import SandboxEgressCapAction
 from .sandbox_event import SandboxEvent
 from .sandbox_event_type import SandboxEventType
 from .sandbox_failure_reason import SandboxFailureReason
 from .sandbox_gpu import SandboxGpu
 from .sandbox_labels import SandboxLabels
 from .sandbox_list import SandboxList
+from .sandbox_network_usage import SandboxNetworkUsage
+from .sandbox_network_usage_status import SandboxNetworkUsageStatus
 from .sandbox_provider import SandboxProvider
 from .sandbox_provider_health import SandboxProviderHealth
 from .sandbox_provider_health_state import SandboxProviderHealthState
@@ -186,6 +201,7 @@ from .sandbox_routing_options import SandboxRoutingOptions
 from .sandbox_routing_options_additional_property import SandboxRoutingOptionsAdditionalProperty
 from .sandbox_routing_sort import SandboxRoutingSort
 from .sandbox_status import SandboxStatus
+from .sandbox_status_reason import SandboxStatusReason
 from .sandbox_update import SandboxUpdate
 from .skipped_provider import SkippedProvider
 from .skipped_provider_provider import SkippedProviderProvider
@@ -235,6 +251,7 @@ __all__ = (
     "Attempt",
     "AttemptOutcome",
     "AttemptReason",
+    "AttemptSpendCode",
     "AuditLog",
     "AuditLogActor",
     "AuditLogActorApiKey",
@@ -260,6 +277,9 @@ __all__ = (
     "DesktopInput",
     "DesktopInputDirection",
     "DesktopInputType",
+    "DesktopStream",
+    "DesktopStreamKind",
+    "DesktopStreamObject",
     "DownloadFileArchive",
     "Error",
     "ErrorDetail",
@@ -302,6 +322,7 @@ __all__ = (
     "KeyAllowedProvider",
     "KeyAllowedSandboxProvider",
     "KeyCreate",
+    "KeyFeatures",
     "KeyLimitAction",
     "KeyLimitReset",
     "KeyList",
@@ -311,6 +332,7 @@ __all__ = (
     "ListObject",
     "ListUsageRequestsStatus",
     "Me",
+    "MeFeatures",
     "Member",
     "MemberList",
     "Membership",
@@ -358,6 +380,9 @@ __all__ = (
     "ProjectWriteRoutingModelsPerModel",
     "Provider",
     "ProviderConfiguration",
+    "ProviderConfigurationNetworkUsage",
+    "ProviderEgressPrice",
+    "ProviderEgressPriceStatus",
     "ProviderKey",
     "ProviderKeyList",
     "ProviderKeyOrder",
@@ -374,6 +399,7 @@ __all__ = (
     "Role",
     "RotatedKey",
     "Sandbox",
+    "SandboxAlwaysOnWindow",
     "SandboxBatch",
     "SandboxBatchError",
     "SandboxBatchItem",
@@ -387,12 +413,17 @@ __all__ = (
     "SandboxCreateNetwork",
     "SandboxCreateOs",
     "SandboxCreateRegistryAuth",
+    "SandboxCreateReservation",
+    "SandboxEgressCap",
+    "SandboxEgressCapAction",
     "SandboxEvent",
     "SandboxEventType",
     "SandboxFailureReason",
     "SandboxGpu",
     "SandboxLabels",
     "SandboxList",
+    "SandboxNetworkUsage",
+    "SandboxNetworkUsageStatus",
     "SandboxProvider",
     "SandboxProviderHealth",
     "SandboxProviderHealthState",
@@ -410,6 +441,7 @@ __all__ = (
     "SandboxRoutingOptionsAdditionalProperty",
     "SandboxRoutingSort",
     "SandboxStatus",
+    "SandboxStatusReason",
     "SandboxUpdate",
     "SkippedProvider",
     "SkippedProviderProvider",

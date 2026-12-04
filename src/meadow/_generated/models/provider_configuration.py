@@ -6,6 +6,9 @@ from typing import Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.provider_configuration_network_usage import ProviderConfigurationNetworkUsage
+from ..types import UNSET, Unset
+
 T = TypeVar("T", bound="ProviderConfiguration")
 
 
@@ -20,6 +23,18 @@ class ProviderConfiguration:
         gpus (list[str]): The GPU types it offers.
         max_timeout_seconds (int | None): The longest `timeout_seconds` it takes. Null means no limit.
         capabilities (list[str]): The capability names it has. See `capabilities` in `GET /v1/providers`.
+        reserved_period_seconds (int | None | Unset): Set when each create on this configuration buys a whole machine
+            for this many
+            seconds, charged in full even when the sandbox ends early: 86400 for Daytona
+            macOS, where Apple's licence leases a Mac for at least 24 hours. Such a
+            configuration takes a create only with its `os` and
+            `reservation.accept_minimum_charge: true`. Null for the others.
+        network_usage (ProviderConfigurationNetworkUsage | Unset): `measured`: Meadow reads a sandbox's network counters
+            on this configuration, so
+            its sandboxes show `network_usage` bytes, are charged egress and obey
+            `max_egress_gb`. Listed only after a live test sent a known number of bytes
+            out and the counters matched. `unknown`: Meadow has no figure, charges no
+            egress, and `max_egress_gb` does nothing.
     """
 
     isolation: str
@@ -27,6 +42,8 @@ class ProviderConfiguration:
     gpus: list[str]
     max_timeout_seconds: int | None
     capabilities: list[str]
+    reserved_period_seconds: int | None | Unset = UNSET
+    network_usage: ProviderConfigurationNetworkUsage | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -42,6 +59,16 @@ class ProviderConfiguration:
 
         capabilities = self.capabilities
 
+        reserved_period_seconds: int | None | Unset
+        if isinstance(self.reserved_period_seconds, Unset):
+            reserved_period_seconds = UNSET
+        else:
+            reserved_period_seconds = self.reserved_period_seconds
+
+        network_usage: str | Unset = UNSET
+        if not isinstance(self.network_usage, Unset):
+            network_usage = self.network_usage.value
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -53,6 +80,10 @@ class ProviderConfiguration:
                 "capabilities": capabilities,
             }
         )
+        if reserved_period_seconds is not UNSET:
+            field_dict["reserved_period_seconds"] = reserved_period_seconds
+        if network_usage is not UNSET:
+            field_dict["network_usage"] = network_usage
 
         return field_dict
 
@@ -74,12 +105,30 @@ class ProviderConfiguration:
 
         capabilities = cast(list[str], d.pop("capabilities"))
 
+        def _parse_reserved_period_seconds(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        reserved_period_seconds = _parse_reserved_period_seconds(d.pop("reserved_period_seconds", UNSET))
+
+        _network_usage = d.pop("network_usage", UNSET)
+        network_usage: ProviderConfigurationNetworkUsage | Unset
+        if isinstance(_network_usage, Unset):
+            network_usage = UNSET
+        else:
+            network_usage = ProviderConfigurationNetworkUsage(_network_usage)
+
         provider_configuration = cls(
             isolation=isolation,
             os=os,
             gpus=gpus,
             max_timeout_seconds=max_timeout_seconds,
             capabilities=capabilities,
+            reserved_period_seconds=reserved_period_seconds,
+            network_usage=network_usage,
         )
 
         provider_configuration.additional_properties = d

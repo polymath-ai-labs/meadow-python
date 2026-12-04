@@ -3,6 +3,7 @@ from ..open_enum import OpenStrEnum
 
 class SandboxEventType(OpenStrEnum):
     SANDBOX_CREATING = "sandbox.creating"
+    SANDBOX_EGRESS_CAP_REACHED = "sandbox.egress_cap_reached"
     SANDBOX_FAILED = "sandbox.failed"
     SANDBOX_PAUSED = "sandbox.paused"
     SANDBOX_PROVIDER_FAILED = "sandbox.provider_failed"

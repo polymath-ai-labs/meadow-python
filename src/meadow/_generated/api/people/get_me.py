@@ -61,7 +61,8 @@ def sync_detailed(
     """Get the signed-in person, their account and the invites they can accept
 
      Returns the person the session token names, their memberships, each with the
-    account name and the person's role, and the invites they can accept. Any
+    account name and the person's role, the invites they can accept, and which
+    features are on for them (`features`). Any
     signed-in person gets 200, also one who belongs to no account yet: then
     `memberships` is empty and `open_invites` lists the open invites to their email.
     Every other route answers a person in no account with 403 `no_account_access`.
@@ -102,7 +103,8 @@ def sync(
     """Get the signed-in person, their account and the invites they can accept
 
      Returns the person the session token names, their memberships, each with the
-    account name and the person's role, and the invites they can accept. Any
+    account name and the person's role, the invites they can accept, and which
+    features are on for them (`features`). Any
     signed-in person gets 200, also one who belongs to no account yet: then
     `memberships` is empty and `open_invites` lists the open invites to their email.
     Every other route answers a person in no account with 403 `no_account_access`.
@@ -139,7 +141,8 @@ async def asyncio_detailed(
     """Get the signed-in person, their account and the invites they can accept
 
      Returns the person the session token names, their memberships, each with the
-    account name and the person's role, and the invites they can accept. Any
+    account name and the person's role, the invites they can accept, and which
+    features are on for them (`features`). Any
     signed-in person gets 200, also one who belongs to no account yet: then
     `memberships` is empty and `open_invites` lists the open invites to their email.
     Every other route answers a person in no account with 403 `no_account_access`.
@@ -178,7 +181,8 @@ async def asyncio(
     """Get the signed-in person, their account and the invites they can accept
 
      Returns the person the session token names, their memberships, each with the
-    account name and the person's role, and the invites they can accept. Any
+    account name and the person's role, the invites they can accept, and which
+    features are on for them (`features`). Any
     signed-in person gets 200, also one who belongs to no account yet: then
     `memberships` is empty and `open_invites` lists the open invites to their email.
     Every other route answers a person in no account with 403 `no_account_access`.

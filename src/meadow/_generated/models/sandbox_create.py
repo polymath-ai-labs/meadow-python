@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from ..models.sandbox_create_labels import SandboxCreateLabels
     from ..models.sandbox_create_network import SandboxCreateNetwork
     from ..models.sandbox_create_registry_auth import SandboxCreateRegistryAuth
+    from ..models.sandbox_create_reservation import SandboxCreateReservation
     from ..models.sandbox_routing import SandboxRouting
     from ..models.volume_mount import VolumeMount
 
@@ -43,9 +44,13 @@ class SandboxCreate:
                 returns 400, as before.
 
                 Left out, with no `image_id` or `snapshot_id`, each provider starts its default
-                image: `daytonaio/sandbox:0.11.0` on Daytona (it has the desktop packages) and
-                `python:3.12-slim` on Modal. E2B has no default image in Meadow yet and is skipped
-                with an `unsupported` attempt. The sandbox's `image` says which image it got. An empty
+                image: `daytonaio/sandbox:0.11.0` on Daytona (it has the desktop packages),
+                `python:3.12-slim` on Modal, Vercel's managed
+                `vcr.vercel.com/vercel/sandbox/universal:latest` on Vercel and
+                `blaxel/base-image:latest` on Blaxel and `instabox/agent-browser:latest`
+                (InstaBox's default template) on InstaBox. E2B has no default image
+                in Meadow yet and is skipped with an `unsupported` attempt. The sandbox's `image` says which image it got. An
+                empty
                 string returns 400.
             image_id (str | Unset): An image built with `POST /v1/images`. Providers where its build is `ready` start
                 at once. A provider with no build yet builds it first, which counts toward
@@ -76,11 +81,20 @@ class SandboxCreate:
                 for your account is lower than `timeout_seconds` is skipped with an
                 `unsupported` attempt that says so (checked on Daytona, which reports the
                 time it will end a sandbox).
+
+                Leave it out with `capabilities: ["always_on"]`: such a sandbox has no end
+                time, and sending `timeout_seconds` with it returns 400. `null` still returns
+                400.
                  Default: 3600.
             idle_timeout_seconds (int | Unset): Terminate after this many seconds with no API call for the sandbox and no
                 background command running. At least 1. Left out, the sandbox never ends for
                 being idle. A foreground or streamed `exec` call, a file upload, and a file
                 download count as activity for as long as they are open.
+
+                With `capabilities: ["always_on"]` the idle timeout is on by default: left
+                out, it is 3600. An idle always-on sandbox is paused, not ended, on a
+                provider that can pause, and its `status_reason` reads `idle`. `0` turns the
+                idle timeout off, and is accepted only with `always_on`.
             ports (list[int] | Unset): Ports inside the sandbox to make reachable from outside. They must be listed here:
                 a port cannot be opened after create. Get the address with
                 `GET /v1/sandboxes/{sandbox_id}/ports/{port}`.
@@ -138,9 +152,22 @@ class SandboxCreate:
                 same types in the same order and the same count, or the call returns 400
                 `parameter_invalid`. The sandbox returns the GPUs in both `gpu` and
                 `resources.gpu`.
-            os (SandboxCreateOs | Unset): The guest operating system. Every provider configuration Meadow serves runs
-                `linux`, so `macos` and `windows` leave no provider and return 400
-                `no_eligible_provider`.
+            os (SandboxCreateOs | Unset): The guest operating system. `linux` is the default of every provider.
+                `macos` runs on Daytona only where the `sandbox-macos` feature flag is on, else
+                it returns 403 `feature_disabled`; and only with
+                `reservation.accept_minimum_charge: true`, because each such create buys a Mac
+                for at least 24 hours (see `reservation`). `windows` leaves no provider and
+                returns 400 `no_eligible_provider`.
+            reservation (SandboxCreateReservation | Unset): Only with `os: "macos"`; with any other `os` the call returns
+                400
+                `parameter_invalid`. A macOS create buys one Mac for one period of at least 24
+                hours, Apple's minimum lease. The provider charges the whole period when it
+                sells the Mac, even when the sandbox ends early, never starts, or is deleted
+                within the hour. Meadow buys the Mac with automatic renewal off, so the
+                reservation ends with its period and nothing renews. The create holds the whole
+                period's price against the key's limit and hard budgets, so a key with less
+                room left is refused with 402 before anything is bought. A macOS create takes
+                `count` 1 only.
             isolation (SandboxCreateIsolation | Unset): The weakest isolation the sandbox may get, ordered `container`,
                 `gvisor`, `vm`.
                 A provider configuration below it is left out, with reason `isolation`.
@@ -186,8 +213,22 @@ class SandboxCreate:
                 `ssh` also turns SSH on, as `ssh: true` does. `ports` only filters: list the
                 ports in `ports` as before. `volumes` filters providers now, and the routes that use it are not
                 available yet (see Known limits). `desktop` routes the create to Daytona.
+                `desktop_stream` does too, where the `desktop-stream` feature flag is on; where it
+                is off, asking for it returns 403 `feature_disabled`.
                 Meadow does not check the image at create: the desktop routes say what an
                 image lacks on first use.
+
+                `always_on` asks for a sandbox with no end time. Leave `timeout_seconds` out.
+                Only Daytona lists it. The project must allow it with
+                `max_always_on_sandboxes`, which is 0 until an admin raises it, and the
+                account needs the feature turned on (403 `feature_disabled` otherwise). The
+                sandbox costs money for as long as it runs or is paused, with no end:
+                Meadow holds 24 hours of its list price against the key's `limit` and the
+                hard budgets, and renews the hold about every 22 hours, charging the time it
+                ran. When the next 24 hours do not fit, or the key that created the sandbox
+                is revoked, expired or disabled, Meadow pauses the sandbox (or ends it on a
+                provider that cannot pause) and says why in `status_reason`. `model_access`
+                and `sandbox_access` cannot be combined with it yet.
     """
 
     name: str | Unset = UNSET
@@ -208,6 +249,7 @@ class SandboxCreate:
     webhook_url: str | Unset = UNSET
     gpu: SandboxCreateGpu | str | Unset = UNSET
     os: SandboxCreateOs | Unset = UNSET
+    reservation: SandboxCreateReservation | Unset = UNSET
     isolation: SandboxCreateIsolation | Unset = UNSET
     volumes: list[VolumeMount] | Unset = UNSET
     snapshot_id: str | Unset = UNSET
@@ -279,6 +321,10 @@ class SandboxCreate:
         if not isinstance(self.os, Unset):
             os = self.os.value
 
+        reservation: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.reservation, Unset):
+            reservation = self.reservation.to_dict()
+
         isolation: str | Unset = UNSET
         if not isinstance(self.isolation, Unset):
             isolation = self.isolation.value
@@ -337,6 +383,8 @@ class SandboxCreate:
             field_dict["gpu"] = gpu
         if os is not UNSET:
             field_dict["os"] = os
+        if reservation is not UNSET:
+            field_dict["reservation"] = reservation
         if isolation is not UNSET:
             field_dict["isolation"] = isolation
         if volumes is not UNSET:
@@ -358,6 +406,7 @@ class SandboxCreate:
         from ..models.sandbox_create_labels import SandboxCreateLabels  # noqa: PLC0415
         from ..models.sandbox_create_network import SandboxCreateNetwork  # noqa: PLC0415
         from ..models.sandbox_create_registry_auth import SandboxCreateRegistryAuth  # noqa: PLC0415
+        from ..models.sandbox_create_reservation import SandboxCreateReservation  # noqa: PLC0415
         from ..models.sandbox_routing import SandboxRouting  # noqa: PLC0415
         from ..models.volume_mount import VolumeMount  # noqa: PLC0415
 
@@ -451,6 +500,13 @@ class SandboxCreate:
         else:
             os = SandboxCreateOs(_os)
 
+        _reservation = d.pop("reservation", UNSET)
+        reservation: SandboxCreateReservation | Unset
+        if isinstance(_reservation, Unset):
+            reservation = UNSET
+        else:
+            reservation = SandboxCreateReservation.from_dict(_reservation)
+
         _isolation = d.pop("isolation", UNSET)
         isolation: SandboxCreateIsolation | Unset
         if isinstance(_isolation, Unset):
@@ -492,6 +548,7 @@ class SandboxCreate:
             webhook_url=webhook_url,
             gpu=gpu,
             os=os,
+            reservation=reservation,
             isolation=isolation,
             volumes=volumes,
             snapshot_id=snapshot_id,

@@ -196,9 +196,9 @@ def sync_detailed(
       `provider.options.modal.burst: true`. A size or GPU type a vendor cannot
       serve skips that vendor with an `unsupported` attempt that carries the
       reason. See `resources`.
-    - The response does not echo `image`, `image_id`, `env`,
-      `timeout_seconds`, `idle_timeout_seconds`, or `webhook_url`. Keep them on your
-      side if you need them later. `network` is returned.
+    - The response does not echo `env` or `webhook_url`. Keep them on your side if
+      you need them later. `image` (also for `image_id`), `timeout_seconds`,
+      `idle_timeout_seconds` and `network` are returned.
 
     Scope: `sandboxes`.
 
@@ -303,9 +303,9 @@ def sync(
       `provider.options.modal.burst: true`. A size or GPU type a vendor cannot
       serve skips that vendor with an `unsupported` attempt that carries the
       reason. See `resources`.
-    - The response does not echo `image`, `image_id`, `env`,
-      `timeout_seconds`, `idle_timeout_seconds`, or `webhook_url`. Keep them on your
-      side if you need them later. `network` is returned.
+    - The response does not echo `env` or `webhook_url`. Keep them on your side if
+      you need them later. `image` (also for `image_id`), `timeout_seconds`,
+      `idle_timeout_seconds` and `network` are returned.
 
     Scope: `sandboxes`.
 
@@ -405,9 +405,9 @@ async def asyncio_detailed(
       `provider.options.modal.burst: true`. A size or GPU type a vendor cannot
       serve skips that vendor with an `unsupported` attempt that carries the
       reason. See `resources`.
-    - The response does not echo `image`, `image_id`, `env`,
-      `timeout_seconds`, `idle_timeout_seconds`, or `webhook_url`. Keep them on your
-      side if you need them later. `network` is returned.
+    - The response does not echo `env` or `webhook_url`. Keep them on your side if
+      you need them later. `image` (also for `image_id`), `timeout_seconds`,
+      `idle_timeout_seconds` and `network` are returned.
 
     Scope: `sandboxes`.
 
@@ -510,9 +510,9 @@ async def asyncio(
       `provider.options.modal.burst: true`. A size or GPU type a vendor cannot
       serve skips that vendor with an `unsupported` attempt that carries the
       reason. See `resources`.
-    - The response does not echo `image`, `image_id`, `env`,
-      `timeout_seconds`, `idle_timeout_seconds`, or `webhook_url`. Keep them on your
-      side if you need them later. `network` is returned.
+    - The response does not echo `env` or `webhook_url`. Keep them on your side if
+      you need them later. `image` (also for `image_id`), `timeout_seconds`,
+      `idle_timeout_seconds` and `network` are returned.
 
     Scope: `sandboxes`.
 

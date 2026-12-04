@@ -45,6 +45,7 @@ from ._generated.models import (
     Budget,
     BuildContext,
     CreatedKey,
+    DesktopStream,
     Exec,
     ExecResult,
     Generation,
@@ -66,12 +67,15 @@ from ._generated.models import (
     Resources,
     Retention,
     RotatedKey,
+    SandboxAlwaysOnWindow,
     SandboxCost,
     SandboxFailureReason,
     SandboxGpu,
     SandboxLabels,
+    SandboxNetworkUsage,
     SandboxProvider,
     SandboxRoute,
+    SandboxStatusReason,
     SkippedProvider,
     Snapshot,
     SshAccess,
@@ -867,6 +871,39 @@ class Sandbox:
         return self.data.volumes
 
     @property
+    def timeout_seconds(self) -> int | Unset:
+        """The longest lifetime in seconds: what the create sent, or 3600. Left
+        out on an always-on sandbox."""
+        return self.data.timeout_seconds
+
+    @property
+    def idle_timeout_seconds(self) -> int | None | Unset:
+        """Seconds with no call before the sandbox ends (or pauses, when
+        always-on), or None when the create sent none."""
+        return self.data.idle_timeout_seconds
+
+    @property
+    def network_usage(self) -> SandboxNetworkUsage | Unset:
+        """The data the sandbox sent and received, and whether that was measured."""
+        return self.data.network_usage
+
+    @property
+    def always_on(self) -> bool | Unset:
+        """Whether the sandbox was created with ``capabilities=["always_on"]``: no end time."""
+        return self.data.always_on
+
+    @property
+    def status_reason(self) -> SandboxStatusReason | None | Unset:
+        """Why the sandbox is in its status, such as ``idle`` for a paused
+        always-on sandbox, or None."""
+        return self.data.status_reason
+
+    @property
+    def always_on_window(self) -> SandboxAlwaysOnWindow | None | Unset:
+        """The current 24-hour spend window of an always-on sandbox, or None."""
+        return self.data.always_on_window
+
+    @property
     def billing(self) -> None | str | Unset:
         """How the sandbox is billed: ``direct``, by the provider on your key."""
         return self.data.billing
@@ -1385,6 +1422,40 @@ class Sandbox:
             self.id, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
         )
 
+    def get_desktop_stream(
+        self,
+        *,
+        ttl_seconds: int | None = None,
+        view_only: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> DesktopStream:
+        """A short-lived link to this sandbox's live desktop. See
+        ``sandboxes.get_desktop_stream``.
+
+        Args:
+            ttl_seconds: How long the link works, from 60 to 14400 seconds (900
+                by default).
+            view_only: True for a link that shows the desktop and drops all input.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The link. Its ``url`` and ``websocket_url`` are credentials.
+        """
+        return self._client.sandboxes.get_desktop_stream(
+            self.id,
+            ttl_seconds=ttl_seconds,
+            view_only=view_only,
+            timeout=timeout,
+            max_retries=max_retries,
+            extra_headers=extra_headers,
+        )
+
     def send_desktop_input(
         self,
         type: str,
@@ -1611,6 +1682,7 @@ def _sandbox_body(
     isolation: str | None,
     os: str | None,
     volumes: Sequence[Mapping[str, Any]] | None,
+    reservation: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
     """The body of a sandbox create, and of a route preview, which takes the same."""
     # An empty map or list here is read by the server as left out, so it
@@ -1639,6 +1711,7 @@ def _sandbox_body(
         "isolation": isolation,
         "os": os,
         "volumes": [dict(v) for v in volumes] if volumes else None,
+        "reservation": dict(reservation) if reservation else None,
     }
 
 
@@ -1753,6 +1826,7 @@ class Sandboxes(_Resource):
         capabilities: Sequence[str] | None = None,
         isolation: str | None = None,
         os: str | None = None,
+        reservation: Mapping[str, Any] | None = None,
         network: Mapping[str, Any] | None = None,
         provider: Mapping[str, Any] | None = None,
         volumes: Sequence[Mapping[str, Any]] | None = None,
@@ -1807,10 +1881,17 @@ class Sandboxes(_Resource):
             capabilities: Names the provider must offer, such as ``["pause"]``,
                 ``["ssh"]``, ``["docker"]`` or ``["desktop"]``. Only providers
                 with all of them are tried. ``providers.list()`` lists them.
+                ``["always_on"]``, with ``timeout_seconds`` left out, makes a
+                sandbox with no end time (it needs the ``sandbox-always-on``
+                feature and room in the project's ``max_always_on_sandboxes``).
             isolation: ``container``, ``gvisor`` or ``vm``: only provider
                 configurations with this isolation or stronger are tried.
             os: Only provider configurations that run this operating system are
-                tried. Every one runs ``linux``.
+                tried: ``linux``, or ``macos`` (Daytona, needs the account's
+                ``sandbox-macos`` feature and ``reservation``).
+            reservation: ``{"accept_minimum_charge": True}`` with ``os="macos"``:
+                the create may buy a Mac for 24 hours, charged in full even if
+                the sandbox never starts, or reuse one the project bought.
             network: Outbound network rules, such as
                 ``{"allow_domains": ["pypi.org"]}``. Left out, the network is open.
             provider: Which providers to try and how, such as
@@ -1892,6 +1973,7 @@ class Sandboxes(_Resource):
             isolation=isolation,
             os=os,
             volumes=volumes,
+            reservation=reservation,
         )
         call = ops.sandboxes_create(
             body=body,
@@ -1925,6 +2007,7 @@ class Sandboxes(_Resource):
         capabilities: Sequence[str] | None = None,
         isolation: str | None = None,
         os: str | None = None,
+        reservation: Mapping[str, Any] | None = None,
         network: Mapping[str, Any] | None = None,
         provider: Mapping[str, Any] | None = None,
         volumes: Sequence[Mapping[str, Any]] | None = None,
@@ -1980,10 +2063,17 @@ class Sandboxes(_Resource):
             capabilities: Names the provider must offer, such as ``["pause"]``,
                 ``["ssh"]``, ``["docker"]`` or ``["desktop"]``. Only providers
                 with all of them are tried. ``providers.list()`` lists them.
+                ``["always_on"]``, with ``timeout_seconds`` left out, makes a
+                sandbox with no end time (it needs the ``sandbox-always-on``
+                feature and room in the project's ``max_always_on_sandboxes``).
             isolation: ``container``, ``gvisor`` or ``vm``: only provider
                 configurations with this isolation or stronger are tried.
             os: Only provider configurations that run this operating system are
-                tried. Every one runs ``linux``.
+                tried: ``linux``, or ``macos`` (Daytona, needs the account's
+                ``sandbox-macos`` feature and ``reservation``).
+            reservation: ``{"accept_minimum_charge": True}`` with ``os="macos"``:
+                the create may buy a Mac for 24 hours, charged in full even if
+                the sandbox never starts, or reuse one the project bought.
             network: Outbound network rules, such as
                 ``{"allow_domains": ["pypi.org"]}``. Left out, the network is open.
             provider: Which providers to try and how, such as
@@ -2063,6 +2153,7 @@ class Sandboxes(_Resource):
             isolation=isolation,
             os=os,
             volumes=volumes,
+            reservation=reservation,
         )
         call = ops.sandboxes_create_batch(
             body={**body, "count": count},
@@ -2093,6 +2184,7 @@ class Sandboxes(_Resource):
         capabilities: Sequence[str] | None = None,
         isolation: str | None = None,
         os: str | None = None,
+        reservation: Mapping[str, Any] | None = None,
         network: Mapping[str, Any] | None = None,
         provider: Mapping[str, Any] | None = None,
         volumes: Sequence[Mapping[str, Any]] | None = None,
@@ -2141,10 +2233,17 @@ class Sandboxes(_Resource):
             capabilities: Names the provider must offer, such as ``["pause"]``,
                 ``["ssh"]``, ``["docker"]`` or ``["desktop"]``. Only providers
                 with all of them are tried. ``providers.list()`` lists them.
+                ``["always_on"]``, with ``timeout_seconds`` left out, makes a
+                sandbox with no end time (it needs the ``sandbox-always-on``
+                feature and room in the project's ``max_always_on_sandboxes``).
             isolation: ``container``, ``gvisor`` or ``vm``: only provider
                 configurations with this isolation or stronger are tried.
             os: Only provider configurations that run this operating system are
-                tried. Every one runs ``linux``.
+                tried: ``linux``, or ``macos`` (Daytona, needs the account's
+                ``sandbox-macos`` feature and ``reservation``).
+            reservation: ``{"accept_minimum_charge": True}`` with ``os="macos"``:
+                the create may buy a Mac for 24 hours, charged in full even if
+                the sandbox never starts, or reuse one the project bought.
             network: Outbound network rules, such as
                 ``{"allow_domains": ["pypi.org"]}``. Left out, the network is open.
             provider: Which providers to try and how, such as
@@ -2201,6 +2300,7 @@ class Sandboxes(_Resource):
             isolation=isolation,
             os=os,
             volumes=volumes,
+            reservation=reservation,
         )
         call = ops.sandboxes_preview_route(body=body, timeout=timeout, extra_body=extra_body)
         return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
@@ -2964,6 +3064,47 @@ class Sandboxes(_Resource):
                 ``details`` names the missing capability or packages).
         """
         call = ops.sandboxes_get_desktop_screen(sandbox_id, timeout=timeout)
+        return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def get_desktop_stream(
+        self,
+        sandbox_id: str,
+        *,
+        ttl_seconds: int | None = None,
+        view_only: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> DesktopStream:
+        """A short-lived bearer link that opens a sandbox's live desktop, for a
+        person or an agent to watch it or take over. Anyone who holds the link
+        can use it until ``expires_at``: do not log it. Only Daytona Linux has
+        one; it needs the account's ``desktop-stream`` feature.
+
+        Args:
+            sandbox_id: The sandbox id.
+            ttl_seconds: How long the link works, from 60 to 14400 seconds (900
+                by default). Meadow shortens it to the sandbox's remaining
+                lifetime.
+            view_only: True for a link that shows the desktop and drops all input.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The link: ``kind`` is ``novnc_page`` (a page at ``url``) or
+            ``vnc_websocket`` (``url`` is None; connect to ``websocket_url``).
+            ``expires_at`` and ``view_only`` say what it allows.
+
+        Raises:
+            FeatureDisabledError: the ``desktop-stream`` feature is off for the account.
+            BadRequestError: the sandbox has no live desktop (code ``unsupported``).
+        """
+        call = ops.sandboxes_get_desktop_stream(
+            sandbox_id, ttl_seconds=ttl_seconds, view_only=view_only, timeout=timeout
+        )
         return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
 
     def send_desktop_input(
@@ -3934,6 +4075,8 @@ class Projects(_Resource):
         max_sandboxes: int | None = None,
         routing: Mapping[str, Any] | None = None,
         default_output_cap: int | None = None,
+        max_egress_gb: float | None = None,
+        max_always_on_sandboxes: int | None = None,
         idempotency_key: str | None = None,
         extra_body: Mapping[str, Any] | None = None,
         timeout: Timeout = NOT_GIVEN,
@@ -3962,6 +4105,9 @@ class Projects(_Resource):
             default_output_cap: The output token limit Meadow sends with a
                 model call that sets none, for every key of the project. A
                 key's own ``default_output_cap`` wins.
+            max_egress_gb: The most GB a sandbox of the project may send out.
+            max_always_on_sandboxes: The most always-on sandboxes at once (0,
+                the API's default, allows none).
             idempotency_key: The ``Idempotency-Key`` to send. Left out, the client
                 makes one. With a session token none is made.
             extra_body: Fields to add to the JSON body.
@@ -3980,6 +4126,8 @@ class Projects(_Resource):
             max_sandboxes=max_sandboxes,
             routing=_dict(routing),
             default_output_cap=default_output_cap,
+            max_egress_gb=max_egress_gb,
+            max_always_on_sandboxes=max_always_on_sandboxes,
         )
         call = ops.projects_create(
             body={**body, **(extra_body or {})}, idempotency_key=idempotency_key, timeout=timeout
@@ -4050,6 +4198,8 @@ class Projects(_Resource):
         max_sandboxes: int | None | NotGiven = NOT_GIVEN,
         routing: Mapping[str, Any] | None = None,
         default_output_cap: int | None | NotGiven = NOT_GIVEN,
+        max_egress_gb: float | None | NotGiven = NOT_GIVEN,
+        max_always_on_sandboxes: int | None = None,
         rotate_webhook_secret: bool | None = None,
         restricted: bool | None = None,
         extra_body: Mapping[str, Any] | None = None,
@@ -4069,6 +4219,9 @@ class Projects(_Resource):
             max_sandboxes: The new cap. None sends null, which removes it.
             default_output_cap: The new default output token limit. None sends
                 null, which removes it.
+            max_egress_gb: The new egress cap in GB. None sends null, which removes it.
+            max_always_on_sandboxes: The new cap on always-on sandboxes. None
+                sends nothing.
             routing: The new routing, which replaces the old one as a whole.
                 It takes the fields of ``create``'s ``routing``.
                 None sends nothing.
@@ -4088,9 +4241,18 @@ class Projects(_Resource):
         """
         body = {
             **_not_none(
-                name=name, routing=_dict(routing), rotate_webhook_secret=rotate_webhook_secret, restricted=restricted
+                name=name,
+                routing=_dict(routing),
+                rotate_webhook_secret=rotate_webhook_secret,
+                restricted=restricted,
+                max_always_on_sandboxes=max_always_on_sandboxes,
             ),
-            **_passed(webhook_url=webhook_url, max_sandboxes=max_sandboxes, default_output_cap=default_output_cap),
+            **_passed(
+                webhook_url=webhook_url,
+                max_sandboxes=max_sandboxes,
+                default_output_cap=default_output_cap,
+                max_egress_gb=max_egress_gb,
+            ),
             **(extra_body or {}),
         }
         return self._client._run(
@@ -4232,6 +4394,7 @@ class Keys(_Resource):
         max_sandboxes: int | None = None,
         limit_reset: str | None = None,
         default_output_cap: int | None = None,
+        max_egress_gb: float | None = None,
         idempotency_key: str | None = None,
         extra_body: Mapping[str, Any] | None = None,
         timeout: Timeout = NOT_GIVEN,
@@ -4266,6 +4429,9 @@ class Keys(_Resource):
             default_output_cap: The output token limit Meadow sends with a
                 model call that sets none. It wins over the project's. On a key
                 with a dollar ``limit`` it can also lower what a call holds.
+            max_egress_gb: The most GB a sandbox of this key may send out.
+                Meadow enforces it once the account's ``sandbox-egress-cap``
+                feature is on.
             idempotency_key: The ``Idempotency-Key`` to send. Left out, the client
                 makes one. With a session token none is made.
             extra_body: Fields to add to the JSON body.
@@ -4298,6 +4464,7 @@ class Keys(_Resource):
             max_sandboxes=max_sandboxes,
             limit_reset=limit_reset,
             default_output_cap=default_output_cap,
+            max_egress_gb=max_egress_gb,
         )
         call = ops.keys_create(body={**body, **(extra_body or {})}, idempotency_key=idempotency_key, timeout=timeout)
         return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
@@ -4417,6 +4584,7 @@ class Keys(_Resource):
         max_sandboxes: int | None | NotGiven = NOT_GIVEN,
         limit_reset: str | None | NotGiven = NOT_GIVEN,
         default_output_cap: int | None | NotGiven = NOT_GIVEN,
+        max_egress_gb: float | None | NotGiven = NOT_GIVEN,
         allowed_models: Sequence[str] | None | NotGiven = NOT_GIVEN,
         allowed_providers: Sequence[str] | None | NotGiven = NOT_GIVEN,
         allowed_sandbox_providers: Sequence[str] | None | NotGiven = NOT_GIVEN,
@@ -4445,6 +4613,7 @@ class Keys(_Resource):
             limit_reset: When the counters reset.
             default_output_cap: The new default output token limit. None sends
                 null, which removes it.
+            max_egress_gb: The new egress cap in GB. None sends null, which removes it.
             allowed_models: The new list of models.
             allowed_providers: The new list of model providers.
             allowed_sandbox_providers: The new list of sandbox providers.
@@ -4473,6 +4642,7 @@ class Keys(_Resource):
                 max_sandboxes=max_sandboxes,
                 limit_reset=limit_reset,
                 default_output_cap=default_output_cap,
+                max_egress_gb=max_egress_gb,
                 allowed_models=_list(allowed_models),
                 allowed_providers=_list(allowed_providers),
                 allowed_sandbox_providers=_list(allowed_sandbox_providers),

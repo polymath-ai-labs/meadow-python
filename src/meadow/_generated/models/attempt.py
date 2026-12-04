@@ -9,6 +9,7 @@ from attrs import field as _attrs_field
 
 from ..models.attempt_outcome import AttemptOutcome
 from ..models.attempt_reason import AttemptReason
+from ..models.attempt_spend_code import AttemptSpendCode
 from ..models.provider_slug import ProviderSlug
 from ..types import UNSET, Unset
 
@@ -23,7 +24,7 @@ class Attempt:
         provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`, `e2b`, `blaxel`,
-            `vercel`.
+            `vercel`, `instabox`, `boat`, `primeintellect`.
         outcome (AttemptOutcome): How the try ended.
 
             - `served`: this vendor served the request.
@@ -58,6 +59,12 @@ class Attempt:
               the image (sandboxes).
             - `provider_lost`: the vendor lost the sandbox while it was starting.
             - `vendor_error`: any other failure.
+        spend_code (AttemptSpendCode | Unset): Set on a sandbox create try that could not buy a machine because the key
+            or
+            a hard budget has no room for it: the 402 code the create's hold was refused
+            with. It happens on a macOS create the project accepted to run only on a Mac
+            it already paid for, when that Mac had no free slot (`outcome` `no_capacity`).
+            Retrying does not help until the key's limit or the budget has room.
         started_at (datetime.datetime | Unset): When Meadow started this try. Absent on attempts recorded before
             2026-11-24.
         finished_at (datetime.datetime | Unset): When this try ended.
@@ -78,6 +85,7 @@ class Attempt:
     outcome: AttemptOutcome
     provider_key: str | Unset = UNSET
     reason: AttemptReason | Unset = UNSET
+    spend_code: AttemptSpendCode | Unset = UNSET
     started_at: datetime.datetime | Unset = UNSET
     finished_at: datetime.datetime | Unset = UNSET
     detail: str | Unset = UNSET
@@ -95,6 +103,10 @@ class Attempt:
         reason: str | Unset = UNSET
         if not isinstance(self.reason, Unset):
             reason = self.reason.value
+
+        spend_code: str | Unset = UNSET
+        if not isinstance(self.spend_code, Unset):
+            spend_code = self.spend_code.value
 
         started_at: str | Unset = UNSET
         if not isinstance(self.started_at, Unset):
@@ -120,6 +132,8 @@ class Attempt:
             field_dict["provider_key"] = provider_key
         if reason is not UNSET:
             field_dict["reason"] = reason
+        if spend_code is not UNSET:
+            field_dict["spend_code"] = spend_code
         if started_at is not UNSET:
             field_dict["started_at"] = started_at
         if finished_at is not UNSET:
@@ -147,6 +161,13 @@ class Attempt:
         else:
             reason = AttemptReason(_reason)
 
+        _spend_code = d.pop("spend_code", UNSET)
+        spend_code: AttemptSpendCode | Unset
+        if isinstance(_spend_code, Unset):
+            spend_code = UNSET
+        else:
+            spend_code = AttemptSpendCode(_spend_code)
+
         _started_at = d.pop("started_at", UNSET)
         started_at: datetime.datetime | Unset
         if isinstance(_started_at, Unset):
@@ -170,6 +191,7 @@ class Attempt:
             outcome=outcome,
             provider_key=provider_key,
             reason=reason,
+            spend_code=spend_code,
             started_at=started_at,
             finished_at=finished_at,
             detail=detail,

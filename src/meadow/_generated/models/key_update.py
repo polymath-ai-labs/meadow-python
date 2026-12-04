@@ -39,6 +39,8 @@ class KeyUpdate:
             stops new creates until enough have ended.
         default_output_cap (int | None | Unset): The new output token cap for model calls that set none. Null removes
             it. See `default_output_cap` on `POST /v1/keys`. A call already running keeps the cap it was sent with.
+        max_egress_gb (float | None | Unset): The new egress cap per sandbox, in GB. Null removes it. See
+            `max_egress_gb` on `POST /v1/keys`. Running sandboxes of the key get the new cap at their next reading.
         limit_reset (KeyLimitReset | None | Unset): When the counters reset. Null means no reset. See `limit_reset` on
             `POST /v1/keys`.
         allowed_models (list[str] | None | Unset): The new list of models the key may call, written as on `POST
@@ -61,6 +63,7 @@ class KeyUpdate:
     limit_action: KeyLimitAction | None | Unset = UNSET
     max_sandboxes: int | None | Unset = UNSET
     default_output_cap: int | None | Unset = UNSET
+    max_egress_gb: float | None | Unset = UNSET
     limit_reset: KeyLimitReset | None | Unset = UNSET
     allowed_models: list[str] | None | Unset = UNSET
     allowed_providers: list[KeyAllowedProvider] | None | Unset = UNSET
@@ -114,6 +117,12 @@ class KeyUpdate:
             default_output_cap = UNSET
         else:
             default_output_cap = self.default_output_cap
+
+        max_egress_gb: float | None | Unset
+        if isinstance(self.max_egress_gb, Unset):
+            max_egress_gb = UNSET
+        else:
+            max_egress_gb = self.max_egress_gb
 
         limit_reset: None | str | Unset
         if isinstance(self.limit_reset, Unset):
@@ -175,6 +184,8 @@ class KeyUpdate:
             field_dict["max_sandboxes"] = max_sandboxes
         if default_output_cap is not UNSET:
             field_dict["default_output_cap"] = default_output_cap
+        if max_egress_gb is not UNSET:
+            field_dict["max_egress_gb"] = max_egress_gb
         if limit_reset is not UNSET:
             field_dict["limit_reset"] = limit_reset
         if allowed_models is not UNSET:
@@ -262,6 +273,15 @@ class KeyUpdate:
             return cast(int | None | Unset, data)
 
         default_output_cap = _parse_default_output_cap(d.pop("default_output_cap", UNSET))
+
+        def _parse_max_egress_gb(data: object) -> float | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(float | None | Unset, data)
+
+        max_egress_gb = _parse_max_egress_gb(d.pop("max_egress_gb", UNSET))
 
         def _parse_limit_reset(data: object) -> KeyLimitReset | None | Unset:
             if data is None:
@@ -352,6 +372,7 @@ class KeyUpdate:
             limit_action=limit_action,
             max_sandboxes=max_sandboxes,
             default_output_cap=default_output_cap,
+            max_egress_gb=max_egress_gb,
             limit_reset=limit_reset,
             allowed_models=allowed_models,
             allowed_providers=allowed_providers,

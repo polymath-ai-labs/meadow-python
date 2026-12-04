@@ -36,6 +36,7 @@ WRAPPED = {
     "createSnapshot": "sandboxes.snapshot",
     "getDesktopScreen": "sandboxes.get_desktop_screen",
     "sendDesktopInput": "sandboxes.send_desktop_input",
+    "getDesktopStream": "sandboxes.get_desktop_stream",
     "listSnapshots": "snapshots.list",
     "getSnapshot": "snapshots.get",
     "deleteSnapshot": "snapshots.delete",

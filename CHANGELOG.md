@@ -2,55 +2,59 @@
 
 All notable changes to this project are written here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Until 1.0.0 a minor version can break the API.
 
-## Unreleased
+## [0.2.0] - 2026-12-04
 
-Generated from the Meadow API spec at commit 95e1227f142bcfcdc3dfdf7bcd378087df968c3e. Since 0.1.0 Meadow's API added pause and resume, snapshots, volumes, the desktop, a list of sandbox providers, agent sign-ins, and the sandbox providers E2B, Blaxel and Vercel, and a provider key now belongs to one project.
+Made from the Meadow API spec at commit 530b30529136a925a8bd489a0a44d28ffaf57547.
+
+### Breaking
+
+- `sandboxes.create` raises `meadow.SandboxFailedError` when the sandbox it gets back is `failed`, with or without `wait=True`. In 0.1.0 it returned the failed sandbox. `wait_running` raises `SandboxFailedError` in place of a plain `MeadowError` when the sandbox becomes `failed`.
+- `Invite` requires `email_status`, `email_sent_at` and `email_error`. An answer without them raises `InvalidResponseError`.
+- An enum argument that the SDK checked before the request, such as `sandboxes.list(status=...)` or `usage.get(bucket=...)`, is now sent as written, and Meadow checks it. `provider_keys` still refuses a provider it does not list.
+- `provider_keys.delete` and `delete_key` raise `ConflictError` (code `provider_key_in_use`) while a sandbox provider key still has sandboxes on it.
 
 ### Added
 
-- `sandboxes.pause(sandbox_id)` and `sandboxes.resume(sandbox_id)`, and `pause()` and `resume()` on the sandbox handle. Only a sandbox created with `capabilities=["pause"]` can pause.
-- `sandboxes.snapshot(sandbox_id, memory=, end_sandbox=, name=, ttl_seconds=, wait=)` and `snapshot()` on the handle return a `Snapshot`. `client.snapshots` has `list`, `get`, `delete` and `wait_ready(snapshot_id, timeout=600.0)`, which polls until the snapshot is `ready` and raises `MeadowError` when it is `failed`, `deleting`, `deleted` or `expired`.
-- `sandboxes.create_batch(count=..., ...)` starts 1 to 20 copies in one call and returns a list of sandbox handles.
-- `client.volumes` with `create(name=...)`, `list`, `get` and `delete`, and `volumes=[{"id", "path", "read_only"}]` on `sandboxes.create`, `create_batch` and `preview_route`. `volumes.delete` returns None after a 204 and the `deleting` volume after a 202.
-- `sandboxes.get_desktop_screen(sandbox_id)` returns a PNG as bytes, and `sandboxes.send_desktop_input(sandbox_id, type, ...)` sends one click, drag, scroll, text or key press. Both are on the handle too.
-- `client.providers` with `list()` and `get(provider)`: each sandbox provider's configurations, capabilities and access.
-- `client.agent_credentials` with `list()`, `put(agent, credential, name=None)` and `delete(agent, name=None)`. Without `name` they use the sign-in named `default`.
-- `images.register(builds=[{"provider", "provider_image_ref"}], name=None)` registers images you already have at a provider.
-- `provider_keys.list_modal_environments(token_id=, token_secret=)`.
-- The sandbox provider slugs `e2b`, `blaxel` and `vercel` wherever a provider is named, `provider_keys` included. A `blaxel` key takes `credentials={"api_key", "workspace"}`, a `vercel` key `{"token", "team_id", "project_id"}`.
-- On `sandboxes.create` and `preview_route`: `snapshot_id`, `capabilities`, `isolation`, `os`, top-level `gpu` (a string or `{"type", "count"}`), `agent` and `agent_sign_in`. `provider=` takes `ignore` and `options`. `image` may be left out for the provider's default image.
-- `default_output_cap=` on `keys.create`, `keys.update`, `projects.create` and `projects.update`. On the updates, `None` sends null, which removes it.
-- Properties on the sandbox handle for the new fields of a sandbox: `agent`, `agent_sign_in`, `paused_at`, `image`, `gpu`, `os`, `isolation`, `region`, `capabilities`, `snapshot_id`, `volumes` and `billing`.
-- `meadow.SandboxFailedError`, a `MeadowError`, with `sandbox_id`, `code` (the `failure_reason`), `request_id`, `attempts` and, for `create_batch`, `started_sandbox_ids`. See Changed.
-- `APIStatusError.details`: the error's `details` object, sanitized, such as `excluded` for `no_eligible_provider`. `str(err)` ends with it as JSON when it is not empty.
-- `invites.resend(invite_id)` emails an open invite again and returns the invite.
-- `project_id=` on `provider_keys.set` and `provider_keys.set_key`: the project the key belongs to. Left out, it is not sent, and a new key belongs to the calling API key's project.
-- `ProviderKey.project_id`, the project a key belongs to.
-- `Invite.email_status`, `email_sent_at` and `email_error`: Meadow now emails an invite when it is made, and these say what happened to the email.
-- `format_conversion` in a project's routing (`ProjectWriteRoutingFormatConversion`, `on` or `off`).
-- `idle_timeout=` on `exec_stream`: the longest the stream may send nothing before `meadow.ExecStreamTimeoutError`, a subclass of `ExecStreamError`. Left out, it is 120 seconds, or `timeout_seconds` plus 30 when that is longer. `None` turns it off. Meadow sends a keepalive comment after 15 quiet seconds, and the parser skips it.
-- `wait_exec(exec_id, timeout=300.0)` on `client.sandboxes` and on the sandbox handle: reads a background command with `wait_seconds` until it ends, and returns it with all of its output. It raises `MeadowError` when `timeout` passes, and the command keeps running.
-- `get_exec` and `kill_exec` on the sandbox handle.
+- Pause and resume: `sandboxes.pause(sandbox_id)` and `sandboxes.resume(sandbox_id)`, and `pause()` and `resume()` on the sandbox handle, for a sandbox created with `capabilities=["pause"]`.
+- Snapshots: `sandboxes.snapshot(sandbox_id, memory=, end_sandbox=, name=, ttl_seconds=, wait=)` and `snapshot()` on the handle. `client.snapshots` has `list`, `get`, `delete` and `wait_ready(snapshot_id, timeout=600.0)`, which raises `MeadowError` when the snapshot is `failed`, `deleting`, `deleted` or `expired`.
+- `sandboxes.create_batch(count=..., ...)` starts 1 to 20 copies in one call, such as several sandboxes from one snapshot, and returns a list of sandbox handles.
+- Volumes: `client.volumes` with `create(name=)`, `list`, `get` and `delete`, and `volumes=[{"id", "path", "read_only"}]` on `create`, `create_batch` and `preview_route`. `volumes.delete` returns None when the volume is gone and the volume while it is `deleting`.
+- The desktop: `sandboxes.get_desktop_screen(sandbox_id)` returns a PNG, `send_desktop_input(sandbox_id, type, ...)` sends a click, drag, scroll, text or key press, and `get_desktop_stream(sandbox_id, ttl_seconds=, view_only=)` returns a short-lived link to the live desktop (`kind`, `url`, `websocket_url`, `expires_at`, `view_only`). All three are on the handle too.
+- `client.providers` with `list()` and `get(provider)`: each sandbox provider's configurations, capabilities, egress price and whether your project has a usable key for it.
+- Agent sign-ins: `client.agent_credentials` with `list()`, `put(agent, credential, name=None)` and `delete(agent, name=None)`, and `agent=` and `agent_sign_in=` on `sandboxes.create`.
+- `images.register(builds=[{"provider", "provider_image_ref"}])` registers an image you already have at a provider.
+- `provider_keys.list_modal_environments(token_id=, token_secret=)` lists the environments a Modal token can see.
+- `meadow.FeatureDisabledError`, a subclass of `PermissionDeniedError`, for a 403 with code `feature_disabled`. Its `feature` is the key of the feature that is off, such as `provider-blaxel`.
+- `meadow.SandboxFailedError` with `sandbox_id`, `code` (the `failure_reason`), `request_id`, `attempts`, `spend_code` and, from `create_batch`, `started_sandbox_ids`: the copies that did start, which keep running until you delete them.
+- `APIStatusError.details`, such as `excluded` for `no_eligible_provider`. `str(err)` ends with it when it is not empty.
+- New arguments on `sandboxes.create` and `preview_route`: `snapshot_id`, `capabilities` (such as `["pause"]` or `["always_on"]`), `isolation`, `os`, `reservation` (for macOS), top-level `gpu`, and `provider=` with `ignore` and `options`. `image` may be left out for the provider's default image.
+- `default_output_cap=` and `max_egress_gb=` on `keys.create`, `keys.update`, `projects.create` and `projects.update`, and `max_always_on_sandboxes=` on the project calls. On the updates, `None` removes `default_output_cap` and `max_egress_gb`.
+- `features` and `account_id` on the key from `keys.get_current()` and on `me.get()`.
+- New fields on a sandbox, each a property of the handle: `agent`, `agent_sign_in`, `paused_at`, `image`, `gpu`, `os`, `isolation`, `region`, `capabilities`, `snapshot_id`, `volumes`, `billing`, `timeout_seconds`, `idle_timeout_seconds`, `network_usage`, `always_on`, `status_reason` and `always_on_window`. `cost.egress_cost`, an attempt's `spend_code`, and network fields in `usage.get()` are there too.
+- The sandbox provider slugs `e2b`, `blaxel`, `vercel`, `instabox`, `primeintellect` and `boat`, wherever a provider is named.
+- `invites.resend(invite_id)` emails an open invite again. `Invite` has `email_status`, `email_sent_at` and `email_error`.
+- `project_id=` on `provider_keys.set` and `set_key`, and `ProviderKey.project_id`: a provider key belongs to one project.
+- `format_conversion` in a project's routing.
+- `exec_stream(..., idle_timeout=)`: the longest the stream may send nothing before `meadow.ExecStreamTimeoutError`. Left out, it is 120 seconds, or `timeout_seconds` plus 30 when that is longer.
+- `wait_exec(exec_id, timeout=300.0)` on `client.sandboxes` and the handle reads a background command until it ends and returns all of its output. `get_exec` and `kill_exec` are on the handle too.
 
 ### Changed
 
-- An answer with an enum value this version does not list now parses. 0.1.0 raised `InvalidResponseError` on a sandbox `status` of `paused`, and would on any new status, provider, failure reason, attempt outcome or other enum value. The value compares equal to its string and is sent back unchanged. `scripts/open_enums.py` does this for every generated enum. A request argument that the SDK passes to an enum, such as `sandboxes.list(status=...)` or `usage.get(bucket=...)`, is no longer refused before the request: Meadow checks it. `provider_keys` still refuses a provider it does not list.
-- `sandboxes.create` raises `SandboxFailedError` when the sandbox in the answer is `failed`, with or without `wait=True`. It returned the failed sandbox before. `wait_running` raises `SandboxFailedError` in place of a plain `MeadowError` when the sandbox becomes `failed`. `create_batch` raises it when any copy failed or was not created, with the ids of the copies that did start. The error's text and fields redact the client's credential and the values the create sent.
-- `wait_running` treats a status it does not know as not running yet and keeps polling until `timeout`.
-- A snapshot, a volume create and a batch create send an `Idempotency-Key`, and a desktop input is not resent after a 5xx, a timeout or a lost connection.
+- An answer with an enum value this version does not list now parses, such as a new sandbox status or provider. The value equals its string and is sent back unchanged. `wait_running` and `snapshots.wait_ready` treat a status they do not know as not done yet and keep polling until `timeout`.
+- A blocking `exec` with no `timeout_seconds` waits 630 seconds, over a shorter client `timeout`, since Meadow kills such a command after 600. It waited 90.
+- The provider key calls act on the keys of the project in context: the API key's project, or the project a session token sends in `x-meadow-project`.
+- A snapshot, a volume create and a batch create send an `Idempotency-Key`. A desktop input is not resent after a 5xx, a timeout or a lost connection.
+- `repr()` hides an agent sign-in's `credential`, a Modal `token_id` and `token_secret`, and a live desktop link's `url` and `websocket_url`.
 - Docstrings and the README say "provider" where they said "vendor".
-- A blocking `exec` with no `timeout_seconds` now waits 630 seconds. It waited 90. Since 2026-12-02 Meadow kills such a command after 600 seconds; it was 60. `exec_stream`'s default `idle_timeout` stays 120 seconds when `timeout_seconds` is left out.
-- `exec_stream` had no read timeout, so a stream that went quiet could block forever. It now has `idle_timeout` (see Added).
-- `Invite` requires `email_status`, `email_sent_at` and `email_error`, which Meadow sends from 2026-12-01. An answer without them raises `InvalidResponseError`.
-- The provider key calls that name a key by provider or by name act on the keys of the project in context: the API key's project, or the project a session token sends in `x-meadow-project`. With a session token, pass that header with `default_headers=` or `extra_headers=`; without it these calls get 400 `parameter_missing`. `list` with a session token and no header lists every key of the projects the person may see.
-- `provider_keys.delete` and `delete_key` raise `ConflictError` with code `provider_key_in_use` while a `daytona` or `modal` key still has sandboxes on it. The docstrings say to switch the key off with `update_key(..., disabled=True)` instead.
-- The docstrings of `invites.create` and of the provider key calls, and the README, describe the API as of this spec.
+
+### Fixed
+
+- `exec_stream` had no read timeout, so a stream that went quiet could block forever.
+- A failed sandbox's error text and fields redact the client's credential and every value the create sent, such as env values and a registry password, also when `wait_running` raises it later.
 
 ### Deprecated
 
-- `project_ids=` on `provider_keys.set` and `set_key`. Pass `project_id=`. The API takes `project_ids` only as a list of one project, and refuses a list of more than one with a 400.
-- `project_ids=` on `provider_keys.update_key`. A key cannot move to another project: the API accepts only the key's own project. To use the same credential in another project, store it there with `set_key`.
-- `ProviderKey.project_ids`. Read `project_id`.
+- `project_ids=` on `provider_keys.set`, `set_key` and `update_key`, and `ProviderKey.project_ids`. Use `project_id`.
 
 ## [0.1.0] - 2026-12-01
 

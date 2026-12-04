@@ -87,6 +87,7 @@ from ._generated.api.sandboxes import (
     download_file,
     exec_in_sandbox,
     get_desktop_screen,
+    get_desktop_stream,
     get_exec,
     get_port,
     get_provider,
@@ -120,6 +121,7 @@ from ._generated.models import (
     BuildContext,
     CreatedKey,
     DesktopInput,
+    DesktopStream,
     DownloadFileArchive,
     Exec,
     ExecRequest,
@@ -855,6 +857,16 @@ def sandboxes_get_desktop_screen(sandbox_id: str, *, timeout: Timeout) -> Call[b
     kwargs = get_desktop_screen._get_kwargs(sandbox_id)
     kwargs.setdefault("headers", {})["Accept"] = "image/png"
     return _call(kwargs, _bytes, timeout=timeout)
+
+
+def sandboxes_get_desktop_stream(
+    sandbox_id: str, *, ttl_seconds: int | None, view_only: bool | None, timeout: Timeout
+) -> Call[DesktopStream]:
+    given = _not_none(ttl_seconds=ttl_seconds, view_only=view_only)
+    kwargs = get_desktop_stream._get_kwargs(sandbox_id, **given)
+    # The generated code sends the spec's defaults for what was left out; the server applies its own.
+    kwargs["params"] = {k: v for k, v in kwargs.get("params", {}).items() if k in given}
+    return _call(kwargs, _parser(get_desktop_stream, DesktopStream), timeout=timeout)
 
 
 def sandboxes_send_desktop_input(sandbox_id: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[None]:

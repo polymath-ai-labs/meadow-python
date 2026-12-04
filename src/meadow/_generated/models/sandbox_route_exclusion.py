@@ -20,11 +20,14 @@ class SandboxRouteExclusion:
         reason (str): `no_provider_key` or `unsupported`, as in `attempts[].reason`; `missing_capability` when no
             configuration of the provider has every name in `capabilities`; `snapshot_on_other_provider` when `snapshot_id`
             names a snapshot on another provider or key; `ignored` when `provider.ignore` names it; `os` when no
-            configuration runs `os`; `isolation` when no configuration at or above `isolation` also meets the rest of the
-            request; `volume_on_other_provider` when a volume in `volumes` is bound to another provider or key.
+            configuration runs `os`; `reservation` when the only configuration that runs `os` buys a machine for a fixed
+            period and the create did not send `reservation.accept_minimum_charge: true` or asked for `count` above 1;
+            `isolation` when no configuration at or above `isolation` also meets the rest of the request;
+            `volume_on_other_provider` when a volume in `volumes` is bound to another provider or key.
         requirement (None | str | Unset): What left the provider out. With `missing_capability`: the first capability
             the provider lacks. With the other filter reasons: the request field, `snapshot_id`, `volumes`,
-            `provider.ignore`, `os` or `isolation`. Null with `no_provider_key` and `unsupported`.
+            `provider.ignore`, `os`, `isolation`, `reservation.accept_minimum_charge` or `count`. Null with
+            `no_provider_key` and `unsupported`.
         detail (None | str | Unset): What the vendor cannot meet, for `unsupported`.
     """
 

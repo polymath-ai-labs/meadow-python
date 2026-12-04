@@ -170,6 +170,23 @@ class KeyCreate:
             key minted from this one gets the value sent when it is minted, or none.
             Null or left out, the default, sends the call unchanged, or with the
             project's cap.
+        max_egress_gb (float | None | Unset): The most data, in GB (10^9 bytes), one sandbox made with this key may send
+            out. Meadow checks it at each reading of the sandbox's network counters,
+            about once a minute. When a sandbox reaches it, Meadow blocks the
+            sandbox's outbound network, or ends the sandbox where the provider cannot
+            block it, and sends the `sandbox.egress_cap_reached` event.
+            `network_usage.egress_cap` on the sandbox says which. A sandbox sends what it
+            sends between two readings, so it can end above the cap.
+
+            It wins over the project's `max_egress_gb`, higher or lower. A key minted
+            from this one is held to it too: the lowest `max_egress_gb` on the key and
+            the keys above it applies, so a minted key's own value can only lower it.
+            Once a sandbox reaches it, a change to the sandbox's `network` returns 409.
+            It acts only on a sandbox whose provider configuration
+            measures network use (`network_usage` in `GET /v1/providers`), and only
+            while the feature `sandbox-egress-cap` is on for the account (`features`
+            on `GET /v1/key`); until then it is stored and does nothing. Null or left out, the default, sets no cap, or
+            uses the project's.
         limit_reset (KeyLimitReset | None | Unset): When the key's `max_requests`, `max_tokens` and `limit` counters go
             back to zero. The
             name, the values and the clock are OpenRouter's `limit_reset`: `daily` resets
@@ -201,6 +218,7 @@ class KeyCreate:
     limit_action: KeyLimitAction | None | Unset = UNSET
     max_sandboxes: int | None | Unset = UNSET
     default_output_cap: int | None | Unset = UNSET
+    max_egress_gb: float | None | Unset = UNSET
     limit_reset: KeyLimitReset | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
@@ -281,6 +299,12 @@ class KeyCreate:
         else:
             default_output_cap = self.default_output_cap
 
+        max_egress_gb: float | None | Unset
+        if isinstance(self.max_egress_gb, Unset):
+            max_egress_gb = UNSET
+        else:
+            max_egress_gb = self.max_egress_gb
+
         limit_reset: None | str | Unset
         if isinstance(self.limit_reset, Unset):
             limit_reset = UNSET
@@ -320,6 +344,8 @@ class KeyCreate:
             field_dict["max_sandboxes"] = max_sandboxes
         if default_output_cap is not UNSET:
             field_dict["default_output_cap"] = default_output_cap
+        if max_egress_gb is not UNSET:
+            field_dict["max_egress_gb"] = max_egress_gb
         if limit_reset is not UNSET:
             field_dict["limit_reset"] = limit_reset
 
@@ -440,6 +466,15 @@ class KeyCreate:
 
         default_output_cap = _parse_default_output_cap(d.pop("default_output_cap", UNSET))
 
+        def _parse_max_egress_gb(data: object) -> float | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(float | None | Unset, data)
+
+        max_egress_gb = _parse_max_egress_gb(d.pop("max_egress_gb", UNSET))
+
         def _parse_limit_reset(data: object) -> KeyLimitReset | None | Unset:
             if data is None:
                 return data
@@ -471,6 +506,7 @@ class KeyCreate:
             limit_action=limit_action,
             max_sandboxes=max_sandboxes,
             default_output_cap=default_output_cap,
+            max_egress_gb=max_egress_gb,
             limit_reset=limit_reset,
         )
 
