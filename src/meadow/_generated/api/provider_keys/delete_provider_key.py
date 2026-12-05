@@ -83,7 +83,7 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
 ) -> Response[Any | Error]:
-    """Delete a vendor credential
+    """Delete a provider credential
 
      Removes the provider's first key (the key at position 1). The provider's other
     keys stay and move up. Model calls and new sandboxes stop using that key at
@@ -104,8 +104,8 @@ def sync_detailed(
     Scope: `admin`.
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and sandbox providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
             `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
@@ -134,7 +134,7 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
 ) -> Any | Error | None:
-    """Delete a vendor credential
+    """Delete a provider credential
 
      Removes the provider's first key (the key at position 1). The provider's other
     keys stay and move up. Model calls and new sandboxes stop using that key at
@@ -155,8 +155,8 @@ def sync(
     Scope: `admin`.
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and sandbox providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
             `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
@@ -180,7 +180,7 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
 ) -> Response[Any | Error]:
-    """Delete a vendor credential
+    """Delete a provider credential
 
      Removes the provider's first key (the key at position 1). The provider's other
     keys stay and move up. Model calls and new sandboxes stop using that key at
@@ -201,8 +201,8 @@ async def asyncio_detailed(
     Scope: `admin`.
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and sandbox providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
             `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
@@ -229,7 +229,7 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
 ) -> Any | Error | None:
-    """Delete a vendor credential
+    """Delete a provider credential
 
      Removes the provider's first key (the key at position 1). The provider's other
     keys stay and move up. Model calls and new sandboxes stop using that key at
@@ -250,8 +250,8 @@ async def asyncio(
     Scope: `admin`.
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and sandbox providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
             `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.

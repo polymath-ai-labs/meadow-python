@@ -205,6 +205,7 @@ NOT_WRAPPED = {
     "receiveE2BWebhook": "E2B calls it, with E2B's signature, not a Meadow key",
     "startBoatOAuth": "opens Boat's sign-in page in a browser, for a signed-in person in the dashboard",
     "finishBoatOAuth": "the browser redirect at the end of Boat's sign-in, not an API call",
+    "createPlaygroundKey": "mints a one-call web playground key; dashboard session only, an API key gets 403",
 }
 
 # Operations that still need a method. Remove a line when its method lands.

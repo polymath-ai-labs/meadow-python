@@ -86,7 +86,7 @@ def sync_detailed(
     """List images
 
      Returns the images of the key's project, newest first, each with its build
-    status on every vendor.
+    status on every provider.
 
     Scope: `sandboxes`.
 
@@ -123,7 +123,7 @@ def sync(
     """List images
 
      Returns the images of the key's project, newest first, each with its build
-    status on every vendor.
+    status on every provider.
 
     Scope: `sandboxes`.
 
@@ -155,7 +155,7 @@ async def asyncio_detailed(
     """List images
 
      Returns the images of the key's project, newest first, each with its build
-    status on every vendor.
+    status on every provider.
 
     Scope: `sandboxes`.
 
@@ -190,7 +190,7 @@ async def asyncio(
     """List images
 
      Returns the images of the key's project, newest first, each with its build
-    status on every vendor.
+    status on every provider.
 
     Scope: `sandboxes`.
 

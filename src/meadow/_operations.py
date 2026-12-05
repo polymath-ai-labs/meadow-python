@@ -196,6 +196,7 @@ from ._generated.models import (
     Budget,
     BudgetWrite,
     BuildContext,
+    CallOutcome,
     CodeContextList,
     CodeRunRequest,
     CodeRunResult,
@@ -262,6 +263,7 @@ from ._generated.models import (
     KeyList,
     KeyRotate,
     KeyUpdate,
+    ListKeysSource,
     ListUsageRequestsStatus,
     MCPGatewayToken,
     MCPSecret,
@@ -1462,11 +1464,19 @@ def keys_list(
     cursor: str | None,
     include_revoked: bool | None,
     include_expired: bool | None,
+    source: str | None = None,
     timeout: Timeout,
 ) -> Call[KeyList]:
-    kwargs = list_keys._get_kwargs(
-        **_not_none(limit=limit, cursor=cursor, include_revoked=include_revoked, include_expired=include_expired)
+    values = _not_none(
+        limit=limit,
+        cursor=cursor,
+        include_revoked=include_revoked,
+        include_expired=include_expired,
+        source=source,
     )
+    if "source" in values:
+        values["source"] = ListKeysSource(values["source"])
+    kwargs = list_keys._get_kwargs(**values)
     return _call(kwargs, _parser(list_keys, KeyList), timeout=timeout)
 
 
@@ -1635,6 +1645,8 @@ def usage_list_requests(*, query: Mapping[str, Any], timeout: Timeout) -> Call[U
     values = _not_none(**query)
     if "status" in values:
         values["status"] = ListUsageRequestsStatus(values["status"])
+    if "outcome" in values:
+        values["outcome"] = CallOutcome(values["outcome"])
     kwargs = list_usage_requests._get_kwargs(**values)
     return _call(kwargs, _parser(list_usage_requests, UsageRequestList), timeout=timeout)
 

@@ -98,6 +98,8 @@ def sync_detailed(
     Returns 409 when the revoke would leave the account with no admin key that is
     neither revoked nor expired. That counts the admin keys below this one, which
     would be revoked with it. Mint another admin key from a key that stays first.
+    An account owner signed in to the dashboard may revoke the last admin key
+    while at least one active owner remains on the account.
 
     Scope: `admin`. A key can revoke only keys it may rotate (see `rotateKey`):
     itself, the keys minted from it at any depth, and another key only when the
@@ -155,6 +157,8 @@ def sync(
     Returns 409 when the revoke would leave the account with no admin key that is
     neither revoked nor expired. That counts the admin keys below this one, which
     would be revoked with it. Mint another admin key from a key that stays first.
+    An account owner signed in to the dashboard may revoke the last admin key
+    while at least one active owner remains on the account.
 
     Scope: `admin`. A key can revoke only keys it may rotate (see `rotateKey`):
     itself, the keys minted from it at any depth, and another key only when the
@@ -207,6 +211,8 @@ async def asyncio_detailed(
     Returns 409 when the revoke would leave the account with no admin key that is
     neither revoked nor expired. That counts the admin keys below this one, which
     would be revoked with it. Mint another admin key from a key that stays first.
+    An account owner signed in to the dashboard may revoke the last admin key
+    while at least one active owner remains on the account.
 
     Scope: `admin`. A key can revoke only keys it may rotate (see `rotateKey`):
     itself, the keys minted from it at any depth, and another key only when the
@@ -262,6 +268,8 @@ async def asyncio(
     Returns 409 when the revoke would leave the account with no admin key that is
     neither revoked nor expired. That counts the admin keys below this one, which
     would be revoked with it. Mint another admin key from a key that stays first.
+    An account owner signed in to the dashboard may revoke the last admin key
+    while at least one active owner remains on the account.
 
     Scope: `admin`. A key can revoke only keys it may rotate (see `rotateKey`):
     itself, the keys minted from it at any depth, and another key only when the

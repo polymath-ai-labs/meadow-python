@@ -15,43 +15,43 @@ T = TypeVar("T", bound="SandboxCost")
 
 @_attrs_define
 class SandboxCost:
-    """What the vendor billed for this sandbox, as the vendor reports it. Returned by
+    """What the provider billed for this sandbox, as the provider reports it. Returned by
     `GET /v1/sandboxes/{sandbox_id}` and `GET /v1/sandboxes`, and left out of the
-    other sandbox responses. It covers every vendor sandbox the create started, a
+    other sandbox responses. It covers every provider sandbox the create started, a
     provider that Meadow moved on from included. `cost` is never Meadow's own
     figure: no list price times time, and nothing while the sandbox runs. The one
     figure of Meadow's own is `egress_cost`, kept apart.
 
-    - `provider_reported`: `cost` is the sum of what the vendor billed, read from
-      the vendor after the sandbox ended. Daytona, Modal and Blaxel report dollars per
-      sandbox. `cost_reason` is `vendor_never_started` when the vendor billed nothing
+    - `provider_reported`: `cost` is the sum of what the provider billed, read from
+      the provider after the sandbox ended. Daytona, Modal and Blaxel report dollars per
+      sandbox. `cost_reason` is `vendor_never_started` when the provider billed nothing
       because no sandbox started there.
     - `price_unknown`: `cost` is null. Unknown never means free. `cost_reason`
       says why: `running` (the sandbox has not ended), `awaiting_vendor` (it has
-      ended and Meadow has not yet read the vendor's figure: Daytona's and
+      ended and Meadow has not yet read the provider's figure: Daytona's and
       Modal's are usually readable within minutes, Blaxel's 30 minutes after the end), `vendor_window_unavailable` (it
     has ended and
-      Meadow can no longer read the vendor's figure: the account stores no key for
-      the vendor, or the sandbox ended more than 4 days ago),
+      Meadow can no longer read the provider's figure: the account stores no key for
+      the provider, or the sandbox ended more than 4 days ago),
       `vendor_reports_no_sandbox_cost` (this provider does not report a cost per
       sandbox to Meadow: every provider but Daytona, Modal and Blaxel, and a Daytona
       macOS sandbox), or `not_recorded` (no usage
-      record exists yet, or the create never reached a vendor). When one vendor
+      record exists yet, or the create never reached a provider). When one provider
       sandbox of the create has no cost, `cost` is null for the whole sandbox.
 
         Attributes:
             currency (str): The currency of `cost`.
             cost_status (SandboxCostCostStatus): Where the cost came from. See above.
-            cost (float | None | Unset): What the vendor billed, summed over every vendor sandbox this create started. Null
-                when `cost_status` is `price_unknown`.
+            cost (float | None | Unset): What the provider billed, summed over every provider sandbox this create started.
+                Null when `cost_status` is `price_unknown`.
             cost_reason (None | str | Unset): Why the cost is null, or `vendor_never_started` for a cost of 0. Null
                 otherwise.
-            billed_from (datetime.datetime | None | Unset): When the vendor began to bill the first vendor sandbox of this
-                create, as the vendor reports it. Null until Meadow has read the vendor's billed time.
-            billed_to (datetime.datetime | None | Unset): When the vendor stopped billing the last vendor sandbox, as the
-                vendor reports it. Null until Meadow has read the billed time of every vendor sandbox of the create.
-            billed_seconds (float | None | Unset): Seconds the vendor billed, added over the vendor sandboxes whose billed
-                time Meadow has read. Null until it has read one. Meadow's own count of time is `sandbox_seconds` in `GET
+            billed_from (datetime.datetime | None | Unset): When the provider began to bill the first provider sandbox of
+                this create, as the provider reports it. Null until Meadow has read the provider's billed time.
+            billed_to (datetime.datetime | None | Unset): When the provider stopped billing the last provider sandbox, as
+                the provider reports it. Null until Meadow has read the billed time of every provider sandbox of the create.
+            billed_seconds (float | None | Unset): Seconds the provider billed, added over the provider sandboxes whose
+                billed time Meadow has read. Null until it has read one. Meadow's own count of time is `sandbox_seconds` in `GET
                 /v1/usage`.
             egress_cost (float | None | Unset): The data the sandbox sent out, priced at the provider's list egress price
                 with no free allowance taken off: `network_usage.egress_bytes` times

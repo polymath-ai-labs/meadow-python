@@ -20,11 +20,11 @@ class Resources:
     """The size of the sandbox. Unknown fields return 400.
 
     Attributes:
-        cpu (float | Unset): The most CPU the sandbox can use. Must be above 0. The unit differs by vendor
+        cpu (float | Unset): The most CPU the sandbox can use. Must be above 0. The unit differs by provider
             and Meadow does not convert it: Daytona counts virtual CPUs and rounds up to
             a whole number. Modal counts physical cores, which it documents as two
             virtual CPUs each, and takes fractions. Modal also reserves this amount. Size
-            `cpu` for the vendor that will serve. With
+            `cpu` for the provider that will serve. With
             `provider.options.modal.burst: true` it is only a floor on Modal.
              Default: 2.0.
         memory_mb (int | Unset): The most memory the sandbox can use, in MB, at least 1. Daytona rounds up to

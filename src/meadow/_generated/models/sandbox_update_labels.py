@@ -13,7 +13,8 @@ T = TypeVar("T", bound="SandboxUpdateLabels")
 class SandboxUpdateLabels:
     """Replaces the caller's labels on a running sandbox at both Meadow and
     the provider. Send `{}` to clear caller labels. Guarded by the
-    `sandbox-labels` feature flag.
+    `sandbox-labels` feature flag. The limits of a create's labels apply,
+    and a request over them is refused before the provider is called.
 
     """
 

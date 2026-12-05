@@ -67,14 +67,15 @@ def _build_response(
 def sync_detailed(
     model: str,
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
 ) -> Response[AnthropicError | OpenAIError | GeminiModel]:
     """Read one model in the Gemini API format
 
      The Gemini API's `models.get`. Returns one model of `GET /v1beta/models`, or
     404 `NOT_FOUND` in Google's envelope for any model that list would leave out,
     whether unknown, outside the key's `allowed_models`, or with no provider the key
-    may use in the Gemini format. Flag and scope as on `GET /v1beta/models`.
+    may use in the Gemini format. Off for a new account, and the same scope, as
+    `GET /v1beta/models`.
 
     Args:
         model (str):
@@ -101,14 +102,15 @@ def sync_detailed(
 def sync(
     model: str,
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
 ) -> AnthropicError | OpenAIError | GeminiModel | None:
     """Read one model in the Gemini API format
 
      The Gemini API's `models.get`. Returns one model of `GET /v1beta/models`, or
     404 `NOT_FOUND` in Google's envelope for any model that list would leave out,
     whether unknown, outside the key's `allowed_models`, or with no provider the key
-    may use in the Gemini format. Flag and scope as on `GET /v1beta/models`.
+    may use in the Gemini format. Off for a new account, and the same scope, as
+    `GET /v1beta/models`.
 
     Args:
         model (str):
@@ -130,14 +132,15 @@ def sync(
 async def asyncio_detailed(
     model: str,
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
 ) -> Response[AnthropicError | OpenAIError | GeminiModel]:
     """Read one model in the Gemini API format
 
      The Gemini API's `models.get`. Returns one model of `GET /v1beta/models`, or
     404 `NOT_FOUND` in Google's envelope for any model that list would leave out,
     whether unknown, outside the key's `allowed_models`, or with no provider the key
-    may use in the Gemini format. Flag and scope as on `GET /v1beta/models`.
+    may use in the Gemini format. Off for a new account, and the same scope, as
+    `GET /v1beta/models`.
 
     Args:
         model (str):
@@ -162,14 +165,15 @@ async def asyncio_detailed(
 async def asyncio(
     model: str,
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
 ) -> AnthropicError | OpenAIError | GeminiModel | None:
     """Read one model in the Gemini API format
 
      The Gemini API's `models.get`. Returns one model of `GET /v1beta/models`, or
     404 `NOT_FOUND` in Google's envelope for any model that list would leave out,
     whether unknown, outside the key's `allowed_models`, or with no provider the key
-    may use in the Gemini format. Flag and scope as on `GET /v1beta/models`.
+    may use in the Gemini format. Off for a new account, and the same scope, as
+    `GET /v1beta/models`.
 
     Args:
         model (str):

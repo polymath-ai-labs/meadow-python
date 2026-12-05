@@ -22,7 +22,7 @@ class SandboxProviderHealth:
     create with another provider in its route tries the other one first, until
     `retry_at`. `half_open`: one create is trying it again, and that create's result
     closes it or opens it again. A provider opens after 3 failed creates in a row
-    within 10 minutes (timeout or vendor error), for 60 seconds, or after one quota,
+    within 10 minutes (timeout or provider error), for 60 seconds, or after one quota,
     capacity or rate limit answer, for 30 seconds. A rejected key (401 or 403) does
     not count. An order the caller or the project set moves an open provider only
     on a hard signal: a quota or capacity answer, or the 3 failures in a row. A

@@ -10,6 +10,7 @@ from ..models.key_allowed_provider import KeyAllowedProvider
 from ..models.key_allowed_sandbox_provider import KeyAllowedSandboxProvider
 from ..models.key_limit_action import KeyLimitAction
 from ..models.key_limit_reset import KeyLimitReset
+from ..models.key_tool_hold import KeyToolHold
 from ..types import UNSET, Unset
 
 T = TypeVar("T", bound="KeyUpdate")
@@ -32,8 +33,8 @@ class KeyUpdate:
             cannot be higher than the `limit` of the key that minted this key. Dollars already counted in the current period
             stay counted. A key that had no dollar limit in its chain starts counting at 0.
         limit_action (KeyLimitAction | None | Unset): What happens to running sandboxes when the `limit` is spent. Null
-            leaves them running. See `limit_action` on `POST /v1/keys`. Setting `stop_sandboxes` on a key whose limit is
-            already spent deletes its running sandboxes within about a minute.
+            leaves them running. See `limit_action` on `POST /v1/keys`. Setting `stop_sandboxes` or `pause_sandboxes` on a
+            key whose limit is already spent acts on its running sandboxes within about a minute.
         max_sandboxes (int | None | Unset): The new cap on sandboxes alive at once. Null removes the cap. It cannot be
             higher than the cap of the key that minted this key. Lowering it below the number alive ends no sandbox: it
             stops new creates until enough have ended.
@@ -41,9 +42,22 @@ class KeyUpdate:
             it. See `default_output_cap` on `POST /v1/keys`. A call already running keeps the cap it was sent with.
         max_egress_gb (float | None | Unset): The new egress cap per sandbox, in GB. Null removes it. See
             `max_egress_gb` on `POST /v1/keys`. Running sandboxes of the key get the new cap at their next reading.
+        tool_hold (KeyToolHold | Unset): The new `tool_hold`. See `tool_hold` on `POST /v1/keys`. `estimated` makes
+            the key's dollar `limit` hard for model tokens and advisory for server
+            tools: a call can cost more than it held, calls in flight together can pass
+            what is left, and there is no promised maximum overage. Only an owner or
+            admin, or a key with the `admin` scope other than this key, may set
+            `estimated`, and only on a key with its own `limit` (in this request or
+            already). A member gets 403 `role_not_allowed`. A key above with a `limit`
+            and `strict`, or a budget with `hard_limit` on the key's project or
+            account, returns 409 `tool_hold_strict_above`. `strict` can always be set.
+            A change writes the audit entry `api_key.tool_hold_changed`. A call already
+            running keeps the hold it was admitted with.
         zdr (bool | Unset): The key's own zero data retention setting. See `zdr` on `POST /v1/keys`. False does not turn
             off ZDR the key inherits from a key above it or from its project. Each change is in the audit log with the value
             before and after.
+        spend_headers (bool | Unset): When true, model call responses made with this key emit the `x-meadow-key-*`
+            spend-visibility headers for this key's own spend and limit. Cannot be null.
         limit_reset (KeyLimitReset | None | Unset): When the counters reset. Null means no reset. See `limit_reset` on
             `POST /v1/keys`.
         allowed_models (list[str] | None | Unset): The new list of models the key may call, written as on `POST
@@ -67,7 +81,9 @@ class KeyUpdate:
     max_sandboxes: int | None | Unset = UNSET
     default_output_cap: int | None | Unset = UNSET
     max_egress_gb: float | None | Unset = UNSET
+    tool_hold: KeyToolHold | Unset = UNSET
     zdr: bool | Unset = UNSET
+    spend_headers: bool | Unset = UNSET
     limit_reset: KeyLimitReset | None | Unset = UNSET
     allowed_models: list[str] | None | Unset = UNSET
     allowed_providers: list[KeyAllowedProvider] | None | Unset = UNSET
@@ -128,7 +144,13 @@ class KeyUpdate:
         else:
             max_egress_gb = self.max_egress_gb
 
+        tool_hold: str | Unset = UNSET
+        if not isinstance(self.tool_hold, Unset):
+            tool_hold = self.tool_hold.value
+
         zdr = self.zdr
+
+        spend_headers = self.spend_headers
 
         limit_reset: None | str | Unset
         if isinstance(self.limit_reset, Unset):
@@ -192,8 +214,12 @@ class KeyUpdate:
             field_dict["default_output_cap"] = default_output_cap
         if max_egress_gb is not UNSET:
             field_dict["max_egress_gb"] = max_egress_gb
+        if tool_hold is not UNSET:
+            field_dict["tool_hold"] = tool_hold
         if zdr is not UNSET:
             field_dict["zdr"] = zdr
+        if spend_headers is not UNSET:
+            field_dict["spend_headers"] = spend_headers
         if limit_reset is not UNSET:
             field_dict["limit_reset"] = limit_reset
         if allowed_models is not UNSET:
@@ -291,7 +317,16 @@ class KeyUpdate:
 
         max_egress_gb = _parse_max_egress_gb(d.pop("max_egress_gb", UNSET))
 
+        _tool_hold = d.pop("tool_hold", UNSET)
+        tool_hold: KeyToolHold | Unset
+        if isinstance(_tool_hold, Unset):
+            tool_hold = UNSET
+        else:
+            tool_hold = KeyToolHold(_tool_hold)
+
         zdr = d.pop("zdr", UNSET)
+
+        spend_headers = d.pop("spend_headers", UNSET)
 
         def _parse_limit_reset(data: object) -> KeyLimitReset | None | Unset:
             if data is None:
@@ -383,7 +418,9 @@ class KeyUpdate:
             max_sandboxes=max_sandboxes,
             default_output_cap=default_output_cap,
             max_egress_gb=max_egress_gb,
+            tool_hold=tool_hold,
             zdr=zdr,
+            spend_headers=spend_headers,
             limit_reset=limit_reset,
             allowed_models=allowed_models,
             allowed_providers=allowed_providers,

@@ -12,7 +12,9 @@ T = TypeVar("T", bound="SandboxForkCreateLabels")
 @_attrs_define
 class SandboxForkCreateLabels:
     """Labels added to the source's on every fork. A key here wins over the source's. `forked_from` is always the source's
-    id.
+    id. At most 50 labels. A key is 1 to 63 letters, digits, underscores, dots and hyphens, starting with a letter or
+    digit. A value is at most 256 bytes of UTF-8 with no control characters. A provider may take fewer. The limits apply
+    to the fork's labels after they are added.
 
     """
 

@@ -28,16 +28,16 @@ class Image:
         created_at (datetime.datetime): When the image was first created.
         project_id (str | Unset): The project the image belongs to.
         status (ImageStatus | Unset): - `active`: the image can be used.
-            - `deleting`: `DELETE /v1/images/{image_id}` was called and a vendor image is
+            - `deleting`: `DELETE /v1/images/{image_id}` was called and a provider image is
               still being removed. A `deleting` image cannot start a sandbox. Posting the
               same Dockerfile again builds a new image with a new `id`.
             - `deleted`: shown only on an image with `vendor_copies_may_remain`, which
               stays readable. Any other deleted image returns 404.
-        vendor_copies_may_remain (list[ImageVendorCopiesMayRemainItem] | Unset): Vendors where Meadow stopped trying to
-            delete its copy of this image, so a
+        vendor_copies_may_remain (list[ImageVendorCopiesMayRemainItem] | Unset): Providers where Meadow stopped trying
+            to delete its copy of this image, so a
             copy may still exist there. Absent when there are none. See
             `DELETE /v1/images/{image_id}`. An `active` image can carry it too: a rebuild
-            removes the previous build's vendor image under the same rule. Deleting such
+            removes the previous build's provider image under the same rule. Deleting such
             an image later returns 200, not 204, and it stays readable as `deleted`.
         name (None | str | Unset): The label given at create. Null when none was given.
         sha256 (str | Unset): Hash of the Dockerfile text and build context, or of the registered references. Two images

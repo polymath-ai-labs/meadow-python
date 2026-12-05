@@ -86,7 +86,7 @@ def _build_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
 def sync_detailed(
     user_id: str,
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     body: MemberUpdate,
 ) -> Response[Error | Member]:
     """ Change a person's role
@@ -136,7 +136,7 @@ def sync_detailed(
 def sync(
     user_id: str,
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     body: MemberUpdate,
 ) -> Error | Member | None:
     """ Change a person's role
@@ -181,7 +181,7 @@ def sync(
 async def asyncio_detailed(
     user_id: str,
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     body: MemberUpdate,
 ) -> Response[Error | Member]:
     """ Change a person's role
@@ -229,7 +229,7 @@ async def asyncio_detailed(
 async def asyncio(
     user_id: str,
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     body: MemberUpdate,
 ) -> Error | Member | None:
     """ Change a person's role

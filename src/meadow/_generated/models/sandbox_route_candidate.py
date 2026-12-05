@@ -21,11 +21,11 @@ class SandboxRouteCandidate:
     """
     Attributes:
         provider (SandboxRouteCandidateProvider):
-        skipped (bool): True when the circuit breaker moved this vendor to the end. It is still tried if every vendor
-            before it fails.
-        probe (bool): True when the breaker's cooldown has ended and this create would be the one that tries the vendor
-            again in its usual place.
-        create_timeout_seconds (int): How long the create would wait on this vendor before it tries the next one.
+        skipped (bool): True when the circuit breaker moved this provider to the end. It is still tried if every
+            provider before it fails.
+        probe (bool): True when the breaker's cooldown has ended and this create would be the one that tries the
+            provider again in its usual place.
+        create_timeout_seconds (int): How long the create would wait on this provider before it tries the next one.
         cost_status (str): `price_table`, `price_estimated` or `price_unknown`, as on the sandbox `cost` object.
         health (SandboxProviderHealth): What Meadow remembers about recent sandbox creates on this provider with this
             account's key. Present for sandbox providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`,
@@ -34,21 +34,23 @@ class SandboxRouteCandidate:
             create with another provider in its route tries the other one first, until
             `retry_at`. `half_open`: one create is trying it again, and that create's result
             closes it or opens it again. A provider opens after 3 failed creates in a row
-            within 10 minutes (timeout or vendor error), for 60 seconds, or after one quota,
+            within 10 minutes (timeout or provider error), for 60 seconds, or after one quota,
             capacity or rate limit answer, for 30 seconds. A rejected key (401 or 403) does
             not count. An order the caller or the project set moves an open provider only
             on a hard signal: a quota or capacity answer, or the 3 failures in a row. A
             route with one provider is never reordered. Storing the key again clears it.
         reason (None | str | Unset): With `skipped`: the reason code that opened the breaker, as in
             `skipped_providers[].reason`. Null otherwise.
-        cost_per_hour (float | None | Unset): The list price of the size asked for at this vendor. Null when the price
-            table has none.
+        cost_per_hour (float | None | Unset): The list price of the size asked for at this provider, or of the size the
+            provider always grants for the create, as for an E2B MCP gateway. Null when the price table has none.
         cost_reason (None | str | Unset): Why the price is an estimate or unknown. `default_disk_assumed`: the request
-            has no `disk_mb`, so the Daytona price uses the disk Daytona grants most often when none is asked for. Null with
-            `price_table`.
+            has no `disk_mb`, so the Daytona price uses the disk Daytona grants most often when none is asked for.
+            `minimum_charge`: the create buys a machine for a fixed period, such as an InstaBox macOS lease (24 hours, 12
+            USD at least); `cost_per_hour` is the lease's price an hour plus what the sandbox may cost on top while it runs,
+            and the create is charged at least the minimum. Null with `price_table`.
         median_create_ms (int | Unset): With `sort` `latency`: the median time from Meadow's create call to running over
-            this account's last 20 creates this vendor served in the past 24 hours. Left out when there were none, and with
-            any other sort.
+            this account's last 20 creates this provider served in the past 24 hours. Left out when there were none, and
+            with any other sort.
         billing (str | Unset): `direct`: the provider bills the account behind the project's provider key. Always
             `direct`.
     """

@@ -39,7 +39,7 @@ class ModelRouting:
                 of the provider first among its keys. Providers not named are still tried
                 afterwards, in the default order, unless `allow_fallbacks` is false. When
                 neither the request nor the project sets it, Meadow uses the model's own
-                vendor, then hosts (`azure`, `bedrock`, `vertex`, `fireworks`), then
+                provider, then hosts (`azure`, `bedrock`, `vertex`, `fireworks`), then
                 `openrouter`. Providers the account has no key for are skipped.
 
                 With `allow_fallbacks` false, only the providers named here may serve the

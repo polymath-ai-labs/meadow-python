@@ -128,14 +128,20 @@ def sync_detailed(
     admin key.
 
     Scope: `admin`. The new secret carries the key's authority, so a key can
-    rotate itself and the keys minted from it at any depth. It can rotate another
-    key only when it has no limit of its own (`max_requests`, `max_tokens`,
-    `max_sandboxes`, `limit`), because those count only its own tree, and when the
-    other key holds no scope, model or provider the calling key lacks, expires no
-    later, and is below every key with a limit above the calling key. Otherwise
-    the call returns 403 `key_grant_exceeds_parent` and nothing changes. A
-    signed-in person rotates by role: `owner` and `admin` any key, `member` the
-    keys they minted.
+    rotate itself and the keys minted from it at any depth, except when the
+    calling key is under zero data retention (on the key or on its project)
+    and the target key is not. A key with `zdr` set can rotate another key
+    only when that key also has `zdr` on (directly or inherited). A key in a
+    `zdr` project can rotate another key only when that key is in the same
+    `zdr` project or has `zdr` on (directly or inherited). Outside its own
+    descendants, a key can rotate another key only when it has no limit of
+    its own (`max_requests`, `max_tokens`, `max_sandboxes`, `limit`),
+    because those count only its own tree, and when the other key holds no
+    scope, model or provider the calling key lacks, expires no later, and is
+    below every key with a limit above the calling key. Otherwise the call
+    returns 403 `key_grant_exceeds_parent` and nothing changes. A signed-in
+    person rotates by role: `owner` and `admin` any key, `member` the keys
+    they minted.
 
     Args:
         key_id (str):
@@ -200,14 +206,20 @@ def sync(
     admin key.
 
     Scope: `admin`. The new secret carries the key's authority, so a key can
-    rotate itself and the keys minted from it at any depth. It can rotate another
-    key only when it has no limit of its own (`max_requests`, `max_tokens`,
-    `max_sandboxes`, `limit`), because those count only its own tree, and when the
-    other key holds no scope, model or provider the calling key lacks, expires no
-    later, and is below every key with a limit above the calling key. Otherwise
-    the call returns 403 `key_grant_exceeds_parent` and nothing changes. A
-    signed-in person rotates by role: `owner` and `admin` any key, `member` the
-    keys they minted.
+    rotate itself and the keys minted from it at any depth, except when the
+    calling key is under zero data retention (on the key or on its project)
+    and the target key is not. A key with `zdr` set can rotate another key
+    only when that key also has `zdr` on (directly or inherited). A key in a
+    `zdr` project can rotate another key only when that key is in the same
+    `zdr` project or has `zdr` on (directly or inherited). Outside its own
+    descendants, a key can rotate another key only when it has no limit of
+    its own (`max_requests`, `max_tokens`, `max_sandboxes`, `limit`),
+    because those count only its own tree, and when the other key holds no
+    scope, model or provider the calling key lacks, expires no later, and is
+    below every key with a limit above the calling key. Otherwise the call
+    returns 403 `key_grant_exceeds_parent` and nothing changes. A signed-in
+    person rotates by role: `owner` and `admin` any key, `member` the keys
+    they minted.
 
     Args:
         key_id (str):
@@ -267,14 +279,20 @@ async def asyncio_detailed(
     admin key.
 
     Scope: `admin`. The new secret carries the key's authority, so a key can
-    rotate itself and the keys minted from it at any depth. It can rotate another
-    key only when it has no limit of its own (`max_requests`, `max_tokens`,
-    `max_sandboxes`, `limit`), because those count only its own tree, and when the
-    other key holds no scope, model or provider the calling key lacks, expires no
-    later, and is below every key with a limit above the calling key. Otherwise
-    the call returns 403 `key_grant_exceeds_parent` and nothing changes. A
-    signed-in person rotates by role: `owner` and `admin` any key, `member` the
-    keys they minted.
+    rotate itself and the keys minted from it at any depth, except when the
+    calling key is under zero data retention (on the key or on its project)
+    and the target key is not. A key with `zdr` set can rotate another key
+    only when that key also has `zdr` on (directly or inherited). A key in a
+    `zdr` project can rotate another key only when that key is in the same
+    `zdr` project or has `zdr` on (directly or inherited). Outside its own
+    descendants, a key can rotate another key only when it has no limit of
+    its own (`max_requests`, `max_tokens`, `max_sandboxes`, `limit`),
+    because those count only its own tree, and when the other key holds no
+    scope, model or provider the calling key lacks, expires no later, and is
+    below every key with a limit above the calling key. Otherwise the call
+    returns 403 `key_grant_exceeds_parent` and nothing changes. A signed-in
+    person rotates by role: `owner` and `admin` any key, `member` the keys
+    they minted.
 
     Args:
         key_id (str):
@@ -337,14 +355,20 @@ async def asyncio(
     admin key.
 
     Scope: `admin`. The new secret carries the key's authority, so a key can
-    rotate itself and the keys minted from it at any depth. It can rotate another
-    key only when it has no limit of its own (`max_requests`, `max_tokens`,
-    `max_sandboxes`, `limit`), because those count only its own tree, and when the
-    other key holds no scope, model or provider the calling key lacks, expires no
-    later, and is below every key with a limit above the calling key. Otherwise
-    the call returns 403 `key_grant_exceeds_parent` and nothing changes. A
-    signed-in person rotates by role: `owner` and `admin` any key, `member` the
-    keys they minted.
+    rotate itself and the keys minted from it at any depth, except when the
+    calling key is under zero data retention (on the key or on its project)
+    and the target key is not. A key with `zdr` set can rotate another key
+    only when that key also has `zdr` on (directly or inherited). A key in a
+    `zdr` project can rotate another key only when that key is in the same
+    `zdr` project or has `zdr` on (directly or inherited). Outside its own
+    descendants, a key can rotate another key only when it has no limit of
+    its own (`max_requests`, `max_tokens`, `max_sandboxes`, `limit`),
+    because those count only its own tree, and when the other key holds no
+    scope, model or provider the calling key lacks, expires no later, and is
+    below every key with a limit above the calling key. Otherwise the call
+    returns 403 `key_grant_exceeds_parent` and nothing changes. A signed-in
+    person rotates by role: `owner` and `admin` any key, `member` the keys
+    they minted.
 
     Args:
         key_id (str):

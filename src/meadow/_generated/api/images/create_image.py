@@ -123,9 +123,9 @@ def sync_detailed(
 ) -> Response[Error | Image]:
     """ Register or build an image
 
-     Builds an image on each sandbox vendor from Dockerfile text, or registers an
+     Builds an image on each sandbox provider from Dockerfile text, or registers an
     image that already exists at a provider, so that sandboxes can start from it
-    with `image_id`, or with the image id in `image`. A build returns at once. Each vendor's build
+    with `image_id`, or with the image id in `image`. A build returns at once. Each provider's build
     has its own status in `builds`. Poll `GET /v1/images/{image_id}`, or pass
     `?wait=true` to hold the request until every build is `ready` or `failed`.
 
@@ -155,17 +155,25 @@ def sync_detailed(
     - Exactly one of `dockerfile` and `builds` is required. `dockerfile` is at most
       512 KiB. `builds` cannot be combined with `build_context_id`,
       `registry_auth`, `rebuild` or `build_on`.
-    - `build_on` picks the vendors to build on now. Left out, Meadow builds on every
-      vendor in the project's sandbox order that the account has a key for. A vendor
+    - `build_on` picks the providers to build on now. Left out, Meadow builds on every
+      provider in the project's sandbox order that the account has a key for. A provider
       that is not built here builds on first use by a sandbox, which counts toward
       that sandbox's create timeout.
     - On a project with `routing.lock`, sending `build_on` returns 403.
+    - A Dockerfile build on E2B is off for a new account. While it is off, a
+      `build_on` that names `e2b` returns 403 `feature_disabled`, and a call without
+      `build_on` builds on the other providers and skips E2B.
     - `rebuild: true` builds again and keeps the same `id`. The previous build's
-      vendor image is removed, unless a sandbox created from this image is still
+      provider image is removed, unless a sandbox created from this image is still
       `creating`, `running`, or `terminating`.
+    - `registry_auth` for an image that already exists needs `rebuild: true`: its
+      builds would not use the new login. Without it the call returns 400 with
+      `param` `registry_auth` and the stored login is not changed.
+    - A project runs at most 4 E2B builds at once. A call that would start a
+      fifth returns 429 `image_builds_busy` and records nothing.
     - Daytona does not support `registry_auth` on a build. A build that sends it
       fails on Daytona.
-    - A sandbox from `image_id` gets the size it asks for on both vendors. Daytona
+    - A sandbox from `image_id` gets the size it asks for on both providers. Daytona
       fixes resources on a snapshot, so Meadow keeps one Daytona snapshot per image
       and size, and the first sandbox of a new size waits for that snapshot to be
       made. See `image_id` on `POST /v1/sandboxes`.
@@ -230,9 +238,9 @@ def sync(
 ) -> Error | Image | None:
     """ Register or build an image
 
-     Builds an image on each sandbox vendor from Dockerfile text, or registers an
+     Builds an image on each sandbox provider from Dockerfile text, or registers an
     image that already exists at a provider, so that sandboxes can start from it
-    with `image_id`, or with the image id in `image`. A build returns at once. Each vendor's build
+    with `image_id`, or with the image id in `image`. A build returns at once. Each provider's build
     has its own status in `builds`. Poll `GET /v1/images/{image_id}`, or pass
     `?wait=true` to hold the request until every build is `ready` or `failed`.
 
@@ -262,17 +270,25 @@ def sync(
     - Exactly one of `dockerfile` and `builds` is required. `dockerfile` is at most
       512 KiB. `builds` cannot be combined with `build_context_id`,
       `registry_auth`, `rebuild` or `build_on`.
-    - `build_on` picks the vendors to build on now. Left out, Meadow builds on every
-      vendor in the project's sandbox order that the account has a key for. A vendor
+    - `build_on` picks the providers to build on now. Left out, Meadow builds on every
+      provider in the project's sandbox order that the account has a key for. A provider
       that is not built here builds on first use by a sandbox, which counts toward
       that sandbox's create timeout.
     - On a project with `routing.lock`, sending `build_on` returns 403.
+    - A Dockerfile build on E2B is off for a new account. While it is off, a
+      `build_on` that names `e2b` returns 403 `feature_disabled`, and a call without
+      `build_on` builds on the other providers and skips E2B.
     - `rebuild: true` builds again and keeps the same `id`. The previous build's
-      vendor image is removed, unless a sandbox created from this image is still
+      provider image is removed, unless a sandbox created from this image is still
       `creating`, `running`, or `terminating`.
+    - `registry_auth` for an image that already exists needs `rebuild: true`: its
+      builds would not use the new login. Without it the call returns 400 with
+      `param` `registry_auth` and the stored login is not changed.
+    - A project runs at most 4 E2B builds at once. A call that would start a
+      fifth returns 429 `image_builds_busy` and records nothing.
     - Daytona does not support `registry_auth` on a build. A build that sends it
       fails on Daytona.
-    - A sandbox from `image_id` gets the size it asks for on both vendors. Daytona
+    - A sandbox from `image_id` gets the size it asks for on both providers. Daytona
       fixes resources on a snapshot, so Meadow keeps one Daytona snapshot per image
       and size, and the first sandbox of a new size waits for that snapshot to be
       made. See `image_id` on `POST /v1/sandboxes`.
@@ -332,9 +348,9 @@ async def asyncio_detailed(
 ) -> Response[Error | Image]:
     """ Register or build an image
 
-     Builds an image on each sandbox vendor from Dockerfile text, or registers an
+     Builds an image on each sandbox provider from Dockerfile text, or registers an
     image that already exists at a provider, so that sandboxes can start from it
-    with `image_id`, or with the image id in `image`. A build returns at once. Each vendor's build
+    with `image_id`, or with the image id in `image`. A build returns at once. Each provider's build
     has its own status in `builds`. Poll `GET /v1/images/{image_id}`, or pass
     `?wait=true` to hold the request until every build is `ready` or `failed`.
 
@@ -364,17 +380,25 @@ async def asyncio_detailed(
     - Exactly one of `dockerfile` and `builds` is required. `dockerfile` is at most
       512 KiB. `builds` cannot be combined with `build_context_id`,
       `registry_auth`, `rebuild` or `build_on`.
-    - `build_on` picks the vendors to build on now. Left out, Meadow builds on every
-      vendor in the project's sandbox order that the account has a key for. A vendor
+    - `build_on` picks the providers to build on now. Left out, Meadow builds on every
+      provider in the project's sandbox order that the account has a key for. A provider
       that is not built here builds on first use by a sandbox, which counts toward
       that sandbox's create timeout.
     - On a project with `routing.lock`, sending `build_on` returns 403.
+    - A Dockerfile build on E2B is off for a new account. While it is off, a
+      `build_on` that names `e2b` returns 403 `feature_disabled`, and a call without
+      `build_on` builds on the other providers and skips E2B.
     - `rebuild: true` builds again and keeps the same `id`. The previous build's
-      vendor image is removed, unless a sandbox created from this image is still
+      provider image is removed, unless a sandbox created from this image is still
       `creating`, `running`, or `terminating`.
+    - `registry_auth` for an image that already exists needs `rebuild: true`: its
+      builds would not use the new login. Without it the call returns 400 with
+      `param` `registry_auth` and the stored login is not changed.
+    - A project runs at most 4 E2B builds at once. A call that would start a
+      fifth returns 429 `image_builds_busy` and records nothing.
     - Daytona does not support `registry_auth` on a build. A build that sends it
       fails on Daytona.
-    - A sandbox from `image_id` gets the size it asks for on both vendors. Daytona
+    - A sandbox from `image_id` gets the size it asks for on both providers. Daytona
       fixes resources on a snapshot, so Meadow keeps one Daytona snapshot per image
       and size, and the first sandbox of a new size waits for that snapshot to be
       made. See `image_id` on `POST /v1/sandboxes`.
@@ -437,9 +461,9 @@ async def asyncio(
 ) -> Error | Image | None:
     """ Register or build an image
 
-     Builds an image on each sandbox vendor from Dockerfile text, or registers an
+     Builds an image on each sandbox provider from Dockerfile text, or registers an
     image that already exists at a provider, so that sandboxes can start from it
-    with `image_id`, or with the image id in `image`. A build returns at once. Each vendor's build
+    with `image_id`, or with the image id in `image`. A build returns at once. Each provider's build
     has its own status in `builds`. Poll `GET /v1/images/{image_id}`, or pass
     `?wait=true` to hold the request until every build is `ready` or `failed`.
 
@@ -469,17 +493,25 @@ async def asyncio(
     - Exactly one of `dockerfile` and `builds` is required. `dockerfile` is at most
       512 KiB. `builds` cannot be combined with `build_context_id`,
       `registry_auth`, `rebuild` or `build_on`.
-    - `build_on` picks the vendors to build on now. Left out, Meadow builds on every
-      vendor in the project's sandbox order that the account has a key for. A vendor
+    - `build_on` picks the providers to build on now. Left out, Meadow builds on every
+      provider in the project's sandbox order that the account has a key for. A provider
       that is not built here builds on first use by a sandbox, which counts toward
       that sandbox's create timeout.
     - On a project with `routing.lock`, sending `build_on` returns 403.
+    - A Dockerfile build on E2B is off for a new account. While it is off, a
+      `build_on` that names `e2b` returns 403 `feature_disabled`, and a call without
+      `build_on` builds on the other providers and skips E2B.
     - `rebuild: true` builds again and keeps the same `id`. The previous build's
-      vendor image is removed, unless a sandbox created from this image is still
+      provider image is removed, unless a sandbox created from this image is still
       `creating`, `running`, or `terminating`.
+    - `registry_auth` for an image that already exists needs `rebuild: true`: its
+      builds would not use the new login. Without it the call returns 400 with
+      `param` `registry_auth` and the stored login is not changed.
+    - A project runs at most 4 E2B builds at once. A call that would start a
+      fifth returns 429 `image_builds_busy` and records nothing.
     - Daytona does not support `registry_auth` on a build. A build that sends it
       fails on Daytona.
-    - A sandbox from `image_id` gets the size it asks for on both vendors. Daytona
+    - A sandbox from `image_id` gets the size it asks for on both providers. Daytona
       fixes resources on a snapshot, so Meadow keeps one Daytona snapshot per image
       and size, and the first sandbox of a new size waits for that snapshot to be
       made. See `image_id` on `POST /v1/sandboxes`.

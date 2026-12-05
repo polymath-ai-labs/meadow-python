@@ -15,9 +15,15 @@ T = TypeVar("T", bound="PricingTool")
 
 @_attrs_define
 class PricingTool:
-    """The price of one request to a provider's server tool, in US dollars. `web_search` is one search, for every model of
-    the provider. `google_search` is one Google Search grounding query, for the models in `models` only; it is charged
-    in full, with no free allowance taken off.
+    """The price of one unit of a provider's server tool, in US dollars. `web_search` is
+    one search, for every model of the provider. `google_search` is one Google Search
+    grounding query, for the models in `models` only; it is charged in full, with no
+    free allowance taken off. The xAI rows price one unit of xAI's tools:
+    `web_search` and `code_execution` one call, `x_search_post` one X post fetched,
+    `x_search_profile` one X profile fetched, and `collections_search` one
+    collections search call. Meadow uses the xAI rows only for an xAI call that
+    reports no cost of its own, and only while settling xAI calls from xAI's
+    reported cost is on for the account. It is off for a new account.
 
         Attributes:
             provider (str):  Example: anthropic.

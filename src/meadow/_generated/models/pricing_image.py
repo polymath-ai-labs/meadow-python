@@ -18,22 +18,28 @@ T = TypeVar("T", bound="PricingImage")
 
 @_attrs_define
 class PricingImage:
-    """The per-image prices of one image generation model. A call holds `n` images at the dearest price its quality and
-    size allow.
+    """The prices of one image generation model. A call holds `n` images at the dearest price per image its quality and
+    size allow. A model its provider bills per token only has an empty `prices` and an `output` rate; it is charged the
+    tokens its answer reports and cannot be held, so a call under a dollar limit is refused.
 
         Attributes:
             provider (str):  Example: openai.
-            model (str):  Example: gpt-image-1-mini.
+            model (str):  Example: gpt-image-2.
             prices (list[PricingImagePricesItem]):
             max_images (int): The largest `n`. Example: 10.
             default_response_format (str): The answer shape when `response_format` is absent: `url` or `b64_json`. Example:
                 b64_json.
             source (str):
             checked (datetime.date):
-            confirmed (bool): False when no call has been compared with the vendor's bill. A call on an unconfirmed price is
-                charged its whole hold.
+            confirmed (bool): False when no call has been compared with the provider's bill. A call on an unconfirmed price
+                is charged its whole hold.
             input_ (str | Unset): The text prompt rate in US dollars per million tokens. Left out when the prompt is billed
-                inside the image price. Example: 2.
+                inside the image price. Example: 5.
+            image_input (str | Unset): The input image rate of `POST /v1/images/edits` in US dollars per million tokens.
+                Left out when Meadow has none; an edit under a dollar limit is then refused. Example: 10.
+            output (str | Unset): The image output rate in US dollars per million tokens, as the provider states it. A model
+                with an empty `prices` is charged at it. Left out when the provider states none. Example: 30.
+            edits (bool | Unset): The model serves `POST /v1/images/edits`.
             default_quality (str | Unset): What the provider uses when `quality` is absent; `auto` holds the dearest.
             default_size (str | Unset): What the provider uses when `size` is absent; `auto` holds the dearest.
             accepts_auto (bool | Unset): The model takes `auto` for quality and size.
@@ -49,6 +55,9 @@ class PricingImage:
     checked: datetime.date
     confirmed: bool
     input_: str | Unset = UNSET
+    image_input: str | Unset = UNSET
+    output: str | Unset = UNSET
+    edits: bool | Unset = UNSET
     default_quality: str | Unset = UNSET
     default_size: str | Unset = UNSET
     accepts_auto: bool | Unset = UNSET
@@ -78,6 +87,12 @@ class PricingImage:
 
         input_ = self.input_
 
+        image_input = self.image_input
+
+        output = self.output
+
+        edits = self.edits
+
         default_quality = self.default_quality
 
         default_size = self.default_size
@@ -102,6 +117,12 @@ class PricingImage:
         )
         if input_ is not UNSET:
             field_dict["input"] = input_
+        if image_input is not UNSET:
+            field_dict["image_input"] = image_input
+        if output is not UNSET:
+            field_dict["output"] = output
+        if edits is not UNSET:
+            field_dict["edits"] = edits
         if default_quality is not UNSET:
             field_dict["default_quality"] = default_quality
         if default_size is not UNSET:
@@ -141,6 +162,12 @@ class PricingImage:
 
         input_ = d.pop("input", UNSET)
 
+        image_input = d.pop("image_input", UNSET)
+
+        output = d.pop("output", UNSET)
+
+        edits = d.pop("edits", UNSET)
+
         default_quality = d.pop("default_quality", UNSET)
 
         default_size = d.pop("default_size", UNSET)
@@ -159,6 +186,9 @@ class PricingImage:
             checked=checked,
             confirmed=confirmed,
             input_=input_,
+            image_input=image_input,
+            output=output,
+            edits=edits,
             default_quality=default_quality,
             default_size=default_size,
             accepts_auto=accepts_auto,

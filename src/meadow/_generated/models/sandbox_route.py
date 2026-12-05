@@ -28,10 +28,10 @@ class SandboxRoute:
         route_source (SandboxRouteRouteSource): Where the order came from, as in the `sandbox_route_decided` log line.
             `request_sort` and `project_sort` mean `sort` on the request or on the project ordered it.
         order_configured (bool): True when the order came from `provider.order` or the project's
-            `routing.sandboxes.order`. Such a route is tried as written unless its first vendor is open on a hard signal.
+            `routing.sandboxes.order`. Such a route is tried as written unless its first provider is open on a hard signal.
         allow_fallbacks (bool):
-        candidates (list[SandboxRouteCandidate]): The vendors a create would try, in that order.
-        excluded (list[SandboxRouteExclusion]): Vendors of the route that a create would not try.
+        candidates (list[SandboxRouteCandidate]): The providers a create would try, in that order.
+        excluded (list[SandboxRouteExclusion]): Providers of the route that a create would not try.
         sort (SandboxRouteSort | Unset): The `sort` that ordered the route. Left out when no sort applied, which
             includes a sort sent with an order: the order wins.
     """

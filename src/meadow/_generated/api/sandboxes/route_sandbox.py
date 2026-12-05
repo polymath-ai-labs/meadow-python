@@ -95,22 +95,24 @@ def sync_detailed(
 ) -> Response[Error | SandboxRoute]:
     """Show where a create would go
 
-     Takes the body of `POST /v1/sandboxes` and returns the vendors a create with
+     Takes the body of `POST /v1/sandboxes` and returns the providers a create with
     that body would try, in order, and why, without creating or reserving
-    anything. No vendor is called. Two answers can differ if a vendor's health
+    anything. No provider is called. Two answers can differ if a provider's health
     changes between this call and the create.
 
-    `candidates` lists the vendors the create would try, in the order it would try
-    them. A vendor the circuit breaker moved to the end has `skipped: true` and the
+    `candidates` lists the providers the create would try, in the order it would try
+    them. A provider the circuit breaker moved to the end has `skipped: true` and the
     reason, as `skipped_providers` would show on the sandbox. `excluded` lists the
-    vendors of the route that a create would not try at all: no usable stored key
-    (`no_provider_key`), or the vendor cannot meet the request (`unsupported`, with
+    providers of the route that a create would not try at all: no usable stored key
+    (`no_provider_key`), or the provider cannot meet the request (`unsupported`, with
     `detail`).
 
     A body the create would refuse with 400, 403 or 404 gets the same answer here.
-    `cost_per_hour` is the list price of the size asked for, before the vendor
+    `cost_per_hour` is the list price of the size asked for, before the provider
     rounds it; on Daytona it is unknown unless `resources.disk_mb` is set, because
-    the price includes the disk.
+    the price includes the disk. An MCP gateway create (`provider.options.e2b.mcp`)
+    is priced at 4 vCPUs and 8192 MiB, the size E2B starts its `mcp-gateway`
+    template at whatever the create asks for.
 
     Args:
         body (SandboxCreate): Send at most one of `image`, `image_id` or `snapshot_id`. With none
@@ -144,22 +146,24 @@ def sync(
 ) -> Error | SandboxRoute | None:
     """Show where a create would go
 
-     Takes the body of `POST /v1/sandboxes` and returns the vendors a create with
+     Takes the body of `POST /v1/sandboxes` and returns the providers a create with
     that body would try, in order, and why, without creating or reserving
-    anything. No vendor is called. Two answers can differ if a vendor's health
+    anything. No provider is called. Two answers can differ if a provider's health
     changes between this call and the create.
 
-    `candidates` lists the vendors the create would try, in the order it would try
-    them. A vendor the circuit breaker moved to the end has `skipped: true` and the
+    `candidates` lists the providers the create would try, in the order it would try
+    them. A provider the circuit breaker moved to the end has `skipped: true` and the
     reason, as `skipped_providers` would show on the sandbox. `excluded` lists the
-    vendors of the route that a create would not try at all: no usable stored key
-    (`no_provider_key`), or the vendor cannot meet the request (`unsupported`, with
+    providers of the route that a create would not try at all: no usable stored key
+    (`no_provider_key`), or the provider cannot meet the request (`unsupported`, with
     `detail`).
 
     A body the create would refuse with 400, 403 or 404 gets the same answer here.
-    `cost_per_hour` is the list price of the size asked for, before the vendor
+    `cost_per_hour` is the list price of the size asked for, before the provider
     rounds it; on Daytona it is unknown unless `resources.disk_mb` is set, because
-    the price includes the disk.
+    the price includes the disk. An MCP gateway create (`provider.options.e2b.mcp`)
+    is priced at 4 vCPUs and 8192 MiB, the size E2B starts its `mcp-gateway`
+    template at whatever the create asks for.
 
     Args:
         body (SandboxCreate): Send at most one of `image`, `image_id` or `snapshot_id`. With none
@@ -188,22 +192,24 @@ async def asyncio_detailed(
 ) -> Response[Error | SandboxRoute]:
     """Show where a create would go
 
-     Takes the body of `POST /v1/sandboxes` and returns the vendors a create with
+     Takes the body of `POST /v1/sandboxes` and returns the providers a create with
     that body would try, in order, and why, without creating or reserving
-    anything. No vendor is called. Two answers can differ if a vendor's health
+    anything. No provider is called. Two answers can differ if a provider's health
     changes between this call and the create.
 
-    `candidates` lists the vendors the create would try, in the order it would try
-    them. A vendor the circuit breaker moved to the end has `skipped: true` and the
+    `candidates` lists the providers the create would try, in the order it would try
+    them. A provider the circuit breaker moved to the end has `skipped: true` and the
     reason, as `skipped_providers` would show on the sandbox. `excluded` lists the
-    vendors of the route that a create would not try at all: no usable stored key
-    (`no_provider_key`), or the vendor cannot meet the request (`unsupported`, with
+    providers of the route that a create would not try at all: no usable stored key
+    (`no_provider_key`), or the provider cannot meet the request (`unsupported`, with
     `detail`).
 
     A body the create would refuse with 400, 403 or 404 gets the same answer here.
-    `cost_per_hour` is the list price of the size asked for, before the vendor
+    `cost_per_hour` is the list price of the size asked for, before the provider
     rounds it; on Daytona it is unknown unless `resources.disk_mb` is set, because
-    the price includes the disk.
+    the price includes the disk. An MCP gateway create (`provider.options.e2b.mcp`)
+    is priced at 4 vCPUs and 8192 MiB, the size E2B starts its `mcp-gateway`
+    template at whatever the create asks for.
 
     Args:
         body (SandboxCreate): Send at most one of `image`, `image_id` or `snapshot_id`. With none
@@ -235,22 +241,24 @@ async def asyncio(
 ) -> Error | SandboxRoute | None:
     """Show where a create would go
 
-     Takes the body of `POST /v1/sandboxes` and returns the vendors a create with
+     Takes the body of `POST /v1/sandboxes` and returns the providers a create with
     that body would try, in order, and why, without creating or reserving
-    anything. No vendor is called. Two answers can differ if a vendor's health
+    anything. No provider is called. Two answers can differ if a provider's health
     changes between this call and the create.
 
-    `candidates` lists the vendors the create would try, in the order it would try
-    them. A vendor the circuit breaker moved to the end has `skipped: true` and the
+    `candidates` lists the providers the create would try, in the order it would try
+    them. A provider the circuit breaker moved to the end has `skipped: true` and the
     reason, as `skipped_providers` would show on the sandbox. `excluded` lists the
-    vendors of the route that a create would not try at all: no usable stored key
-    (`no_provider_key`), or the vendor cannot meet the request (`unsupported`, with
+    providers of the route that a create would not try at all: no usable stored key
+    (`no_provider_key`), or the provider cannot meet the request (`unsupported`, with
     `detail`).
 
     A body the create would refuse with 400, 403 or 404 gets the same answer here.
-    `cost_per_hour` is the list price of the size asked for, before the vendor
+    `cost_per_hour` is the list price of the size asked for, before the provider
     rounds it; on Daytona it is unknown unless `resources.disk_mb` is set, because
-    the price includes the disk.
+    the price includes the disk. An MCP gateway create (`provider.options.e2b.mcp`)
+    is priced at 4 vCPUs and 8192 MiB, the size E2B starts its `mcp-gateway`
+    template at whatever the create asks for.
 
     Args:
         body (SandboxCreate): Send at most one of `image`, `image_id` or `snapshot_id`. With none

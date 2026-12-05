@@ -93,6 +93,11 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
 
         return response_502
 
+    if response.status_code == 507:
+        response_507 = Error.from_dict(response.json())
+
+        return response_507
+
     response_default = Error.from_dict(response.json())
 
     return response_default
@@ -142,13 +147,28 @@ def sync_detailed(
     that tells a quiet command from a dead connection. Skip lines that start
     with `:`.
 
-    A foreground or streamed command keeps running when the client disconnects,
-    until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
+    A foreground command keeps running when the client disconnects, until it exits
+    or reaches `timeout_seconds`. A streamed command on a provider whose stream
+    Meadow reads by polling (Daytona, E2B, Blaxel, Vercel, InstaBox, Boat and
+    Prime Intellect) is killed when its stream ends early: the client disconnects,
+    or Meadow restarts. Neither has an exec `id`, so it cannot be read again or
     killed, and sending the call again runs the command a second time. Run a
     command you may need to stop with `background: true`.
 
+    With the `exec-detach-on-disconnect` flag on for the project, a streamed
+    command runs as a background command and the stream follows it. The response
+    has the header `X-Meadow-Exec-Id`, and the first event is `exec`, before any
+    output. When the stream ends early the command keeps running: read the rest
+    with `GET /v1/sandboxes/{sandbox_id}/execs/{exec_id}` from the offsets of the
+    output you already have, and stop it with `DELETE`. A running command keeps
+    the sandbox from going idle until it ends. A disconnect no longer cancels the
+    command: to cancel it, call `DELETE`. A stream cut by a Meadow restart ends with
+    an `error` event whose `error.exec_id` names the exec. A command with
+    `provider_secrets` streams as before.
+
     | Event | `data` | When |
     | --- | --- | --- |
+    | `exec` | `{"exec_id": "exec_..."}` | Once, first, with `exec-detach-on-disconnect` on. |
     | `stdout` | A JSON string with a chunk of output | Zero or more times. |
     | `stderr` | A JSON string with a chunk of output | Zero or more times. |
     | `exit` | `{"exit_code": 2}`, plus `"timed_out": true` when the command was killed at its timeout |
@@ -192,10 +212,10 @@ def sync_detailed(
 
     - A string `command` runs through `sh -c`. An array runs as given, with no shell.
     - To detect a timeout read `timed_out` (or the status `timed_out`), never the
-      exit code. The code differs by vendor: 143 was seen on Daytona and 124 on
+      exit code. The code differs by provider: 143 was seen on Daytona and 124 on
       Modal.
     - A command that exits by itself leaves the processes it started in the
-      background running, in every mode and on both vendors. They run until they
+      background running, in every mode and on both providers. They run until they
       exit, the sandbox ends, or you `DELETE` that background command. A timeout
       ends the command's whole process group. A `DELETE` also ends what the command
       left, as `DELETE /v1/sandboxes/{sandbox_id}/execs/{exec_id}` describes. The
@@ -291,13 +311,28 @@ def sync(
     that tells a quiet command from a dead connection. Skip lines that start
     with `:`.
 
-    A foreground or streamed command keeps running when the client disconnects,
-    until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
+    A foreground command keeps running when the client disconnects, until it exits
+    or reaches `timeout_seconds`. A streamed command on a provider whose stream
+    Meadow reads by polling (Daytona, E2B, Blaxel, Vercel, InstaBox, Boat and
+    Prime Intellect) is killed when its stream ends early: the client disconnects,
+    or Meadow restarts. Neither has an exec `id`, so it cannot be read again or
     killed, and sending the call again runs the command a second time. Run a
     command you may need to stop with `background: true`.
 
+    With the `exec-detach-on-disconnect` flag on for the project, a streamed
+    command runs as a background command and the stream follows it. The response
+    has the header `X-Meadow-Exec-Id`, and the first event is `exec`, before any
+    output. When the stream ends early the command keeps running: read the rest
+    with `GET /v1/sandboxes/{sandbox_id}/execs/{exec_id}` from the offsets of the
+    output you already have, and stop it with `DELETE`. A running command keeps
+    the sandbox from going idle until it ends. A disconnect no longer cancels the
+    command: to cancel it, call `DELETE`. A stream cut by a Meadow restart ends with
+    an `error` event whose `error.exec_id` names the exec. A command with
+    `provider_secrets` streams as before.
+
     | Event | `data` | When |
     | --- | --- | --- |
+    | `exec` | `{"exec_id": "exec_..."}` | Once, first, with `exec-detach-on-disconnect` on. |
     | `stdout` | A JSON string with a chunk of output | Zero or more times. |
     | `stderr` | A JSON string with a chunk of output | Zero or more times. |
     | `exit` | `{"exit_code": 2}`, plus `"timed_out": true` when the command was killed at its timeout |
@@ -341,10 +376,10 @@ def sync(
 
     - A string `command` runs through `sh -c`. An array runs as given, with no shell.
     - To detect a timeout read `timed_out` (or the status `timed_out`), never the
-      exit code. The code differs by vendor: 143 was seen on Daytona and 124 on
+      exit code. The code differs by provider: 143 was seen on Daytona and 124 on
       Modal.
     - A command that exits by itself leaves the processes it started in the
-      background running, in every mode and on both vendors. They run until they
+      background running, in every mode and on both providers. They run until they
       exit, the sandbox ends, or you `DELETE` that background command. A timeout
       ends the command's whole process group. A `DELETE` also ends what the command
       left, as `DELETE /v1/sandboxes/{sandbox_id}/execs/{exec_id}` describes. The
@@ -435,13 +470,28 @@ async def asyncio_detailed(
     that tells a quiet command from a dead connection. Skip lines that start
     with `:`.
 
-    A foreground or streamed command keeps running when the client disconnects,
-    until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
+    A foreground command keeps running when the client disconnects, until it exits
+    or reaches `timeout_seconds`. A streamed command on a provider whose stream
+    Meadow reads by polling (Daytona, E2B, Blaxel, Vercel, InstaBox, Boat and
+    Prime Intellect) is killed when its stream ends early: the client disconnects,
+    or Meadow restarts. Neither has an exec `id`, so it cannot be read again or
     killed, and sending the call again runs the command a second time. Run a
     command you may need to stop with `background: true`.
 
+    With the `exec-detach-on-disconnect` flag on for the project, a streamed
+    command runs as a background command and the stream follows it. The response
+    has the header `X-Meadow-Exec-Id`, and the first event is `exec`, before any
+    output. When the stream ends early the command keeps running: read the rest
+    with `GET /v1/sandboxes/{sandbox_id}/execs/{exec_id}` from the offsets of the
+    output you already have, and stop it with `DELETE`. A running command keeps
+    the sandbox from going idle until it ends. A disconnect no longer cancels the
+    command: to cancel it, call `DELETE`. A stream cut by a Meadow restart ends with
+    an `error` event whose `error.exec_id` names the exec. A command with
+    `provider_secrets` streams as before.
+
     | Event | `data` | When |
     | --- | --- | --- |
+    | `exec` | `{"exec_id": "exec_..."}` | Once, first, with `exec-detach-on-disconnect` on. |
     | `stdout` | A JSON string with a chunk of output | Zero or more times. |
     | `stderr` | A JSON string with a chunk of output | Zero or more times. |
     | `exit` | `{"exit_code": 2}`, plus `"timed_out": true` when the command was killed at its timeout |
@@ -485,10 +535,10 @@ async def asyncio_detailed(
 
     - A string `command` runs through `sh -c`. An array runs as given, with no shell.
     - To detect a timeout read `timed_out` (or the status `timed_out`), never the
-      exit code. The code differs by vendor: 143 was seen on Daytona and 124 on
+      exit code. The code differs by provider: 143 was seen on Daytona and 124 on
       Modal.
     - A command that exits by itself leaves the processes it started in the
-      background running, in every mode and on both vendors. They run until they
+      background running, in every mode and on both providers. They run until they
       exit, the sandbox ends, or you `DELETE` that background command. A timeout
       ends the command's whole process group. A `DELETE` also ends what the command
       left, as `DELETE /v1/sandboxes/{sandbox_id}/execs/{exec_id}` describes. The
@@ -582,13 +632,28 @@ async def asyncio(
     that tells a quiet command from a dead connection. Skip lines that start
     with `:`.
 
-    A foreground or streamed command keeps running when the client disconnects,
-    until it exits or reaches `timeout_seconds`. It has no exec `id`, so it cannot be
+    A foreground command keeps running when the client disconnects, until it exits
+    or reaches `timeout_seconds`. A streamed command on a provider whose stream
+    Meadow reads by polling (Daytona, E2B, Blaxel, Vercel, InstaBox, Boat and
+    Prime Intellect) is killed when its stream ends early: the client disconnects,
+    or Meadow restarts. Neither has an exec `id`, so it cannot be read again or
     killed, and sending the call again runs the command a second time. Run a
     command you may need to stop with `background: true`.
 
+    With the `exec-detach-on-disconnect` flag on for the project, a streamed
+    command runs as a background command and the stream follows it. The response
+    has the header `X-Meadow-Exec-Id`, and the first event is `exec`, before any
+    output. When the stream ends early the command keeps running: read the rest
+    with `GET /v1/sandboxes/{sandbox_id}/execs/{exec_id}` from the offsets of the
+    output you already have, and stop it with `DELETE`. A running command keeps
+    the sandbox from going idle until it ends. A disconnect no longer cancels the
+    command: to cancel it, call `DELETE`. A stream cut by a Meadow restart ends with
+    an `error` event whose `error.exec_id` names the exec. A command with
+    `provider_secrets` streams as before.
+
     | Event | `data` | When |
     | --- | --- | --- |
+    | `exec` | `{"exec_id": "exec_..."}` | Once, first, with `exec-detach-on-disconnect` on. |
     | `stdout` | A JSON string with a chunk of output | Zero or more times. |
     | `stderr` | A JSON string with a chunk of output | Zero or more times. |
     | `exit` | `{"exit_code": 2}`, plus `"timed_out": true` when the command was killed at its timeout |
@@ -632,10 +697,10 @@ async def asyncio(
 
     - A string `command` runs through `sh -c`. An array runs as given, with no shell.
     - To detect a timeout read `timed_out` (or the status `timed_out`), never the
-      exit code. The code differs by vendor: 143 was seen on Daytona and 124 on
+      exit code. The code differs by provider: 143 was seen on Daytona and 124 on
       Modal.
     - A command that exits by itself leaves the processes it started in the
-      background running, in every mode and on both vendors. They run until they
+      background running, in every mode and on both providers. They run until they
       exit, the sandbox ends, or you `DELETE` that background command. A timeout
       ends the command's whole process group. A `DELETE` also ends what the command
       left, as `DELETE /v1/sandboxes/{sandbox_id}/execs/{exec_id}` describes. The

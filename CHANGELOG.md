@@ -4,7 +4,7 @@ All notable changes to this project are written here. The format follows [Keep a
 
 ## [Unreleased]
 
-Made from the Meadow API spec at commit cf15c35f47a5bb09c1deb8871c0845f0854f8667.
+Made from the Meadow API spec at commit 6cee86475a80e74a99b2e51672732d5c9bd261ff.
 
 ### Changed
 
@@ -23,7 +23,9 @@ Made from the Meadow API spec at commit cf15c35f47a5bb09c1deb8871c0845f0854f8667
 - `on_stdout=` and `on_stderr=` on `exec_stream` and `exec`. With them `exec` streams the command and still returns the whole result. With `AsyncMeadow` a callback may be a coroutine function.
 - `hint` and `docs_url` on `APIStatusError`, from the API's error body. Both are None when the answer has none, and `docs_url` is kept only when it is a plain `https` link.
 - `sandboxes.revoke_ssh_access(sandbox_id)` revokes the SSH credentials a sandbox gave out. It is behind the `sandbox-ssh-providers` flag, which may be off for your account.
-- Sandbox handle properties for the new fields: `provider_secrets`, `bucket_mounts`, `workload_identity`, `mcp_servers` and `persistent_storage`.
+- Sandbox handle properties for the new fields: `provider_secrets`, `bucket_mounts`, `workload_identity`, `mcp_servers`, `persistent_storage` and `paused_delete_at`.
+- `spend_headers=` and `tool_hold=` on `keys.create` and `keys.update`, `source=` on `keys.list` (`api` or `playground`), and `outcome=` on `usage.list_requests`. `limit_action="pause_sandboxes"` is accepted on `keys.create` and `keys.update`.
+- New key, usage, pricing and webhook types in `meadow.types`, including `Key.limit_available`, `Key.limit_reserved`, `Key.source`, `Key.tool_hold_effect`, `Key.zdr_stored_objects`, `KeyToolHold`, `CallOutcome`, `AttemptTrailEntry`, `ZDRStoredObjects` and `KeySpendLimitEvent` (`key.spend_limit_exceeded`).
 - The types of the new spec, in `meadow.types`.
 - `sandbox.code`, and `client.sandboxes.code(sandbox_id)`: `run`, `run_stream`, `list_contexts`, `delete_context` and `restart_context`, for a sandbox created with `capabilities=["code_interpreter"]`. `run_stream` yields the new `meadow.CodeRunEvent`, with `text`, `result` (a `CodeResult`) and `error` (a `CodeError`). Behind the `sandbox-code-interpreter` and `sandbox-code-extras` flags.
 - `sandbox.desktop`, and `client.sandboxes.desktop(sandbox_id)`: `get_info` and `list_windows`; `desktop.accessibility` with `get_tree`, `find` and `run_action`; and `desktop.recordings` with `list`, `start`, `stop`, `delete`, `download` and `download_to`. Behind the `desktop-extras` and `desktop-recordings` flags.

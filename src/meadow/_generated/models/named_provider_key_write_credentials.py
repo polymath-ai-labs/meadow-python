@@ -11,7 +11,7 @@ T = TypeVar("T", bound="NamedProviderKeyWriteCredentials")
 
 @_attrs_define
 class NamedProviderKeyWriteCredentials:
-    """The vendor credential. Its fields depend on the provider, as on `PUT /v1/provider-keys/{provider}`."""
+    """The provider credential. Its fields depend on the provider, as on `PUT /v1/provider-keys/{provider}`."""
 
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)

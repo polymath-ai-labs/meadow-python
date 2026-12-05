@@ -12,7 +12,7 @@ import pytest
 
 import meadow
 from meadow._sync_api import check_base_url
-from meadow.types import CreatedKey, Project, ProviderKeyWrite, SshAccess
+from meadow.types import CreatedKey, CreatedPlaygroundKey, Project, ProviderKeyWrite, SshAccess
 from tests.conftest import API_KEY, Recorder, client_for, reply
 
 SANDBOX = "sbx_0000000000000000000000a1"
@@ -99,6 +99,19 @@ def test_models_keep_secrets_out_of_repr_and_in_to_dict() -> None:
     assert "mdw_test_0000000000000000" not in repr(key)
     assert key.secret == "mdw_test_0000000000000000"
     assert key.to_dict()["secret"] == "mdw_test_0000000000000000"
+
+    playground_key = CreatedPlaygroundKey.from_dict(
+        {
+            "id": "key_0000000000000000000000k2",
+            "project_id": "prj_0000000000000000000000p1",
+            "source": "playground",
+            "created_at": "2026-01-01T00:00:00Z",
+            "secret": "mdw_play_0000000000000000",
+        }
+    )
+    assert "mdw_play_0000000000000000" not in repr(playground_key)
+    assert playground_key.secret == "mdw_play_0000000000000000"
+    assert playground_key.to_dict()["secret"] == "mdw_play_0000000000000000"
 
     project = Project.from_dict(
         {

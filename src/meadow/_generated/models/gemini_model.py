@@ -19,7 +19,8 @@ class GeminiModel:
         base_model_id (str):
         display_name (str):
         supported_generation_methods (list[str]):
-        output_token_limit (int | Unset): Left out when Meadow's catalog does not hold it.
+        output_token_limit (int | Unset): The model's output token limit from Meadow's catalog, or else from the
+            provider's model list. Left out when neither holds it.
     """
 
     name: str

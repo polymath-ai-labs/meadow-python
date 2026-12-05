@@ -7,6 +7,8 @@ from typing import Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import UNSET, Unset
+
 T = TypeVar("T", bound="PricingOperation")
 
 
@@ -23,6 +25,8 @@ class PricingOperation:
         source (str): The provider page that was read.
         checked (datetime.date):  Example: 2026-12-04.
         confirmed (bool): True once a call was compared with the provider's bill.
+        cached_price (str | Unset): US dollars per million cached input tokens, on a `per_million_input_tokens` row
+            only. Absent when a cached token costs `price`. Example: 0.0084.
     """
 
     provider: str
@@ -33,6 +37,7 @@ class PricingOperation:
     source: str
     checked: datetime.date
     confirmed: bool
+    cached_price: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -53,6 +58,8 @@ class PricingOperation:
 
         confirmed = self.confirmed
 
+        cached_price = self.cached_price
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -67,6 +74,8 @@ class PricingOperation:
                 "confirmed": confirmed,
             }
         )
+        if cached_price is not UNSET:
+            field_dict["cached_price"] = cached_price
 
         return field_dict
 
@@ -89,6 +98,8 @@ class PricingOperation:
 
         confirmed = d.pop("confirmed")
 
+        cached_price = d.pop("cached_price", UNSET)
+
         pricing_operation = cls(
             provider=provider,
             operation=operation,
@@ -98,6 +109,7 @@ class PricingOperation:
             source=source,
             checked=checked,
             confirmed=confirmed,
+            cached_price=cached_price,
         )
 
         pricing_operation.additional_properties = d

@@ -13,7 +13,7 @@ T = TypeVar("T", bound="PricingRates")
 
 @_attrs_define
 class PricingRates:
-    """Token prices in US dollars per million tokens. A rate the vendor does not sell is left out.
+    """Token prices in US dollars per million tokens. A rate the provider does not sell is left out.
 
     Attributes:
         input_ (str | Unset):  Example: 1.
@@ -26,6 +26,12 @@ class PricingRates:
         audio_output (str | Unset): An audio output token, on the same terms as `audio_input`.
         image_output (str | Unset): An image output token (Gemini's `IMAGE` modality). Applied only while the `model-
             image-generation` flag is on. Example: 60.
+        image_input (str | Unset): An image prompt token of a multimodal embedding model (Gemini's `IMAGE` modality).
+            Left out when the provider prints no image rate. Example: 0.45.
+        video_input (str | Unset): A video prompt token of a multimodal embedding model (`VIDEO`), on the same terms as
+            `image_input`. Example: 12.
+        document_input (str | Unset): A document (PDF) prompt token of a multimodal embedding model (`DOCUMENT`), on the
+            same terms as `image_input`.
     """
 
     input_: str | Unset = UNSET
@@ -36,6 +42,9 @@ class PricingRates:
     audio_input: str | Unset = UNSET
     audio_output: str | Unset = UNSET
     image_output: str | Unset = UNSET
+    image_input: str | Unset = UNSET
+    video_input: str | Unset = UNSET
+    document_input: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -56,6 +65,12 @@ class PricingRates:
 
         image_output = self.image_output
 
+        image_input = self.image_input
+
+        video_input = self.video_input
+
+        document_input = self.document_input
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
@@ -75,6 +90,12 @@ class PricingRates:
             field_dict["audio_output"] = audio_output
         if image_output is not UNSET:
             field_dict["image_output"] = image_output
+        if image_input is not UNSET:
+            field_dict["image_input"] = image_input
+        if video_input is not UNSET:
+            field_dict["video_input"] = video_input
+        if document_input is not UNSET:
+            field_dict["document_input"] = document_input
 
         return field_dict
 
@@ -97,6 +118,12 @@ class PricingRates:
 
         image_output = d.pop("image_output", UNSET)
 
+        image_input = d.pop("image_input", UNSET)
+
+        video_input = d.pop("video_input", UNSET)
+
+        document_input = d.pop("document_input", UNSET)
+
         pricing_rates = cls(
             input_=input_,
             output=output,
@@ -106,6 +133,9 @@ class PricingRates:
             audio_input=audio_input,
             audio_output=audio_output,
             image_output=image_output,
+            image_input=image_input,
+            video_input=video_input,
+            document_input=document_input,
         )
 
         pricing_rates.additional_properties = d

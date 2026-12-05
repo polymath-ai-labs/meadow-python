@@ -11,7 +11,7 @@ T = TypeVar("T", bound="ProviderKeyWriteCredentials")
 
 @_attrs_define
 class ProviderKeyWriteCredentials:
-    """The vendor credential. Its fields depend on the provider.
+    """The provider credential. Its fields depend on the provider.
 
     - `google`, `deepseek`: `{api_key}`.
     - `openai`: `{api_key}`, and optionally `organization`, `project` and
@@ -73,7 +73,7 @@ class ProviderKeyWriteCredentials:
     to.
 
     Any other field returns 400. A string field longer than 8192 bytes returns
-    400 `parameter_invalid` naming it, before any call to the vendor.
+    400 `parameter_invalid` naming it, before any call to the provider.
 
     Each credential is checked when it is stored: one read call for the API key
     providers and Azure (its model list), STS `GetCallerIdentity` for `bedrock`,

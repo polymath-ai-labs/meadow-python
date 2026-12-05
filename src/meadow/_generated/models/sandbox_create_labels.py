@@ -11,8 +11,9 @@ T = TypeVar("T", bound="SandboxCreateLabels")
 
 @_attrs_define
 class SandboxCreateLabels:
-    """Your own key and value pairs, returned with the sandbox and usable as a filter on `GET /v1/sandboxes`. Keys must not
-    be empty.
+    """Your own key and value pairs, returned with the sandbox and usable as a filter on `GET /v1/sandboxes`. At most 50
+    labels. A key is 1 to 63 letters, digits, underscores, dots and hyphens, starting with a letter or digit. A value is
+    at most 256 bytes of UTF-8 with no control characters. A provider may take fewer.
 
     """
 

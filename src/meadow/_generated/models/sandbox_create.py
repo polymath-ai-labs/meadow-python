@@ -97,14 +97,19 @@ class SandboxCreate:
                 Values are never returned by the API.
                 Meadow does not set `MEADOW_BASE_URL` or `MEADOW_API_KEY` in a sandbox: to let code in it call Meadow, mint a
                 narrow key with `POST /v1/keys` and pass both here.
-            timeout_seconds (int | Unset): Longest lifetime, in seconds, from 1 to 86400 (24 hours). The sandbox is
-                terminated when it passes. Meadow enforces this itself. Where the provider
-                has its own lifetime setting, Meadow sets that too, so the sandbox still ends
-                if Meadow is down. A value above 86400 returns 400. A value below 10 skips
-                Modal. The default is one hour, so a long job must send this field. Nothing
-                else in Meadow ends a running sandbox earlier, apart from
+            timeout_seconds (int | Unset): Longest lifetime, in seconds, from 1 to 86400 (24 hours), or at most the
+                selected provider configuration's `max_timeout_seconds` from
+                `GET /v1/providers` (for example 82800 on Daytona macOS and 86100 on
+                InstaBox). The sandbox is terminated when it passes. Meadow enforces this
+                itself. Where the provider has its own lifetime setting, Meadow sets that
+                too, so the sandbox still ends if Meadow is down. A value above 86400
+                returns 400 `parameter_invalid`; a value above every eligible
+                configuration's `max_timeout_seconds` excludes those providers with reason
+                `timeout_seconds` and returns 400 `no_eligible_provider`. A value below 10
+                skips Modal. The default is one hour, so a long job must send this field.
+                Nothing else in Meadow ends a running sandbox earlier, apart from
                 `idle_timeout_seconds` when you send it, and a spent dollar `limit` on a
-                key with `limit_action` `stop_sandboxes`. A vendor whose own lifetime limit
+                key with `limit_action` `stop_sandboxes`. A provider whose own lifetime limit
                 for your account is lower than `timeout_seconds` is skipped with an
                 `unsupported` attempt that says so (checked on Daytona, which reports the
                 time it will end a sandbox).
@@ -127,6 +132,9 @@ class SandboxCreate:
                 `GET /v1/sandboxes/{sandbox_id}/ports/{port}`.
             ssh (bool | Unset): Make the sandbox reachable over SSH. It must be set here: SSH cannot be turned on
                 after create. Get the address and key with `POST /v1/sandboxes/{sandbox_id}/ssh`.
+                Setting `ssh: true` applies the same pre-create capability filter as
+                `capabilities: ["ssh"]`, excluding providers without SSH before any sandbox is
+                created.
                  Default: False.
             agent (Agent | Unset): Start the sandbox with this coding agent signed in, using a sign-in the
                 project stores (`PUT /v1/agent-credentials/{agent}`). The sandbox's
@@ -213,7 +221,9 @@ class SandboxCreate:
                 project. A provider that cannot meet the request (GPU type, lifetime, network
                 rule, private registry) is skipped and recorded in `attempts` as `unsupported`.
             labels (SandboxCreateLabels | Unset): Your own key and value pairs, returned with the sandbox and usable as a
-                filter on `GET /v1/sandboxes`. Keys must not be empty.
+                filter on `GET /v1/sandboxes`. At most 50 labels. A key is 1 to 63 letters, digits, underscores, dots and
+                hyphens, starting with a letter or digit. A value is at most 256 bytes of UTF-8 with no control characters. A
+                provider may take fewer.
             webhook_url (str | Unset): Where to send this sandbox's status events. Must be `https`, and its host must
                 resolve now, only to public addresses. Left out, the project's `webhook_url` is used.
             gpu (SandboxCreateGpu | str | Unset): The GPUs to attach. A string such as `H100` means one GPU of that type. An

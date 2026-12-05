@@ -31,8 +31,12 @@ class AnthropicErrorError:
         code (str | Unset): Meadow's stable code for the specific failure, the same value as
             `error.code` on every other route. The Errors guide lists them.
         param (str | Unset): The request field or header at fault, when there is one.
-        attempts (list[Attempt] | Unset): The vendors Meadow tried for this request, in order. Present only when it
+        attempts (list[Attempt] | Unset): The providers Meadow tried for this request, in order. Present only when it
             tried at least one.
+        hint (str | Unset): The same value as `error.hint` on every other route, a fixed sentence per code saying what
+            to do next. Meadow's addition.
+        docs_url (str | Unset): The same value as `error.docs_url` on every other route, the link to the code in the
+            Errors guide. Meadow's addition.
     """
 
     type_: AnthropicErrorErrorType
@@ -41,6 +45,8 @@ class AnthropicErrorError:
     code: str | Unset = UNSET
     param: str | Unset = UNSET
     attempts: list[Attempt] | Unset = UNSET
+    hint: str | Unset = UNSET
+    docs_url: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -64,6 +70,10 @@ class AnthropicErrorError:
                 attempts_item = attempts_item_data.to_dict()
                 attempts.append(attempts_item)
 
+        hint = self.hint
+
+        docs_url = self.docs_url
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -80,6 +90,10 @@ class AnthropicErrorError:
             field_dict["param"] = param
         if attempts is not UNSET:
             field_dict["attempts"] = attempts
+        if hint is not UNSET:
+            field_dict["hint"] = hint
+        if docs_url is not UNSET:
+            field_dict["docs_url"] = docs_url
 
         return field_dict
 
@@ -113,6 +127,10 @@ class AnthropicErrorError:
 
                 attempts.append(attempts_item)
 
+        hint = d.pop("hint", UNSET)
+
+        docs_url = d.pop("docs_url", UNSET)
+
         anthropic_error_error = cls(
             type_=type_,
             message=message,
@@ -120,6 +138,8 @@ class AnthropicErrorError:
             code=code,
             param=param,
             attempts=attempts,
+            hint=hint,
+            docs_url=docs_url,
         )
 
         anthropic_error_error.additional_properties = d

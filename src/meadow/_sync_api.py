@@ -906,6 +906,11 @@ class Sandbox:
         return self.data.paused_at
 
     @property
+    def paused_delete_at(self) -> datetime.datetime | None | Unset:
+        """When Meadow will delete this paused sandbox unless resumed first, or None."""
+        return self.data.paused_delete_at
+
+    @property
     def image(self) -> None | str | Unset:
         """The image the sandbox runs: the one the create named, or the
         provider's default image when it named none."""
@@ -7552,6 +7557,8 @@ class Keys(_Resource):
         limit_reset: str | None = None,
         default_output_cap: int | None = None,
         max_egress_gb: float | None = None,
+        tool_hold: str | None = None,
+        spend_headers: bool | None = None,
         idempotency_key: str | None = None,
         extra_body: Mapping[str, Any] | None = None,
         timeout: Timeout = NOT_GIVEN,
@@ -7578,7 +7585,10 @@ class Keys(_Resource):
             max_tokens: The most model tokens, input plus output, per period.
             limit: The most US dollars the key may spend per period.
             limit_action: What happens to running sandboxes when ``limit`` is
-                spent. ``stop_sandboxes`` deletes them; left out, they keep running.
+                spent. ``stop_sandboxes`` deletes them; ``pause_sandboxes`` pauses
+                sandboxes whose provider supports native pause (setting a 72-hour
+                ``paused_delete_at`` deadline) and deletes the rest; left out,
+                they keep running.
             max_sandboxes: The most sandboxes alive at once, counting those of
                 every key minted from this one.
             limit_reset: ``daily``, ``weekly`` or ``monthly``: when the counters go
@@ -7589,6 +7599,11 @@ class Keys(_Resource):
             max_egress_gb: The most GB a sandbox of this key may send out.
                 Meadow enforces it once the account's ``sandbox-egress-cap``
                 feature is on.
+            tool_hold: How a dollar ``limit`` holds for server tools on model
+                calls: ``strict`` (the default) or ``estimated``.
+            spend_headers: When True, served model responses made with this key
+                include its spend-visibility headers whenever spend tracking is
+                active. Off by default and not inherited by minted keys.
             idempotency_key: The ``Idempotency-Key`` to send. Left out, the client
                 makes one. With a session token none is made.
             extra_body: Fields to add to the JSON body.
@@ -7622,6 +7637,8 @@ class Keys(_Resource):
             limit_reset=limit_reset,
             default_output_cap=default_output_cap,
             max_egress_gb=max_egress_gb,
+            tool_hold=tool_hold,
+            spend_headers=spend_headers,
         )
         call = ops.keys_create(body={**body, **(extra_body or {})}, idempotency_key=idempotency_key, timeout=timeout)
         return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
@@ -7633,6 +7650,7 @@ class Keys(_Resource):
         cursor: str | None = None,
         include_revoked: bool | None = None,
         include_expired: bool | None = None,
+        source: str | None = None,
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
@@ -7645,6 +7663,8 @@ class Keys(_Resource):
             cursor: The ``next_cursor`` of the previous page.
             include_revoked: Include revoked keys.
             include_expired: Include expired keys.
+            source: Return only keys with this source (``api`` or ``playground``).
+                Left out, returns both.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
             max_retries: Retries for this call, in place of the client's ``max_retries``.
@@ -7661,6 +7681,7 @@ class Keys(_Resource):
                 cursor=next_cursor,
                 include_revoked=include_revoked,
                 include_expired=include_expired,
+                source=source,
                 timeout=timeout,
                 max_retries=max_retries,
                 extra_headers=extra_headers,
@@ -7671,6 +7692,7 @@ class Keys(_Resource):
             cursor=cursor,
             include_revoked=include_revoked,
             include_expired=include_expired,
+            source=source,
             timeout=timeout,
         )
         return _page(
@@ -7742,6 +7764,8 @@ class Keys(_Resource):
         limit_reset: str | None | NotGiven = NOT_GIVEN,
         default_output_cap: int | None | NotGiven = NOT_GIVEN,
         max_egress_gb: float | None | NotGiven = NOT_GIVEN,
+        tool_hold: str | None = None,
+        spend_headers: bool | None = None,
         allowed_models: Sequence[str] | None | NotGiven = NOT_GIVEN,
         allowed_providers: Sequence[str] | None | NotGiven = NOT_GIVEN,
         allowed_sandbox_providers: Sequence[str] | None | NotGiven = NOT_GIVEN,
@@ -7765,12 +7789,18 @@ class Keys(_Resource):
             max_requests: The new request limit.
             max_tokens: The new token limit.
             limit: The new dollar limit.
-            limit_action: What happens to running sandboxes when ``limit`` is spent.
+            limit_action: What happens to running sandboxes when ``limit`` is
+                spent: ``stop_sandboxes``, ``pause_sandboxes``, or None to clear.
             max_sandboxes: The new cap on sandboxes alive at once.
             limit_reset: When the counters reset.
             default_output_cap: The new default output token limit. None sends
                 null, which removes it.
             max_egress_gb: The new egress cap in GB. None sends null, which removes it.
+            tool_hold: How a dollar ``limit`` holds for server tools on model
+                calls: ``strict`` or ``estimated``. None sends nothing.
+            spend_headers: True includes spend-visibility headers on served model
+                responses when spend tracking is active; False omits them. None
+                sends nothing.
             allowed_models: The new list of models.
             allowed_providers: The new list of model providers.
             allowed_sandbox_providers: The new list of sandbox providers.
@@ -7789,7 +7819,7 @@ class Keys(_Resource):
             client.keys.update(key_id, max_tokens=None)  # remove the token limit
         """
         body = {
-            **_not_none(disabled=disabled),
+            **_not_none(disabled=disabled, tool_hold=tool_hold, spend_headers=spend_headers),
             **_passed(
                 name=name,
                 max_requests=max_requests,
@@ -8507,6 +8537,7 @@ class Usage(_Resource):
         key_id: str | None = None,
         provider: str | None = None,
         model: str | None = None,
+        outcome: str | None = None,
         status: str | None = None,
         fell_back: bool | None = None,
         request_id: str | None = None,
@@ -8526,6 +8557,9 @@ class Usage(_Resource):
             key_id: Only this key.
             provider: Only this provider.
             model: Only this model.
+            outcome: Only records with this outcome: ``succeeded``, ``failed``,
+                ``cut_by_limit``, ``cut_by_meadow`` or ``cancelled_by_client``.
+                Leave out ``status`` when you send this.
             status: ``served`` or ``failed``.
             fell_back: Only calls that fell back to another provider (True), or
                 only calls that did not (False).
@@ -8546,6 +8580,7 @@ class Usage(_Resource):
             "key_id": key_id,
             "provider": provider,
             "model": model,
+            "outcome": outcome,
             "status": status,
             "fell_back": fell_back,
             "request_id": request_id,

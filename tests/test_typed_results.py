@@ -139,6 +139,65 @@ def test_a_read_key_names_its_scopes_for_what_they_hold() -> None:
     assert "KeyCreate" not in repr(key.scopes)
 
 
+def test_new_key_sandbox_and_webhook_fields_parse_cleanly() -> None:
+    key = client_for(
+        Recorder(
+            reply(
+                200,
+                {
+                    **KEY_BODY,
+                    "source": "api",
+                    "spend_headers": True,
+                    "limit": 25.0,
+                    "limit_action": "pause_sandboxes",
+                    "limit_reserved": 1.5,
+                    "limit_available": 20.0,
+                    "tool_hold": "estimated",
+                    "tool_hold_effect": "Advisory for server tools.",
+                },
+            )
+        )
+    ).keys.get_current()
+    assert key.source is types.KeySource.API
+    assert key.spend_headers is True
+    assert key.limit_action is types.KeyLimitAction.PAUSE_SANDBOXES
+    assert key.limit_reserved == 1.5
+    assert key.limit_available == 20.0
+    assert key.tool_hold is types.KeyToolHold.ESTIMATED
+    assert "KeyCreate" not in repr(key.tool_hold)
+    assert types.KeyUpdate.from_dict({"tool_hold": "strict"}).tool_hold is types.KeyToolHold.STRICT
+
+    paused_body = {
+        **fixture("sandbox_running.json"),
+        "status": "paused",
+        "status_reason": "spend_limit",
+        "paused_delete_at": "2026-01-04T00:00:00Z",
+    }
+    sandbox = client_for(Recorder(reply(200, paused_body))).sandboxes.get(SANDBOX)
+    assert sandbox.status_reason is types.SandboxStatusReason.SPEND_LIMIT
+    assert sandbox.paused_delete_at is not None
+    assert sandbox.paused_delete_at.isoformat() == "2026-01-04T00:00:00+00:00"
+
+    event = types.KeySpendLimitEvent.from_dict(
+        {
+            "id": "whevt_000000000000000000000001",
+            "type": "key.spend_limit_exceeded",
+            "created_at": T0,
+            "key": {
+                "id": "key_0000000000000000000000k1",
+                "name": "ci",
+                "project_id": "prj_0000000000000000000000p1",
+                "limit": 10.0,
+                "usage": 10.0,
+                "period_start": T0,
+                "action": "pause_sandboxes",
+            },
+        }
+    )
+    assert event.type_ is types.KeySpendLimitEventType.KEY_SPEND_LIMIT_EXCEEDED
+    assert event.key.action is types.KeySpendLimitEventKeyAction.PAUSE_SANDBOXES
+
+
 def test_public_methods_name_their_types() -> None:
     """No public method of a resource group returns Any or a page of Any."""
     found: list[str] = []
