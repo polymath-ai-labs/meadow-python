@@ -31,6 +31,13 @@ class AuditLog:
                 | --- | --- |
                 | `api_key.created` | A key was minted. |
                 | `api_key.updated` | A key's name, limits, `limit_action` or `disabled` changed. |
+                | `api_key.tool_hold_changed` | A key's `tool_hold` changed, between `strict` and `estimated`, or a key was
+                minted with `estimated`. On an update it is written beside `api_key.updated`, in the same transaction, and
+                `details.values` holds `tool_hold` and `previous_tool_hold`. On a mint it is written beside `api_key.created`,
+                in the same transaction, and `details.values` holds `tool_hold` (`estimated`) and `inherited`: true when the
+                request left `tool_hold` out and the key took its parent's value. A mint has no `previous_tool_hold`. A key
+                minted `strict` writes none. The resource is the key. `estimated` makes the key's dollar `limit` advisory for
+                server tools. |
                 | `api_key.deleted` | A key was revoked, with every key minted from it. When a person's removal, lower role or
                 lost project access revoked it, or its project or the project of a key above it was deleted, `details` holds
                 `reason` (`member.removed`, `member.updated`, `access.revoked`, `project_member.removed`, `project.updated` or
@@ -66,6 +73,16 @@ class AuditLog:
                 attestation. `actor.type` is `system`, and `details.values.checks` holds each setting and its result. |
                 | `provider_key.updated` | A `PATCH` of a provider key that changed nothing, or only its projects. Before
                 2026-12-01, every provider key change but a check and a delete, with a null `project_id`. |
+                | `provider_template.cleaned_up` | A key with the `admin` scope, or an owner or admin, cleaned up Meadow-named
+                templates at a sandbox provider (`POST /v1/providers/{provider}/templates/cleanup`). `resource_id` is the
+                provider, and `details.values` holds the `deleted` template ids, `skipped_count` and the `failed` template ids.
+                |
+                | `provider_template.tags_assigned` | A key with the `admin` scope, or an owner or admin, assigned tags to a
+                provider template build. `resource_id` is the `name:tag` or `name:build_id` Meadow sent to the provider, and
+                `details.values` holds `provider`, `build_id` and `tags`. |
+                | `provider_template.tags_deleted` | A key with the `admin` scope, or an owner or admin, removed tags from a
+                provider template. `resource_id` is the template name Meadow sent to the provider, and `details.values` holds
+                `provider` and `tags`. |
                 | `agent_credential.created` | An agent sign-in was stored in the project in `project_id`. `resource_id` is the
                 agent for `codex`, and agent:name for a named sign-in, such as `claude-code:experts`. Never the sign-in. |
                 | `agent_credential.replaced` | A project's agent sign-in was replaced. |
@@ -86,7 +103,14 @@ class AuditLog:
                 | `member.joined` | A person accepted an invite. The resource is the invite id, the actor is the person's
                 session, and `details` holds `role`. |
                 | `sandbox.stopped_at_limit` | Meadow deleted a running sandbox because a key with `limit_action`
-                `stop_sandboxes` spent its `limit`. |
+                `stop_sandboxes` (or `pause_sandboxes` falling back to stop) spent its `limit`. |
+                | `sandbox.paused_at_limit` | Meadow paused a running sandbox with a bounded auto-delete deadline
+                (`paused_delete_at`) because a key with `limit_action` `pause_sandboxes` spent its `limit`. |
+                | `model_call.hold_exceeded` | A model call under a dollar `limit` or a budget with `hard_limit` cost more than
+                Meadow held for it. The whole cost was charged, so the key or budget may now refuse calls. `actor.type` is
+                `system`, the resource is the key, and `details.values` holds `provider`, `model`, `route`, `server_tools`,
+                `tool_hold`, `held_usd`, `cost_usd` and `excess_usd`. With `tool_hold` `estimated` the hold was an estimate the
+                key's owner chose. |
                 | `sandbox.desktop_session` | A live desktop session Meadow carried (`meadow_proxy`) ended. `details.values`
                 holds the session id, provider, `view_only`, start and end, the bytes carried each way and the close reason. The
                 actor is the key or person that asked for the link. |
@@ -96,9 +120,10 @@ class AuditLog:
                 and `details.values` holds `recording_id`, `provider` and `duration_seconds`. |
                 | `sandbox.file_link_created` | A signed file link was made with `POST /v1/sandboxes/{sandbox_id}/files/sign`.
                 `details.values` holds the ticket id, path, operation, `max_bytes`, mode and expiry, never the ticket or a
-                provider URL. |
+                provider URL. Under zero data retention the path is left out. |
                 | `sandbox.file_transfer` | A signed file link was used and its transfer ended. `details.values` holds the
-                ticket id, path, operation, the bytes carried and the outcome. The actor is the key that asked for the link. |
+                ticket id, path, operation, the bytes carried and the outcome. The actor is the key that asked for the link.
+                Under zero data retention the path is left out. |
                 | `sandbox.file_links_revoked` | Every Meadow file link of a sandbox was revoked. `details.values.revoked` is
                 how many. |
                 | `sandbox.exec.attached` | A socket attached to a `tty` exec. The resource is the sandbox, and `details.values`
@@ -111,7 +136,18 @@ class AuditLog:
                 | `sandbox.port.published` | A sandbox port was made public. The resource is the sandbox, and `details.values`
                 holds `port`, `provider`, `ttl_seconds`, `expires_at` and `cors_origin_count`. No URL or token. |
                 | `sandbox.port.unpublished` | A sandbox port's public access was ended. The resource is the sandbox, and
-                `details.values` holds `port` and `provider`. |
+                `details.values` holds `port` and `provider`, and `reason` `public_ports_off` when Meadow closed it after public
+                ports were turned off. |
+                | `sandbox.ssh.issued` | SSH access to a sandbox was issued with `POST /v1/sandboxes/{sandbox_id}/ssh`. The
+                resource is the sandbox, and `details.values` holds `ttl_seconds` (0 when none was set) and `expires_at`. Never
+                a key, token or password. |
+                | `sandbox.ssh.revoked` | Every SSH credential of a sandbox was revoked with `DELETE
+                /v1/sandboxes/{sandbox_id}/ssh`. The resource is the sandbox. |
+                | `conversation.created` | A key made an OpenAI conversation with `POST /v1/conversations` (behind `model-
+                conversations`). The resource is the conversation id, and `details.values` holds `provider`. Never an item or
+                the metadata. |
+                | `conversation.deleted` | A key deleted a conversation with `DELETE /v1/conversations/{conversation_id}` and
+                the provider confirmed it. The resource is the conversation id. |
                 | `sandbox.forked` | A key forked a running sandbox. The resource is the source sandbox, and `details.values`
                 holds `fork_ids`, `count` and `provider`. |
                 | `sandbox.resized` | A key resized a sandbox, in place or on resume (behind `sandbox-resize`). `details.values`
@@ -125,8 +161,8 @@ class AuditLog:
                 it was the `relay`. |
             effective_at (datetime.datetime): When the change was made.
             actor (AuditLogActor): Who made the change.
-            project_id (None | str): The project the change is about. Null for a change to the account, such as a provider
-                key or the account budget.
+            project_id (None | str): The project the change is about. A provider key change carries the key's project. Null
+                for a change to the account, such as the account budget or a person's role.
             resource_id (None | str): The id of what changed: a key id, a project id, a provider name, a budget id or a
                 sandbox id.
             request_id (None | str): The `x-request-id` of the request that made the change. Null when `actor.type` is

@@ -30,8 +30,8 @@ class UsageSandboxProvider:
             Example: 20000.
         gpu_seconds (float): Seconds times GPUs. Example: 0.
         cost (float): What this provider reported billing for the sandboxes that ended inside the range. Example: 0.2.
-        unknown_cost_records (int): Sandboxes at this provider that ended inside the range with no cost from the vendor.
-            Example: 0.
+        unknown_cost_records (int): Sandboxes at this provider that ended inside the range with no cost from the
+            provider. Example: 0.
         create_ms (UsagePercentiles): The median, the 95th and the 99th percentile of a duration in milliseconds. All
             three are 0 when no call had the duration recorded.
         egress_bytes (int | Unset): Bytes sent out by the provider sandboxes that ended inside the range, as

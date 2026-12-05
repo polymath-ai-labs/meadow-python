@@ -4,6 +4,7 @@ from typing import Any
 import httpx2
 
 from ...client import AuthenticatedClient, Client
+from ...models.call_outcome import CallOutcome
 from ...models.error import Error
 from ...models.list_usage_requests_status import ListUsageRequestsStatus
 from ...models.usage_request_list import UsageRequestList
@@ -20,6 +21,7 @@ def _get_kwargs(
     key_id: str | Unset = UNSET,
     provider: str | Unset = UNSET,
     model: str | Unset = UNSET,
+    outcome: CallOutcome | Unset = UNSET,
     status: ListUsageRequestsStatus | Unset = UNSET,
     fell_back: bool | Unset = UNSET,
     request_id: str | Unset = UNSET,
@@ -42,6 +44,12 @@ def _get_kwargs(
     params["provider"] = provider
 
     params["model"] = model
+
+    json_outcome: str | Unset = UNSET
+    if not isinstance(outcome, Unset):
+        json_outcome = outcome.value
+
+    params["outcome"] = json_outcome
 
     json_status: str | Unset = UNSET
     if not isinstance(status, Unset):
@@ -117,6 +125,7 @@ def sync_detailed(
     key_id: str | Unset = UNSET,
     provider: str | Unset = UNSET,
     model: str | Unset = UNSET,
+    outcome: CallOutcome | Unset = UNSET,
     status: ListUsageRequestsStatus | Unset = UNSET,
     fell_back: bool | Unset = UNSET,
     request_id: str | Unset = UNSET,
@@ -125,10 +134,12 @@ def sync_detailed(
 
      Returns one record per model call, newest first: the provider and model that
     answered, why Meadow routed it there, tokens by class, the cost, how long it took
-    and the ids you need to find the same call at the vendor.
+    and the ids you need to find the same call at the provider.
 
     `id` is the `x-request-id` Meadow returned for the call. `provider_request_id`
-    is the vendor's own request id. A record of `kind` `abandoned_attempt` is an
+    is the provider's own request id. `outcome` says whether the call worked; `status`
+    is only the status Meadow answered, and a stream committed early answers 200
+    before it knows. A record of `kind` `abandoned_attempt` is an
     attempt at a provider that may have billed you although another provider, or
     nobody, answered: its tokens and cost are unknown. It shares its `id` with the
     call it belongs to.
@@ -148,6 +159,25 @@ def sync_detailed(
         key_id (str | Unset):
         provider (str | Unset):
         model (str | Unset):
+        outcome (CallOutcome | Unset): How the call ended. Read this, never the HTTP status, to
+            learn whether a call
+            worked: a stream committed early answers 200 before any provider event and can
+            still fail.
+
+            - `succeeded`: the call worked. `error_code` is `null`.
+            - `failed`: the call failed. `error_code` says why: Meadow's code, or
+              `provider_error` for a provider's error passed on as written, or
+              `stream_failed` for a provider stream that broke after it started.
+            - `cut_by_limit`: a key limit, a budget or an in-flight limit refused it.
+            - `cut_by_meadow`: Meadow ended it: a restart or deploy, the stream cap, or a
+              provider that sent nothing for too long (the `stream_cut` event).
+            - `cancelled_by_client`: the caller left or stopped reading first.
+
+            On an `abandoned_attempt` record the outcome is the try's own: `failed`, or
+            `cancelled_by_client` when the caller left after Meadow sent it, or
+            `cut_by_meadow` when Meadow stopped during the call. A failed call keeps the
+            cost a provider billed for it.
+             Example: succeeded.
         status (ListUsageRequestsStatus | Unset):
         fell_back (bool | Unset):
         request_id (str | Unset):
@@ -169,6 +199,7 @@ def sync_detailed(
         key_id=key_id,
         provider=provider,
         model=model,
+        outcome=outcome,
         status=status,
         fell_back=fell_back,
         request_id=request_id,
@@ -192,6 +223,7 @@ def sync(
     key_id: str | Unset = UNSET,
     provider: str | Unset = UNSET,
     model: str | Unset = UNSET,
+    outcome: CallOutcome | Unset = UNSET,
     status: ListUsageRequestsStatus | Unset = UNSET,
     fell_back: bool | Unset = UNSET,
     request_id: str | Unset = UNSET,
@@ -200,10 +232,12 @@ def sync(
 
      Returns one record per model call, newest first: the provider and model that
     answered, why Meadow routed it there, tokens by class, the cost, how long it took
-    and the ids you need to find the same call at the vendor.
+    and the ids you need to find the same call at the provider.
 
     `id` is the `x-request-id` Meadow returned for the call. `provider_request_id`
-    is the vendor's own request id. A record of `kind` `abandoned_attempt` is an
+    is the provider's own request id. `outcome` says whether the call worked; `status`
+    is only the status Meadow answered, and a stream committed early answers 200
+    before it knows. A record of `kind` `abandoned_attempt` is an
     attempt at a provider that may have billed you although another provider, or
     nobody, answered: its tokens and cost are unknown. It shares its `id` with the
     call it belongs to.
@@ -223,6 +257,25 @@ def sync(
         key_id (str | Unset):
         provider (str | Unset):
         model (str | Unset):
+        outcome (CallOutcome | Unset): How the call ended. Read this, never the HTTP status, to
+            learn whether a call
+            worked: a stream committed early answers 200 before any provider event and can
+            still fail.
+
+            - `succeeded`: the call worked. `error_code` is `null`.
+            - `failed`: the call failed. `error_code` says why: Meadow's code, or
+              `provider_error` for a provider's error passed on as written, or
+              `stream_failed` for a provider stream that broke after it started.
+            - `cut_by_limit`: a key limit, a budget or an in-flight limit refused it.
+            - `cut_by_meadow`: Meadow ended it: a restart or deploy, the stream cap, or a
+              provider that sent nothing for too long (the `stream_cut` event).
+            - `cancelled_by_client`: the caller left or stopped reading first.
+
+            On an `abandoned_attempt` record the outcome is the try's own: `failed`, or
+            `cancelled_by_client` when the caller left after Meadow sent it, or
+            `cut_by_meadow` when Meadow stopped during the call. A failed call keeps the
+            cost a provider billed for it.
+             Example: succeeded.
         status (ListUsageRequestsStatus | Unset):
         fell_back (bool | Unset):
         request_id (str | Unset):
@@ -245,6 +298,7 @@ def sync(
         key_id=key_id,
         provider=provider,
         model=model,
+        outcome=outcome,
         status=status,
         fell_back=fell_back,
         request_id=request_id,
@@ -262,6 +316,7 @@ async def asyncio_detailed(
     key_id: str | Unset = UNSET,
     provider: str | Unset = UNSET,
     model: str | Unset = UNSET,
+    outcome: CallOutcome | Unset = UNSET,
     status: ListUsageRequestsStatus | Unset = UNSET,
     fell_back: bool | Unset = UNSET,
     request_id: str | Unset = UNSET,
@@ -270,10 +325,12 @@ async def asyncio_detailed(
 
      Returns one record per model call, newest first: the provider and model that
     answered, why Meadow routed it there, tokens by class, the cost, how long it took
-    and the ids you need to find the same call at the vendor.
+    and the ids you need to find the same call at the provider.
 
     `id` is the `x-request-id` Meadow returned for the call. `provider_request_id`
-    is the vendor's own request id. A record of `kind` `abandoned_attempt` is an
+    is the provider's own request id. `outcome` says whether the call worked; `status`
+    is only the status Meadow answered, and a stream committed early answers 200
+    before it knows. A record of `kind` `abandoned_attempt` is an
     attempt at a provider that may have billed you although another provider, or
     nobody, answered: its tokens and cost are unknown. It shares its `id` with the
     call it belongs to.
@@ -293,6 +350,25 @@ async def asyncio_detailed(
         key_id (str | Unset):
         provider (str | Unset):
         model (str | Unset):
+        outcome (CallOutcome | Unset): How the call ended. Read this, never the HTTP status, to
+            learn whether a call
+            worked: a stream committed early answers 200 before any provider event and can
+            still fail.
+
+            - `succeeded`: the call worked. `error_code` is `null`.
+            - `failed`: the call failed. `error_code` says why: Meadow's code, or
+              `provider_error` for a provider's error passed on as written, or
+              `stream_failed` for a provider stream that broke after it started.
+            - `cut_by_limit`: a key limit, a budget or an in-flight limit refused it.
+            - `cut_by_meadow`: Meadow ended it: a restart or deploy, the stream cap, or a
+              provider that sent nothing for too long (the `stream_cut` event).
+            - `cancelled_by_client`: the caller left or stopped reading first.
+
+            On an `abandoned_attempt` record the outcome is the try's own: `failed`, or
+            `cancelled_by_client` when the caller left after Meadow sent it, or
+            `cut_by_meadow` when Meadow stopped during the call. A failed call keeps the
+            cost a provider billed for it.
+             Example: succeeded.
         status (ListUsageRequestsStatus | Unset):
         fell_back (bool | Unset):
         request_id (str | Unset):
@@ -314,6 +390,7 @@ async def asyncio_detailed(
         key_id=key_id,
         provider=provider,
         model=model,
+        outcome=outcome,
         status=status,
         fell_back=fell_back,
         request_id=request_id,
@@ -335,6 +412,7 @@ async def asyncio(
     key_id: str | Unset = UNSET,
     provider: str | Unset = UNSET,
     model: str | Unset = UNSET,
+    outcome: CallOutcome | Unset = UNSET,
     status: ListUsageRequestsStatus | Unset = UNSET,
     fell_back: bool | Unset = UNSET,
     request_id: str | Unset = UNSET,
@@ -343,10 +421,12 @@ async def asyncio(
 
      Returns one record per model call, newest first: the provider and model that
     answered, why Meadow routed it there, tokens by class, the cost, how long it took
-    and the ids you need to find the same call at the vendor.
+    and the ids you need to find the same call at the provider.
 
     `id` is the `x-request-id` Meadow returned for the call. `provider_request_id`
-    is the vendor's own request id. A record of `kind` `abandoned_attempt` is an
+    is the provider's own request id. `outcome` says whether the call worked; `status`
+    is only the status Meadow answered, and a stream committed early answers 200
+    before it knows. A record of `kind` `abandoned_attempt` is an
     attempt at a provider that may have billed you although another provider, or
     nobody, answered: its tokens and cost are unknown. It shares its `id` with the
     call it belongs to.
@@ -366,6 +446,25 @@ async def asyncio(
         key_id (str | Unset):
         provider (str | Unset):
         model (str | Unset):
+        outcome (CallOutcome | Unset): How the call ended. Read this, never the HTTP status, to
+            learn whether a call
+            worked: a stream committed early answers 200 before any provider event and can
+            still fail.
+
+            - `succeeded`: the call worked. `error_code` is `null`.
+            - `failed`: the call failed. `error_code` says why: Meadow's code, or
+              `provider_error` for a provider's error passed on as written, or
+              `stream_failed` for a provider stream that broke after it started.
+            - `cut_by_limit`: a key limit, a budget or an in-flight limit refused it.
+            - `cut_by_meadow`: Meadow ended it: a restart or deploy, the stream cap, or a
+              provider that sent nothing for too long (the `stream_cut` event).
+            - `cancelled_by_client`: the caller left or stopped reading first.
+
+            On an `abandoned_attempt` record the outcome is the try's own: `failed`, or
+            `cancelled_by_client` when the caller left after Meadow sent it, or
+            `cut_by_meadow` when Meadow stopped during the call. A failed call keeps the
+            cost a provider billed for it.
+             Example: succeeded.
         status (ListUsageRequestsStatus | Unset):
         fell_back (bool | Unset):
         request_id (str | Unset):
@@ -389,6 +488,7 @@ async def asyncio(
             key_id=key_id,
             provider=provider,
             model=model,
+            outcome=outcome,
             status=status,
             fell_back=fell_back,
             request_id=request_id,

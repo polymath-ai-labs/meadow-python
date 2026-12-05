@@ -11,11 +11,12 @@ T = TypeVar("T", bound="ModelPricing")
 
 @_attrs_define
 class ModelPricing:
-    """Only while `provider-model-lists` is on. US dollars per million tokens, as decimal strings.
+    """Only on `GET /v1/models`, while model lists from your provider keys are on for the account. US dollars per million
+    tokens, as decimal strings.
 
-    Attributes:
-        input_ (str):
-        output (str):
+        Attributes:
+            input_ (str):
+            output (str):
     """
 
     input_: str

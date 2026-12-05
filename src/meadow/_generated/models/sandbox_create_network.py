@@ -29,15 +29,15 @@ class SandboxCreateNetwork:
                 wildcard label, such as `*.example.com`. IP addresses, ports, schemes,
                 paths and wildcards elsewhere return 400. Use `allow_cidrs` for addresses.
 
-                Meadow sends each entry to the vendor as written, and the vendor applies it.
+                Meadow sends each entry to the provider as written, and the provider applies it.
                 On Daytona and on Modal, `*.example.com` covers every subdomain and also
                 `example.com` itself, and a plain name does not cover its subdomains.
 
-                What an allowed name opens differs by vendor. On Daytona it opens the
+                What an allowed name opens differs by provider. On Daytona it opens the
                 name on ports 80, 443 and 22 (other ports not checked). On Modal it
                 opens TLS on port 443 only, and plain HTTP on port 80 is refused. An
                 `https://` URL that redirects to `http://` therefore works on Daytona
-                and fails on Modal. Seen on both vendors on 2026-11-27.
+                and fails on Modal. Seen on both providers on 2026-11-27.
             allow_cidrs (list[str] | Unset): Allow outbound traffic only to these CIDR ranges, such as `203.0.113.0/24`.
             deny_domains (list[str] | Unset): Block outbound traffic to these host names, in the form `allow_domains`
                 takes. A deny entry wins over an allow entry. A provider that cannot make

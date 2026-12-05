@@ -64,7 +64,9 @@ class ProjectUpdate:
             `zdr_change_refused`). Each change is in the audit log with the value before and
             after. While the
             `zero-data-retention` feature is off for the account, sending it returns 403
-            `feature_disabled`.
+            `feature_disabled`. Turning it on deletes nothing: the answer's
+            `zdr_stored_objects` counts the objects stored at providers that Meadow
+            records for the project, which you can still delete under ZDR.
         allow_external_snapshot_shares (bool | Unset): When true, a sandbox create in this project may start from a Boat
             snapshot
             share code (`provider.options.boat.share_code`) that another Boat account

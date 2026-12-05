@@ -28,12 +28,17 @@ class OpenAIErrorError:
         param (None | str): The request field or header at fault, or null. Set on most validation errors.
         code (None | str): Meadow's stable code for the specific failure, the same value as
             `error.code` on every other route. The Errors guide lists them.
-        attempts (list[Attempt] | Unset): The vendors Meadow tried for this request, in order. Present only when it
+        attempts (list[Attempt] | Unset): The providers Meadow tried for this request, in order. Present only when it
             tried at least one.
         details (ModelErrorDetails | Unset): The data of a code a caller acts on. `no_provider_meets_zdr` sets
             `excluded`.
             `parameter_unsupported_for_model` sets `model`, `provider`, `format`, and
-            `allowed` and `use_instead` when they apply.
+            `allowed` and `use_instead` when they apply. `key_spend_tool_unbounded` sets
+            `reason`.
+        hint (str | Unset): The same value as `error.hint` on every other route, a fixed sentence per code saying what
+            to do next. Meadow's addition.
+        docs_url (str | Unset): The same value as `error.docs_url` on every other route, the link to the code in the
+            Errors guide. Meadow's addition.
     """
 
     message: str
@@ -42,6 +47,8 @@ class OpenAIErrorError:
     code: None | str
     attempts: list[Attempt] | Unset = UNSET
     details: ModelErrorDetails | Unset = UNSET
+    hint: str | Unset = UNSET
+    docs_url: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -67,6 +74,10 @@ class OpenAIErrorError:
         if not isinstance(self.details, Unset):
             details = self.details.to_dict()
 
+        hint = self.hint
+
+        docs_url = self.docs_url
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -81,6 +92,10 @@ class OpenAIErrorError:
             field_dict["attempts"] = attempts
         if details is not UNSET:
             field_dict["details"] = details
+        if hint is not UNSET:
+            field_dict["hint"] = hint
+        if docs_url is not UNSET:
+            field_dict["docs_url"] = docs_url
 
         return field_dict
 
@@ -124,6 +139,10 @@ class OpenAIErrorError:
         else:
             details = ModelErrorDetails.from_dict(_details)
 
+        hint = d.pop("hint", UNSET)
+
+        docs_url = d.pop("docs_url", UNSET)
+
         open_ai_error_error = cls(
             message=message,
             type_=type_,
@@ -131,6 +150,8 @@ class OpenAIErrorError:
             code=code,
             attempts=attempts,
             details=details,
+            hint=hint,
+            docs_url=docs_url,
         )
 
         open_ai_error_error.additional_properties = d

@@ -92,15 +92,19 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
 ) -> Response[Error | ProviderKey]:
-    """Check a stored vendor credential again
+    """Check a stored provider credential again
 
      Runs the check `PUT /v1/provider-keys/{provider}` runs, on the credential of the
-    provider's first key, so you need not paste it again. When the vendor accepts it, `verified_at`
-    is set to now and the provider key is returned. When the vendor refuses it, the
+    provider's first key, so you need not paste it again. When the provider accepts it, `verified_at`
+    is set to now and the provider key is returned. When the provider refuses it, the
     call returns 400 `provider_credentials_rejected` and the stored credential and its
-    `verified_at` are left as they were. If the vendor cannot be reached the call
+    `verified_at` are left as they were. If the provider cannot be reached the call
     returns 502, and you can retry. A credential replaced while the check ran returns
     409: check again.
+
+    A Bedrock key stored as `api_key` is not checked with AWS: Meadow checks only its
+    `region`, sets `verified_at` and returns 200. A 200 for it does not show that
+    AWS accepts the key.
 
     Scope: `admin`. People: `owner` and `admin`.
 
@@ -110,8 +114,8 @@ def sync_detailed(
     ```
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and sandbox providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
             `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
@@ -140,15 +144,19 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
 ) -> Error | ProviderKey | None:
-    """Check a stored vendor credential again
+    """Check a stored provider credential again
 
      Runs the check `PUT /v1/provider-keys/{provider}` runs, on the credential of the
-    provider's first key, so you need not paste it again. When the vendor accepts it, `verified_at`
-    is set to now and the provider key is returned. When the vendor refuses it, the
+    provider's first key, so you need not paste it again. When the provider accepts it, `verified_at`
+    is set to now and the provider key is returned. When the provider refuses it, the
     call returns 400 `provider_credentials_rejected` and the stored credential and its
-    `verified_at` are left as they were. If the vendor cannot be reached the call
+    `verified_at` are left as they were. If the provider cannot be reached the call
     returns 502, and you can retry. A credential replaced while the check ran returns
     409: check again.
+
+    A Bedrock key stored as `api_key` is not checked with AWS: Meadow checks only its
+    `region`, sets `verified_at` and returns 200. A 200 for it does not show that
+    AWS accepts the key.
 
     Scope: `admin`. People: `owner` and `admin`.
 
@@ -158,8 +166,8 @@ def sync(
     ```
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and sandbox providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
             `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
@@ -183,15 +191,19 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
 ) -> Response[Error | ProviderKey]:
-    """Check a stored vendor credential again
+    """Check a stored provider credential again
 
      Runs the check `PUT /v1/provider-keys/{provider}` runs, on the credential of the
-    provider's first key, so you need not paste it again. When the vendor accepts it, `verified_at`
-    is set to now and the provider key is returned. When the vendor refuses it, the
+    provider's first key, so you need not paste it again. When the provider accepts it, `verified_at`
+    is set to now and the provider key is returned. When the provider refuses it, the
     call returns 400 `provider_credentials_rejected` and the stored credential and its
-    `verified_at` are left as they were. If the vendor cannot be reached the call
+    `verified_at` are left as they were. If the provider cannot be reached the call
     returns 502, and you can retry. A credential replaced while the check ran returns
     409: check again.
+
+    A Bedrock key stored as `api_key` is not checked with AWS: Meadow checks only its
+    `region`, sets `verified_at` and returns 200. A 200 for it does not show that
+    AWS accepts the key.
 
     Scope: `admin`. People: `owner` and `admin`.
 
@@ -201,8 +213,8 @@ async def asyncio_detailed(
     ```
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and sandbox providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
             `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
@@ -229,15 +241,19 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
 ) -> Error | ProviderKey | None:
-    """Check a stored vendor credential again
+    """Check a stored provider credential again
 
      Runs the check `PUT /v1/provider-keys/{provider}` runs, on the credential of the
-    provider's first key, so you need not paste it again. When the vendor accepts it, `verified_at`
-    is set to now and the provider key is returned. When the vendor refuses it, the
+    provider's first key, so you need not paste it again. When the provider accepts it, `verified_at`
+    is set to now and the provider key is returned. When the provider refuses it, the
     call returns 400 `provider_credentials_rejected` and the stored credential and its
-    `verified_at` are left as they were. If the vendor cannot be reached the call
+    `verified_at` are left as they were. If the provider cannot be reached the call
     returns 502, and you can retry. A credential replaced while the check ran returns
     409: check again.
+
+    A Bedrock key stored as `api_key` is not checked with AWS: Meadow checks only its
+    `region`, sets `verified_at` and returns 200. A 200 for it does not show that
+    AWS accepts the key.
 
     Scope: `admin`. People: `owner` and `admin`.
 
@@ -247,8 +263,8 @@ async def asyncio(
     ```
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and sandbox providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
             `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.

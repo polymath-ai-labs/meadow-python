@@ -119,8 +119,8 @@ def sync_detailed(
     ```
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and sandbox providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
             `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
@@ -175,8 +175,8 @@ def sync(
     ```
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and sandbox providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
             `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
@@ -226,8 +226,8 @@ async def asyncio_detailed(
     ```
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and sandbox providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
             `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
@@ -280,8 +280,8 @@ async def asyncio(
     ```
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and sandbox providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
             `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.

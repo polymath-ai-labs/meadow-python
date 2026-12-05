@@ -9,6 +9,7 @@ class SandboxStatusReason(OpenStrEnum):
     ALWAYS_ON_KEY_REVOKED = "always_on_key_revoked"
     ALWAYS_ON_SPEND_LIMIT = "always_on_spend_limit"
     IDLE = "idle"
+    SPEND_LIMIT = "spend_limit"
 
     def __str__(self) -> str:
         return str(self.value)

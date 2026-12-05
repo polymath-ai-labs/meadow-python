@@ -13,7 +13,7 @@ T = TypeVar("T", bound="ProviderKeyZDRAttestationWrite")
 
 @_attrs_define
 class ProviderKeyZDRAttestationWrite:
-    """A zero data retention attestation for one provider key (ADR 0093).
+    """A zero data retention attestation for one provider key.
 
     Attributes:
         basis (ProviderKeyZDRAttestationWriteBasis): Why the account keeps no content: `contract` (the account's

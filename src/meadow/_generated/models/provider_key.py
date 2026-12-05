@@ -22,13 +22,13 @@ T = TypeVar("T", bound="ProviderKey")
 
 @_attrs_define
 class ProviderKey:
-    """A stored vendor credential, without its secret. A key belongs to one project. A
+    """A stored provider credential, without its secret. A key belongs to one project. A
     project holds up to 10 keys of each provider, each with a fixed `id` and a
     `name`. A project's keys of one provider are tried in `position` order on a model
     call.
 
         Attributes:
-            provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share one list.
+            provider (ProviderSlug): The name of a provider. Model providers and sandbox providers share one list.
                 Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
                 `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`, `e2b`, `blaxel`,
                 `vercel`, `instabox`, `boat`, `primeintellect`.
@@ -50,7 +50,7 @@ class ProviderKey:
             project_ids (list[str] | None | Unset): The older form of `project_id`, kept for one release: the key's project
                 as a list of one. An empty list is a key whose project was deleted. Keys that served several projects before
                 2026-12-01 were split into one key per project, with the same credential.
-            verified_at (datetime.datetime | None | Unset): When Meadow last checked the credential against the vendor.
+            verified_at (datetime.datetime | None | Unset): When Meadow last checked the credential against the provider.
             sandbox_health (SandboxProviderHealth | Unset): What Meadow remembers about recent sandbox creates on this
                 provider with this
                 account's key. Present for sandbox providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`,
@@ -59,7 +59,7 @@ class ProviderKey:
                 create with another provider in its route tries the other one first, until
                 `retry_at`. `half_open`: one create is trying it again, and that create's result
                 closes it or opens it again. A provider opens after 3 failed creates in a row
-                within 10 minutes (timeout or vendor error), for 60 seconds, or after one quota,
+                within 10 minutes (timeout or provider error), for 60 seconds, or after one quota,
                 capacity or rate limit answer, for 30 seconds. A rejected key (401 or 403) does
                 not count. An order the caller or the project set moves an open provider only
                 on a hard signal: a quota or capacity answer, or the 3 failures in a row. A
@@ -70,16 +70,20 @@ class ProviderKey:
                 create on
                 this key may name with `provider.options.modal.secrets`,
                 `provider.options.daytona.secrets` or `provider.options.e2b.secrets`. Empty,
-                the default, allows none. Set it
+                the default, allows none. Present on every key, empty unless set. Only a
+                Modal, Daytona or E2B key can hold names. Set it
                 with `PATCH` (`owner` and `admin`). Replacing the key's credential empties it,
                 since a new credential may reach another provider account. Meadow never
-                creates, edits, lists or reads the secrets. Behind the feature flag
-                `provider-named-secrets`.
+                creates, edits, lists or reads the secrets. Setting it is off for a new
+                account: while it is off, a `PATCH` that sends it returns 403
+                `feature_disabled`.
             allowed_provider_buckets (list[ProviderBucketGrant] | Unset): The buckets in this key's provider account that a
                 sandbox create on this key may
-                mount with `bucket_mounts`. Empty, the default, allows none. Set it with `PATCH`
-                (`owner` and `admin`). Replacing the key's credential empties it. Behind the
-                feature flag `bucket-mounts`.
+                mount with `bucket_mounts`. Empty, the default, allows none. Present on every
+                key, empty unless set. Only a Modal key can hold buckets. Set it with `PATCH`
+                (`owner` and `admin`). Replacing the key's credential empties it. Setting it
+                is off for a new account: while it is off, a `PATCH` that sends it returns
+                403 `feature_disabled`.
             allowed_workload_identities (WorkloadIdentityGrants | Unset):
     """
 

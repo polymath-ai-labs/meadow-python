@@ -81,7 +81,7 @@ def _build_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
 
 def sync_detailed(
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     body: InviteCreate,
 ) -> Response[Error | Invite]:
     """ Invite a person by email
@@ -142,7 +142,7 @@ def sync_detailed(
 
 def sync(
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     body: InviteCreate,
 ) -> Error | Invite | None:
     """ Invite a person by email
@@ -198,7 +198,7 @@ def sync(
 
 async def asyncio_detailed(
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     body: InviteCreate,
 ) -> Response[Error | Invite]:
     """ Invite a person by email
@@ -257,7 +257,7 @@ async def asyncio_detailed(
 
 async def asyncio(
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     body: InviteCreate,
 ) -> Error | Invite | None:
     """ Invite a person by email

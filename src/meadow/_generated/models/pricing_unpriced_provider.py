@@ -16,7 +16,7 @@ class PricingUnpricedProvider:
     Attributes:
         provider (str):  Example: deepseek.
         reason (str): The `cost_reason` every call through this provider gets. Example: time_of_day_price.
-        source (str): The vendor page that was read. Example: https://api-docs.deepseek.com/quick_start/pricing.
+        source (str): The provider page that was read. Example: https://api-docs.deepseek.com/quick_start/pricing.
         checked (datetime.date):  Example: 2026-11-28.
     """
 

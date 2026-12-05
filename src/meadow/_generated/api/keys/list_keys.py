@@ -6,6 +6,7 @@ import httpx2
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.key_list import KeyList
+from ...models.list_keys_source import ListKeysSource
 from ...types import UNSET, Response, Unset
 
 
@@ -15,6 +16,7 @@ def _get_kwargs(
     cursor: str | Unset = UNSET,
     include_revoked: bool | Unset = True,
     include_expired: bool | Unset = True,
+    source: ListKeysSource | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
@@ -26,6 +28,12 @@ def _get_kwargs(
     params["include_revoked"] = include_revoked
 
     params["include_expired"] = include_expired
+
+    json_source: str | Unset = UNSET
+    if not isinstance(source, Unset):
+        json_source = source.value
+
+    params["source"] = json_source
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -90,6 +98,7 @@ def sync_detailed(
     cursor: str | Unset = UNSET,
     include_revoked: bool | Unset = True,
     include_expired: bool | Unset = True,
+    source: ListKeysSource | Unset = UNSET,
 ) -> Response[Error | KeyList]:
     """List API keys
 
@@ -109,6 +118,7 @@ def sync_detailed(
         cursor (str | Unset):
         include_revoked (bool | Unset):  Default: True.
         include_expired (bool | Unset):  Default: True.
+        source (ListKeysSource | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -123,6 +133,7 @@ def sync_detailed(
         cursor=cursor,
         include_revoked=include_revoked,
         include_expired=include_expired,
+        source=source,
     )
 
     response = client.get_httpx_client().request(
@@ -139,6 +150,7 @@ def sync(
     cursor: str | Unset = UNSET,
     include_revoked: bool | Unset = True,
     include_expired: bool | Unset = True,
+    source: ListKeysSource | Unset = UNSET,
 ) -> Error | KeyList | None:
     """List API keys
 
@@ -158,6 +170,7 @@ def sync(
         cursor (str | Unset):
         include_revoked (bool | Unset):  Default: True.
         include_expired (bool | Unset):  Default: True.
+        source (ListKeysSource | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -173,6 +186,7 @@ def sync(
         cursor=cursor,
         include_revoked=include_revoked,
         include_expired=include_expired,
+        source=source,
     ).parsed
 
 
@@ -183,6 +197,7 @@ async def asyncio_detailed(
     cursor: str | Unset = UNSET,
     include_revoked: bool | Unset = True,
     include_expired: bool | Unset = True,
+    source: ListKeysSource | Unset = UNSET,
 ) -> Response[Error | KeyList]:
     """List API keys
 
@@ -202,6 +217,7 @@ async def asyncio_detailed(
         cursor (str | Unset):
         include_revoked (bool | Unset):  Default: True.
         include_expired (bool | Unset):  Default: True.
+        source (ListKeysSource | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -216,6 +232,7 @@ async def asyncio_detailed(
         cursor=cursor,
         include_revoked=include_revoked,
         include_expired=include_expired,
+        source=source,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -230,6 +247,7 @@ async def asyncio(
     cursor: str | Unset = UNSET,
     include_revoked: bool | Unset = True,
     include_expired: bool | Unset = True,
+    source: ListKeysSource | Unset = UNSET,
 ) -> Error | KeyList | None:
     """List API keys
 
@@ -249,6 +267,7 @@ async def asyncio(
         cursor (str | Unset):
         include_revoked (bool | Unset):  Default: True.
         include_expired (bool | Unset):  Default: True.
+        source (ListKeysSource | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -265,5 +284,6 @@ async def asyncio(
             cursor=cursor,
             include_revoked=include_revoked,
             include_expired=include_expired,
+            source=source,
         )
     ).parsed

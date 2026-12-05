@@ -186,6 +186,30 @@ CASES: list[tuple[str, Callable[[Any], Any], Callable[[], Any], dict[str, Any]]]
         {"scopes": []},
     ),
     (
+        "key create sends pause_sandboxes, spend_headers and tool_hold",
+        lambda c: c.keys.create(
+            project_id=PROJECT,
+            limit=10,
+            limit_action="pause_sandboxes",
+            spend_headers=True,
+            tool_hold="estimated",
+        ),
+        lambda: reply(201, {**KEY_BODY, "secret": "mdw_00000000"}),
+        {"limit": 10, "limit_action": "pause_sandboxes", "spend_headers": True, "tool_hold": "estimated"},
+    ),
+    (
+        "key update sends pause_sandboxes, spend_headers and tool_hold",
+        lambda c: c.keys.update(KEY, limit_action="pause_sandboxes", spend_headers=False, tool_hold="strict"),
+        lambda: reply(200, KEY_BODY),
+        {"limit_action": "pause_sandboxes", "spend_headers": False, "tool_hold": "strict"},
+    ),
+    (
+        "key update omits spend_headers and tool_hold when None, clears limit_action when None",
+        lambda c: c.keys.update(KEY, limit_action=None, spend_headers=None, tool_hold=None),
+        lambda: reply(200, KEY_BODY),
+        {"limit_action": None, "spend_headers": ABSENT, "tool_hold": ABSENT},
+    ),
+    (
         "key rotate grace period 0 is sent",
         lambda c: c.keys.rotate(KEY, grace_period_seconds=0),
         lambda: reply(200, {**KEY_BODY, "secret": "mdw_00000000"}),
@@ -286,9 +310,19 @@ EMPTY_LIST = {"object": "list", "data": [], "has_more": False, "next_cursor": No
             EMPTY_LIST,
             {"status": "served", "fell_back": "false"},
         ),
+        (
+            lambda c: c.usage.list_requests(outcome="cut_by_limit"),
+            EMPTY_LIST,
+            {"outcome": "cut_by_limit"},
+        ),
+        (
+            lambda c: c.keys.list(source="api"),
+            EMPTY_LIST,
+            {"source": "api"},
+        ),
         (lambda c: c.audit_logs.list(type="key.created"), EMPTY_LIST, {"type": "key.created"}),
     ],
-    ids=["zero offsets", "sandbox filters", "usage filters", "audit type"],
+    ids=["zero offsets", "sandbox filters", "usage filters", "usage outcome", "key source", "audit type"],
 )
 async def test_query_values(call: Callable[[Any], Any], answer: Any, params: dict[str, str]) -> None:
     for make in (client_for, async_client_for):
@@ -335,3 +369,20 @@ async def test_a_rotation_sends_an_idempotency_key() -> None:
         first, chosen = recorder.requests
         assert len(first.headers["idempotency-key"]) == 36
         assert chosen.headers["idempotency-key"] == "rotate-1"
+
+
+async def test_keys_list_and_usage_list_keep_new_filters_across_pages() -> None:
+    page1 = {"object": "list", "data": [], "has_more": True, "next_cursor": "cur_2"}
+    page2 = {"object": "list", "data": [], "has_more": False, "next_cursor": None}
+    for make in (client_for, async_client_for):
+        recorder = Recorder(reply(200, page1), reply(200, page2))
+        page = await _call(make(recorder), lambda c: c.keys.list(source="playground"))
+        await _call(page, lambda p: p.get_next_page())
+        assert [r.url.params.get("source") for r in recorder.requests] == ["playground", "playground"]
+        assert recorder.requests[1].url.params.get("cursor") == "cur_2"
+
+        recorder = Recorder(reply(200, page1), reply(200, page2))
+        page = await _call(make(recorder), lambda c: c.usage.list_requests(outcome="cut_by_limit"))
+        await _call(page, lambda p: p.get_next_page())
+        assert [r.url.params.get("outcome") for r in recorder.requests] == ["cut_by_limit", "cut_by_limit"]
+        assert recorder.requests[1].url.params.get("cursor") == "cur_2"

@@ -19,7 +19,7 @@ class UsageSandboxGpu:
         gpu_seconds (float): Seconds times GPUs. Divide by 3600 for GPU hours. Example: 7000.
         cost (float): What the provider reported billing for the sandboxes of this class that ended inside the range,
             CPU, memory and disk included. Example: 8.0.
-        unknown_cost_records (int): Sandboxes of this class that ended inside the range with no cost from the vendor.
+        unknown_cost_records (int): Sandboxes of this class that ended inside the range with no cost from the provider.
             They are not in `cost`. Example: 0.
     """
 

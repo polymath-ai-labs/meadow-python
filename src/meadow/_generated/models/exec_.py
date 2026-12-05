@@ -35,11 +35,11 @@ class Exec:
               `/tmp/.meadow-exec`, or the process that supervises it) was gone for more
               than 2 minutes, so the exit code is unknown and `exit_code` is null. The
               command itself may have finished.
-            - `sandbox_lost`: the vendor lost the sandbox while the command was running.
+            - `sandbox_lost`: the provider lost the sandbox while the command was running.
               The sandbox reads `failed` with `failure_reason` `provider_lost`. This
               value is new (2026-11-24). These commands read `killed` with a null
               `exit_code` before.
-            - `provider_unreachable`: for 10 minutes the vendor answered "not found" or
+            - `provider_unreachable`: for 10 minutes the provider answered "not found" or
               "not running" on every call about this command while it reported the
               sandbox as running. Meadow stopped tracking this one command. Other
               commands and the sandbox are not changed. The command itself may still

@@ -21,7 +21,8 @@ class ExecRequest:
     Attributes:
         command (list[str] | str): The command to run. A string runs through `sh -c`. An array is run as given, with no
             shell, and its first entry must not be empty.
-        cwd (str | Unset): Working directory, at most 4096 bytes. Default is the image's working directory.
+        cwd (str | Unset): Working directory, at most 4096 bytes. Default is the image's working directory. An empty or
+            blank value, or one that holds a null byte, returns 400 `parameter_invalid`.
         env (ExecRequestEnv | Unset): Extra environment variables for this command, added to the sandbox's own. Names
             are shell variable names and must not start with `MEADOW_EXEC_ENV_`. Meadow passes the values in the provider's
             own exec call, never in a command line or a file in the sandbox.
@@ -64,8 +65,13 @@ class ExecRequest:
             keys to this command's environment, so the command can read the values.
             Meadow never reads, stores or logs them. Each name must be on that key's
             `allowed_provider_secrets`, or the call returns 403
-            `provider_secret_not_allowed` before Modal is called. A name Modal does not
-            have fails the call with 502. On another provider, or with `background: true`,
+            `provider_secret_not_allowed` before Modal is called. A key minted into a
+            sandbox gets the same 403 for any name, so code in a sandbox cannot attach
+            a Secret to its own command. A key with `sandbox_scope: "own"` gets 404
+            `sandbox_not_found` for a sandbox outside its own, before any name is
+            read; on its own sandboxes the key's list decides, as it does at create.
+            A name Modal does not have fails the call
+            with 502. On another provider, or with `background: true`,
             the call returns 400. While the `modal-exec-secrets` feature flag is off the
             call returns 403 `feature_disabled`.
     """

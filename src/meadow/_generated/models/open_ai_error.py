@@ -19,7 +19,8 @@ T = TypeVar("T", bound="OpenAIError")
 class OpenAIError:
     """An error in OpenAI's envelope, `{"error": {"message", "type", "param", "code"}}`.
     The OpenAI SDKs pick the error class from the HTTP status and expose these four
-    fields. `attempts` and `request_id` are Meadow's additions.
+    fields. `attempts`, `details`, `hint`, `docs_url` and `request_id` are Meadow's
+    additions, which the SDKs keep in the error's `body`.
 
         Attributes:
             error (OpenAIErrorError):

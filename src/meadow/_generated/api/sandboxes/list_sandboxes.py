@@ -111,16 +111,16 @@ def sync_detailed(
     Scope: `sandboxes`.
 
     Args:
-        status (SandboxStatus | Unset): - `creating`: accepted. Meadow is trying vendors.
+        status (SandboxStatus | Unset): - `creating`: accepted. Meadow is trying providers.
             - `running`: ready for exec, file, port, and SSH calls.
             - `paused`: stopped by `POST /v1/sandboxes/{sandbox_id}/pause`, with its files
               kept. `POST /v1/sandboxes/{sandbox_id}/resume` starts it again. Exec, file,
               port, SSH and desktop calls return 409 while it is paused. Treat a status you
               do not know as a new value, not an error.
-            - `terminating`: delete was asked for and the vendor has not confirmed yet.
+            - `terminating`: delete was asked for and the provider has not confirmed yet.
             - `terminated`: ended by delete, by `timeout_seconds`, by the idle timeout, or by
-              the vendor at its own lifetime limit.
-            - `failed`: no vendor could create it, or the vendor lost it while it ran. See
+              the provider at its own lifetime limit.
+            - `failed`: no provider could create it, or the provider lost it while it ran. See
               `failure_reason`.
         label (list[str] | Unset):
         limit (int | Unset):  Default: 50.
@@ -165,16 +165,16 @@ def sync(
     Scope: `sandboxes`.
 
     Args:
-        status (SandboxStatus | Unset): - `creating`: accepted. Meadow is trying vendors.
+        status (SandboxStatus | Unset): - `creating`: accepted. Meadow is trying providers.
             - `running`: ready for exec, file, port, and SSH calls.
             - `paused`: stopped by `POST /v1/sandboxes/{sandbox_id}/pause`, with its files
               kept. `POST /v1/sandboxes/{sandbox_id}/resume` starts it again. Exec, file,
               port, SSH and desktop calls return 409 while it is paused. Treat a status you
               do not know as a new value, not an error.
-            - `terminating`: delete was asked for and the vendor has not confirmed yet.
+            - `terminating`: delete was asked for and the provider has not confirmed yet.
             - `terminated`: ended by delete, by `timeout_seconds`, by the idle timeout, or by
-              the vendor at its own lifetime limit.
-            - `failed`: no vendor could create it, or the vendor lost it while it ran. See
+              the provider at its own lifetime limit.
+            - `failed`: no provider could create it, or the provider lost it while it ran. See
               `failure_reason`.
         label (list[str] | Unset):
         limit (int | Unset):  Default: 50.
@@ -214,16 +214,16 @@ async def asyncio_detailed(
     Scope: `sandboxes`.
 
     Args:
-        status (SandboxStatus | Unset): - `creating`: accepted. Meadow is trying vendors.
+        status (SandboxStatus | Unset): - `creating`: accepted. Meadow is trying providers.
             - `running`: ready for exec, file, port, and SSH calls.
             - `paused`: stopped by `POST /v1/sandboxes/{sandbox_id}/pause`, with its files
               kept. `POST /v1/sandboxes/{sandbox_id}/resume` starts it again. Exec, file,
               port, SSH and desktop calls return 409 while it is paused. Treat a status you
               do not know as a new value, not an error.
-            - `terminating`: delete was asked for and the vendor has not confirmed yet.
+            - `terminating`: delete was asked for and the provider has not confirmed yet.
             - `terminated`: ended by delete, by `timeout_seconds`, by the idle timeout, or by
-              the vendor at its own lifetime limit.
-            - `failed`: no vendor could create it, or the vendor lost it while it ran. See
+              the provider at its own lifetime limit.
+            - `failed`: no provider could create it, or the provider lost it while it ran. See
               `failure_reason`.
         label (list[str] | Unset):
         limit (int | Unset):  Default: 50.
@@ -266,16 +266,16 @@ async def asyncio(
     Scope: `sandboxes`.
 
     Args:
-        status (SandboxStatus | Unset): - `creating`: accepted. Meadow is trying vendors.
+        status (SandboxStatus | Unset): - `creating`: accepted. Meadow is trying providers.
             - `running`: ready for exec, file, port, and SSH calls.
             - `paused`: stopped by `POST /v1/sandboxes/{sandbox_id}/pause`, with its files
               kept. `POST /v1/sandboxes/{sandbox_id}/resume` starts it again. Exec, file,
               port, SSH and desktop calls return 409 while it is paused. Treat a status you
               do not know as a new value, not an error.
-            - `terminating`: delete was asked for and the vendor has not confirmed yet.
+            - `terminating`: delete was asked for and the provider has not confirmed yet.
             - `terminated`: ended by delete, by `timeout_seconds`, by the idle timeout, or by
-              the vendor at its own lifetime limit.
-            - `failed`: no vendor could create it, or the vendor lost it while it ran. See
+              the provider at its own lifetime limit.
+            - `failed`: no provider could create it, or the provider lost it while it ran. See
               `failure_reason`.
         label (list[str] | Unset):
         limit (int | Unset):  Default: 50.

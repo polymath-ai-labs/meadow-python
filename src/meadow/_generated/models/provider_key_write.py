@@ -19,7 +19,7 @@ T = TypeVar("T", bound="ProviderKeyWrite")
 class ProviderKeyWrite:
     """
     Attributes:
-        credentials (ProviderKeyWriteCredentials): The vendor credential. Its fields depend on the provider.
+        credentials (ProviderKeyWriteCredentials): The provider credential. Its fields depend on the provider.
 
             - `google`, `deepseek`: `{api_key}`.
             - `openai`: `{api_key}`, and optionally `organization`, `project` and
@@ -81,7 +81,7 @@ class ProviderKeyWrite:
             go to.
 
             Any other field returns 400. A string field longer than 8192 bytes returns
-            400 `parameter_invalid` naming it, before any call to the vendor.
+            400 `parameter_invalid` naming it, before any call to the provider.
 
             Each credential is checked when it is stored: one read call for the API key
             providers and Azure (its model list), STS `GetCallerIdentity` for `bedrock`,

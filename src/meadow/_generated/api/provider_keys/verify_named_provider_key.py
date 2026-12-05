@@ -98,13 +98,15 @@ def sync_detailed(
     """Check a named key again
 
      Runs the check `POST /v1/provider-keys/{provider}/verify` runs, on one named
-    key. It does not try the models in `allowed_models`.
+    key. It does not try the models in `allowed_models`. A Bedrock key stored as
+    `api_key` is not checked with AWS: the call checks only its `region`, sets
+    `verified_at` and returns 200.
 
     Scope: `admin`. People: `owner` and `admin`.
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and sandbox providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
             `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
@@ -139,13 +141,15 @@ def sync(
     """Check a named key again
 
      Runs the check `POST /v1/provider-keys/{provider}/verify` runs, on one named
-    key. It does not try the models in `allowed_models`.
+    key. It does not try the models in `allowed_models`. A Bedrock key stored as
+    `api_key` is not checked with AWS: the call checks only its `region`, sets
+    `verified_at` and returns 200.
 
     Scope: `admin`. People: `owner` and `admin`.
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and sandbox providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
             `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
@@ -175,13 +179,15 @@ async def asyncio_detailed(
     """Check a named key again
 
      Runs the check `POST /v1/provider-keys/{provider}/verify` runs, on one named
-    key. It does not try the models in `allowed_models`.
+    key. It does not try the models in `allowed_models`. A Bedrock key stored as
+    `api_key` is not checked with AWS: the call checks only its `region`, sets
+    `verified_at` and returns 200.
 
     Scope: `admin`. People: `owner` and `admin`.
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and sandbox providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
             `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
@@ -214,13 +220,15 @@ async def asyncio(
     """Check a named key again
 
      Runs the check `POST /v1/provider-keys/{provider}/verify` runs, on one named
-    key. It does not try the models in `allowed_models`.
+    key. It does not try the models in `allowed_models`. A Bedrock key stored as
+    `api_key` is not checked with AWS: the call checks only its `region`, sets
+    `verified_at` and returns 200.
 
     Scope: `admin`. People: `owner` and `admin`.
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and sandbox providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
             `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.

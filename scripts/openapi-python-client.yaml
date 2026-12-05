@@ -325,3 +325,13 @@ class_overrides:
   ListGeminiModelsResponse200:
     class_name: GeminiModelList
     module_name: gemini_model_list
+  # Types added with the spec at 6cee864.
+  CreatePlaygroundKeyResponse201:
+    class_name: CreatedPlaygroundKey
+    module_name: created_playground_key
+  KeyCreateToolHold:
+    class_name: KeyToolHold
+    module_name: key_tool_hold
+  KeyUpdateToolHold:
+    class_name: KeyToolHold
+    module_name: key_tool_hold

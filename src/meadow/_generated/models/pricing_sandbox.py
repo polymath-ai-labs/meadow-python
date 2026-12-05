@@ -21,7 +21,7 @@ T = TypeVar("T", bound="PricingSandbox")
 
 @_attrs_define
 class PricingSandbox:
-    """A sandbox vendor's prices, in US dollars per hour.
+    """A sandbox provider's prices, in US dollars per hour.
 
     Attributes:
         provider (str):  Example: modal.

@@ -11,6 +11,7 @@ from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.project_write_routing import ProjectWriteRouting
+    from ..models.zdr_stored_objects import ZDRStoredObjects
 
 
 T = TypeVar("T", bound="Project")
@@ -63,6 +64,16 @@ class Project:
             `allow_public_ports` on `updateProject`.
         webhook_secret (str | Unset): The secret that signs webhook deliveries, starting with `whsec_`. Returned on
             create and when `rotate_webhook_secret` is true. Absent otherwise.
+        zdr_stored_objects (ZDRStoredObjects | Unset): How many objects stored at providers Meadow records for a
+            project, by type.
+            Turning zero data retention on deletes none of them, and they stay at the
+            provider until you delete them. Under ZDR you can still list them (files,
+            batches, message batches, cached contents), read their records, cancel them and
+            delete them, each with the provider key that made it. Each type counts only the
+            objects a route can still reach. Objects Meadow never recorded are not counted;
+            remove them in the provider's console.
+             Example: {'files': 2, 'batches': 1, 'message_batches': 0, 'cached_contents': 1, 'responses': 4, 'interactions':
+            0, 'unreachable': 0}.
     """
 
     name: str
@@ -80,6 +91,7 @@ class Project:
     allow_direct_signed_file_urls: bool | Unset = UNSET
     allow_public_ports: bool | Unset = UNSET
     webhook_secret: str | Unset = _attrs_field(default=UNSET, repr=False)
+    zdr_stored_objects: ZDRStoredObjects | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -132,6 +144,10 @@ class Project:
 
         webhook_secret = self.webhook_secret
 
+        zdr_stored_objects: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.zdr_stored_objects, Unset):
+            zdr_stored_objects = self.zdr_stored_objects.to_dict()
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -164,12 +180,15 @@ class Project:
             field_dict["allow_public_ports"] = allow_public_ports
         if webhook_secret is not UNSET:
             field_dict["webhook_secret"] = webhook_secret
+        if zdr_stored_objects is not UNSET:
+            field_dict["zdr_stored_objects"] = zdr_stored_objects
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.project_write_routing import ProjectWriteRouting  # noqa: PLC0415
+        from ..models.zdr_stored_objects import ZDRStoredObjects  # noqa: PLC0415
 
         d = dict(src_dict)
         name = d.pop("name")
@@ -235,6 +254,13 @@ class Project:
 
         webhook_secret = d.pop("webhook_secret", UNSET)
 
+        _zdr_stored_objects = d.pop("zdr_stored_objects", UNSET)
+        zdr_stored_objects: ZDRStoredObjects | Unset
+        if isinstance(_zdr_stored_objects, Unset):
+            zdr_stored_objects = UNSET
+        else:
+            zdr_stored_objects = ZDRStoredObjects.from_dict(_zdr_stored_objects)
+
         project = cls(
             name=name,
             id=id,
@@ -251,6 +277,7 @@ class Project:
             allow_direct_signed_file_urls=allow_direct_signed_file_urls,
             allow_public_ports=allow_public_ports,
             webhook_secret=webhook_secret,
+            zdr_stored_objects=zdr_stored_objects,
         )
 
         project.additional_properties = d

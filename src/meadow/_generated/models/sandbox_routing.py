@@ -53,19 +53,19 @@ class SandboxRouting:
                 A sorted route is not a configured order: an open circuit breaker moves a
                 provider to the end as it does on the automatic route.
             create_timeout_seconds (int | Unset): How long to wait on one provider before trying the next, in seconds. The
-                vendor sandbox is created with a lifetime that covers this wait, so a value
+                provider sandbox is created with a lifetime that covers this wait, so a value
                 above 3600 returns 400. A build of `image_id` that has to run first counts
                 toward it.
 
                 When neither the request nor the project sets it, the last provider in the
                 route gets 300 seconds and each earlier one gets 120 seconds from the moment
-                Meadow asks the vendor, so a slow provider is left sooner. That shorter wait
+                Meadow asks the provider, so a slow provider is left sooner. That shorter wait
                 is used only when a later provider can take over: it accepts this request
                 and is not marked `open` in `sandbox_health`. It is not used for a GPU
                 sandbox. Set this field to wait the same time on every provider.
                  Default: 300.
-            options (SandboxRoutingOptions | Unset): Vendor-specific settings, keyed by provider, for example
-                `{"daytona": {"spot": true}}`. This is the only place vendor-specific
+            options (SandboxRoutingOptions | Unset): Provider-specific settings, keyed by provider, for example
+                `{"daytona": {"spot": true}}`. This is the only place provider-specific
                 settings appear. A provider's entry is ignored when another provider serves
                 the request. On a request, the options for a provider replace the project's
                 options for that provider.
@@ -80,8 +80,13 @@ class SandboxRouting:
                   create on Daytona's v2 API, a Firecracker VM billed by active CPU). With
                   `api` `v2` it also takes `cpu_arch` (`amd64` or `arm64`), `cpu_type`
                   (`zen3`, `zen4`, `zen5`, `zen5c`, `graviton`, `graviton3`, `graviton4`,
-                  `arrowlake1` or `arrowlake2`), `persistent` and `wake_on_request`
-                  (booleans). Those four are refused without `api` `v2`. A v2 create is
+                  `arrowlake1` or `arrowlake2`), and `persistent` (boolean). Those
+                  three are refused without `api` `v2`. `wake_on_request` (boolean)
+                  accepts only `false`, Daytona's default: `true` returns
+                  `parameter_invalid` without `api` `v2` and `unsupported` with it,
+                  since Daytona would start a sandbox Meadow records as paused. With
+                  `api` `v2`, `public` and `ephemeral` accept only `false` and return
+                  `unsupported` for `true`. A v2 create is
                   held at its whole size at the highest region multiplier unless `target`
                   names a region, and a key with a dollar limit or a project with a hard
                   budget is refused until a Daytona bill confirms the v2 rates.
@@ -113,6 +118,44 @@ class SandboxRouting:
                   credentials and `type: "tarball"` return 400. Not with `snapshot_id` or a
                   fork. A repository Vercel cannot clone fails the attempt with a detail that
                   says so; Meadow takes URLs out of Vercel's error before it logs it.
+                - `instabox`: `runtime`, `firecracker` (the default), `gpu`, `gpu-metal` or
+                  `macos`. Each picks one InstaBox configuration. A GPU create reaches
+                  InstaBox's `gpu` configuration with `runtime` `gpu` or with
+                  `isolation: "gvisor"`; with neither, it skips InstaBox. `gpu-metal` and `macos` pick
+                  configurations that are off for a new account: while they are off, InstaBox
+                  is left out of the route, and the create returns 403 `feature_disabled`
+                  when no other provider is left.
+                - `primeintellect` takes no options.
+
+                These options are off for a new account. While one is off, a create whose
+                route holds the provider it is set for returns 403 `feature_disabled`, also
+                when the option is a project default. Meadow turns them on on request.
+
+                - `modal.readiness_probe`: keeps the sandbox `creating` until a check passes,
+                  so `running` means your service is up. `{"tcp_port": 8000}` waits for the
+                  port (1 to 65535) to accept connections. `{"exec": ["test", "-f",
+                  "/tmp/ready"]}` waits for the command to exit 0: 1 to 32 non-empty
+                  arguments, at most 4096 bytes in all. Send one of the two. `interval_ms`,
+                  100 to 60000 (default 100), sets how often Modal checks. A probe that has
+                  not passed when the create timeout ends fails the create.
+                - `daytona.outbound_proxy_url`: sends the sandbox's HTTP and HTTPS traffic
+                  through your proxy, such as `http://user:pass@proxy.example.com:3128`.
+                  Daytona sets `HTTP_PROXY` and `HTTPS_PROXY` in the sandbox to its own
+                  egress proxy, which forwards to yours, so only clients that read them use
+                  it. `http` or `https`, a host and an optional port, with no path or query.
+                  An `https` proxy must be given by IP address. A private, loopback,
+                  link-local or metadata address returns 400, and so does a host name that
+                  resolves to one at create. The URL may hold a password, so Meadow never
+                  logs it or repeats it in an error, and it cannot be a project default
+                  (400): send it on each create.
+                - `e2b.paused_retention_seconds`: how long E2B keeps the sandbox while it is
+                  paused, from 3600 to 3153600000 seconds, or `null` for no limit.
+                - `boat.monitoring` (boolean): Boat keeps every command's stdout and stderr,
+                  the process list and CPU and memory samples of the sandbox for 7 days, in
+                  your Boat account. Off when left out. `true` under zero data retention
+                  returns 400 `zdr_feature_refused`.
+                - `boat.fail_fast` (boolean): Boat refuses the create at once when no machine
+                  is ready, instead of waiting for one, so the route moves on sooner.
 
                 Native provider extras, behind the feature flag `sandbox-native-extras-v2` (off
                 by default; while it is off a create that sends one returns 403
@@ -141,8 +184,11 @@ class SandboxRouting:
                   name or value that looks like a credential returns 400.
                 - `vercel.firewall_rules`: up to 32 rules `{domain, match, response}` that
                   answer matching requests from the sandbox with a direct response
-                  (`status_code`, `headers`, `body`, `content_type`). `match` takes `path`
-                  (`exact`, `starts_with` or `regex`), `method`, `query_string` and `headers`.
+                  (`status_code`, `headers`, `body`, `content_type`; `content_type` is required
+                  with `body`). `match` takes `path`, `method`, `query_string` and `headers`.
+                  A path, query string value or header value matches by `exact` or
+                  `starts_with`, and a query string or header key by its exact name. Vercel has
+                  no regex matcher, so `regex` returns 400 with code `unsupported`.
                   Forwarding a request to a URL is not offered. A sandbox created with rules
                   cannot change its network rules later.
                 - `boat.share_code`: a Boat snapshot share code (`bsh_...`) another Boat
@@ -189,7 +235,12 @@ class SandboxRouting:
                 configuration, such as `{"exa": {"apiKey": {"secret": "exa-key"}}}`. The
                 create asks for the `mcp_gateway` capability, so it runs on E2B only, from
                 E2B's `mcp-gateway` template: leave `image`, `image_id` and `snapshot_id`
-                out. At most 10 servers of 10 fields each. Each field is one of:
+                out. The create asks for 2 vCPUs and 512 MiB: one that leaves
+                `resources.cpu` or `resources.memory_mb` out gets that request, and one that
+                sends another size returns 400 with `param` `resources`. E2B runs the
+                template at 4 vCPUs and 8192 MiB, and the sandbox's `resources` show the
+                size E2B granted.
+                At most 10 servers of 10 fields each. Each field is one of:
 
                 - `{"secret": "<name>"}`: a stored MCP secret (`PUT /v1/mcp-secrets/{name}`)
                   bound to this server and field. An API key needs the `egress_secrets`

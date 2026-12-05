@@ -112,7 +112,10 @@ def sync_detailed(
     A context lives until the sandbox ends.
 
     The sandbox must have been created with `capabilities: ["code_interpreter"]`
-    (E2B and Daytona); any other sandbox returns 400 `unsupported`. Code that raises
+    (E2B and Daytona); any other sandbox returns 400 `unsupported`. The code
+    interpreter on Blaxel is off for a new account: while it is off, a create
+    that asks for `code_interpreter` leaves Blaxel out of the route, and returns
+    403 `feature_disabled` when no other provider is left. Code that raises
     still answers 200, with `error` set. A `context_id` the sandbox does not have
     returns 404.
 
@@ -170,7 +173,10 @@ def sync(
     A context lives until the sandbox ends.
 
     The sandbox must have been created with `capabilities: ["code_interpreter"]`
-    (E2B and Daytona); any other sandbox returns 400 `unsupported`. Code that raises
+    (E2B and Daytona); any other sandbox returns 400 `unsupported`. The code
+    interpreter on Blaxel is off for a new account: while it is off, a create
+    that asks for `code_interpreter` leaves Blaxel out of the route, and returns
+    403 `feature_disabled` when no other provider is left. Code that raises
     still answers 200, with `error` set. A `context_id` the sandbox does not have
     returns 404.
 
@@ -223,7 +229,10 @@ async def asyncio_detailed(
     A context lives until the sandbox ends.
 
     The sandbox must have been created with `capabilities: ["code_interpreter"]`
-    (E2B and Daytona); any other sandbox returns 400 `unsupported`. Code that raises
+    (E2B and Daytona); any other sandbox returns 400 `unsupported`. The code
+    interpreter on Blaxel is off for a new account: while it is off, a create
+    that asks for `code_interpreter` leaves Blaxel out of the route, and returns
+    403 `feature_disabled` when no other provider is left. Code that raises
     still answers 200, with `error` set. A `context_id` the sandbox does not have
     returns 404.
 
@@ -279,7 +288,10 @@ async def asyncio(
     A context lives until the sandbox ends.
 
     The sandbox must have been created with `capabilities: ["code_interpreter"]`
-    (E2B and Daytona); any other sandbox returns 400 `unsupported`. Code that raises
+    (E2B and Daytona); any other sandbox returns 400 `unsupported`. The code
+    interpreter on Blaxel is off for a new account: while it is off, a create
+    that asks for `code_interpreter` leaves Blaxel out of the route, and returns
+    403 `feature_disabled` when no other provider is left. Code that raises
     still answers 200, with `error` set. A `context_id` the sandbox does not have
     returns 404.
 

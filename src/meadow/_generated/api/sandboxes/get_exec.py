@@ -87,6 +87,11 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
 
         return response_502
 
+    if response.status_code == 507:
+        response_507 = Error.from_dict(response.json())
+
+        return response_507
+
     response_default = Error.from_dict(response.json())
 
     return response_default
@@ -135,7 +140,7 @@ def sync_detailed(
       command that is still running when the sandbox is deleted or times out.
       After the hour above, and after the sandbox has ended, this call returns
       the status, the exit code and that kept part. It does the same for a
-      command that has ended when the vendor cannot find the sandbox for the
+      command that has ended when the provider cannot find the sandbox for the
       moment. A command that ended on its own before the sandbox was deleted
       keeps its real status and exit code, also when it was never read, for
       up to 8 commands of the sandbox, newest first. Offsets stay byte positions
@@ -143,7 +148,7 @@ def sync_detailed(
       part and sets `stdout_truncated` or `stderr_truncated`, and
       `stdout_offset` and `stderr_offset` are the full length of each stream.
       After the 24 hours the output is empty. The copy is encrypted at rest.
-    - Nothing is kept when the vendor lost the sandbox before Meadow could read
+    - Nothing is kept when the provider lost the sandbox before Meadow could read
       it, or when a command's files inside the sandbox were removed. Write
       results you need to your own storage.
     - If the command's state inside the sandbox is lost, this call returns 502 for 2
@@ -151,14 +156,14 @@ def sync_detailed(
       null `exit_code`. Treat that as an unknown outcome: the command itself may
       have finished. `failed` is a new status (2026-11-24). Treat any status other
       than `running` as final.
-    - If the vendor loses the sandbox while the command runs, the command reads
+    - If the provider loses the sandbox while the command runs, the command reads
       `failed` with `failure_reason` `sandbox_lost` and a null `exit_code`, and the
       sandbox reads `failed` with `failure_reason` `provider_lost`. Meadow asks the
-      vendor three times over about 6 seconds before it decides that, so one wrong
-      "not found" from a vendor does not end a command. While the vendor's answers
+      provider three times over about 6 seconds before it decides that, so one wrong
+      "not found" from a provider does not end a command. While the provider's answers
       disagree, this call returns 502 with the code `sandbox_unreachable` and
       `Retry-After`, and the command stays `running`: call again.
-    - If that goes on for 10 minutes for one command, with the vendor still
+    - If that goes on for 10 minutes for one command, with the provider still
       reporting the sandbox as running, the command reads `failed` with
       `failure_reason` `provider_unreachable`. Its siblings and the sandbox are
       left alone.
@@ -229,7 +234,7 @@ def sync(
       command that is still running when the sandbox is deleted or times out.
       After the hour above, and after the sandbox has ended, this call returns
       the status, the exit code and that kept part. It does the same for a
-      command that has ended when the vendor cannot find the sandbox for the
+      command that has ended when the provider cannot find the sandbox for the
       moment. A command that ended on its own before the sandbox was deleted
       keeps its real status and exit code, also when it was never read, for
       up to 8 commands of the sandbox, newest first. Offsets stay byte positions
@@ -237,7 +242,7 @@ def sync(
       part and sets `stdout_truncated` or `stderr_truncated`, and
       `stdout_offset` and `stderr_offset` are the full length of each stream.
       After the 24 hours the output is empty. The copy is encrypted at rest.
-    - Nothing is kept when the vendor lost the sandbox before Meadow could read
+    - Nothing is kept when the provider lost the sandbox before Meadow could read
       it, or when a command's files inside the sandbox were removed. Write
       results you need to your own storage.
     - If the command's state inside the sandbox is lost, this call returns 502 for 2
@@ -245,14 +250,14 @@ def sync(
       null `exit_code`. Treat that as an unknown outcome: the command itself may
       have finished. `failed` is a new status (2026-11-24). Treat any status other
       than `running` as final.
-    - If the vendor loses the sandbox while the command runs, the command reads
+    - If the provider loses the sandbox while the command runs, the command reads
       `failed` with `failure_reason` `sandbox_lost` and a null `exit_code`, and the
       sandbox reads `failed` with `failure_reason` `provider_lost`. Meadow asks the
-      vendor three times over about 6 seconds before it decides that, so one wrong
-      "not found" from a vendor does not end a command. While the vendor's answers
+      provider three times over about 6 seconds before it decides that, so one wrong
+      "not found" from a provider does not end a command. While the provider's answers
       disagree, this call returns 502 with the code `sandbox_unreachable` and
       `Retry-After`, and the command stays `running`: call again.
-    - If that goes on for 10 minutes for one command, with the vendor still
+    - If that goes on for 10 minutes for one command, with the provider still
       reporting the sandbox as running, the command reads `failed` with
       `failure_reason` `provider_unreachable`. Its siblings and the sandbox are
       left alone.
@@ -318,7 +323,7 @@ async def asyncio_detailed(
       command that is still running when the sandbox is deleted or times out.
       After the hour above, and after the sandbox has ended, this call returns
       the status, the exit code and that kept part. It does the same for a
-      command that has ended when the vendor cannot find the sandbox for the
+      command that has ended when the provider cannot find the sandbox for the
       moment. A command that ended on its own before the sandbox was deleted
       keeps its real status and exit code, also when it was never read, for
       up to 8 commands of the sandbox, newest first. Offsets stay byte positions
@@ -326,7 +331,7 @@ async def asyncio_detailed(
       part and sets `stdout_truncated` or `stderr_truncated`, and
       `stdout_offset` and `stderr_offset` are the full length of each stream.
       After the 24 hours the output is empty. The copy is encrypted at rest.
-    - Nothing is kept when the vendor lost the sandbox before Meadow could read
+    - Nothing is kept when the provider lost the sandbox before Meadow could read
       it, or when a command's files inside the sandbox were removed. Write
       results you need to your own storage.
     - If the command's state inside the sandbox is lost, this call returns 502 for 2
@@ -334,14 +339,14 @@ async def asyncio_detailed(
       null `exit_code`. Treat that as an unknown outcome: the command itself may
       have finished. `failed` is a new status (2026-11-24). Treat any status other
       than `running` as final.
-    - If the vendor loses the sandbox while the command runs, the command reads
+    - If the provider loses the sandbox while the command runs, the command reads
       `failed` with `failure_reason` `sandbox_lost` and a null `exit_code`, and the
       sandbox reads `failed` with `failure_reason` `provider_lost`. Meadow asks the
-      vendor three times over about 6 seconds before it decides that, so one wrong
-      "not found" from a vendor does not end a command. While the vendor's answers
+      provider three times over about 6 seconds before it decides that, so one wrong
+      "not found" from a provider does not end a command. While the provider's answers
       disagree, this call returns 502 with the code `sandbox_unreachable` and
       `Retry-After`, and the command stays `running`: call again.
-    - If that goes on for 10 minutes for one command, with the vendor still
+    - If that goes on for 10 minutes for one command, with the provider still
       reporting the sandbox as running, the command reads `failed` with
       `failure_reason` `provider_unreachable`. Its siblings and the sandbox are
       left alone.
@@ -410,7 +415,7 @@ async def asyncio(
       command that is still running when the sandbox is deleted or times out.
       After the hour above, and after the sandbox has ended, this call returns
       the status, the exit code and that kept part. It does the same for a
-      command that has ended when the vendor cannot find the sandbox for the
+      command that has ended when the provider cannot find the sandbox for the
       moment. A command that ended on its own before the sandbox was deleted
       keeps its real status and exit code, also when it was never read, for
       up to 8 commands of the sandbox, newest first. Offsets stay byte positions
@@ -418,7 +423,7 @@ async def asyncio(
       part and sets `stdout_truncated` or `stderr_truncated`, and
       `stdout_offset` and `stderr_offset` are the full length of each stream.
       After the 24 hours the output is empty. The copy is encrypted at rest.
-    - Nothing is kept when the vendor lost the sandbox before Meadow could read
+    - Nothing is kept when the provider lost the sandbox before Meadow could read
       it, or when a command's files inside the sandbox were removed. Write
       results you need to your own storage.
     - If the command's state inside the sandbox is lost, this call returns 502 for 2
@@ -426,14 +431,14 @@ async def asyncio(
       null `exit_code`. Treat that as an unknown outcome: the command itself may
       have finished. `failed` is a new status (2026-11-24). Treat any status other
       than `running` as final.
-    - If the vendor loses the sandbox while the command runs, the command reads
+    - If the provider loses the sandbox while the command runs, the command reads
       `failed` with `failure_reason` `sandbox_lost` and a null `exit_code`, and the
       sandbox reads `failed` with `failure_reason` `provider_lost`. Meadow asks the
-      vendor three times over about 6 seconds before it decides that, so one wrong
-      "not found" from a vendor does not end a command. While the vendor's answers
+      provider three times over about 6 seconds before it decides that, so one wrong
+      "not found" from a provider does not end a command. While the provider's answers
       disagree, this call returns 502 with the code `sandbox_unreachable` and
       `Retry-After`, and the command stays `running`: call again.
-    - If that goes on for 10 minutes for one command, with the vendor still
+    - If that goes on for 10 minutes for one command, with the provider still
       reporting the sandbox as running, the command reads `failed` with
       `failure_reason` `provider_unreachable`. Its siblings and the sandbox are
       left alone.

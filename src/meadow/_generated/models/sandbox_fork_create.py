@@ -25,7 +25,9 @@ class SandboxForkCreate:
         count (int | Unset): How many forks to make. Default: 1.
         name (str | Unset): The name of every fork. Forks have no name when it is left out.
         labels (SandboxForkCreateLabels | Unset): Labels added to the source's on every fork. A key here wins over the
-            source's. `forked_from` is always the source's id.
+            source's. `forked_from` is always the source's id. At most 50 labels. A key is 1 to 63 letters, digits,
+            underscores, dots and hyphens, starting with a letter or digit. A value is at most 256 bytes of UTF-8 with no
+            control characters. A provider may take fewer. The limits apply to the fork's labels after they are added.
         volumes (list[VolumeMount] | Unset): Volumes to mount on every fork, as on `POST /v1/sandboxes`. The source's
             volumes
             are not mounted unless you name them here. A volume the provider cannot mount on

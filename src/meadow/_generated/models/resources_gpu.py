@@ -37,12 +37,12 @@ class ResourcesGpu:
             Modal may place a plain `H100` on an H200 and a plain `A100` on an 80 GB
             A100. With `!` it does not: `H100!` is sent to Modal as written and
             `A100!` is sent as `A100-40GB`. For every other type the mark changes
-            nothing, because the vendors already place exactly that type. Daytona
+            nothing, because the providers already place exactly that type. Daytona
             has no such mark and gets the name without it. `B200+` means a B200 or
             a B300: Modal chooses, and Daytona takes whichever of the two has free
             capacity, B200 first. The sandbox returns the names as you wrote them.
 
-            When the vendor placed a different type than the first one asked for,
+            When the provider placed a different type than the first one asked for,
             the served attempt's `detail` says so.
         count (int | Unset): How many GPUs, at least 1. Default: 1.
     """

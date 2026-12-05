@@ -130,8 +130,12 @@ def sync_detailed(
     keeps running. Each fork is a new sandbox of its own, created by your key, and
     the answer is a batch, one entry per fork, as `POST /v1/sandboxes` with `count`.
 
-    Only providers that list the `fork` capability in `GET /v1/providers` fork.
-    Others return 400 with code `unsupported` and `details.capability: fork`.
+    Modal and E2B fork a sandbox on a configuration that lists the `fork`
+    capability in `GET /v1/providers`. Another source, such as a Daytona sandbox,
+    returns 400 with code `unsupported` and `details.capability: fork`. Forking on
+    Boat, InstaBox, Prime Intellect and Vercel is off for a new account, and
+    `GET /v1/providers` does not list `fork` for them: while it is off, a fork of a
+    sandbox there returns 403 `feature_disabled`.
 
     - Modal: Meadow takes a snapshot of the source's files and starts each fork from
       it. A fork has the source's files, and its processes start fresh. Environment
@@ -140,6 +144,12 @@ def sync_detailed(
     - E2B: E2B's own fork call. A fork also has the source's memory and running
       processes. E2B pauses the source briefly for each fork, which drops its open
       connections, such as a streamed command.
+    - Boat: Boat's own fork call, behind the `sandbox-fork-boat` flag. Boat forks
+      from the source's last completed snapshot, so a fork has the source's files
+      as they were at that snapshot, not at the fork call. Boat takes the first
+      snapshot some time after create (seen from 13 seconds to over 50 seconds).
+      Before it completes, the fork returns 409 with code `fork_source_not_ready`
+      and `retry-after`, and no fork is made.
 
     What a fork gets:
 
@@ -161,7 +171,8 @@ def sync_detailed(
     memory too.
 
     A source that is not `running` returns 409. So does a source whose network
-    `max_egress_gb` blocked. An always-on source, and a source created with
+    `max_egress_gb` blocked, and a Boat source with no completed snapshot yet
+    (`fork_source_not_ready`, with `retry-after`). An always-on source, and a source created with
     `agent`, `model_access` or `sandbox_access`, return 400 with code `unsupported`.
 
     Off by default, behind the `sandbox-fork` feature flag. While it is off this
@@ -215,8 +226,12 @@ def sync(
     keeps running. Each fork is a new sandbox of its own, created by your key, and
     the answer is a batch, one entry per fork, as `POST /v1/sandboxes` with `count`.
 
-    Only providers that list the `fork` capability in `GET /v1/providers` fork.
-    Others return 400 with code `unsupported` and `details.capability: fork`.
+    Modal and E2B fork a sandbox on a configuration that lists the `fork`
+    capability in `GET /v1/providers`. Another source, such as a Daytona sandbox,
+    returns 400 with code `unsupported` and `details.capability: fork`. Forking on
+    Boat, InstaBox, Prime Intellect and Vercel is off for a new account, and
+    `GET /v1/providers` does not list `fork` for them: while it is off, a fork of a
+    sandbox there returns 403 `feature_disabled`.
 
     - Modal: Meadow takes a snapshot of the source's files and starts each fork from
       it. A fork has the source's files, and its processes start fresh. Environment
@@ -225,6 +240,12 @@ def sync(
     - E2B: E2B's own fork call. A fork also has the source's memory and running
       processes. E2B pauses the source briefly for each fork, which drops its open
       connections, such as a streamed command.
+    - Boat: Boat's own fork call, behind the `sandbox-fork-boat` flag. Boat forks
+      from the source's last completed snapshot, so a fork has the source's files
+      as they were at that snapshot, not at the fork call. Boat takes the first
+      snapshot some time after create (seen from 13 seconds to over 50 seconds).
+      Before it completes, the fork returns 409 with code `fork_source_not_ready`
+      and `retry-after`, and no fork is made.
 
     What a fork gets:
 
@@ -246,7 +267,8 @@ def sync(
     memory too.
 
     A source that is not `running` returns 409. So does a source whose network
-    `max_egress_gb` blocked. An always-on source, and a source created with
+    `max_egress_gb` blocked, and a Boat source with no completed snapshot yet
+    (`fork_source_not_ready`, with `retry-after`). An always-on source, and a source created with
     `agent`, `model_access` or `sandbox_access`, return 400 with code `unsupported`.
 
     Off by default, behind the `sandbox-fork` feature flag. While it is off this
@@ -295,8 +317,12 @@ async def asyncio_detailed(
     keeps running. Each fork is a new sandbox of its own, created by your key, and
     the answer is a batch, one entry per fork, as `POST /v1/sandboxes` with `count`.
 
-    Only providers that list the `fork` capability in `GET /v1/providers` fork.
-    Others return 400 with code `unsupported` and `details.capability: fork`.
+    Modal and E2B fork a sandbox on a configuration that lists the `fork`
+    capability in `GET /v1/providers`. Another source, such as a Daytona sandbox,
+    returns 400 with code `unsupported` and `details.capability: fork`. Forking on
+    Boat, InstaBox, Prime Intellect and Vercel is off for a new account, and
+    `GET /v1/providers` does not list `fork` for them: while it is off, a fork of a
+    sandbox there returns 403 `feature_disabled`.
 
     - Modal: Meadow takes a snapshot of the source's files and starts each fork from
       it. A fork has the source's files, and its processes start fresh. Environment
@@ -305,6 +331,12 @@ async def asyncio_detailed(
     - E2B: E2B's own fork call. A fork also has the source's memory and running
       processes. E2B pauses the source briefly for each fork, which drops its open
       connections, such as a streamed command.
+    - Boat: Boat's own fork call, behind the `sandbox-fork-boat` flag. Boat forks
+      from the source's last completed snapshot, so a fork has the source's files
+      as they were at that snapshot, not at the fork call. Boat takes the first
+      snapshot some time after create (seen from 13 seconds to over 50 seconds).
+      Before it completes, the fork returns 409 with code `fork_source_not_ready`
+      and `retry-after`, and no fork is made.
 
     What a fork gets:
 
@@ -326,7 +358,8 @@ async def asyncio_detailed(
     memory too.
 
     A source that is not `running` returns 409. So does a source whose network
-    `max_egress_gb` blocked. An always-on source, and a source created with
+    `max_egress_gb` blocked, and a Boat source with no completed snapshot yet
+    (`fork_source_not_ready`, with `retry-after`). An always-on source, and a source created with
     `agent`, `model_access` or `sandbox_access`, return 400 with code `unsupported`.
 
     Off by default, behind the `sandbox-fork` feature flag. While it is off this
@@ -378,8 +411,12 @@ async def asyncio(
     keeps running. Each fork is a new sandbox of its own, created by your key, and
     the answer is a batch, one entry per fork, as `POST /v1/sandboxes` with `count`.
 
-    Only providers that list the `fork` capability in `GET /v1/providers` fork.
-    Others return 400 with code `unsupported` and `details.capability: fork`.
+    Modal and E2B fork a sandbox on a configuration that lists the `fork`
+    capability in `GET /v1/providers`. Another source, such as a Daytona sandbox,
+    returns 400 with code `unsupported` and `details.capability: fork`. Forking on
+    Boat, InstaBox, Prime Intellect and Vercel is off for a new account, and
+    `GET /v1/providers` does not list `fork` for them: while it is off, a fork of a
+    sandbox there returns 403 `feature_disabled`.
 
     - Modal: Meadow takes a snapshot of the source's files and starts each fork from
       it. A fork has the source's files, and its processes start fresh. Environment
@@ -388,6 +425,12 @@ async def asyncio(
     - E2B: E2B's own fork call. A fork also has the source's memory and running
       processes. E2B pauses the source briefly for each fork, which drops its open
       connections, such as a streamed command.
+    - Boat: Boat's own fork call, behind the `sandbox-fork-boat` flag. Boat forks
+      from the source's last completed snapshot, so a fork has the source's files
+      as they were at that snapshot, not at the fork call. Boat takes the first
+      snapshot some time after create (seen from 13 seconds to over 50 seconds).
+      Before it completes, the fork returns 409 with code `fork_source_not_ready`
+      and `retry-after`, and no fork is made.
 
     What a fork gets:
 
@@ -409,7 +452,8 @@ async def asyncio(
     memory too.
 
     A source that is not `running` returns 409. So does a source whose network
-    `max_egress_gb` blocked. An always-on source, and a source created with
+    `max_egress_gb` blocked, and a Boat source with no completed snapshot yet
+    (`fork_source_not_ready`, with `retry-after`). An always-on source, and a source created with
     `agent`, `model_access` or `sandbox_access`, return 400 with code `unsupported`.
 
     Off by default, behind the `sandbox-fork` feature flag. While it is off this

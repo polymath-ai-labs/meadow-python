@@ -74,7 +74,7 @@ def _build_response(
 
 def sync_detailed(
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     page_size: int | Unset = UNSET,
     page_token: str | Unset = UNSET,
 ) -> Response[AnthropicError | OpenAIError | GeminiModelList]:
@@ -88,8 +88,8 @@ def sync_detailed(
     `nextPageToken` back as `pageToken` for the next. An invalid `pageToken`
     answers 400 `INVALID_ARGUMENT`. Errors use Google's envelope.
 
-    Behind the `model-catalog-v2` flag, off by default; while it is off this path
-    answers 404 as before.
+    This route is off for a new account. While it is off, the path answers 404
+    `route_not_found`, as a path Meadow does not serve.
 
     Scope: `models`.
 
@@ -119,7 +119,7 @@ def sync_detailed(
 
 def sync(
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     page_size: int | Unset = UNSET,
     page_token: str | Unset = UNSET,
 ) -> AnthropicError | OpenAIError | GeminiModelList | None:
@@ -133,8 +133,8 @@ def sync(
     `nextPageToken` back as `pageToken` for the next. An invalid `pageToken`
     answers 400 `INVALID_ARGUMENT`. Errors use Google's envelope.
 
-    Behind the `model-catalog-v2` flag, off by default; while it is off this path
-    answers 404 as before.
+    This route is off for a new account. While it is off, the path answers 404
+    `route_not_found`, as a path Meadow does not serve.
 
     Scope: `models`.
 
@@ -159,7 +159,7 @@ def sync(
 
 async def asyncio_detailed(
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     page_size: int | Unset = UNSET,
     page_token: str | Unset = UNSET,
 ) -> Response[AnthropicError | OpenAIError | GeminiModelList]:
@@ -173,8 +173,8 @@ async def asyncio_detailed(
     `nextPageToken` back as `pageToken` for the next. An invalid `pageToken`
     answers 400 `INVALID_ARGUMENT`. Errors use Google's envelope.
 
-    Behind the `model-catalog-v2` flag, off by default; while it is off this path
-    answers 404 as before.
+    This route is off for a new account. While it is off, the path answers 404
+    `route_not_found`, as a path Meadow does not serve.
 
     Scope: `models`.
 
@@ -202,7 +202,7 @@ async def asyncio_detailed(
 
 async def asyncio(
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
     page_size: int | Unset = UNSET,
     page_token: str | Unset = UNSET,
 ) -> AnthropicError | OpenAIError | GeminiModelList | None:
@@ -216,8 +216,8 @@ async def asyncio(
     `nextPageToken` back as `pageToken` for the next. An invalid `pageToken`
     answers 400 `INVALID_ARGUMENT`. Errors use Google's envelope.
 
-    Behind the `model-catalog-v2` flag, off by default; while it is off this path
-    answers 404 as before.
+    This route is off for a new account. While it is off, the path answers 404
+    `route_not_found`, as a path Meadow does not serve.
 
     Scope: `models`.
 
