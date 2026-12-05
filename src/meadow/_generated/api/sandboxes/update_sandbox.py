@@ -245,8 +245,8 @@ def sync_detailed(
     ### Network rules
 
     Replaces the outbound network rules of a running sandbox. A 200 means the
-    vendor accepted the rules. A change that removes access was in force when
-    the call returned in every run on both vendors. On Modal, access that a
+    provider accepted the rules. A change that removes access was in force when
+    the call returned in every run on both providers. On Modal, access that a
     change adds can stay blocked for some seconds after the 200 (seen: still
     blocked right after the call in 3 of 5 runs, open 15 seconds later in the
     one run checked again). Modal's call reports no moment at which the rules
@@ -267,7 +267,7 @@ def sync_detailed(
     - Connections that are already open may be cut when the new rules no longer
       allow them.
     - No webhook event is sent for this change.
-    - A rule set the vendor hosting the sandbox cannot apply returns 400 and
+    - A rule set the provider hosting the sandbox cannot apply returns 400 and
       changes nothing. The message names the cause:
       - Daytona cannot combine `allow_domains` with `allow_cidrs`.
       - Modal changes rules only on a sandbox that was created with
@@ -466,8 +466,8 @@ def sync(
     ### Network rules
 
     Replaces the outbound network rules of a running sandbox. A 200 means the
-    vendor accepted the rules. A change that removes access was in force when
-    the call returned in every run on both vendors. On Modal, access that a
+    provider accepted the rules. A change that removes access was in force when
+    the call returned in every run on both providers. On Modal, access that a
     change adds can stay blocked for some seconds after the 200 (seen: still
     blocked right after the call in 3 of 5 runs, open 15 seconds later in the
     one run checked again). Modal's call reports no moment at which the rules
@@ -488,7 +488,7 @@ def sync(
     - Connections that are already open may be cut when the new rules no longer
       allow them.
     - No webhook event is sent for this change.
-    - A rule set the vendor hosting the sandbox cannot apply returns 400 and
+    - A rule set the provider hosting the sandbox cannot apply returns 400 and
       changes nothing. The message names the cause:
       - Daytona cannot combine `allow_domains` with `allow_cidrs`.
       - Modal changes rules only on a sandbox that was created with
@@ -682,8 +682,8 @@ async def asyncio_detailed(
     ### Network rules
 
     Replaces the outbound network rules of a running sandbox. A 200 means the
-    vendor accepted the rules. A change that removes access was in force when
-    the call returned in every run on both vendors. On Modal, access that a
+    provider accepted the rules. A change that removes access was in force when
+    the call returned in every run on both providers. On Modal, access that a
     change adds can stay blocked for some seconds after the 200 (seen: still
     blocked right after the call in 3 of 5 runs, open 15 seconds later in the
     one run checked again). Modal's call reports no moment at which the rules
@@ -704,7 +704,7 @@ async def asyncio_detailed(
     - Connections that are already open may be cut when the new rules no longer
       allow them.
     - No webhook event is sent for this change.
-    - A rule set the vendor hosting the sandbox cannot apply returns 400 and
+    - A rule set the provider hosting the sandbox cannot apply returns 400 and
       changes nothing. The message names the cause:
       - Daytona cannot combine `allow_domains` with `allow_cidrs`.
       - Modal changes rules only on a sandbox that was created with
@@ -901,8 +901,8 @@ async def asyncio(
     ### Network rules
 
     Replaces the outbound network rules of a running sandbox. A 200 means the
-    vendor accepted the rules. A change that removes access was in force when
-    the call returned in every run on both vendors. On Modal, access that a
+    provider accepted the rules. A change that removes access was in force when
+    the call returned in every run on both providers. On Modal, access that a
     change adds can stay blocked for some seconds after the 200 (seen: still
     blocked right after the call in 3 of 5 runs, open 15 seconds later in the
     one run checked again). Modal's call reports no moment at which the rules
@@ -923,7 +923,7 @@ async def asyncio(
     - Connections that are already open may be cut when the new rules no longer
       allow them.
     - No webhook event is sent for this change.
-    - A rule set the vendor hosting the sandbox cannot apply returns 400 and
+    - A rule set the provider hosting the sandbox cannot apply returns 400 and
       changes nothing. The message names the cause:
       - Daytona cannot combine `allow_domains` with `allow_cidrs`.
       - Modal changes rules only on a sandbox that was created with

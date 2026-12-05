@@ -45,11 +45,13 @@ REPR_INVENTORY = {
     ("_async_api.py", "AsyncSandbox", "__repr__"),
     ("_async_api.py", "AsyncSandboxFiles", "__repr__"),
     ("_async_api.py", "AsyncSandboxPorts", "__repr__"),
+    ("_async_api.py", "_AsyncSandboxGroup", "__repr__"),
     ("_sync_api.py", "_Secret", "__repr__"),
     ("_sync_api.py", "Meadow", "__repr__"),
     ("_sync_api.py", "Sandbox", "__repr__"),
     ("_sync_api.py", "SandboxFiles", "__repr__"),
     ("_sync_api.py", "SandboxPorts", "__repr__"),
+    ("_sync_api.py", "_SandboxGroup", "__repr__"),
     ("_exceptions.py", "CommandFailedError", "__repr__"),
     ("_exceptions.py", "APIConnectionError", "__repr__"),
     ("_exceptions.py", "InvalidResponseError", "__repr__"),
@@ -57,6 +59,7 @@ REPR_INVENTORY = {
     ("_exceptions.py", "APIStatusError", "__str__"),
     ("_streaming.py", "ExecEvent", "__repr__"),
     ("_streaming.py", "FileWatchEvent", "__repr__"),
+    ("_streaming.py", "CodeRunEvent", "__repr__"),
     ("_operations.py", "NotGiven", "__repr__"),
 }
 STREAM_READS = {

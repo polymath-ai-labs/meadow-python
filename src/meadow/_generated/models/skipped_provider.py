@@ -25,7 +25,7 @@ class SkippedProvider:
 
             A route you set with `provider.order` or the project's
             `routing.sandboxes.order` is tried as written unless the first provider is
-            open on a hard signal: the vendor answered `quota_exceeded` or
+            open on a hard signal: the provider answered `quota_exceeded` or
             `no_capacity` for this account, or 3 creates in a row failed with
             `timeout` or `vendor_error` within 10 minutes. A route with no order
             (Meadow's default, or `provider.only` alone) moves any open provider back,

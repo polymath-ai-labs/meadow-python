@@ -72,7 +72,7 @@ def _build_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
 def sync_detailed(
     invite_id: str,
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
 ) -> Response[Error | Membership]:
     """Accept an invite and join its account
 
@@ -122,7 +122,7 @@ def sync_detailed(
 def sync(
     invite_id: str,
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
 ) -> Error | Membership | None:
     """Accept an invite and join its account
 
@@ -167,7 +167,7 @@ def sync(
 async def asyncio_detailed(
     invite_id: str,
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
 ) -> Response[Error | Membership]:
     """Accept an invite and join its account
 
@@ -215,7 +215,7 @@ async def asyncio_detailed(
 async def asyncio(
     invite_id: str,
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
 ) -> Error | Membership | None:
     """Accept an invite and join its account
 

@@ -16,6 +16,12 @@ unchanged.
 - A signed file link: `url`, `ticket` and `header`, which are bearer links.
 - File content read or written in bulk: `content` and `content_base64`.
 - A stored egress or MCP secret being written: `value`.
+- A ticket to attach to a command's terminal: `ticket`.
+- A sandbox's MCP gateway: `url`, which works with the token.
+- What a sandbox or a build printed: a log line's `message` and `fields`,
+  a code run's results and error text, and the `code` sent to run.
+- A desktop accessibility node's `value`, and the `value` an action types,
+  which can be a password field's text.
 - Whole maps of unknown properties: stored vendor credentials, environment
   maps and port access headers.
 
@@ -52,6 +58,15 @@ PER_FILE = {
     "file_bulk_write_entry.py": ("content", "content_base64"),
     "egress_secret_put.py": ("value",),
     "mcp_secret_put.py": ("value",),
+    "exec_attach.py": ("ticket",),
+    "mcp_gateway_token.py": ("url",),
+    "sandbox_log_entry.py": ("message", "fields"),
+    "image_build_log_entry.py": ("message",),
+    "code_run_request.py": ("code",),
+    "code_result.py": ("text", "html", "markdown", "latex", "svg", "png", "jpeg", "json", "javascript", "chart"),
+    "code_error.py": ("value", "traceback"),
+    "desktop_a11y_node.py": ("value",),
+    "desktop_a11y_action_request.py": ("value",),
 }
 WHOLE_CLASS = (
     "provider_key_write_credentials.py",

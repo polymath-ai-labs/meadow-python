@@ -51,7 +51,7 @@ class ImageCreate:
             organization, which every create in the organization can use. Add the
             registry there and send no `registry_auth`.
         rebuild (bool | Unset): Build again even when an image with these inputs exists. The `id` stays the same.
-            The previous build's vendor image is removed, unless a sandbox created with this
+            The previous build's provider image is removed, unless a sandbox created with this
             `image_id` is still live.
              Default: False.
         build_on (list[ImageCreateBuildOnItem] | Unset): Providers to build on now. Default is every provider in the

@@ -18,6 +18,8 @@ from .attempt import Attempt
 from .attempt_outcome import AttemptOutcome
 from .attempt_reason import AttemptReason
 from .attempt_spend_code import AttemptSpendCode
+from .attempt_trail_entry import AttemptTrailEntry
+from .attempt_trail_entry_outcome import AttemptTrailEntryOutcome
 from .audit_log import AuditLog
 from .audit_log_actor import AuditLogActor
 from .audit_log_actor_api_key import AuditLogActorApiKey
@@ -40,6 +42,7 @@ from .budget_scope import BudgetScope
 from .budget_write import BudgetWrite
 from .budget_write_reset_interval import BudgetWriteResetInterval
 from .build_context import BuildContext
+from .call_outcome import CallOutcome
 from .capability_info import CapabilityInfo
 from .code_context import CodeContext
 from .code_context_list import CodeContextList
@@ -50,6 +53,7 @@ from .code_run_request import CodeRunRequest
 from .code_run_request_language import CodeRunRequestLanguage
 from .code_run_result import CodeRunResult
 from .created_key import CreatedKey
+from .created_playground_key import CreatedPlaygroundKey
 from .desktop_a11y_action_request import DesktopA11YActionRequest
 from .desktop_a11y_action_request_type import DesktopA11YActionRequestType
 from .desktop_a11y_bounds import DesktopA11YBounds
@@ -188,7 +192,14 @@ from .key_list import KeyList
 from .key_rotate import KeyRotate
 from .key_sandbox_scope import KeySandboxScope
 from .key_scope import KeyScope
+from .key_source import KeySource
+from .key_spend_limit_event import KeySpendLimitEvent
+from .key_spend_limit_event_key import KeySpendLimitEventKey
+from .key_spend_limit_event_key_action import KeySpendLimitEventKeyAction
+from .key_spend_limit_event_type import KeySpendLimitEventType
+from .key_tool_hold import KeyToolHold
 from .key_update import KeyUpdate
+from .list_keys_source import ListKeysSource
 from .list_object import ListObject
 from .list_usage_requests_status import ListUsageRequestsStatus
 from .mcp_gateway_token import MCPGatewayToken
@@ -212,6 +223,7 @@ from .modal_environments_request import ModalEnvironmentsRequest
 from .model import Model
 from .model_error_details import ModelErrorDetails
 from .model_error_details_excluded_item import ModelErrorDetailsExcludedItem
+from .model_error_details_reason import ModelErrorDetailsReason
 from .model_format_param_rules import ModelFormatParamRules
 from .model_format_param_rules_params import ModelFormatParamRulesParams
 from .model_list import ModelList
@@ -243,6 +255,7 @@ from .open_router_routing import OpenRouterRouting
 from .open_router_routing_max_price import OpenRouterRoutingMaxPrice
 from .open_router_routing_quantizations_item import OpenRouterRoutingQuantizationsItem
 from .open_router_routing_sort import OpenRouterRoutingSort
+from .playground_key_create import PlaygroundKeyCreate
 from .port_access import PortAccess
 from .port_access_headers import PortAccessHeaders
 from .port_publish_request import PortPublishRequest
@@ -257,6 +270,7 @@ from .pricing_modifier import PricingModifier
 from .pricing_operation import PricingOperation
 from .pricing_rates import PricingRates
 from .pricing_realtime import PricingRealtime
+from .pricing_realtime_tiers_item import PricingRealtimeTiersItem
 from .pricing_region_multiplier import PricingRegionMultiplier
 from .pricing_rerank import PricingRerank
 from .pricing_reserved_machine import PricingReservedMachine
@@ -272,7 +286,9 @@ from .pricing_table_currency import PricingTableCurrency
 from .pricing_table_prices_as_of import PricingTablePricesAsOf
 from .pricing_tier import PricingTier
 from .pricing_tool import PricingTool
+from .pricing_tool_result import PricingToolResult
 from .pricing_tool_tool import PricingToolTool
+from .pricing_transcription import PricingTranscription
 from .pricing_unpriced_provider import PricingUnpricedProvider
 from .project import Project
 from .project_create import ProjectCreate
@@ -494,6 +510,7 @@ from .write_exec_stdin_body import WriteExecStdinBody
 from .zdr_basis import ZdrBasis
 from .zdr_request_change import ZdrRequestChange
 from .zdr_source import ZdrSource
+from .zdr_stored_objects import ZDRStoredObjects
 
 __all__ = (
     "AccessRequestCreate",
@@ -514,6 +531,8 @@ __all__ = (
     "AttemptOutcome",
     "AttemptReason",
     "AttemptSpendCode",
+    "AttemptTrailEntry",
+    "AttemptTrailEntryOutcome",
     "AuditLog",
     "AuditLogActor",
     "AuditLogActorApiKey",
@@ -536,6 +555,7 @@ __all__ = (
     "BudgetWrite",
     "BudgetWriteResetInterval",
     "BuildContext",
+    "CallOutcome",
     "CapabilityInfo",
     "CodeContext",
     "CodeContextList",
@@ -546,6 +566,7 @@ __all__ = (
     "CodeRunRequestLanguage",
     "CodeRunResult",
     "CreatedKey",
+    "CreatedPlaygroundKey",
     "DesktopA11YActionRequest",
     "DesktopA11YActionRequestType",
     "DesktopA11YBounds",
@@ -684,7 +705,14 @@ __all__ = (
     "KeyRotate",
     "KeySandboxScope",
     "KeyScope",
+    "KeySource",
+    "KeySpendLimitEvent",
+    "KeySpendLimitEventKey",
+    "KeySpendLimitEventKeyAction",
+    "KeySpendLimitEventType",
+    "KeyToolHold",
     "KeyUpdate",
+    "ListKeysSource",
     "ListObject",
     "ListUsageRequestsStatus",
     "MCPGatewayToken",
@@ -708,6 +736,7 @@ __all__ = (
     "Model",
     "ModelErrorDetails",
     "ModelErrorDetailsExcludedItem",
+    "ModelErrorDetailsReason",
     "ModelFormatParamRules",
     "ModelFormatParamRulesParams",
     "ModelList",
@@ -739,6 +768,7 @@ __all__ = (
     "OpenRouterRoutingMaxPrice",
     "OpenRouterRoutingQuantizationsItem",
     "OpenRouterRoutingSort",
+    "PlaygroundKeyCreate",
     "PortAccess",
     "PortAccessHeaders",
     "PortPublishRequest",
@@ -753,6 +783,7 @@ __all__ = (
     "PricingOperation",
     "PricingRates",
     "PricingRealtime",
+    "PricingRealtimeTiersItem",
     "PricingRegionMultiplier",
     "PricingRerank",
     "PricingReservedMachine",
@@ -768,7 +799,9 @@ __all__ = (
     "PricingTablePricesAsOf",
     "PricingTier",
     "PricingTool",
+    "PricingToolResult",
     "PricingToolTool",
+    "PricingTranscription",
     "PricingUnpricedProvider",
     "Project",
     "ProjectCreate",
@@ -990,4 +1023,5 @@ __all__ = (
     "ZdrBasis",
     "ZdrRequestChange",
     "ZdrSource",
+    "ZDRStoredObjects",
 )

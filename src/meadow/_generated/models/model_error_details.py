@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.model_error_details_reason import ModelErrorDetailsReason
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
@@ -19,7 +20,8 @@ T = TypeVar("T", bound="ModelErrorDetails")
 class ModelErrorDetails:
     """The data of a code a caller acts on. `no_provider_meets_zdr` sets `excluded`.
     `parameter_unsupported_for_model` sets `model`, `provider`, `format`, and
-    `allowed` and `use_instead` when they apply.
+    `allowed` and `use_instead` when they apply. `key_spend_tool_unbounded` sets
+    `reason`.
 
         Attributes:
             excluded (list[ModelErrorDetailsExcludedItem] | Unset): Each provider left out of a zero data retention call,
@@ -29,6 +31,27 @@ class ModelErrorDetails:
             format_ (str | Unset): The format the call would have been sent in.
             allowed (Any | Unset): The values the model takes (an array), or the range (an object with `min` and `max`).
             use_instead (str | Unset): The field or route to use instead.
+            reason (ModelErrorDetailsReason | Unset): For `key_spend_tool_unbounded`: why a hard spend limit cannot bound
+                the
+                server tool `param` names. `tool_uses_unbounded`: nothing bounds how often it
+                runs (Google Search grounding, code execution). `dynamic_filtering`: an
+                Anthropic web tool runs code execution on its results. `tool_calls_per_turn_unbounded`:
+                xAI's `max_turns` bounds turns, and a turn may call several tools.
+                `tool_cap_not_verified`: Meadow has not verified that the provider enforces
+                `max_tool_calls`. `context_window_unknown`: Meadow knows no context window
+                for the provider. `tool_not_held`: Meadow has no hold rule for the tool type,
+                or for a field that makes the provider run billed work (`mcp_servers`,
+                `container`, `web_search_options`, `search_parameters`, `plugins`, an
+                OpenRouter `:online` model), or that lets OpenRouter run a model Meadow did
+                not price (`fallbacks`, `route`). `tools_unreadable`: `tools` is not an array
+                of objects with string types, or writes a key twice in one object.
+                `tools_not_visible`: the provider runs tools the request does not show (a
+                Responses `prompt` template, a cached content made before Meadow recorded its
+                tools, `extra_body`, an OpenRouter `preset` or a model id OpenRouter resolves
+                itself). `tool_price_not_held`: the tool is billed at a price Meadow does not
+                hold on the route (`image_generation`). `beta_not_held`: an `anthropic-beta`
+                value, in the header or the body's `anthropic_beta`, that starts billed server
+                work or that Meadow has not read, or an `OpenAI-Beta` header sent to OpenAI.
     """
 
     excluded: list[ModelErrorDetailsExcludedItem] | Unset = UNSET
@@ -37,6 +60,7 @@ class ModelErrorDetails:
     format_: str | Unset = UNSET
     allowed: Any | Unset = UNSET
     use_instead: str | Unset = UNSET
+    reason: ModelErrorDetailsReason | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -58,6 +82,10 @@ class ModelErrorDetails:
 
         use_instead = self.use_instead
 
+        reason: str | Unset = UNSET
+        if not isinstance(self.reason, Unset):
+            reason = self.reason.value
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
@@ -73,6 +101,8 @@ class ModelErrorDetails:
             field_dict["allowed"] = allowed
         if use_instead is not UNSET:
             field_dict["use_instead"] = use_instead
+        if reason is not UNSET:
+            field_dict["reason"] = reason
 
         return field_dict
 
@@ -100,6 +130,13 @@ class ModelErrorDetails:
 
         use_instead = d.pop("use_instead", UNSET)
 
+        _reason = d.pop("reason", UNSET)
+        reason: ModelErrorDetailsReason | Unset
+        if isinstance(_reason, Unset):
+            reason = UNSET
+        else:
+            reason = ModelErrorDetailsReason(_reason)
+
         model_error_details = cls(
             excluded=excluded,
             model=model,
@@ -107,6 +144,7 @@ class ModelErrorDetails:
             format_=format_,
             allowed=allowed,
             use_instead=use_instead,
+            reason=reason,
         )
 
         model_error_details.additional_properties = d

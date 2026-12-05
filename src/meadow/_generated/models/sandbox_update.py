@@ -34,7 +34,8 @@ class SandboxUpdate:
             only grow. Needs the `extend_lifetime` capability.
         labels (SandboxUpdateLabels | Unset): Replaces the caller's labels on a running sandbox at both Meadow and
             the provider. Send `{}` to clear caller labels. Guarded by the
-            `sandbox-labels` feature flag.
+            `sandbox-labels` feature flag. The limits of a create's labels apply,
+            and a request over them is refused before the provider is called.
         env (SandboxEnvUpdate | Unset): Updates the default environment inherited by future commands in a running
             sandbox. Send `set`, `unset`, or both. Names must be valid shell variable
             names and cannot start with `MEADOW_`.

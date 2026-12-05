@@ -102,15 +102,15 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     body: ProviderKeyWrite,
 ) -> Response[Error | ProviderKey]:
-    """ Store or replace a vendor credential
+    """ Store or replace a provider credential
 
      Stores the credential of the provider's first key in the project in context (the
     key at position 1), replacing the credential stored for it before. A provider with
     no key there gets one named `default`. A provider with several keys keeps the others: use
     `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one
-    cheap read call to the vendor to check the
-    credential. A credential the vendor rejects is not saved and the call returns
-    400. If the vendor cannot be reached the call returns 502, and you can retry.
+    cheap read call to the provider to check the
+    credential. A credential the provider rejects is not saved and the call returns
+    400. If the provider cannot be reached the call returns 502, and you can retry.
 
     `credentials` depends on the provider:
 
@@ -241,8 +241,8 @@ def sync_detailed(
     ```
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and sandbox providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
             `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
@@ -274,15 +274,15 @@ def sync(
     client: AuthenticatedClient | Client,
     body: ProviderKeyWrite,
 ) -> Error | ProviderKey | None:
-    """ Store or replace a vendor credential
+    """ Store or replace a provider credential
 
      Stores the credential of the provider's first key in the project in context (the
     key at position 1), replacing the credential stored for it before. A provider with
     no key there gets one named `default`. A provider with several keys keeps the others: use
     `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one
-    cheap read call to the vendor to check the
-    credential. A credential the vendor rejects is not saved and the call returns
-    400. If the vendor cannot be reached the call returns 502, and you can retry.
+    cheap read call to the provider to check the
+    credential. A credential the provider rejects is not saved and the call returns
+    400. If the provider cannot be reached the call returns 502, and you can retry.
 
     `credentials` depends on the provider:
 
@@ -413,8 +413,8 @@ def sync(
     ```
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and sandbox providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
             `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
@@ -441,15 +441,15 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     body: ProviderKeyWrite,
 ) -> Response[Error | ProviderKey]:
-    """ Store or replace a vendor credential
+    """ Store or replace a provider credential
 
      Stores the credential of the provider's first key in the project in context (the
     key at position 1), replacing the credential stored for it before. A provider with
     no key there gets one named `default`. A provider with several keys keeps the others: use
     `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one
-    cheap read call to the vendor to check the
-    credential. A credential the vendor rejects is not saved and the call returns
-    400. If the vendor cannot be reached the call returns 502, and you can retry.
+    cheap read call to the provider to check the
+    credential. A credential the provider rejects is not saved and the call returns
+    400. If the provider cannot be reached the call returns 502, and you can retry.
 
     `credentials` depends on the provider:
 
@@ -580,8 +580,8 @@ async def asyncio_detailed(
     ```
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and sandbox providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
             `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
@@ -611,15 +611,15 @@ async def asyncio(
     client: AuthenticatedClient | Client,
     body: ProviderKeyWrite,
 ) -> Error | ProviderKey | None:
-    """ Store or replace a vendor credential
+    """ Store or replace a provider credential
 
      Stores the credential of the provider's first key in the project in context (the
     key at position 1), replacing the credential stored for it before. A provider with
     no key there gets one named `default`. A provider with several keys keeps the others: use
     `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one
-    cheap read call to the vendor to check the
-    credential. A credential the vendor rejects is not saved and the call returns
-    400. If the vendor cannot be reached the call returns 502, and you can retry.
+    cheap read call to the provider to check the
+    credential. A credential the provider rejects is not saved and the call returns
+    400. If the provider cannot be reached the call returns 502, and you can retry.
 
     `credentials` depends on the provider:
 
@@ -750,8 +750,8 @@ async def asyncio(
     ```
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and sandbox providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
             `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.

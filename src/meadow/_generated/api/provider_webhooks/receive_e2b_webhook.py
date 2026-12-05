@@ -52,6 +52,11 @@ def _parse_response(
 
         return response_413
 
+    if response.status_code == 429:
+        response_429 = Error.from_dict(response.json())
+
+        return response_429
+
     if response.status_code == 500:
         response_500 = Error.from_dict(response.json())
 
@@ -104,6 +109,9 @@ def sync_detailed(
 
     Meadow keeps the event's id, type, times and E2B's execution time, never its
     metadata. The body is at most 64 KiB.
+
+    One source address may send 1200 requests a minute to one Meadow server
+    instance; past that it gets 429 with `Retry-After`, and nothing is read.
 
     Args:
         webhook_id (str):
@@ -159,6 +167,9 @@ def sync(
     Meadow keeps the event's id, type, times and E2B's execution time, never its
     metadata. The body is at most 64 KiB.
 
+    One source address may send 1200 requests a minute to one Meadow server
+    instance; past that it gets 429 with `Retry-After`, and nothing is read.
+
     Args:
         webhook_id (str):
 
@@ -207,6 +218,9 @@ async def asyncio_detailed(
 
     Meadow keeps the event's id, type, times and E2B's execution time, never its
     metadata. The body is at most 64 KiB.
+
+    One source address may send 1200 requests a minute to one Meadow server
+    instance; past that it gets 429 with `Retry-After`, and nothing is read.
 
     Args:
         webhook_id (str):
@@ -259,6 +273,9 @@ async def asyncio(
 
     Meadow keeps the event's id, type, times and E2B's execution time, never its
     metadata. The body is at most 64 KiB.
+
+    One source address may send 1200 requests a minute to one Meadow server
+    instance; past that it gets 429 with `Retry-After`, and nothing is read.
 
     Args:
         webhook_id (str):

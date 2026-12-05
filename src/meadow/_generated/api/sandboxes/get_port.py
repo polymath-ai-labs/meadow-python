@@ -94,19 +94,19 @@ def sync_detailed(
 ) -> Response[Error | PortAccess]:
     """ Get the address of an exposed port
 
-     Returns a URL on the vendor's network for a port inside the sandbox, and the
+     Returns a URL on the provider's network for a port inside the sandbox, and the
     headers you must send with every request to it. The port must have been listed
     in `ports` at create. Start your server in the sandbox first, for example with a
     background exec.
 
-    Traffic goes straight from you to the vendor. Meadow is not in the path, so the
+    Traffic goes straight from you to the provider. Meadow is not in the path, so the
     port stays reachable while Meadow is down. HTTP only. WebSocket has not been
-    checked on either vendor.
+    checked on either provider.
 
     The URL and headers together are a credential: anyone holding them can reach
     the port until `expires_at`. Do not log them. Call this again for a fresh one.
 
-    The URL and headers open this one port only. The vendors differ. Daytona
+    The URL and headers open this one port only. The providers differ. Daytona
     returns a signed link with the token in the URL, no headers, and an
     `expires_at` 24 hours ahead. Modal returns an `Authorization` bearer header and
     an `expires_at` about 24 hours ahead.
@@ -150,19 +150,19 @@ def sync(
 ) -> Error | PortAccess | None:
     """ Get the address of an exposed port
 
-     Returns a URL on the vendor's network for a port inside the sandbox, and the
+     Returns a URL on the provider's network for a port inside the sandbox, and the
     headers you must send with every request to it. The port must have been listed
     in `ports` at create. Start your server in the sandbox first, for example with a
     background exec.
 
-    Traffic goes straight from you to the vendor. Meadow is not in the path, so the
+    Traffic goes straight from you to the provider. Meadow is not in the path, so the
     port stays reachable while Meadow is down. HTTP only. WebSocket has not been
-    checked on either vendor.
+    checked on either provider.
 
     The URL and headers together are a credential: anyone holding them can reach
     the port until `expires_at`. Do not log them. Call this again for a fresh one.
 
-    The URL and headers open this one port only. The vendors differ. Daytona
+    The URL and headers open this one port only. The providers differ. Daytona
     returns a signed link with the token in the URL, no headers, and an
     `expires_at` 24 hours ahead. Modal returns an `Authorization` bearer header and
     an `expires_at` about 24 hours ahead.
@@ -201,19 +201,19 @@ async def asyncio_detailed(
 ) -> Response[Error | PortAccess]:
     """ Get the address of an exposed port
 
-     Returns a URL on the vendor's network for a port inside the sandbox, and the
+     Returns a URL on the provider's network for a port inside the sandbox, and the
     headers you must send with every request to it. The port must have been listed
     in `ports` at create. Start your server in the sandbox first, for example with a
     background exec.
 
-    Traffic goes straight from you to the vendor. Meadow is not in the path, so the
+    Traffic goes straight from you to the provider. Meadow is not in the path, so the
     port stays reachable while Meadow is down. HTTP only. WebSocket has not been
-    checked on either vendor.
+    checked on either provider.
 
     The URL and headers together are a credential: anyone holding them can reach
     the port until `expires_at`. Do not log them. Call this again for a fresh one.
 
-    The URL and headers open this one port only. The vendors differ. Daytona
+    The URL and headers open this one port only. The providers differ. Daytona
     returns a signed link with the token in the URL, no headers, and an
     `expires_at` 24 hours ahead. Modal returns an `Authorization` bearer header and
     an `expires_at` about 24 hours ahead.
@@ -255,19 +255,19 @@ async def asyncio(
 ) -> Error | PortAccess | None:
     """ Get the address of an exposed port
 
-     Returns a URL on the vendor's network for a port inside the sandbox, and the
+     Returns a URL on the provider's network for a port inside the sandbox, and the
     headers you must send with every request to it. The port must have been listed
     in `ports` at create. Start your server in the sandbox first, for example with a
     background exec.
 
-    Traffic goes straight from you to the vendor. Meadow is not in the path, so the
+    Traffic goes straight from you to the provider. Meadow is not in the path, so the
     port stays reachable while Meadow is down. HTTP only. WebSocket has not been
-    checked on either vendor.
+    checked on either provider.
 
     The URL and headers together are a credential: anyone holding them can reach
     the port until `expires_at`. Do not log them. Call this again for a fresh one.
 
-    The URL and headers open this one port only. The vendors differ. Daytona
+    The URL and headers open this one port only. The providers differ. Daytona
     returns a signed link with the token in the URL, no headers, and an
     `expires_at` 24 hours ahead. Modal returns an `Authorization` bearer header and
     an `expires_at` about 24 hours ahead.

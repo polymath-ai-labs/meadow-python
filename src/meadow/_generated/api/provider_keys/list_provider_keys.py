@@ -65,7 +65,7 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
 ) -> Response[Error | ProviderKeyList]:
-    """List stored vendor credentials
+    """List stored provider credentials
 
      Returns one entry per stored key, sorted by provider name and then by
     `position`, in one response. Secrets are never returned. `last4` shows the last four
@@ -104,7 +104,7 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
 ) -> Error | ProviderKeyList | None:
-    """List stored vendor credentials
+    """List stored provider credentials
 
      Returns one entry per stored key, sorted by provider name and then by
     `position`, in one response. Secrets are never returned. `last4` shows the last four
@@ -139,7 +139,7 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
 ) -> Response[Error | ProviderKeyList]:
-    """List stored vendor credentials
+    """List stored provider credentials
 
      Returns one entry per stored key, sorted by provider name and then by
     `position`, in one response. Secrets are never returned. `last4` shows the last four
@@ -176,7 +176,7 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
 ) -> Error | ProviderKeyList | None:
-    """List stored vendor credentials
+    """List stored provider credentials
 
      Returns one entry per stored key, sorted by provider name and then by
     `position`, in one response. Secrets are never returned. `last4` shows the last four

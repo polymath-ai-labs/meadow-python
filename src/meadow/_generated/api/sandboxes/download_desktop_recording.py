@@ -94,7 +94,10 @@ def sync_detailed(
     """Download a screen recording
 
      Streams the recording's video from the provider to you. Meadow passes the bytes
-    through and stores none of them, on disk or in a log. Stop the recording first:
+    through and stores none of them, on disk or in a log. The answer is
+    `Content-Type: video/mp4` whatever the provider sent, with
+    `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`, so a
+    browser saves the file and never renders it. Stop the recording first:
     a running recording's file is incomplete. The download counts as activity for
     `idle_timeout_seconds` until it ends.
 
@@ -146,7 +149,10 @@ def sync(
     """Download a screen recording
 
      Streams the recording's video from the provider to you. Meadow passes the bytes
-    through and stores none of them, on disk or in a log. Stop the recording first:
+    through and stores none of them, on disk or in a log. The answer is
+    `Content-Type: video/mp4` whatever the provider sent, with
+    `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`, so a
+    browser saves the file and never renders it. Stop the recording first:
     a running recording's file is incomplete. The download counts as activity for
     `idle_timeout_seconds` until it ends.
 
@@ -193,7 +199,10 @@ async def asyncio_detailed(
     """Download a screen recording
 
      Streams the recording's video from the provider to you. Meadow passes the bytes
-    through and stores none of them, on disk or in a log. Stop the recording first:
+    through and stores none of them, on disk or in a log. The answer is
+    `Content-Type: video/mp4` whatever the provider sent, with
+    `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`, so a
+    browser saves the file and never renders it. Stop the recording first:
     a running recording's file is incomplete. The download counts as activity for
     `idle_timeout_seconds` until it ends.
 
@@ -243,7 +252,10 @@ async def asyncio(
     """Download a screen recording
 
      Streams the recording's video from the provider to you. Meadow passes the bytes
-    through and stores none of them, on disk or in a log. Stop the recording first:
+    through and stores none of them, on disk or in a log. The answer is
+    `Content-Type: video/mp4` whatever the provider sent, with
+    `Content-Disposition: attachment` and `X-Content-Type-Options: nosniff`, so a
+    browser saves the file and never renders it. Stop the recording first:
     a running recording's file is incomplete. The download counts as activity for
     `idle_timeout_seconds` until it ends.
 

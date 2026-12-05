@@ -41,16 +41,16 @@ class Sandbox:
     Attributes:
         id (str): The sandbox id.
         project_id (str): The project the sandbox belongs to.
-        status (SandboxStatus): - `creating`: accepted. Meadow is trying vendors.
+        status (SandboxStatus): - `creating`: accepted. Meadow is trying providers.
             - `running`: ready for exec, file, port, and SSH calls.
             - `paused`: stopped by `POST /v1/sandboxes/{sandbox_id}/pause`, with its files
               kept. `POST /v1/sandboxes/{sandbox_id}/resume` starts it again. Exec, file,
               port, SSH and desktop calls return 409 while it is paused. Treat a status you
               do not know as a new value, not an error.
-            - `terminating`: delete was asked for and the vendor has not confirmed yet.
+            - `terminating`: delete was asked for and the provider has not confirmed yet.
             - `terminated`: ended by delete, by `timeout_seconds`, by the idle timeout, or by
-              the vendor at its own lifetime limit.
-            - `failed`: no vendor could create it, or the vendor lost it while it ran. See
+              the provider at its own lifetime limit.
+            - `failed`: no provider could create it, or the provider lost it while it ran. See
               `failure_reason`.
         created_at (datetime.datetime): When the create call was accepted.
         name (None | str | Unset): The label given at create. Null when none was given.
@@ -65,7 +65,7 @@ class Sandbox:
               example because the image's main command exited on Modal.
             - `internal`: Meadow failed.
         provider (None | SandboxProvider | Unset): The provider hosting the sandbox. Null until one accepts it.
-        provider_sandbox_id (None | str | Unset): The vendor's own id, for finding the sandbox in their dashboard.
+        provider_sandbox_id (None | str | Unset): The provider's own id, for finding the sandbox in their dashboard.
         attempts (list[Attempt] | Unset): Every try to create the sandbox, in order. Empty until the first try ends.
         skipped_providers (list[SkippedProvider] | Unset): Providers Meadow moved to the end of the route because their
             circuit breaker
@@ -101,28 +101,28 @@ class Sandbox:
             the sandbox then ends at `timeout_seconds` or on delete. For an always-on sandbox, 3600 when none was sent, and
             null when it was sent as 0.
         terminated_at (datetime.datetime | None | Unset): When the sandbox became `terminated`. Null otherwise.
-        cost (SandboxCost | Unset): What the vendor billed for this sandbox, as the vendor reports it. Returned by
+        cost (SandboxCost | Unset): What the provider billed for this sandbox, as the provider reports it. Returned by
             `GET /v1/sandboxes/{sandbox_id}` and `GET /v1/sandboxes`, and left out of the
-            other sandbox responses. It covers every vendor sandbox the create started, a
+            other sandbox responses. It covers every provider sandbox the create started, a
             provider that Meadow moved on from included. `cost` is never Meadow's own
             figure: no list price times time, and nothing while the sandbox runs. The one
             figure of Meadow's own is `egress_cost`, kept apart.
 
-            - `provider_reported`: `cost` is the sum of what the vendor billed, read from
-              the vendor after the sandbox ended. Daytona, Modal and Blaxel report dollars per
-              sandbox. `cost_reason` is `vendor_never_started` when the vendor billed nothing
+            - `provider_reported`: `cost` is the sum of what the provider billed, read from
+              the provider after the sandbox ended. Daytona, Modal and Blaxel report dollars per
+              sandbox. `cost_reason` is `vendor_never_started` when the provider billed nothing
               because no sandbox started there.
             - `price_unknown`: `cost` is null. Unknown never means free. `cost_reason`
               says why: `running` (the sandbox has not ended), `awaiting_vendor` (it has
-              ended and Meadow has not yet read the vendor's figure: Daytona's and
+              ended and Meadow has not yet read the provider's figure: Daytona's and
               Modal's are usually readable within minutes, Blaxel's 30 minutes after the end), `vendor_window_unavailable`
             (it has ended and
-              Meadow can no longer read the vendor's figure: the account stores no key for
-              the vendor, or the sandbox ended more than 4 days ago),
+              Meadow can no longer read the provider's figure: the account stores no key for
+              the provider, or the sandbox ended more than 4 days ago),
               `vendor_reports_no_sandbox_cost` (this provider does not report a cost per
               sandbox to Meadow: every provider but Daytona, Modal and Blaxel, and a Daytona
               macOS sandbox), or `not_recorded` (no usage
-              record exists yet, or the create never reached a vendor). When one vendor
+              record exists yet, or the create never reached a provider). When one provider
               sandbox of the create has no cost, `cost` is null for the whole sandbox.
         network_usage (SandboxNetworkUsage | Unset): The data the sandbox sent and received, summed over every provider
             sandbox the
@@ -143,6 +143,9 @@ class Sandbox:
               `network_usage` in `GET /v1/providers`), or no reading has succeeded yet.
               Unknown never means none was sent.
         paused_at (datetime.datetime | None | Unset): When the sandbox was paused. Null unless it is `paused`.
+        paused_delete_at (datetime.datetime | None | Unset): When Meadow automatically deletes this sandbox if it
+            remains paused after being paused at a spend limit (72 hours after pause by default). Null otherwise, and
+            cleared on resume.
         image (None | str | Unset): The `image` or `image_id` sent at create. For a create that named neither, the
             provider's default image once a provider serves it, and null before that. Null for a sandbox created before
             2026-12-03, and for one started from a snapshot.
@@ -162,9 +165,11 @@ class Sandbox:
             `memory_pause`), `memory_pause`, `memory_snapshot`, and `ssh` (or `ssh: true`). `ports` is listed when the
             create listed ports. `snapshot` and `memory_snapshot` are left out while the sandbox holds credentials Meadow
             put there. `desktop` and `desktop_stream` are listed for Daytona's default image or when the create asked for
-            either. `code_interpreter` is listed when the create asked for it. `extend_lifetime` is left out for an always-
-            on sandbox. Empty until a provider serves the sandbox, and for a sandbox that started before Meadow recorded it
-            (December 2026).
+            either. `code_interpreter` is listed when the create asked for it. `metrics` and `logs` are listed only when the
+            create asked for them in `capabilities`, so a create that did not ask lists neither, even where `GET
+            /v1/providers` lists them. Both are off for a new account, and a create that asks for either gets 403
+            `feature_disabled` while it is off. `extend_lifetime` is left out for an always-on sandbox. Empty until a
+            provider serves the sandbox, and for a sandbox that started before Meadow recorded it (December 2026).
         snapshot_id (None | str | Unset): The snapshot the sandbox started from. Null otherwise.
         provider_secrets (None | SandboxProviderSecrets | Unset): The provider secret names the create named, by
             provider, such as
@@ -190,6 +195,8 @@ class Sandbox:
             resume.
 
             - `idle`: an always-on sandbox passed its `idle_timeout_seconds` and was paused.
+            - `spend_limit`: a key with `limit_action` `pause_sandboxes` spent its dollar `limit` and Meadow paused the
+            sandbox with a bounded auto-delete deadline (`paused_delete_at`).
             - `always_on_spend_limit`: the next 24 hour window does not fit the dollar `limit` of the key that created the
             sandbox, or of a key above it.
             - `always_on_budget`: the next window does not fit a hard budget.
@@ -233,6 +240,7 @@ class Sandbox:
     cost: SandboxCost | Unset = UNSET
     network_usage: SandboxNetworkUsage | Unset = UNSET
     paused_at: datetime.datetime | None | Unset = UNSET
+    paused_delete_at: datetime.datetime | None | Unset = UNSET
     image: None | str | Unset = UNSET
     gpu: None | SandboxGpu | Unset = UNSET
     os: None | str | Unset = UNSET
@@ -394,6 +402,14 @@ class Sandbox:
         else:
             paused_at = self.paused_at
 
+        paused_delete_at: None | str | Unset
+        if isinstance(self.paused_delete_at, Unset):
+            paused_delete_at = UNSET
+        elif isinstance(self.paused_delete_at, datetime.datetime):
+            paused_delete_at = self.paused_delete_at.isoformat()
+        else:
+            paused_delete_at = self.paused_delete_at
+
         image: None | str | Unset
         if isinstance(self.image, Unset):
             image = UNSET
@@ -550,6 +566,8 @@ class Sandbox:
             field_dict["network_usage"] = network_usage
         if paused_at is not UNSET:
             field_dict["paused_at"] = paused_at
+        if paused_delete_at is not UNSET:
+            field_dict["paused_delete_at"] = paused_delete_at
         if image is not UNSET:
             field_dict["image"] = image
         if gpu is not UNSET:
@@ -840,6 +858,23 @@ class Sandbox:
 
         paused_at = _parse_paused_at(d.pop("paused_at", UNSET))
 
+        def _parse_paused_delete_at(data: object) -> datetime.datetime | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                paused_delete_at_type_0 = datetime.datetime.fromisoformat(data)
+
+                return paused_delete_at_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None | Unset, data)
+
+        paused_delete_at = _parse_paused_delete_at(d.pop("paused_delete_at", UNSET))
+
         def _parse_image(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -1033,6 +1068,7 @@ class Sandbox:
             cost=cost,
             network_usage=network_usage,
             paused_at=paused_at,
+            paused_delete_at=paused_delete_at,
             image=image,
             gpu=gpu,
             os=os,

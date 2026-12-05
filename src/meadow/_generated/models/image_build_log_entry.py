@@ -25,7 +25,7 @@ class ImageBuildLogEntry:
     """
 
     timestamp: datetime.datetime | None
-    message: str
+    message: str = _attrs_field(repr=False)
     stream: None | str
     level: None | str
     step: None | str

@@ -1,11 +1,12 @@
 """The server-sent events of a streamed command (``POST .../exec`` with
-``stream``) and of a file watch (``GET .../files/watch``).
+``stream``), of a file watch (``GET .../files/watch``) and of a streamed
+code run (``POST .../code`` with ``stream``).
 
 ``ExecStreamParser`` turns the raw body into ``ExecEvent`` objects: it splits
 the bytes into lines (``LineReader``), the lines into events
 (``SSEDecoder``), and keeps the event types the API defines. A file watch
 uses the same parser with its own event types, and turns each event into a
-``FileWatchEvent``.
+``FileWatchEvent``. A code run does the same with ``CodeRunEvent``.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ MAX_EVENT = 4 << 20
 KNOWN_EVENTS = frozenset({"stdout", "stderr", "exit", "error"})
 WATCH_EVENTS = frozenset({"ready", "created", "modified", "deleted", "end", "error"})
 WATCH_CHANGES = frozenset({"created", "modified", "deleted"})
+CODE_EVENTS = frozenset({"stdout", "stderr", "result", "error", "done"})
 
 
 class StreamTooLarge(ValueError):
@@ -146,6 +148,66 @@ class FileWatchEvent:
         ``max_duration`` or ``sandbox_stopped``), else None."""
         value = self.data.get("reason") if self.event == "end" and isinstance(self.data, dict) else None
         return value if isinstance(value, str) else None
+
+
+@dataclass(frozen=True)
+class CodeRunEvent:
+    """One event of a streamed code run (``sandbox.code.run_stream``), with
+    the API's names.
+
+    Attributes:
+        event: ``stdout`` or ``stderr`` (output as it is printed), ``result``
+            (a value the code produced), ``error`` (the code raised or timed
+            out) or ``done`` (the run ended).
+        data: The event's data: a string, or its JSON object as a dict.
+
+    ``repr()`` shows the event type only: output can hold secrets.
+
+    Example::
+
+        for event in sandbox.code.run_stream("print('hi')"):
+            if event.event == "stdout":
+                print(event.text, end="")
+    """
+
+    event: str
+    data: Any = field(repr=False)
+
+    def __repr__(self) -> str:
+        return f"CodeRunEvent(event={self.event!r})"
+
+    @property
+    def text(self) -> str | None:
+        """The output on a ``stdout`` or ``stderr`` event, else None. Output
+        sent as an object is read from its ``text`` field."""
+        if self.event not in ("stdout", "stderr"):
+            return None
+        if isinstance(self.data, str):
+            return self.data
+        value = self.data.get("text") if isinstance(self.data, dict) else None
+        return value if isinstance(value, str) else None
+
+    @property
+    def result(self) -> Any:
+        """The value as a ``meadow.types.CodeResult`` on a ``result`` event, else None."""
+        if self.event != "result" or not isinstance(self.data, dict):
+            return None
+        from ._generated.models import CodeResult
+
+        return CodeResult.from_dict(self.data)
+
+    @property
+    def error(self) -> Any:
+        """The error as a ``meadow.types.CodeError`` on an ``error`` event
+        that carries ``name``, ``value`` and ``traceback``, else None."""
+        if self.event != "error" or not isinstance(self.data, dict):
+            return None
+        from ._generated.models import CodeError
+
+        try:
+            return CodeError.from_dict(self.data)
+        except (KeyError, TypeError, ValueError):
+            return None
 
 
 class SSEDecoder:

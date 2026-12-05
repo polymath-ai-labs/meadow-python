@@ -118,7 +118,7 @@ def sync_detailed(
     `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
     out the provider.
 
-    Scope: `sandboxes`. People: `member` and above.
+    Writes an audit entry. Scope: `admin`. People: `admin` and above.
 
     Args:
         provider (str):
@@ -164,7 +164,7 @@ def sync(
     `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
     out the provider.
 
-    Scope: `sandboxes`. People: `member` and above.
+    Writes an audit entry. Scope: `admin`. People: `admin` and above.
 
     Args:
         provider (str):
@@ -205,7 +205,7 @@ async def asyncio_detailed(
     `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
     out the provider.
 
-    Scope: `sandboxes`. People: `member` and above.
+    Writes an audit entry. Scope: `admin`. People: `admin` and above.
 
     Args:
         provider (str):
@@ -249,7 +249,7 @@ async def asyncio(
     `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
     out the provider.
 
-    Scope: `sandboxes`. People: `member` and above.
+    Writes an audit entry. Scope: `admin`. People: `admin` and above.
 
     Args:
         provider (str):

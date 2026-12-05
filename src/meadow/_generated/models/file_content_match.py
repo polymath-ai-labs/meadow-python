@@ -17,7 +17,7 @@ class FileContentMatch:
     Attributes:
         path (str):
         line (int):
-        text (str):
+        text (str): The matched line, cut to its first 1024 bytes on every provider.
         column (int | Unset):
         context (str | Unset):
     """

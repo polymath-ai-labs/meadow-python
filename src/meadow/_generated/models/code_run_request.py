@@ -32,7 +32,7 @@ class CodeRunRequest:
     """
 
     language: CodeRunRequestLanguage
-    code: str
+    code: str = _attrs_field(repr=False)
     context_id: str | Unset = UNSET
     new_context: bool | Unset = UNSET
     cwd: str | Unset = UNSET

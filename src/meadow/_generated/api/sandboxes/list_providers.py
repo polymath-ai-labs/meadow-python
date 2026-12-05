@@ -79,6 +79,9 @@ def sync_detailed(
     `not_allowed`, with no configurations, whether or not the project stores a key
     for it.
 
+    A provider or capability that is off for the account is left out. A new account
+    sees Daytona and Modal.
+
     Scope: `sandboxes`.
 
     Raises:
@@ -116,6 +119,9 @@ def sync(
     `not_allowed`, with no configurations, whether or not the project stores a key
     for it.
 
+    A provider or capability that is off for the account is left out. A new account
+    sees Daytona and Modal.
+
     Scope: `sandboxes`.
 
     Raises:
@@ -148,6 +154,9 @@ async def asyncio_detailed(
     `allowed_sandbox_providers` of the calling key or of a key above it is
     `not_allowed`, with no configurations, whether or not the project stores a key
     for it.
+
+    A provider or capability that is off for the account is left out. A new account
+    sees Daytona and Modal.
 
     Scope: `sandboxes`.
 
@@ -183,6 +192,9 @@ async def asyncio(
     `allowed_sandbox_providers` of the calling key or of a key above it is
     `not_allowed`, with no configurations, whether or not the project stores a key
     for it.
+
+    A provider or capability that is off for the account is left out. A new account
+    sees Daytona and Modal.
 
     Scope: `sandboxes`.
 

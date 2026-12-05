@@ -38,8 +38,21 @@ from ._generated.api.budgets import (
     put_account_budget,
     put_project_budget,
 )
-from ._generated.api.images import create_image, delete_image, get_image, list_images
+from ._generated.api.egress_secrets import delete_egress_secret, list_egress_secrets, put_egress_secret
+from ._generated.api.images import (
+    assign_provider_template_tags,
+    cleanup_provider_templates,
+    create_image,
+    delete_image,
+    delete_provider_template_tags,
+    get_image,
+    get_image_build_logs,
+    list_images,
+    list_provider_template_tags,
+    list_provider_templates,
+)
 from ._generated.api.keys import create_key, get_current_key, get_key, list_keys, revoke_key, rotate_key, update_key
+from ._generated.api.mcp_secrets import delete_mcp_secret, list_mcp_secrets, put_mcp_secret
 from ._generated.api.models import get_gemini_model, get_model, list_gemini_models, list_models
 from ._generated.api.people import (
     accept_invite,
@@ -69,65 +82,104 @@ from ._generated.api.projects import (
 from ._generated.api.provider_keys import (
     delete_named_provider_key,
     delete_provider_key,
+    delete_provider_key_zdr,
     list_modal_environments,
     list_provider_keys,
     put_named_provider_key,
     put_provider_key,
+    put_provider_key_zdr,
     reorder_provider_keys,
     update_named_provider_key,
     verify_named_provider_key,
     verify_provider_key,
 )
+from ._generated.api.provider_webhooks import create_e2b_webhook, delete_e2b_webhook, list_e2b_webhooks
 from ._generated.api.sandboxes import (
+    attach_exec,
     bulk_read_files,
     bulk_write_files,
     chmod_file,
     copy_file,
+    create_mcp_token,
     create_sandbox,
+    create_sandbox_network,
     create_snapshot,
     create_ssh_access,
     create_symlink,
     create_volume,
+    delete_desktop_recording,
     delete_file,
     delete_sandbox,
+    delete_sandbox_code_context,
+    delete_sandbox_network,
     delete_snapshot,
     delete_volume,
+    download_desktop_recording,
     download_file,
+    download_sandbox_sidecar_file,
     exec_in_sandbox,
+    exec_in_sandbox_sidecar,
+    find_desktop_a11_y_nodes,
     find_in_files,
+    fork_sandbox,
+    fork_volume,
+    get_desktop_a11_y_tree,
+    get_desktop_info,
     get_desktop_screen,
     get_desktop_stream,
     get_exec,
     get_port,
     get_provider,
+    get_provider_account_facts,
     get_sandbox,
+    get_sandbox_logs,
+    get_sandbox_metrics,
+    get_sandbox_network,
+    get_sandbox_sidecar,
     get_snapshot,
     get_volume,
     kill_exec,
+    list_desktop_recordings,
+    list_desktop_windows,
     list_exec_ports,
     list_files,
     list_providers,
+    list_sandbox_code_contexts,
+    list_sandbox_networks,
+    list_sandbox_sidecars,
     list_sandboxes,
     list_snapshots,
     list_volumes,
     make_directory,
+    mount_sandbox_snapshot,
     move_file,
     pause_sandbox,
     publish_port,
+    recover_sandbox,
+    reload_sandbox_volumes,
     replace_in_files,
+    restart_sandbox_code_context,
     resume_sandbox,
     revoke_file_links,
     revoke_ssh_access,
     route_sandbox,
+    run_desktop_a11_y_action,
+    run_sandbox_code,
     search_file_contents,
     search_files,
     send_desktop_input,
     set_file_permissions,
     sign_file_link,
+    start_desktop_recording,
+    start_sandbox_sidecar,
     stat_file,
+    stop_desktop_recording,
+    terminate_sandbox_sidecar,
+    unmount_sandbox_snapshot,
     unpublish_port,
     update_sandbox,
     upload_file,
+    upload_sandbox_sidecar_file,
     watch_files,
     write_exec_stdin,
 )
@@ -139,15 +191,33 @@ from ._generated.models import (
     AgentCredential,
     AgentCredentialList,
     AgentCredentialPut,
+    AttachExecMode,
     AuditLogList,
     Budget,
     BudgetWrite,
     BuildContext,
+    CallOutcome,
+    CodeContextList,
+    CodeRunRequest,
+    CodeRunResult,
     CreatedKey,
+    DesktopA11YActionRequest,
+    DesktopA11YFindRequest,
+    DesktopA11YFindResult,
+    DesktopA11YTree,
+    DesktopInfo,
     DesktopInput,
+    DesktopRecording,
+    DesktopRecordingList,
+    DesktopRecordingStart,
     DesktopStream,
+    DesktopWindowList,
     DownloadFileArchive,
+    EgressSecret,
+    EgressSecretList,
+    EgressSecretPut,
     Exec,
+    ExecAttach,
     ExecPortList,
     ExecRequest,
     ExecResult,
@@ -174,9 +244,14 @@ from ._generated.models import (
     GeminiModelList,
     Generation,
     GenerationResponse,
+    GetDesktopA11YTreeScope,
+    GetImageBuildLogsProvider,
+    GetSandboxLogsDirection,
+    GetSandboxLogsStream,
     GetUsageBucket,
     GetUsageGroupBy,
     Image,
+    ImageBuildLogList,
     ImageCreate,
     ImageList,
     Invite,
@@ -188,7 +263,12 @@ from ._generated.models import (
     KeyList,
     KeyRotate,
     KeyUpdate,
+    ListKeysSource,
     ListUsageRequestsStatus,
+    MCPGatewayToken,
+    MCPSecret,
+    MCPSecretList,
+    MCPSecretPut,
     Me,
     Member,
     MemberList,
@@ -209,27 +289,52 @@ from ._generated.models import (
     ProjectMemberList,
     ProjectUpdate,
     Provider,
+    ProviderAccountFacts,
     ProviderKey,
     ProviderKeyList,
     ProviderKeyOrder,
     ProviderKeyOrderList,
     ProviderKeyUpdate,
     ProviderKeyWrite,
+    ProviderKeyZDRAttestationWrite,
     ProviderList,
     ProviderSlug,
+    ProviderTemplateCleanupRequest,
+    ProviderTemplateCleanupResult,
+    ProviderTemplateList,
+    ProviderTemplateTagList,
+    ProviderTemplateTagsAssignRequest,
+    ProviderTemplateTagsAssignResult,
+    ProviderTemplateTagsDeleteRequest,
+    ProviderWebhookCreated,
+    ProviderWebhookList,
     Retention,
     RotatedKey,
     Sandbox,
     SandboxBatch,
     SandboxCreate,
+    SandboxFork,
+    SandboxForkCreate,
     SandboxList,
+    SandboxLogPage,
+    SandboxMetrics,
+    SandboxMountCreate,
+    SandboxNetwork,
+    SandboxNetworkCreate,
+    SandboxNetworkList,
     SandboxRoute,
+    SandboxSidecar,
+    SandboxSidecarCreate,
+    SandboxSidecarExec,
+    SandboxSidecarExecResult,
+    SandboxSidecarList,
     SandboxStatus,
     SandboxUpdate,
     Snapshot,
     SnapshotCreate,
     SnapshotList,
     SshAccess,
+    SshAccessRequest,
     UploadFileArchive,
     UsageReport,
     UsageRequestList,
@@ -237,6 +342,7 @@ from ._generated.models import (
     UserPreferencesWrite,
     Volume,
     VolumeCreate,
+    VolumeFork,
     VolumeList,
     WriteExecStdinBody,
 )
@@ -930,8 +1036,11 @@ def sandboxes_get_port_access(sandbox_id: str, port: int, *, timeout: Timeout) -
     return _call(get_port._get_kwargs(sandbox_id, check_port(port)), _parser(get_port, PortAccess), timeout=timeout)
 
 
-def sandboxes_create_ssh(sandbox_id: str, *, timeout: Timeout) -> Call[SshAccess]:
-    return _call(create_ssh_access._get_kwargs(sandbox_id), _parser(create_ssh_access, SshAccess), timeout=timeout)
+def sandboxes_create_ssh(sandbox_id: str, *, ttl_seconds: int | None, timeout: Timeout) -> Call[SshAccess]:
+    # No body unless a TTL is asked for: a body with ttl_seconds needs a feature flag.
+    given = _not_none(ttl_seconds=ttl_seconds)
+    kwargs = create_ssh_access._get_kwargs(sandbox_id, **({"body": SshAccessRequest.from_dict(given)} if given else {}))
+    return _call(kwargs, _parser(create_ssh_access, SshAccess), timeout=timeout)
 
 
 def sandboxes_revoke_ssh(sandbox_id: str, *, timeout: Timeout) -> Call[None]:
@@ -1355,11 +1464,19 @@ def keys_list(
     cursor: str | None,
     include_revoked: bool | None,
     include_expired: bool | None,
+    source: str | None = None,
     timeout: Timeout,
 ) -> Call[KeyList]:
-    kwargs = list_keys._get_kwargs(
-        **_not_none(limit=limit, cursor=cursor, include_revoked=include_revoked, include_expired=include_expired)
+    values = _not_none(
+        limit=limit,
+        cursor=cursor,
+        include_revoked=include_revoked,
+        include_expired=include_expired,
+        source=source,
     )
+    if "source" in values:
+        values["source"] = ListKeysSource(values["source"])
+    kwargs = list_keys._get_kwargs(**values)
     return _call(kwargs, _parser(list_keys, KeyList), timeout=timeout)
 
 
@@ -1528,6 +1645,8 @@ def usage_list_requests(*, query: Mapping[str, Any], timeout: Timeout) -> Call[U
     values = _not_none(**query)
     if "status" in values:
         values["status"] = ListUsageRequestsStatus(values["status"])
+    if "outcome" in values:
+        values["outcome"] = CallOutcome(values["outcome"])
     kwargs = list_usage_requests._get_kwargs(**values)
     return _call(kwargs, _parser(list_usage_requests, UsageRequestList), timeout=timeout)
 
@@ -1612,3 +1731,386 @@ def access_requests_create(*, body: Mapping[str, Any], timeout: Timeout) -> Call
 
 
 __all__ = ["NOT_GIVEN", "NotGiven", "Call"]
+
+
+def _times(kwargs: dict[str, Any], **values: Any) -> dict[str, Any]:
+    """``kwargs`` with each time in ``values`` put in the query as an ISO 8601
+    string. A string passes through; None is left out. The generated code
+    takes only a datetime."""
+    for name, value in values.items():
+        if value is not None:
+            kwargs.setdefault("params", {})[name] = value.isoformat() if hasattr(value, "isoformat") else value
+    return kwargs
+
+
+# The longest the server holds a volume reload (Modal), and the default
+# ``timeout_seconds`` of a code run and of a sidecar command.
+RELOAD_WAIT_SECONDS = 55
+CODE_TIMEOUT_SECONDS = 60
+SIDECAR_EXEC_TIMEOUT_SECONDS = 60
+
+
+# More calls on one sandbox
+
+
+def sandboxes_recover(sandbox_id: str, *, timeout: Timeout) -> Call[Sandbox]:
+    return _call(recover_sandbox._get_kwargs(sandbox_id), _parser(recover_sandbox, Sandbox), timeout=timeout)
+
+
+def sandboxes_fork(
+    sandbox_id: str,
+    *,
+    body: Mapping[str, Any],
+    wait: bool,
+    wait_timeout_seconds: int | None,
+    idempotency_key: str | None,
+    timeout: Timeout,
+) -> Call[SandboxFork]:
+    kwargs = fork_sandbox._get_kwargs(
+        sandbox_id,
+        body=_body(SandboxForkCreate, body),
+        wait=wait,
+        idempotency_key=_idempotency(idempotency_key),
+        **_not_none(wait_timeout_seconds=wait_timeout_seconds),
+    )
+    _send_wait_timeout_only_with_wait(kwargs, wait)
+    held = _held_timeout(wait_timeout_seconds, SANDBOX_WAIT_SECONDS) if wait else NOT_GIVEN
+    return _call(
+        kwargs,
+        _parser(fork_sandbox, SandboxFork),
+        timeout=timeout,
+        default_timeout=held,
+        auto_idempotency=idempotency_key is None,
+    )
+
+
+def sandboxes_attach_exec(sandbox_id: str, exec_id: str, *, mode: str | None, timeout: Timeout) -> Call[ExecAttach]:
+    given = _not_none(mode=AttachExecMode(mode) if mode else None)
+    kwargs = _given_params(attach_exec._get_kwargs(sandbox_id, exec_id, **given), given)
+    return _call(kwargs, _parser(attach_exec, ExecAttach), timeout=timeout)
+
+
+def sandboxes_create_mcp_token(sandbox_id: str, *, timeout: Timeout) -> Call[MCPGatewayToken]:
+    kwargs = create_mcp_token._get_kwargs(sandbox_id)
+    return _call(kwargs, _parser(create_mcp_token, MCPGatewayToken), timeout=timeout)
+
+
+def sandboxes_reload_volumes(sandbox_id: str, *, timeout: Timeout) -> Call[None]:
+    kwargs = reload_sandbox_volumes._get_kwargs(sandbox_id)
+    return _call(kwargs, _none, timeout=timeout, default_timeout=RELOAD_WAIT_SECONDS + WAIT_MARGIN)
+
+
+# Sandbox code
+
+
+def code_run(
+    sandbox_id: str,
+    *,
+    body: Mapping[str, Any],
+    timeout: Timeout,
+    stream: bool = False,
+    read_timeout: float | None = None,
+) -> Call[Any]:
+    """``POST .../code``. Wait mode answers a ``CodeRunResult``; stream mode
+    (``stream=True``) answers the open event stream."""
+    values = {**body, "stream": True} if stream else dict(body)
+    kwargs = run_sandbox_code._get_kwargs(sandbox_id, body=_body(CodeRunRequest, values))
+    if stream:
+        kwargs.setdefault("headers", {})["Accept"] = "text/event-stream"
+        call = _call(kwargs, _raw, timeout=timeout, default_timeout=None, stream=True)
+        call.read_timeout = read_timeout
+        return call
+    held = _held_timeout(values.get("timeout_seconds"), CODE_TIMEOUT_SECONDS)
+    return _call(kwargs, _parser(run_sandbox_code, CodeRunResult), timeout=timeout, default_timeout=held)
+
+
+def code_list_contexts(sandbox_id: str, *, timeout: Timeout) -> Call[CodeContextList]:
+    kwargs = list_sandbox_code_contexts._get_kwargs(sandbox_id)
+    return _call(kwargs, _parser(list_sandbox_code_contexts, CodeContextList), timeout=timeout)
+
+
+def code_delete_context(sandbox_id: str, context_id: str, *, timeout: Timeout) -> Call[None]:
+    return _call(delete_sandbox_code_context._get_kwargs(sandbox_id, context_id), _none, timeout=timeout)
+
+
+def code_restart_context(sandbox_id: str, context_id: str, *, timeout: Timeout) -> Call[None]:
+    return _call(restart_sandbox_code_context._get_kwargs(sandbox_id, context_id), _none, timeout=timeout)
+
+
+# Sandbox desktop: its displays and windows, accessibility, and recordings
+
+
+def desktop_get_info(sandbox_id: str, *, timeout: Timeout) -> Call[DesktopInfo]:
+    return _call(get_desktop_info._get_kwargs(sandbox_id), _parser(get_desktop_info, DesktopInfo), timeout=timeout)
+
+
+def desktop_list_windows(sandbox_id: str, *, application: str | None, timeout: Timeout) -> Call[DesktopWindowList]:
+    kwargs = list_desktop_windows._get_kwargs(sandbox_id, **_not_none(application=application))
+    return _call(kwargs, _parser(list_desktop_windows, DesktopWindowList), timeout=timeout)
+
+
+def a11y_get_tree(
+    sandbox_id: str, *, scope: str | None, pid: int | None, max_depth: int | None, timeout: Timeout
+) -> Call[DesktopA11YTree]:
+    given = _not_none(scope=GetDesktopA11YTreeScope(scope) if scope else None, pid=pid, max_depth=max_depth)
+    kwargs = get_desktop_a11_y_tree._get_kwargs(sandbox_id, **given)
+    return _call(kwargs, _parser(get_desktop_a11_y_tree, DesktopA11YTree), timeout=timeout)
+
+
+def a11y_find(sandbox_id: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[DesktopA11YFindResult]:
+    kwargs = find_desktop_a11_y_nodes._get_kwargs(sandbox_id, body=_body(DesktopA11YFindRequest, body))
+    return _call(kwargs, _parser(find_desktop_a11_y_nodes, DesktopA11YFindResult), timeout=timeout)
+
+
+def a11y_run_action(sandbox_id: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[None]:
+    kwargs = run_desktop_a11_y_action._get_kwargs(sandbox_id, body=_body(DesktopA11YActionRequest, body))
+    return _call(kwargs, _none, timeout=timeout)
+
+
+def recordings_list(sandbox_id: str, *, timeout: Timeout) -> Call[DesktopRecordingList]:
+    kwargs = list_desktop_recordings._get_kwargs(sandbox_id)
+    return _call(kwargs, _parser(list_desktop_recordings, DesktopRecordingList), timeout=timeout)
+
+
+def recordings_start(sandbox_id: str, *, label: str | None, timeout: Timeout) -> Call[DesktopRecording]:
+    kwargs = start_desktop_recording._get_kwargs(sandbox_id, body=_body(DesktopRecordingStart, {"label": label}))
+    return _call(kwargs, _parser(start_desktop_recording, DesktopRecording), timeout=timeout)
+
+
+def recordings_stop(sandbox_id: str, recording_id: str, *, timeout: Timeout) -> Call[DesktopRecording]:
+    kwargs = stop_desktop_recording._get_kwargs(sandbox_id, recording_id)
+    return _call(kwargs, _parser(stop_desktop_recording, DesktopRecording), timeout=timeout)
+
+
+def recordings_delete(sandbox_id: str, recording_id: str, *, timeout: Timeout) -> Call[None]:
+    return _call(delete_desktop_recording._get_kwargs(sandbox_id, recording_id), _none, timeout=timeout)
+
+
+def recordings_download(sandbox_id: str, recording_id: str, *, timeout: Timeout, stream: bool = False) -> Call[bytes]:
+    """The recording's video. The generator writes no parser for an
+    ``video/mp4`` answer, so the bytes are read here."""
+    kwargs = download_desktop_recording._get_kwargs(sandbox_id, recording_id)
+    kwargs.setdefault("headers", {})["Accept"] = "video/mp4"
+    return _call(kwargs, _bytes, timeout=timeout, default_timeout=FILE_TRANSFER_TIMEOUT, stream=stream, download=True)
+
+
+# Sandbox logs and metrics
+
+
+def logs_list(sandbox_id: str, *, query: Mapping[str, Any], timeout: Timeout) -> Call[SandboxLogPage]:
+    given = _not_none(**query)
+    if "stream" in given:
+        given["stream"] = GetSandboxLogsStream(given["stream"])
+    if "direction" in given:
+        given["direction"] = GetSandboxLogsDirection(given["direction"])
+    kwargs = _given_params(get_sandbox_logs._get_kwargs(sandbox_id, **given), given)
+    return _call(kwargs, _parser(get_sandbox_logs, SandboxLogPage), timeout=timeout)
+
+
+def metrics_get(sandbox_id: str, *, start: Any, end: Any, timeout: Timeout) -> Call[SandboxMetrics]:
+    kwargs = _times(get_sandbox_metrics._get_kwargs(sandbox_id), start=start, end=end)
+    return _call(kwargs, _parser(get_sandbox_metrics, SandboxMetrics), timeout=timeout)
+
+
+# Sandbox mounts
+
+
+def mounts_add(sandbox_id: str, *, path: str, snapshot_id: str | None, timeout: Timeout) -> Call[None]:
+    body = _body(SandboxMountCreate, {"path": path, "snapshot_id": snapshot_id})
+    return _call(mount_sandbox_snapshot._get_kwargs(sandbox_id, body=body), _none, timeout=timeout)
+
+
+def mounts_remove(sandbox_id: str, *, path: str, timeout: Timeout) -> Call[None]:
+    return _call(unmount_sandbox_snapshot._get_kwargs(sandbox_id, path=path), _none, timeout=timeout)
+
+
+# Sandbox sidecars
+
+
+def sidecars_list(sandbox_id: str, *, timeout: Timeout) -> Call[SandboxSidecarList]:
+    kwargs = list_sandbox_sidecars._get_kwargs(sandbox_id)
+    return _call(kwargs, _parser(list_sandbox_sidecars, SandboxSidecarList), timeout=timeout)
+
+
+def sidecars_start(sandbox_id: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[SandboxSidecar]:
+    kwargs = start_sandbox_sidecar._get_kwargs(sandbox_id, body=_body(SandboxSidecarCreate, body))
+    return _call(kwargs, _parser(start_sandbox_sidecar, SandboxSidecar), timeout=timeout)
+
+
+def sidecars_get(sandbox_id: str, name: str, *, timeout: Timeout) -> Call[SandboxSidecar]:
+    kwargs = get_sandbox_sidecar._get_kwargs(sandbox_id, name)
+    return _call(kwargs, _parser(get_sandbox_sidecar, SandboxSidecar), timeout=timeout)
+
+
+def sidecars_terminate(sandbox_id: str, name: str, *, timeout: Timeout) -> Call[None]:
+    return _call(terminate_sandbox_sidecar._get_kwargs(sandbox_id, name), _none, timeout=timeout)
+
+
+def sidecars_exec(
+    sandbox_id: str, name: str, *, body: Mapping[str, Any], timeout: Timeout
+) -> Call[SandboxSidecarExecResult]:
+    kwargs = exec_in_sandbox_sidecar._get_kwargs(sandbox_id, name, body=_body(SandboxSidecarExec, body))
+    held = _held_timeout(body.get("timeout_seconds"), SIDECAR_EXEC_TIMEOUT_SECONDS)
+    return _call(
+        kwargs, _parser(exec_in_sandbox_sidecar, SandboxSidecarExecResult), timeout=timeout, default_timeout=held
+    )
+
+
+def sidecars_read_file(sandbox_id: str, name: str, *, path: str, timeout: Timeout) -> Call[bytes]:
+    kwargs = download_sandbox_sidecar_file._get_kwargs(sandbox_id, name, path=path)
+    kwargs.setdefault("headers", {})["Accept"] = "application/octet-stream"
+    return _call(kwargs, _bytes, timeout=timeout, default_timeout=FILE_TRANSFER_TIMEOUT, download=True)
+
+
+def sidecars_write_file(
+    sandbox_id: str, name: str, *, path: str, data: bytes | str | Any, timeout: Timeout
+) -> Call[None]:
+    payload = io.BytesIO(read_source(data))
+    kwargs = upload_sandbox_sidecar_file._get_kwargs(sandbox_id, name, body=File(payload=payload), path=path)
+    return _call(kwargs, _none, timeout=timeout, default_timeout=FILE_TRANSFER_TIMEOUT)
+
+
+# Volumes, more
+
+
+def volumes_fork(volume_id: str, *, name: str, idempotency_key: str | None, timeout: Timeout) -> Call[Volume]:
+    kwargs = fork_volume._get_kwargs(
+        volume_id, body=VolumeFork(name=name), idempotency_key=_idempotency(idempotency_key)
+    )
+    return _call(kwargs, _parser(fork_volume, Volume), timeout=timeout, auto_idempotency=idempotency_key is None)
+
+
+# Providers, more: account facts and templates
+
+
+def providers_get_account(
+    provider: str, *, region: str | None, start: Any, end: Any, timeout: Timeout
+) -> Call[ProviderAccountFacts]:
+    kwargs = get_provider_account_facts._get_kwargs(provider, **_not_none(region=region))
+    kwargs = _times(kwargs, start=start, end=end)
+    return _call(kwargs, _parser(get_provider_account_facts, ProviderAccountFacts), timeout=timeout)
+
+
+def templates_list(provider: str, *, meadow_only: bool | None, timeout: Timeout) -> Call[ProviderTemplateList]:
+    given = _not_none(meadow_only=meadow_only)
+    kwargs = _given_params(list_provider_templates._get_kwargs(provider, **given), given)
+    return _call(kwargs, _parser(list_provider_templates, ProviderTemplateList), timeout=timeout)
+
+
+def templates_cleanup(
+    provider: str, *, body: Mapping[str, Any], timeout: Timeout
+) -> Call[ProviderTemplateCleanupResult]:
+    kwargs = cleanup_provider_templates._get_kwargs(provider, body=_body(ProviderTemplateCleanupRequest, body))
+    return _call(kwargs, _parser(cleanup_provider_templates, ProviderTemplateCleanupResult), timeout=timeout)
+
+
+def templates_list_tags(provider: str, *, template: str, timeout: Timeout) -> Call[ProviderTemplateTagList]:
+    kwargs = list_provider_template_tags._get_kwargs(provider, template=template)
+    return _call(kwargs, _parser(list_provider_template_tags, ProviderTemplateTagList), timeout=timeout)
+
+
+def templates_assign_tags(
+    provider: str, *, target: str, tags: Sequence[str], timeout: Timeout
+) -> Call[ProviderTemplateTagsAssignResult]:
+    body = ProviderTemplateTagsAssignRequest(target=target, tags=list(tags))
+    kwargs = assign_provider_template_tags._get_kwargs(provider, body=body)
+    return _call(kwargs, _parser(assign_provider_template_tags, ProviderTemplateTagsAssignResult), timeout=timeout)
+
+
+def templates_delete_tags(provider: str, *, template: str, tags: Sequence[str], timeout: Timeout) -> Call[None]:
+    body = ProviderTemplateTagsDeleteRequest(template=template, tags=list(tags))
+    return _call(delete_provider_template_tags._get_kwargs(provider, body=body), _none, timeout=timeout)
+
+
+# Images, more
+
+
+def images_get_build_logs(
+    image_id: str, provider: str, *, limit: int | None, timeout: Timeout
+) -> Call[ImageBuildLogList]:
+    given = _not_none(limit=limit)
+    kwargs = get_image_build_logs._get_kwargs(image_id, GetImageBuildLogsProvider(provider), **given)
+    kwargs = _given_params(kwargs, given)
+    return _call(kwargs, _parser(get_image_build_logs, ImageBuildLogList), timeout=timeout)
+
+
+# Private networks
+
+
+def networks_create(*, body: Mapping[str, Any], timeout: Timeout) -> Call[SandboxNetwork]:
+    kwargs = create_sandbox_network._get_kwargs(body=_body(SandboxNetworkCreate, body))
+    return _call(kwargs, _parser(create_sandbox_network, SandboxNetwork), timeout=timeout)
+
+
+def networks_list(*, timeout: Timeout) -> Call[SandboxNetworkList]:
+    kwargs = list_sandbox_networks._get_kwargs()
+    return _call(kwargs, _parser(list_sandbox_networks, SandboxNetworkList), timeout=timeout)
+
+
+def networks_get(network_id: str, *, timeout: Timeout) -> Call[SandboxNetwork]:
+    kwargs = get_sandbox_network._get_kwargs(network_id)
+    return _call(kwargs, _parser(get_sandbox_network, SandboxNetwork), timeout=timeout)
+
+
+def networks_delete(network_id: str, *, timeout: Timeout) -> Call[None]:
+    return _call(delete_sandbox_network._get_kwargs(network_id), _none, timeout=timeout)
+
+
+# Egress secrets and MCP secrets
+
+
+def egress_secrets_list(*, timeout: Timeout) -> Call[EgressSecretList]:
+    kwargs = list_egress_secrets._get_kwargs()
+    return _call(kwargs, _parser(list_egress_secrets, EgressSecretList), timeout=timeout)
+
+
+def egress_secrets_set(name: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[EgressSecret]:
+    kwargs = put_egress_secret._get_kwargs(name, body=_body(EgressSecretPut, body))
+    return _call(kwargs, _parser(put_egress_secret, EgressSecret), timeout=timeout)
+
+
+def egress_secrets_delete(name: str, *, timeout: Timeout) -> Call[None]:
+    return _call(delete_egress_secret._get_kwargs(name), _none, timeout=timeout)
+
+
+def mcp_secrets_list(*, timeout: Timeout) -> Call[MCPSecretList]:
+    return _call(list_mcp_secrets._get_kwargs(), _parser(list_mcp_secrets, MCPSecretList), timeout=timeout)
+
+
+def mcp_secrets_set(name: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[MCPSecret]:
+    kwargs = put_mcp_secret._get_kwargs(name, body=_body(MCPSecretPut, body))
+    return _call(kwargs, _parser(put_mcp_secret, MCPSecret), timeout=timeout)
+
+
+def mcp_secrets_delete(name: str, *, timeout: Timeout) -> Call[None]:
+    return _call(delete_mcp_secret._get_kwargs(name), _none, timeout=timeout)
+
+
+# E2B webhook receivers
+
+
+def e2b_webhooks_list(*, timeout: Timeout) -> Call[ProviderWebhookList]:
+    return _call(list_e2b_webhooks._get_kwargs(), _parser(list_e2b_webhooks, ProviderWebhookList), timeout=timeout)
+
+
+def e2b_webhooks_create(*, timeout: Timeout) -> Call[ProviderWebhookCreated]:
+    kwargs = create_e2b_webhook._get_kwargs()
+    return _call(kwargs, _parser(create_e2b_webhook, ProviderWebhookCreated), timeout=timeout)
+
+
+def e2b_webhooks_delete(webhook_id: str, *, timeout: Timeout) -> Call[None]:
+    return _call(delete_e2b_webhook._get_kwargs(webhook_id), _none, timeout=timeout)
+
+
+# Provider keys: zero data retention attestations
+
+
+def provider_keys_set_zdr(provider: str, name: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[ProviderKey]:
+    kwargs = put_provider_key_zdr._get_kwargs(
+        _provider(provider), name, body=_body(ProviderKeyZDRAttestationWrite, body)
+    )
+    return _call(kwargs, _parser(put_provider_key_zdr, ProviderKey), timeout=timeout)
+
+
+def provider_keys_delete_zdr(provider: str, name: str, *, timeout: Timeout) -> Call[None]:
+    return _call(delete_provider_key_zdr._get_kwargs(_provider(provider), name), _none, timeout=timeout)

@@ -2,17 +2,22 @@ from __future__ import annotations
 
 import datetime
 from collections.abc import Mapping
-from typing import Any, TypeVar, cast
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.call_outcome import CallOutcome
 from ..models.usage_request_kind import UsageRequestKind
 from ..models.usage_request_usage_status import UsageRequestUsageStatus
 from ..models.zdr_basis import ZdrBasis
 from ..models.zdr_request_change import ZdrRequestChange
 from ..models.zdr_source import ZdrSource
 from ..types import UNSET, Unset
+
+if TYPE_CHECKING:
+    from ..models.attempt_trail_entry import AttemptTrailEntry
+
 
 T = TypeVar("T", bound="UsageRequest")
 
@@ -32,78 +37,116 @@ class UsageRequest:
             anthropic.
         model (str): The model id Meadow sent to the provider. Example: claude-haiku-4-5-20251001.
         format_ (str): The format of the call: `chat_completions`, `messages`, `responses`, `generate_content`,
-            `embeddings`, `embed_content` or `moderations`. Example: messages.
+            `embeddings`, `embed_content`, `moderations`, `interactions`, or a specialized route: `completions`,
+            `decisions`, `systemone`, `tools.ocr`, `tools.search`, `tools.fetch`, `documents.search`, `music` or
+            `virtual_try_on`. Example: messages.
+        outcome (CallOutcome): How the call ended. Read this, never the HTTP status, to learn whether a call
+            worked: a stream committed early answers 200 before any provider event and can
+            still fail.
+
+            - `succeeded`: the call worked. `error_code` is `null`.
+            - `failed`: the call failed. `error_code` says why: Meadow's code, or
+              `provider_error` for a provider's error passed on as written, or
+              `stream_failed` for a provider stream that broke after it started.
+            - `cut_by_limit`: a key limit, a budget or an in-flight limit refused it.
+            - `cut_by_meadow`: Meadow ended it: a restart or deploy, the stream cap, or a
+              provider that sent nothing for too long (the `stream_cut` event).
+            - `cancelled_by_client`: the caller left or stopped reading first.
+
+            On an `abandoned_attempt` record the outcome is the try's own: `failed`, or
+            `cancelled_by_client` when the caller left after Meadow sent it, or
+            `cut_by_meadow` when Meadow stopped during the call. A failed call keeps the
+            cost a provider billed for it.
+             Example: succeeded.
+        last_provider_status (int | None): The HTTP status the provider answered on the last try of the call. `null`
+            when that try got no answer (a timeout or a connection error), when no provider was tried, and on an
+            `abandoned_attempt`. Example: 200.
+        committed_early (bool): True when Meadow sent status 200 and the stream headers before the first provider event,
+            because the provider was silent for 15 seconds (`stream-early-commit-*` flags). `status` is then 200 whether or
+            not the call worked. Example: False.
         attempts (int): Providers tried for the call. Example: 1.
-        usage_status (UsageRequestUsageStatus): `measured`: the vendor reported the tokens. `estimated`: Meadow
+        usage_status (UsageRequestUsageStatus): `measured`: the provider reported the tokens. `estimated`: Meadow
             estimated them from sizes. `unmeasured`: the provider may have billed and nothing is known. `none`: no provider
             billed. Example: measured.
         requested_model (None | str | Unset): The `model` of the request. Example: claude-haiku-4-5-20251001.
-        served_model (None | str | Unset): The model named in the vendor's answer. It differs from `model` when the
-            vendor resolved an alias or served another model. When it is set, the cost uses its price. Example: claude-
+        served_model (None | str | Unset): The model named in the provider's answer. It differs from `model` when the
+            provider resolved an alias or served another model. When it is set, the cost uses its price. Example: claude-
             haiku-4-5-20251001.
-        status (int | None | Unset): The HTTP status Meadow returned. 499 when the caller left first. Example: 200.
+        status (int | None | Unset): The HTTP status Meadow answered the caller. 499 when the caller left before Meadow
+            sent the response headers. A caller that left after the headers keeps the status Meadow sent, such as 200, and
+            `outcome` is `cancelled_by_client`. It does not say whether the call worked: a stream committed early answers
+            200 and can still fail. Read `outcome`. Example: 200.
         streamed (bool | None | Unset):  Example: True.
         attempt (int | Unset): 0 on a `call` record. On an `abandoned_attempt`, its place among the attempts of that
-            request: 1, 2 and so on, in the order they happened. An attempt that never reached a vendor has no record.
+            request: 1, 2 and so on, in the order they happened. An attempt that never reached a provider has no record.
             Example: 0.
         fell_back (bool | None | Unset): True when an earlier provider failed and this one answered. Example: False.
         route_reason (None | str | Unset): Why the call went where it did, in words. Example: served by anthropic.
         input_tokens (int | None | Unset): The whole prompt, tokens read from and written to a prompt cache included.
             Example: 2000.
         output_tokens (int | None | Unset): Every token billed at the output price, reasoning included. It is the
-            vendor's output count plus `unattributed_tokens`. Example: 200.
+            provider's output count plus `unattributed_tokens`. Example: 200.
         total_tokens (int | None | Unset): `input_tokens` plus `output_tokens`. Example: 2000.
         cache_read_tokens (int | None | Unset): The part of `input_tokens` read from a prompt cache. Example: 1000.
         cache_write_tokens (int | None | Unset): The part of `input_tokens` written to a prompt cache.
         reasoning_tokens (int | None | Unset): The part of `output_tokens` that was reasoning, as in
             `completion_tokens_details.reasoning_tokens` on OpenAI and OpenRouter. Never above `output_tokens`.
-        unattributed_tokens (int | None | Unset): Tokens that were in the vendor's total and in neither its input nor
+        unattributed_tokens (int | None | Unset): Tokens that were in the provider's total and in neither its input nor
             its output count. Meadow reads them as reasoning: they are inside `output_tokens` and `reasoning_tokens`, and
-            are priced at the output rate. `null` when the vendor's counts add up.
+            are priced at the output rate. `null` when the provider's counts add up.
         cost (float | None | Unset): US dollars. `null` when the cost is unknown. Example: 0.002.
         cost_status (None | str | Unset): `price_table`: tokens times list price. `price_estimated`: the cost is an
-            estimate, and `cost_reason` says why. `provider_reported`: the cost the vendor returned, with the call or when
-            Meadow read the call back from the vendor. `price_unknown`: no price for this model, tier or tool, or for any
+            estimate, and `cost_reason` says why. `provider_reported`: the cost the provider returned, with the call or when
+            Meadow read the call back from the provider. `price_unknown`: no price for this model, tier or tool, or for any
             model of this provider (`deepseek` has none, `azure` has prices only for a deployment stored as
             `GlobalStandard`, and `vertex` only for the Claude and Gemini models Google's page prices). `tokens_estimated`:
             the tokens are an estimate and the model has no list price, so there is no cost. `unmeasured`: an abandoned
             attempt. `not_served`: the call was not answered. Example: price_table.
         cost_reason (None | str | Unset): Why the cost is unknown or an estimate. With `price_unknown`: `unknown_model`,
-            `service_tier_unconfirmed` (the request asked for a `service_tier` other than the list price and the vendor did
-            not say which tier served it), `served_model_unknown` (the answer names a model other than the one sent, and
-            Meadow holds no price for it), `provider_not_priced`, `time_of_day_price` (the vendor's price depends on the
-            hour of the call, which Meadow does not price: every `deepseek` call), `deployment_type_unknown` (an Azure
-            deployment with no type stored in `deployment_types`), `deployment_type_unpriced` (an Azure deployment type
-            Meadow does not price: Data Zone, Standard, Batch or Developer), `provisioned_throughput` (an Azure provisioned
-            deployment, billed per hour, not per call), `region_unknown` (a Vertex call with no stored region, such as one
-            made before Vertex had prices), `pricing_modifier` (a service tier, speed or inference region Meadow holds no
-            price for, or audio), `server_tool`, `no_cache_rate`, `out_of_range`, or `cache_split_unknown` (a record written
-            before token classes were stored, on a model with a cache price). With `price_estimated` or `tokens_estimated`:
-            `stream_cut` (the stream ended before the vendor sent its counts, so the tokens are estimated from the text
-            sent) or `usage_not_reported` (the answer carried no counts). With `price_estimated` only:
-            `repriced_no_token_classes` (priced after the fact from list prices, for a record written before token classes
-            were stored), and `grounding_full_rate` (the call used Google Search grounding, and every search query is priced
-            at the full rate in `GET /v1/pricing`; Google's monthly free allowance is not taken off, so the bill can be
-            lower). With `provider_reported`: `vendor_lookup` (a cut stream read back from the vendor's own record).
-            `repriced`: priced after the fact with nothing assumed. `interrupted`: on an `abandoned_attempt`, the Meadow
-            server stopped while the call was at the vendor, so nothing is known of its tokens or cost. `null` otherwise.
+            `service_tier_unconfirmed` (the request asked for a `service_tier` other than the list price and the provider
+            did not say which tier served it), `served_model_unknown` (the answer names a model other than the one sent, and
+            Meadow holds no price for it), `provider_not_priced`, `time_of_day_price` (the provider's price depends on the
+            hour of the call, which Meadow does not price: every `deepseek` call while peak and off-peak pricing of DeepSeek
+            calls is off for the account, as it is for a new account), `deployment_type_unknown` (an Azure deployment with
+            no type stored in `deployment_types`), `deployment_type_unpriced` (an Azure deployment type Meadow does not
+            price: Data Zone, Standard, Batch or Developer), `provisioned_throughput` (an Azure provisioned deployment,
+            billed per hour, not per call), `region_unknown` (a Vertex call with no stored region, such as one made before
+            Vertex had prices), `pricing_modifier` (a service tier, speed or inference region Meadow holds no price for, or
+            audio), `server_tool`, `no_cache_rate`, `out_of_range`, or `cache_split_unknown` (a record written before token
+            classes were stored, on a model with a cache price). With `price_estimated` or `tokens_estimated`: `stream_cut`
+            (the stream ended before the provider sent its counts, so the tokens are estimated from the text sent) or
+            `usage_not_reported` (the answer carried no counts). With `price_estimated` only: `price_unconfirmed` (the price
+            in `GET /v1/pricing` has `confirmed` false: no provider bill has confirmed it yet, even when it is 0),
+            `time_of_day_price` (a `deepseek` call priced at the peak or off-peak rate of its hour, while that pricing is on
+            for the account), `repriced_no_token_classes` (priced after the fact from list prices, for a record written
+            before token classes were stored), and `grounding_full_rate` (the call used Google Search grounding, and every
+            search query is priced at the full rate in `GET /v1/pricing`; Google's monthly free allowance is not taken off,
+            so the bill can be lower). With `provider_reported`: `vendor_lookup` (a cut stream read back from the provider's
+            own record). `repriced`: priced after the fact with nothing assumed. `interrupted`: on an `abandoned_attempt`,
+            the Meadow server stopped while the call was at the provider, so nothing is known of its tokens or cost. `null`
+            otherwise.
         duration_ms (int | None | Unset): From the request arriving to the last byte sent. Example: 2000.
         first_byte_ms (int | None | Unset): From the request arriving to the first byte of the answer. For a stream this
             is close to the time to the first token. Example: 600.
-        provider_request_id (None | str | Unset): The vendor's own id for the request, to find it in the vendor's logs
-            or usage export. Example: req_00000000000000000000b839.
+        provider_request_id (None | str | Unset): The provider's own id for the request, to find it in the provider's
+            logs or usage export. Example: req_00000000000000000000b839.
         held_usd (float | None | Unset): US dollars the call held against the key's dollar limit and the hard budgets.
-            Set only on an `abandoned_attempt` with `cost_reason` `interrupted`, whose cost is unknown: Meadow charges this
+            Set on an `abandoned_attempt` with `cost_reason` `interrupted`, whose cost is unknown: Meadow charges this
             amount to those limits when the hold ends, 10 minutes after the call started or 2 hours after a stream's first
-            byte. `null` on every other record and when the call held nothing.
+            byte. Since 2026-12-04 also set on a `call` record that held: its `cost`, not the hold, is what was charged.
+            `null` on every other record and when the call held nothing.
+        excess_usd (float | None | Unset): On a `call` record, the US dollars by which `cost` passed `held_usd`. The
+            limits were charged the whole `cost`, so a key or budget may be past its limit after such a call and refuse the
+            next one. `null` when the cost did not pass the hold, when the call held nothing, and on records before
+            2026-12-04.
         held_tokens (int | None | Unset): Tokens the call held against the key's token limit, on the same records as
             `held_usd`. Charged to the limit when the hold ends. `null` otherwise.
         error_code (None | str | Unset): The `error.code` Meadow answered with when it refused or failed the call, the
             same code as in the error body: for example `key_request_limit_exceeded` (the key reached `max_requests`),
             `key_token_limit_exceeded`, `key_spend_limit_exceeded`, `budget_exceeded`, `no_provider_key` or
-            `all_providers_failed`. The codes are listed in the errors guide. `null` for a served call, for a provider error
-            passed through as written (read `status`), on an `abandoned_attempt`, and on records written before 2026-11-30.
-            Example: key_request_limit_exceeded.
+            `all_providers_failed`. The codes are listed in the errors guide. `provider_error` for a provider error passed
+            through as written: read `last_provider_status` for the provider's status. `null` for a served call, on an
+            `abandoned_attempt`, and on records written before 2026-11-30. Example: key_request_limit_exceeded.
         zdr (bool | Unset): True when the call was handled under zero data retention (ZDR): Meadow kept no request or
             response content and routed the call only to a provider key eligible under ZDR. It describes what Meadow did;
             your provider's retention is set by your account with that provider. False on records written before 2026-12-04.
@@ -117,6 +160,15 @@ class UsageRequest:
         zdr_request_changes (list[ZdrRequestChange] | None | Unset): The fields Meadow wrote into a ZDR call to ask the
             provider not to store it: `store_false` (`store: false`) and `openrouter_zdr` (OpenRouter's `provider.zdr: true`
             and `provider.data_collection: "deny"`). `null` when it wrote none.
+        provider_key_name (None | str | Unset): The name of the stored provider key that served the call. `null` when no
+            key served it, and on an `abandoned_attempt`: read the key of each try in `attempts_detail` on the `call`
+            record. Example: default.
+        attempts_detail (list[AttemptTrailEntry] | None | Unset): On a `call` record: every try of the call, in order,
+            the one that served last.
+            A call that fell back from one provider to another has one entry per provider
+            and key tried. A try that may have been billed also has its own
+            `abandoned_attempt` record. `null` on an `abandoned_attempt`, on calls recorded
+            before 2026-12-04, and on image, speech and rerank calls.
     """
 
     id: str
@@ -127,6 +179,9 @@ class UsageRequest:
     provider: str
     model: str
     format_: str
+    outcome: CallOutcome
+    last_provider_status: int | None
+    committed_early: bool
     attempts: int
     usage_status: UsageRequestUsageStatus
     requested_model: None | str | Unset = UNSET
@@ -150,12 +205,15 @@ class UsageRequest:
     first_byte_ms: int | None | Unset = UNSET
     provider_request_id: None | str | Unset = UNSET
     held_usd: float | None | Unset = UNSET
+    excess_usd: float | None | Unset = UNSET
     held_tokens: int | None | Unset = UNSET
     error_code: None | str | Unset = UNSET
     zdr: bool | Unset = UNSET
     zdr_sources: list[ZdrSource] | None | Unset = UNSET
     zdr_basis: None | Unset | ZdrBasis = UNSET
     zdr_request_changes: list[ZdrRequestChange] | None | Unset = UNSET
+    provider_key_name: None | str | Unset = UNSET
+    attempts_detail: list[AttemptTrailEntry] | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -175,6 +233,13 @@ class UsageRequest:
         model = self.model
 
         format_ = self.format_
+
+        outcome = self.outcome.value
+
+        last_provider_status: int | None
+        last_provider_status = self.last_provider_status
+
+        committed_early = self.committed_early
 
         attempts = self.attempts
 
@@ -302,6 +367,12 @@ class UsageRequest:
         else:
             held_usd = self.held_usd
 
+        excess_usd: float | None | Unset
+        if isinstance(self.excess_usd, Unset):
+            excess_usd = UNSET
+        else:
+            excess_usd = self.excess_usd
+
         held_tokens: int | None | Unset
         if isinstance(self.held_tokens, Unset):
             held_tokens = UNSET
@@ -348,6 +419,24 @@ class UsageRequest:
         else:
             zdr_request_changes = self.zdr_request_changes
 
+        provider_key_name: None | str | Unset
+        if isinstance(self.provider_key_name, Unset):
+            provider_key_name = UNSET
+        else:
+            provider_key_name = self.provider_key_name
+
+        attempts_detail: list[dict[str, Any]] | None | Unset
+        if isinstance(self.attempts_detail, Unset):
+            attempts_detail = UNSET
+        elif isinstance(self.attempts_detail, list):
+            attempts_detail = []
+            for attempts_detail_type_0_item_data in self.attempts_detail:
+                attempts_detail_type_0_item = attempts_detail_type_0_item_data.to_dict()
+                attempts_detail.append(attempts_detail_type_0_item)
+
+        else:
+            attempts_detail = self.attempts_detail
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -360,6 +449,9 @@ class UsageRequest:
                 "provider": provider,
                 "model": model,
                 "format": format_,
+                "outcome": outcome,
+                "last_provider_status": last_provider_status,
+                "committed_early": committed_early,
                 "attempts": attempts,
                 "usage_status": usage_status,
             }
@@ -406,6 +498,8 @@ class UsageRequest:
             field_dict["provider_request_id"] = provider_request_id
         if held_usd is not UNSET:
             field_dict["held_usd"] = held_usd
+        if excess_usd is not UNSET:
+            field_dict["excess_usd"] = excess_usd
         if held_tokens is not UNSET:
             field_dict["held_tokens"] = held_tokens
         if error_code is not UNSET:
@@ -418,11 +512,17 @@ class UsageRequest:
             field_dict["zdr_basis"] = zdr_basis
         if zdr_request_changes is not UNSET:
             field_dict["zdr_request_changes"] = zdr_request_changes
+        if provider_key_name is not UNSET:
+            field_dict["provider_key_name"] = provider_key_name
+        if attempts_detail is not UNSET:
+            field_dict["attempts_detail"] = attempts_detail
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.attempt_trail_entry import AttemptTrailEntry  # noqa: PLC0415
+
         d = dict(src_dict)
         id = d.pop("id")
 
@@ -439,6 +539,17 @@ class UsageRequest:
         model = d.pop("model")
 
         format_ = d.pop("format")
+
+        outcome = CallOutcome(d.pop("outcome"))
+
+        def _parse_last_provider_status(data: object) -> int | None:
+            if data is None:
+                return data
+            return cast(int | None, data)
+
+        last_provider_status = _parse_last_provider_status(d.pop("last_provider_status"))
+
+        committed_early = d.pop("committed_early")
 
         attempts = d.pop("attempts")
 
@@ -626,6 +737,15 @@ class UsageRequest:
 
         held_usd = _parse_held_usd(d.pop("held_usd", UNSET))
 
+        def _parse_excess_usd(data: object) -> float | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(float | None | Unset, data)
+
+        excess_usd = _parse_excess_usd(d.pop("excess_usd", UNSET))
+
         def _parse_held_tokens(data: object) -> int | None | Unset:
             if data is None:
                 return data
@@ -707,6 +827,37 @@ class UsageRequest:
 
         zdr_request_changes = _parse_zdr_request_changes(d.pop("zdr_request_changes", UNSET))
 
+        def _parse_provider_key_name(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        provider_key_name = _parse_provider_key_name(d.pop("provider_key_name", UNSET))
+
+        def _parse_attempts_detail(data: object) -> list[AttemptTrailEntry] | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                attempts_detail_type_0 = []
+                _attempts_detail_type_0 = data
+                for attempts_detail_type_0_item_data in _attempts_detail_type_0:
+                    attempts_detail_type_0_item = AttemptTrailEntry.from_dict(attempts_detail_type_0_item_data)
+
+                    attempts_detail_type_0.append(attempts_detail_type_0_item)
+
+                return attempts_detail_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[AttemptTrailEntry] | None | Unset, data)
+
+        attempts_detail = _parse_attempts_detail(d.pop("attempts_detail", UNSET))
+
         usage_request = cls(
             id=id,
             occurred_at=occurred_at,
@@ -716,6 +867,9 @@ class UsageRequest:
             provider=provider,
             model=model,
             format_=format_,
+            outcome=outcome,
+            last_provider_status=last_provider_status,
+            committed_early=committed_early,
             attempts=attempts,
             usage_status=usage_status,
             requested_model=requested_model,
@@ -739,12 +893,15 @@ class UsageRequest:
             first_byte_ms=first_byte_ms,
             provider_request_id=provider_request_id,
             held_usd=held_usd,
+            excess_usd=excess_usd,
             held_tokens=held_tokens,
             error_code=error_code,
             zdr=zdr,
             zdr_sources=zdr_sources,
             zdr_basis=zdr_basis,
             zdr_request_changes=zdr_request_changes,
+            provider_key_name=provider_key_name,
+            attempts_detail=attempts_detail,
         )
 
         usage_request.additional_properties = d

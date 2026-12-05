@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import asyncio
+import builtins
 import datetime
 import inspect
 import ipaddress
@@ -49,9 +50,18 @@ from ._generated.models import (
     BucketMount,
     Budget,
     BuildContext,
+    CodeContextList,
+    CodeRunResult,
     CreatedKey,
+    DesktopA11YFindResult,
+    DesktopA11YTree,
+    DesktopInfo,
+    DesktopRecording,
     DesktopStream,
+    DesktopWindowList,
+    EgressSecret,
     Exec,
+    ExecAttach,
     ExecPortList,
     ExecResult,
     FileBulkReadResponse,
@@ -67,9 +77,12 @@ from ._generated.models import (
     GeminiModelList,
     Generation,
     Image,
+    ImageBuildLogList,
     Invite,
     InviteLink,
     Key,
+    MCPGatewayToken,
+    MCPSecret,
     Member,
     Membership,
     ModalEnvironment,
@@ -81,8 +94,15 @@ from ._generated.models import (
     Project,
     ProjectMember,
     Provider,
+    ProviderAccountFacts,
     ProviderKey,
     ProviderList,
+    ProviderTemplateCleanupResult,
+    ProviderTemplateList,
+    ProviderTemplateTagList,
+    ProviderTemplateTagsAssignResult,
+    ProviderWebhook,
+    ProviderWebhookCreated,
     Resources,
     Retention,
     RotatedKey,
@@ -91,11 +111,17 @@ from ._generated.models import (
     SandboxFailureReason,
     SandboxGpu,
     SandboxLabels,
+    SandboxLogEntry,
+    SandboxMetrics,
+    SandboxNetwork,
     SandboxNetworkUsage,
     SandboxPersistentStorage,
     SandboxProvider,
     SandboxProviderSecrets,
     SandboxRoute,
+    SandboxSidecar,
+    SandboxSidecarExecResult,
+    SandboxSidecarList,
     SandboxSidecars,
     SandboxStatusReason,
     SandboxWorkloadIdentity,
@@ -113,7 +139,15 @@ from ._generated.models import Sandbox as SandboxObject
 from ._generated.types import UNSET, Unset
 from ._operations import NOT_GIVEN, Call, NotGiven, Timeout, parse_response
 from ._retry import DEFAULT_MAX_RETRIES, backoff, delay_before_retry, should_retry_status
-from ._streaming import WATCH_EVENTS, ExecEvent, ExecStreamParser, FileWatchEvent, StreamTooLarge
+from ._streaming import (
+    CODE_EVENTS,
+    WATCH_EVENTS,
+    CodeRunEvent,
+    ExecEvent,
+    ExecStreamParser,
+    FileWatchEvent,
+    StreamTooLarge,
+)
 from ._version import __version__
 
 T = TypeVar("T")
@@ -395,6 +429,12 @@ class AsyncMeadow:
         invites: Invites to the account. Needs a session token, except ``get_link``.
         me: The signed-in person. Needs a session token.
         access_requests: Requests for access. Needs no credential.
+        models: The models Meadow serves, and base URLs for the model SDKs.
+        networks: Private networks for sandboxes.
+        egress_secrets: Secrets the provider adds to outbound requests.
+        mcp_secrets: Keys for MCP servers in E2B's gateway.
+        e2b_webhooks: Receivers for E2B's lifecycle webhooks.
+        provider_templates: Templates Meadow built in a provider account.
         base_url: The base URL in use, without a trailing slash.
         timeout: The default ``timeout`` of every call.
         max_retries: The default ``max_retries`` of every call.
@@ -446,6 +486,11 @@ class AsyncMeadow:
         self.me = AsyncMe(self)
         self.access_requests = AsyncAccessRequests(self)
         self.models = AsyncModels(self)
+        self.networks = AsyncNetworks(self)
+        self.egress_secrets = AsyncEgressSecrets(self)
+        self.mcp_secrets = AsyncMCPSecrets(self)
+        self.e2b_webhooks = AsyncE2BWebhooks(self)
+        self.provider_templates = AsyncProviderTemplates(self)
 
     @property
     def api_key(self) -> str | None:
@@ -862,6 +907,11 @@ class AsyncSandbox:
         return self.data.paused_at
 
     @property
+    def paused_delete_at(self) -> datetime.datetime | None | Unset:
+        """When Meadow will delete this paused sandbox unless resumed first, or None."""
+        return self.data.paused_delete_at
+
+    @property
     def image(self) -> None | str | Unset:
         """The image the sandbox runs: the one the create named, or the
         provider's default image when it named none."""
@@ -957,9 +1007,11 @@ class AsyncSandbox:
         return self.data.workload_identity
 
     @property
-    def sidecars(self) -> SandboxSidecars | Unset:
-        """The sidecars the create declared, without their commands."""
-        return self.data.sidecars
+    def sidecars(self) -> AsyncSidecars:
+        """The calls on this sandbox's sidecars: ``list``, ``start``, ``get``,
+        ``terminate``, ``exec``, ``read_file`` and ``write_file``. What the
+        sandbox declared at create is ``sandbox.sidecars.declared``."""
+        return AsyncSidecars(self._client, self.id, self.data.sidecars)
 
     @property
     def mcp_servers(self) -> list[str] | Unset:
@@ -1148,6 +1200,9 @@ class AsyncSandbox:
         user: str | None = None,
         timeout_seconds: int | None = None,
         stdin: bool | None = None,
+        tty: bool | None = None,
+        cols: int | None = None,
+        rows: int | None = None,
         idempotency_key: str | None = None,
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
@@ -1168,6 +1223,10 @@ class AsyncSandbox:
             timeout_seconds: Kill the command after this many seconds. Left out,
                 it runs until it exits, is killed, or the sandbox ends.
             stdin: Keep the command's stdin open for ``write_stdin``.
+            tty: Run the command in a terminal, so ``attach_exec`` can attach to
+                it. Behind the ``sandbox-pty`` flag, which may be off for your account.
+            cols: The terminal's width, with ``tty``.
+            rows: The terminal's height, with ``tty``.
             idempotency_key: The ``Idempotency-Key`` to send. Left out, the client
                 makes one, so a retry cannot start the command twice. With a
                 session token none is made.
@@ -1188,6 +1247,9 @@ class AsyncSandbox:
             user=user,
             timeout_seconds=timeout_seconds,
             stdin=stdin,
+            tty=tty,
+            cols=cols,
+            rows=rows,
             idempotency_key=idempotency_key,
             timeout=timeout,
             max_retries=max_retries,
@@ -1736,6 +1798,233 @@ class AsyncSandbox:
         if result is not None:
             self.data = result.data
 
+    @property
+    def code(self) -> AsyncSandboxCode:
+        """Run code in the sandbox's kept interpreter: ``run``, ``run_stream``
+        and the context calls."""
+        return AsyncSandboxCode(self._client, self.id)
+
+    @property
+    def desktop(self) -> AsyncSandboxDesktop:
+        """The desktop: ``get_info``, ``list_windows``, ``accessibility`` and ``recordings``."""
+        return AsyncSandboxDesktop(self._client, self.id)
+
+    @property
+    def mounts(self) -> AsyncSandboxMounts:
+        """Mounts made while the sandbox runs: ``add`` and ``remove``."""
+        return AsyncSandboxMounts(self._client, self.id)
+
+    @property
+    def logs(self) -> AsyncSandboxLogs:
+        """The provider's log of the sandbox: ``list``."""
+        return AsyncSandboxLogs(self._client, self.id)
+
+    @property
+    def metrics(self) -> AsyncMetrics:
+        """The sandbox's CPU, memory and disk use: ``get``."""
+        return AsyncMetrics(self._client, self.id)
+
+    async def recover(
+        self,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> AsyncSandbox:
+        """Ask the provider to recover the sandbox from an error state, and
+        update ``data``. See ``sandboxes.recover``.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            This handle.
+        """
+        self.data = (
+            await self._client.sandboxes.recover(
+                self.id, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+            )
+        ).data
+        return self
+
+    async def fork(
+        self,
+        *,
+        count: int = 1,
+        name: str | None = None,
+        labels: Mapping[str, str] | None = None,
+        volumes: Sequence[Mapping[str, Any]] | None = None,
+        resources: Mapping[str, Any] | None = None,
+        wait: bool = False,
+        wait_timeout_seconds: int | None = None,
+        idempotency_key: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> list[AsyncSandbox]:
+        """Copy this running sandbox into new sandboxes. See ``sandboxes.fork``.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            count: How many forks, from 1 to 20.
+            name: The name of every fork.
+            labels: Labels added to this sandbox's on every fork.
+            volumes: Volumes to mount on every fork.
+            resources: The size of every fork, in place of this sandbox's (Boat only).
+            wait: Hold the call until every fork is ``running`` or ``failed``.
+            wait_timeout_seconds: The longest the server holds a ``wait`` call
+                (300 by default).
+            idempotency_key: The ``Idempotency-Key`` to send. Left out, the
+                client makes one. With a session token none is made.
+            timeout: Seconds for this call. Left out, the longest the server
+                holds the call plus 30 seconds. None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            A handle for each fork, in order.
+        """
+        return await self._client.sandboxes.fork(
+            self.id,
+            count=count,
+            name=name,
+            labels=labels,
+            volumes=volumes,
+            resources=resources,
+            wait=wait,
+            wait_timeout_seconds=wait_timeout_seconds,
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+            extra_headers=extra_headers,
+        )
+
+    async def attach_exec(
+        self,
+        exec_id: str,
+        *,
+        mode: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> ExecAttach:
+        """Get a ticket to attach to a command's terminal. See ``sandboxes.attach_exec``.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            exec_id: The id of a command started with ``tty=True``.
+            mode: ``write`` (the server's default) to type and resize, or ``read`` to only watch.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            ``websocket_url`` and the single-use ``ticket``.
+        """
+        return await self._client.sandboxes.attach_exec(
+            self.id, exec_id, mode=mode, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    async def create_mcp_token(
+        self,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> MCPGatewayToken:
+        """The URL and token of the sandbox's MCP gateway. See ``sandboxes.create_mcp_token``.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            ``url``, ``token`` and ``mcp_servers``. The URL and token grant
+            access: do not log them.
+        """
+        return await self._client.sandboxes.create_mcp_token(
+            self.id, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    async def reload_volumes(
+        self,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Reload every mounted volume. See ``sandboxes.reload_volumes``.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            timeout: Seconds for this call (85 by default: the server holds it up to 55).
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+        """
+        await self._client.sandboxes.reload_volumes(
+            self.id, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    async def create_ssh_access(
+        self,
+        *,
+        ttl_seconds: int | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> SshAccess:
+        """The SSH address and credential. See ``sandboxes.create_ssh_access``.
+
+        Args:
+            ttl_seconds: How long the credential lasts, from 60 to 86400. Behind
+                the ``sandbox-ssh-providers`` flag, which may be off for your account.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The address and credential. Do not log it.
+        """
+        return await self._client.sandboxes.create_ssh_access(
+            self.id, ttl_seconds=ttl_seconds, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    async def revoke_ssh_access(
+        self,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Revoke every SSH credential of the sandbox. See ``sandboxes.revoke_ssh_access``.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+        """
+        await self._client.sandboxes.revoke_ssh_access(
+            self.id, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+        )
+
     async def __aenter__(self) -> AsyncSandbox:
         return self
 
@@ -1770,6 +2059,11 @@ def _sandbox_body(
     os: str | None,
     volumes: Sequence[Mapping[str, Any]] | None,
     reservation: Mapping[str, Any] | None,
+    private_network_id: str | None = None,
+    egress_secrets: Sequence[str] | None = None,
+    sidecars: Sequence[Mapping[str, Any]] | None = None,
+    proxy_traffic_via_sidecar: Mapping[str, str] | None = None,
+    snapshot_mounts: Sequence[Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """The body of a sandbox create, and of a route preview, which takes the same."""
     # An empty map or list here is read by the server as left out, so it
@@ -1799,6 +2093,11 @@ def _sandbox_body(
         "os": os,
         "volumes": [dict(v) for v in volumes] if volumes else None,
         "reservation": dict(reservation) if reservation else None,
+        "private_network_id": private_network_id,
+        "egress_secrets": list(egress_secrets) if egress_secrets else None,
+        "sidecars": [dict(s) for s in sidecars] if sidecars else None,
+        "proxy_traffic_via_sidecar": _dict(proxy_traffic_via_sidecar),
+        "snapshot_mounts": [dict(m) for m in snapshot_mounts] if snapshot_mounts else None,
     }
 
 
@@ -2869,6 +3168,1051 @@ class AsyncSandboxPorts:
         return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
 
 
+async def _download_to(
+    client: AsyncMeadow,
+    call: Call[Any],
+    destination: Any,
+    max_retries: int | None,
+    extra_headers: Mapping[str, str] | None,
+) -> int:
+    """Send a download ``call`` and write its body to ``destination`` chunk
+    by chunk, bounded by the client's ``max_download_bytes``. Returns the
+    number of bytes written."""
+    response = await client._send(call, max_retries=max_retries, extra_headers=extra_headers)
+    written = 0
+    try:
+        async for chunk in _body_chunks(response, limit=client.max_download_bytes, deadline=None):
+            _write_all(destination, chunk)
+            written += len(chunk)
+    finally:
+        await _close_quietly(response)
+    return written
+
+
+class _AsyncSandboxGroup:
+    """The base of a group of calls on one sandbox: it holds the client and the sandbox id."""
+
+    def __init__(self, client: AsyncMeadow, sandbox_id: str) -> None:
+        self._client = client
+        self.sandbox_id = sandbox_id
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}(sandbox_id={self.sandbox_id!r})"
+
+
+class AsyncSandboxCode(_AsyncSandboxGroup):
+    """Run code in a sandbox's kept interpreter: ``sandbox.code``, or
+    ``client.sandboxes.code(sandbox_id)`` when you hold only the id.
+
+    The sandbox must be created with ``capabilities=["code_interpreter"]``
+    (E2B and Daytona). ``run`` is behind the ``sandbox-code-interpreter``
+    flag; ``run_stream`` and the context calls are also behind
+    ``sandbox-code-extras``. A flag may be off for your account: then the
+    call raises ``FeatureDisabledError``.
+
+    Example::
+
+        result = await sandbox.code.run("x = 41; x + 1")
+        print(result.results[0].text)
+    """
+
+    async def run(
+        self,
+        code: str,
+        *,
+        language: str = "python",
+        context_id: str | None = None,
+        new_context: bool | None = None,
+        cwd: str | None = None,
+        timeout_seconds: int | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> CodeRunResult:
+        """Run code and wait for it to end. Variables and imports stay for the
+        next call in the same context. Behind the ``sandbox-code-interpreter`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+        Code that raises still returns, with ``error`` set.
+
+        Args:
+            code: The code to run, at most 262144 bytes.
+            language: ``python``, ``javascript``, ``typescript``, ``r``,
+                ``java`` or ``bash``. Daytona runs the first three.
+            context_id: A context an earlier call made with ``new_context``.
+            new_context: Make a new context, run the code in it, and return its ``context_id``.
+            cwd: The working directory of a new context (``sandbox-code-extras`` flag).
+            timeout_seconds: How long the code may run, from 1 to 600 (60 by default).
+            timeout: Seconds for this call. Left out, the longest the server
+                holds the call plus 30 seconds. None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            ``stdout``, ``stderr``, ``results``, ``error``, ``truncated`` and
+            ``context_id``. Their reprs hide the output.
+        """
+        body = _code_body(code, language, context_id, new_context, cwd, timeout_seconds)
+        call = ops.code_run(self.sandbox_id, body=body, timeout=timeout)
+        result = await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+        return cast(CodeRunResult, result)
+
+    async def run_stream(
+        self,
+        code: str,
+        *,
+        language: str = "python",
+        context_id: str | None = None,
+        new_context: bool | None = None,
+        cwd: str | None = None,
+        timeout_seconds: int | None = None,
+        idle_timeout: float | None | NotGiven = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> AsyncIterator[CodeRunEvent]:
+        """Run code and yield its output as it is printed. Behind the
+        ``sandbox-code-interpreter`` and ``sandbox-code-extras`` flags.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+        Nothing is sent until the first event is read. Closing the
+        iterator early closes the connection.
+
+        Args:
+            code: The code to run, at most 262144 bytes.
+            language: ``python``, ``javascript``, ``typescript``, ``r``,
+                ``java`` or ``bash``.
+            context_id: A context an earlier call made with ``new_context``.
+            new_context: Make a new context and run the code in it.
+            cwd: The working directory of a new context.
+            timeout_seconds: How long the code may run, from 1 to 600 (60 by default).
+            idle_timeout: Seconds the stream may send no bytes before
+                ``ExecStreamTimeoutError``. Left out, 120 seconds, or
+                ``timeout_seconds`` plus 30 when that is longer. None for no limit.
+            max_retries: Retries for this call, in place of the client's.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Yields:
+            ``stdout``, ``stderr``, ``result`` and ``error`` events, then ``done``.
+
+        Raises:
+            ExecStreamError: a line or an event over its size limit.
+            ExecStreamTimeoutError: the stream sent nothing for ``idle_timeout`` seconds.
+
+        Example::
+
+            async for event in sandbox.code.run_stream("print('hi')"):
+                if event.text is not None:
+                    print(event.text, end="")
+        """
+        idle = ops.stream_idle_timeout(idle_timeout, timeout_seconds)
+        body = _code_body(code, language, context_id, new_context, cwd, timeout_seconds)
+        call = ops.code_run(self.sandbox_id, body=body, timeout=None, stream=True, read_timeout=idle)
+        response = await self._client._send(call, max_retries=max_retries, extra_headers=extra_headers)
+        parser = ExecStreamParser(CODE_EVENTS)
+        try:
+            async for chunk in _body_chunks(response, limit=None, deadline=None):
+                for event in parser.feed(chunk):
+                    yield CodeRunEvent(event=event.event, data=event.data)
+            for event in parser.finish():
+                yield CodeRunEvent(event=event.event, data=event.data)
+        except StreamTooLarge as err:
+            raise ExecStreamError(err.safe_message) from None
+        except APITimeoutError:
+            raise ExecStreamTimeoutError(idle_timeout=cast(float, idle)) from None
+        finally:
+            await _close_quietly(response)
+
+    async def list_contexts(
+        self,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> CodeContextList:
+        """List the interpreter's contexts. Behind the ``sandbox-code-extras`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            ``contexts``, each with its ``id``, ``language`` and ``cwd``.
+        """
+        call = ops.code_list_contexts(self.sandbox_id, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def delete_context(
+        self,
+        context_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Delete a context and stop its kernel. Behind the ``sandbox-code-extras`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            context_id: The context id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+        """
+        call = ops.code_delete_context(self.sandbox_id, context_id, timeout=timeout)
+        await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def restart_context(
+        self,
+        context_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Clear a context's state and start a fresh kernel under the same id
+        (E2B and Blaxel). Behind the ``sandbox-code-extras`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            context_id: The context id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+        """
+        call = ops.code_restart_context(self.sandbox_id, context_id, timeout=timeout)
+        await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+
+def _code_body(
+    code: str,
+    language: str,
+    context_id: str | None,
+    new_context: bool | None,
+    cwd: str | None,
+    timeout_seconds: int | None,
+) -> dict[str, Any]:
+    return {
+        "language": language,
+        "code": code,
+        "context_id": context_id,
+        "new_context": new_context,
+        "cwd": cwd,
+        "timeout_seconds": timeout_seconds,
+    }
+
+
+class AsyncSandboxDesktop(_AsyncSandboxGroup):
+    """A sandbox's desktop: ``sandbox.desktop``, or
+    ``client.sandboxes.desktop(sandbox_id)`` when you hold only the id.
+
+    ``get_info`` and ``list_windows`` are behind the ``desktop-extras`` flag.
+    ``accessibility`` reads and drives the UI tree, and ``recordings``
+    records the screen. A flag may be off for your account: then the call
+    raises ``FeatureDisabledError``. The screen, input and live stream
+    calls stay on the sandbox: ``get_desktop_screen`` and the like.
+
+    Example::
+
+        info = await sandbox.desktop.get_info()
+        print(info.displays[0].width)
+    """
+
+    @property
+    def accessibility(self) -> AsyncDesktopAccessibility:
+        """The desktop's accessibility tree: ``get_tree``, ``find`` and ``run_action``."""
+        return AsyncDesktopAccessibility(self._client, self.sandbox_id)
+
+    @property
+    def recordings(self) -> AsyncDesktopRecordings:
+        """The desktop's screen recordings: ``list``, ``start``, ``stop``,
+        ``delete``, ``download`` and ``download_to``."""
+        return AsyncDesktopRecordings(self._client, self.sandbox_id)
+
+    async def get_info(
+        self,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> DesktopInfo:
+        """The desktop's displays and where the cursor is. Behind the ``desktop-extras`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            ``displays`` and ``cursor``.
+        """
+        call = ops.desktop_get_info(self.sandbox_id, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def list_windows(
+        self,
+        *,
+        application: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> DesktopWindowList:
+        """List the open windows. Behind the ``desktop-extras`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            application: Only windows of this application class (E2B) or
+                with this text in the title (Daytona).
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            ``windows``, each with its ``id``, ``title`` and place on screen.
+        """
+        call = ops.desktop_list_windows(self.sandbox_id, application=application, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+
+class AsyncDesktopAccessibility(_AsyncSandboxGroup):
+    """A desktop's accessibility tree: ``sandbox.desktop.accessibility``.
+    Daytona Linux and macOS; E2B raises ``BadRequestError`` (``unsupported``).
+
+    Every call is behind the ``desktop-extras`` flag, which may be off for
+    your account: then it raises ``FeatureDisabledError``. A node's
+    ``value`` can be a field's text, so its repr hides it.
+
+    Example::
+
+        found = await sandbox.desktop.accessibility.find(role="push button", name="OK")
+        await sandbox.desktop.accessibility.run_action(found.nodes[0].id, "invoke")
+    """
+
+    async def get_tree(
+        self,
+        *,
+        scope: str | None = None,
+        pid: int | None = None,
+        max_depth: int | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> DesktopA11YTree:
+        """Read the UI accessibility tree. Behind the ``desktop-extras`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            scope: ``focused`` (the server's default), ``pid`` or ``all``.
+            pid: The process, with ``scope="pid"``.
+            max_depth: How deep to read: -1 for no limit, 0 for the root only.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The tree of nodes.
+        """
+        call = ops.a11y_get_tree(self.sandbox_id, scope=scope, pid=pid, max_depth=max_depth, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def find(
+        self,
+        *,
+        scope: str | None = None,
+        pid: int | None = None,
+        role: str | None = None,
+        name: str | None = None,
+        name_match: str | None = None,
+        states: Sequence[str] | None = None,
+        limit: int | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> DesktopA11YFindResult:
+        """Find the nodes that match a role, a name and states. Behind the
+        ``desktop-extras`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            scope: ``focused``, ``pid`` or ``all``.
+            pid: The process, with ``scope="pid"``.
+            role: The node role, such as ``push button``.
+            name: The node name.
+            name_match: How ``name`` matches: ``exact``, ``substring`` or ``regex``.
+            states: States every match has, such as ``["enabled"]``.
+            limit: The most nodes to return.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The matching nodes.
+        """
+        body = {
+            "scope": scope,
+            "pid": pid,
+            "role": role,
+            "name": name,
+            "name_match": name_match,
+            "states": list(states) if states is not None else None,
+            "limit": limit,
+        }
+        call = ops.a11y_find(self.sandbox_id, body=body, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def run_action(
+        self,
+        node_id: str,
+        type: str,
+        *,
+        action: str | None = None,
+        value: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Focus, invoke or set the value of a node. Behind the ``desktop-extras`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            node_id: The node ``id`` from ``get_tree`` or ``find``.
+            type: ``focus``, ``invoke`` or ``set_value``.
+            action: The node's action to invoke, when it has more than one.
+            value: The text for ``set_value``.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+        """
+        body = {"id": node_id, "type": type, "action": action, "value": value}
+        call = ops.a11y_run_action(self.sandbox_id, body=body, timeout=timeout)
+        await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+
+class AsyncDesktopRecordings(_AsyncSandboxGroup):
+    """A desktop's screen recordings: ``sandbox.desktop.recordings``. Only
+    Daytona Linux records. The file stays in the sandbox until it is
+    deleted or the sandbox ends.
+
+    Every call is behind the ``desktop-recordings`` flag, which may be off
+    for your account: then it raises ``FeatureDisabledError``. Under zero
+    data retention every call raises ``UnprocessableEntityError``
+    (``zdr_recording_refused``).
+
+    Example::
+
+        recording = await sandbox.desktop.recordings.start(label="demo")
+        await sandbox.desktop.recordings.stop(recording.id)
+        with open("demo.mp4", "wb") as out:
+            await sandbox.desktop.recordings.download_to(recording.id, out)
+    """
+
+    async def list(
+        self,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> AsyncCursorPage[DesktopRecording]:
+        """List the recordings, running and finished. Behind the ``desktop-recordings`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            One page with every recording.
+        """
+        call = ops.recordings_list(self.sandbox_id, timeout=timeout)
+        result = await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+        return _page(result, None, _unchanged)
+
+    async def start(
+        self,
+        *,
+        label: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> DesktopRecording:
+        """Start a screen recording, and the display when it is not running.
+        Behind the ``desktop-recordings`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            label: A name for the file: at most 64 letters, digits, ``-``, ``_`` and ``.``.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The recording, ``recording``.
+        """
+        call = ops.recordings_start(self.sandbox_id, label=label, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def stop(
+        self,
+        recording_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> DesktopRecording:
+        """Stop a recording. Behind the ``desktop-recordings`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            recording_id: The recording id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The stopped recording, with its ``duration_seconds`` and ``size_bytes``.
+        """
+        call = ops.recordings_stop(self.sandbox_id, recording_id, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def delete(
+        self,
+        recording_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Delete a recording's file. Behind the ``desktop-recordings`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            recording_id: The recording id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+        """
+        call = ops.recordings_delete(self.sandbox_id, recording_id, timeout=timeout)
+        await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def download(
+        self,
+        recording_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> bytes:
+        """Read a stopped recording's video into memory. Behind the
+        ``desktop-recordings`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            recording_id: The recording id.
+            timeout: Seconds for this call (600 by default for a file transfer).
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The MP4 video's bytes.
+
+        Raises:
+            ResponseTooLargeError: the video is larger than the client's
+                ``max_download_bytes``. Use ``download_to``.
+        """
+        call = ops.recordings_download(self.sandbox_id, recording_id, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def download_to(
+        self,
+        recording_id: str,
+        destination: Any,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> int:
+        """Write a stopped recording's video to a binary file object, chunk
+        by chunk. Behind the ``desktop-recordings`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            recording_id: The recording id.
+            destination: A binary file object with ``write``, such as ``open(name, "wb")``.
+            timeout: Seconds for the connection and each read, in place of the
+                client's ``timeout``. It does not bound the whole download.
+            max_retries: Retries for this call, in place of the client's.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The number of bytes written.
+
+        Raises:
+            ResponseTooLargeError: the video is larger than ``max_download_bytes``.
+                What was read so far has been written.
+            MeadowError: ``destination`` raised, or took no bytes.
+        """
+        call = ops.recordings_download(self.sandbox_id, recording_id, timeout=timeout, stream=True)
+        return await _download_to(self._client, call, destination, max_retries, extra_headers)
+
+
+class AsyncSidecars(_AsyncSandboxGroup):
+    """The sidecars a sandbox declared at create (Modal):
+    ``sandbox.sidecars``, or ``client.sandboxes.sidecars(sandbox_id)`` when
+    you hold only the id.
+
+    ``declared`` is what the sandbox declared at create (``sidecars`` and
+    ``proxy_traffic_via_sidecar``), or ``UNSET``. Every call is behind the
+    ``modal-sidecars`` flag, which may be off for your account: then it
+    raises ``FeatureDisabledError``.
+
+    Example::
+
+        result = await sandbox.sidecars.exec("relay", ["cat", "/etc/hostname"])
+        print(result.exit_code)
+    """
+
+    def __init__(self, client: AsyncMeadow, sandbox_id: str, declared: SandboxSidecars | Unset = UNSET) -> None:
+        super().__init__(client, sandbox_id)
+        self.declared = declared
+
+    async def list(
+        self,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> SandboxSidecarList:
+        """List the declared sidecars with their state. Behind the ``modal-sidecars`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            ``data``, each sidecar and its ``state``, and ``relay``.
+
+        Raises:
+            NotFoundError: the sandbox has no sidecars.
+        """
+        call = ops.sidecars_list(self.sandbox_id, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def start(
+        self,
+        name: str,
+        image: str,
+        *,
+        command: Sequence[str] | None = None,
+        hold: Mapping[str, Any] | None = None,
+        network: Mapping[str, Any] | None = None,
+        provider_secrets: Sequence[str] | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> SandboxSidecar:
+        """Start a declared sidecar again after it ended. It may ask for no
+        more than its declaration. Behind the ``modal-sidecars`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            name: The sidecar's declared name.
+            image: The declared image.
+            command: The command it runs, as a list. Left out, the image's own.
+            hold: ``cpu`` and ``memory_mb``, no more than declared.
+            network: ``block_all``, ``allow_domains`` and ``allow_cidrs``,
+                no broader than declared.
+            provider_secrets: Names of declared Modal Secrets to add to its environment.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The sidecar.
+
+        Raises:
+            ConflictError: a sidecar of that name is running.
+        """
+        body = {
+            "name": name,
+            "image": image,
+            "command": _command_list(command) if command is not None else None,
+            "hold": _dict(hold),
+            "network": _dict(network),
+            "provider_secrets": _list(provider_secrets),
+        }
+        call = ops.sidecars_start(self.sandbox_id, body=body, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def get(
+        self,
+        name: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> SandboxSidecar:
+        """Get one declared sidecar and its state. Behind the ``modal-sidecars`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            name: The sidecar's name.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The sidecar: ``running``, ``terminated`` (with ``exit_code``) or ``not_started``.
+        """
+        call = ops.sidecars_get(self.sandbox_id, name, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def terminate(
+        self,
+        name: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Stop one sidecar. ``start`` can run it again. Behind the ``modal-sidecars`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            name: The sidecar's name.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Raises:
+            ConflictError: the sidecar is not running.
+        """
+        call = ops.sidecars_terminate(self.sandbox_id, name, timeout=timeout)
+        await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def exec(
+        self,
+        name: str,
+        command: Sequence[str],
+        *,
+        timeout_seconds: int | None = None,
+        workdir: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> SandboxSidecarExecResult:
+        """Run a command in one sidecar and wait for it to end. Behind the
+        ``modal-sidecars`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            name: The sidecar's name.
+            command: The command, as a list such as ``["ls", "-l"]``.
+            timeout_seconds: The longest it may run, from 1 to 600 (60 by
+                default). A command stopped at its timeout exits with 124.
+            workdir: The absolute working directory.
+            timeout: Seconds for this call. Left out, the longest the server
+                holds the call plus 30 seconds. None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            ``exit_code``, and at most 1 MiB each of ``stdout`` and ``stderr``.
+        """
+        body = {"command": _command_list(command), "timeout_seconds": timeout_seconds, "workdir": workdir}
+        call = ops.sidecars_exec(self.sandbox_id, name, body=body, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def read_file(
+        self,
+        name: str,
+        path: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> bytes:
+        """Read a file of one sidecar, at most 16 MiB. Behind the ``modal-sidecars`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            name: The sidecar's name.
+            path: The absolute path in the sidecar.
+            timeout: Seconds for this call (600 by default for a file transfer).
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The file's bytes.
+        """
+        call = ops.sidecars_read_file(self.sandbox_id, name, path=path, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def write_file(
+        self,
+        name: str,
+        path: str,
+        data: bytes | str | Any,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Write a file in one sidecar, replacing what is there. At most 16 MiB.
+        Behind the ``modal-sidecars`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            name: The sidecar's name.
+            path: The absolute path in the sidecar.
+            data: Bytes, text (sent as UTF-8) or a binary file object.
+            timeout: Seconds for this call (600 by default for a file transfer).
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+        """
+        call = ops.sidecars_write_file(self.sandbox_id, name, path=path, data=data, timeout=timeout)
+        await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+
+def _command_list(command: Sequence[str]) -> list[str]:
+    """A command given as a list. A plain string is refused, since it would
+    be sent as a list of its characters."""
+    if isinstance(command, str):
+        raise MeadowError("command must be a list of strings, such as ['ls', '-l']")
+    return list(command)
+
+
+class AsyncSandboxMounts(_AsyncSandboxGroup):
+    """Mounts made in a running sandbox (Modal): ``sandbox.mounts``, or
+    ``client.sandboxes.mounts(sandbox_id)`` when you hold only the id.
+
+    Both calls are behind the ``modal-runtime-mount`` flag, which may be off
+    for your account: then they raise ``FeatureDisabledError``.
+
+    Example::
+
+        await sandbox.mounts.add("/mnt/data", snapshot_id=snapshot.id)
+        await sandbox.mounts.remove("/mnt/data")
+    """
+
+    async def add(
+        self,
+        path: str,
+        *,
+        snapshot_id: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Mount a directory snapshot, or an empty folder, at ``path``. Writes
+        stay in this sandbox. Behind the ``modal-runtime-mount`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            path: Where to mount: an absolute path, not ``/`` and not under a
+                system directory such as ``/etc``.
+            snapshot_id: A ``ready`` directory snapshot on the sandbox's
+                provider key. Left out, an empty folder.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+        """
+        call = ops.mounts_add(self.sandbox_id, path=path, snapshot_id=snapshot_id, timeout=timeout)
+        await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def remove(
+        self,
+        path: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Remove the mount at ``path``. What was written under it is lost.
+        Behind the ``modal-runtime-mount`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            path: The mounted folder.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+        """
+        call = ops.mounts_remove(self.sandbox_id, path=path, timeout=timeout)
+        await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+
+class AsyncSandboxLogs(_AsyncSandboxGroup):
+    """The provider's log of a sandbox: ``sandbox.logs``, or
+    ``client.sandboxes.logs(sandbox_id)`` when you hold only the id.
+
+    Behind the ``sandbox-logs`` flag, and ``stream``, ``level``, ``search``,
+    ``direction`` and ``tail`` behind ``sandbox-logs-extended``. A flag may
+    be off for your account: then the call raises ``FeatureDisabledError``.
+    A line can hold anything the sandbox printed, so a line's repr hides
+    its ``message``.
+
+    Example::
+
+        async for line in await sandbox.logs.list():
+            print(line.timestamp, line.message)
+    """
+
+    async def list(
+        self,
+        *,
+        limit: int | None = None,
+        cursor: str | None = None,
+        stream: str | None = None,
+        level: str | None = None,
+        search: str | None = None,
+        direction: str | None = None,
+        tail: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> AsyncCursorPage[SandboxLogEntry]:
+        """Read one page of the log, oldest first. Iterating the page reads
+        the pages after it. Behind the ``sandbox-logs`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            limit: The most lines on a page, from 1 to 1000 (100 by default).
+            cursor: The ``next_cursor`` of an earlier page.
+            stream: Only ``stdout``, ``stderr`` or ``system`` lines.
+            level: The lowest level, such as ``warn`` (E2B).
+            search: Only lines with this text.
+            direction: ``forward`` (oldest first) or ``backward``.
+            tail: Start at the last ``limit`` lines. Not with ``cursor``.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            A page of log lines. ``next_cursor`` reads on from the last line,
+            now or later.
+        """
+        query = {
+            "limit": limit,
+            "cursor": cursor,
+            "stream": stream,
+            "level": level,
+            "search": search,
+            "direction": direction,
+            "tail": tail,
+        }
+
+        async def fetch(next_cursor: str) -> AsyncCursorPage[SandboxLogEntry]:
+            return await self.list(
+                limit=limit,
+                cursor=next_cursor,
+                stream=stream,
+                level=level,
+                search=search,
+                direction=direction,
+                timeout=timeout,
+                max_retries=max_retries,
+                extra_headers=extra_headers,
+            )
+
+        call = ops.logs_list(self.sandbox_id, query=query, timeout=timeout)
+        result = await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+        return _page(result, fetch, _unchanged)
+
+
+class AsyncMetrics(_AsyncSandboxGroup):
+    """A sandbox's CPU, memory and disk use: ``sandbox.metrics``, or
+    ``client.sandboxes.metrics(sandbox_id)`` when you hold only the id.
+
+    Behind the ``sandbox-metrics`` flag, and ``start`` and ``end`` behind
+    ``sandbox-metrics-extended``. A flag may be off for your account: then
+    the call raises ``FeatureDisabledError``.
+
+    Example::
+
+        metrics = await sandbox.metrics.get()
+        print(metrics.cpu, metrics.memory)
+    """
+
+    async def get(
+        self,
+        *,
+        start: str | datetime.datetime | None = None,
+        end: str | datetime.datetime | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> SandboxMetrics:
+        """Read one sample of the sandbox's use. Behind the ``sandbox-metrics`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+        A figure Meadow cannot work out is None.
+
+        Args:
+            start: The start of a time range (E2B), a datetime or an ISO 8601 string.
+            end: The end of that range.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            ``cpu``, ``memory`` and ``disk``, and ``source``: ``provider`` or ``guest``.
+        """
+        call = ops.metrics_get(self.sandbox_id, start=_iso_time(start), end=_iso_time(end), timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+
 class _AsyncResource:
     """The base of every resource group: it holds the client the group sends through."""
 
@@ -3071,6 +4415,11 @@ class AsyncSandboxes(_AsyncResource):
         labels: Mapping[str, str] | None = None,
         registry_auth: Mapping[str, Any] | None = None,
         webhook_url: str | None = None,
+        private_network_id: str | None = None,
+        egress_secrets: Sequence[str] | None = None,
+        sidecars: Sequence[Mapping[str, Any]] | None = None,
+        proxy_traffic_via_sidecar: Mapping[str, str] | None = None,
+        snapshot_mounts: Sequence[Mapping[str, Any]] | None = None,
         wait: bool = False,
         wait_timeout_seconds: int | None = None,
         idempotency_key: str | None = None,
@@ -3150,6 +4499,17 @@ class AsyncSandboxes(_AsyncResource):
             registry_auth: ``{"username": ..., "password": ...}`` for a private ``image``.
             webhook_url: Where to send this sandbox's status events, in place of
                 the project's.
+            private_network_id: A network from ``client.networks.create`` to
+                join. Behind the ``sandbox-private-network`` flag.
+            egress_secrets: Names of egress secrets (``client.egress_secrets``) the
+                provider adds to the sandbox's outbound HTTPS requests.
+            sidecars: Up to 8 containers to run beside the main one (Modal), each
+                with ``name`` and ``image``. Behind the ``modal-sidecars`` flag.
+            proxy_traffic_via_sidecar: Send the main container's outbound TCP/443
+                traffic through one sidecar, which then sees every such connection:
+                ``{"sidecar": "relay", "consent": "route_outbound_tcp_443_via:relay"}``.
+            snapshot_mounts: Directory snapshots to mount, at most 8, each with
+                ``snapshot_id`` and ``path``.
             wait: Hold the call until the sandbox is ``running`` or ``failed``.
                 Without it the sandbox comes back ``creating``: call
                 ``wait_running`` before you use it.
@@ -3210,6 +4570,11 @@ class AsyncSandboxes(_AsyncResource):
             os=os,
             volumes=volumes,
             reservation=reservation,
+            private_network_id=private_network_id,
+            egress_secrets=egress_secrets,
+            sidecars=sidecars,
+            proxy_traffic_via_sidecar=proxy_traffic_via_sidecar,
+            snapshot_mounts=snapshot_mounts,
         )
         call = ops.sandboxes_create(
             body=body,
@@ -3893,6 +5258,9 @@ class AsyncSandboxes(_AsyncResource):
         user: str | None = None,
         timeout_seconds: int | None = None,
         stdin: bool | None = None,
+        tty: bool | None = None,
+        cols: int | None = None,
+        rows: int | None = None,
         idempotency_key: str | None = None,
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
@@ -3914,6 +5282,10 @@ class AsyncSandboxes(_AsyncResource):
             timeout_seconds: Kill the command after this many seconds. Left out,
                 it runs until it exits, is killed, or the sandbox ends.
             stdin: Keep the command's stdin open for ``write_stdin``.
+            tty: Run the command in a terminal, so ``attach_exec`` can attach to
+                it. Behind the ``sandbox-pty`` flag, which may be off for your account.
+            cols: The terminal's width, with ``tty``.
+            rows: The terminal's height, with ``tty``.
             idempotency_key: The ``Idempotency-Key`` to send. Left out, the client
                 makes one, so a retry cannot start the command twice. With a
                 session token none is made.
@@ -3933,6 +5305,9 @@ class AsyncSandboxes(_AsyncResource):
             "user": user,
             "timeout_seconds": timeout_seconds,
             "stdin": stdin,
+            "tty": tty,
+            "cols": cols,
+            "rows": rows,
             "background": True,
         }
         call = ops.sandboxes_exec(sandbox_id, body=body, idempotency_key=idempotency_key, timeout=timeout)
@@ -4545,6 +5920,7 @@ class AsyncSandboxes(_AsyncResource):
         self,
         sandbox_id: str,
         *,
+        ttl_seconds: int | None = None,
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
@@ -4553,6 +5929,10 @@ class AsyncSandboxes(_AsyncResource):
 
         Args:
             sandbox_id: The sandbox id.
+            ttl_seconds: How long the credential lasts, from 60 to 86400. Behind
+                the ``sandbox-ssh-providers`` flag, which may be off for your
+                account: then it raises ``FeatureDisabledError``. Left out, no
+                body is sent and the provider's default applies.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
             max_retries: Retries for this call, in place of the client's ``max_retries``.
@@ -4569,7 +5949,9 @@ class AsyncSandboxes(_AsyncResource):
                 (``ssh_not_enabled``), or does not exist.
         """
         return await self._client._run(
-            ops.sandboxes_create_ssh(sandbox_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
+            ops.sandboxes_create_ssh(sandbox_id, ttl_seconds=ttl_seconds, timeout=timeout),
+            max_retries=max_retries,
+            extra_headers=extra_headers,
         )
 
     async def revoke_ssh_access(
@@ -4708,6 +6090,265 @@ class AsyncSandboxes(_AsyncResource):
         return await self.files(sandbox_id).download_to(
             path, destination, archive=archive, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
         )
+
+    async def recover(
+        self,
+        sandbox_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> AsyncSandbox:
+        """Ask the provider to recover a running sandbox from an error state
+        (Daytona Linux). A healthy sandbox is returned unchanged. Behind the
+        ``sandbox-recover`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            sandbox_id: The sandbox id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The sandbox.
+
+        Raises:
+            BadRequestError: the provider cannot recover it (code ``unsupported``).
+        """
+        call = ops.sandboxes_recover(sandbox_id, timeout=timeout)
+        return AsyncSandbox(
+            self._client, await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+        )
+
+    async def fork(
+        self,
+        sandbox_id: str,
+        *,
+        count: int = 1,
+        name: str | None = None,
+        labels: Mapping[str, str] | None = None,
+        volumes: Sequence[Mapping[str, Any]] | None = None,
+        resources: Mapping[str, Any] | None = None,
+        wait: bool = False,
+        wait_timeout_seconds: int | None = None,
+        idempotency_key: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> builtins.list[AsyncSandbox]:
+        """Copy a running sandbox into ``count`` new sandboxes. The source keeps
+        running. Only a provider with the ``fork`` capability forks: Modal
+        copies the files, E2B also the memory. Behind the ``sandbox-fork`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            sandbox_id: The sandbox to copy.
+            count: How many forks, from 1 to 20.
+            name: The name of every fork.
+            labels: Labels added to the source's on every fork.
+            volumes: Volumes to mount on every fork, as on ``create``. The
+                source's are not mounted unless named here.
+            resources: The size of every fork, in place of the source's (Boat only).
+            wait: Hold the call until every fork is ``running`` or ``failed``.
+            wait_timeout_seconds: The longest the server holds a ``wait`` call
+                (300 by default, at most 900).
+            idempotency_key: The ``Idempotency-Key`` to send. Left out, the
+                client makes one. With a session token none is made.
+            timeout: Seconds for this call. Left out, the longest the server
+                holds the call plus 30 seconds. None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            A sandbox handle for each fork, in order.
+
+        Raises:
+            SandboxFailedError: a fork failed or was not made. It lists the
+                forks that did start in ``started_sandbox_ids``.
+            BadRequestError: the provider cannot fork (code ``unsupported``).
+        """
+        body = {
+            "count": count,
+            "name": name,
+            "labels": _dict(labels),
+            "volumes": [dict(v) for v in volumes] if volumes is not None else None,
+            "resources": _dict(resources),
+        }
+        call = ops.sandboxes_fork(
+            sandbox_id,
+            body=body,
+            wait=wait,
+            wait_timeout_seconds=wait_timeout_seconds,
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+        )
+        batch = await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+        sent = ops.request_values(call)
+        return [AsyncSandbox(self._client, data, sent) for data in _check_batch(self._client, batch, sent)]
+
+    async def attach_exec(
+        self,
+        sandbox_id: str,
+        exec_id: str,
+        *,
+        mode: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> ExecAttach:
+        """Get a single-use ticket to attach to the terminal of a command
+        started with ``tty=True``. Behind the ``sandbox-pty`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+        Open a WebSocket to ``websocket_url`` and send ``ticket`` as
+        the first text message, within 5 seconds. The ticket works once and
+        dies after 60 seconds unused. Do not log it.
+
+        Args:
+            sandbox_id: The sandbox id.
+            exec_id: The command id from ``exec_background(..., tty=True)``.
+            mode: ``write`` (the server's default) to type and resize, or ``read`` to only watch.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            ``websocket_url``, ``ticket``, ``ticket_expires_at`` and ``expires_at``.
+        """
+        call = ops.sandboxes_attach_exec(sandbox_id, exec_id, mode=mode, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def create_mcp_token(
+        self,
+        sandbox_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> MCPGatewayToken:
+        """The URL and bearer token of the MCP gateway of a sandbox created
+        with ``provider.options.e2b.mcp``. Behind the ``e2b-mcp-gateway`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+        Anyone with the URL and token can call the sandbox's MCP
+        servers until it ends: do not log them. The repr hides both.
+
+        Args:
+            sandbox_id: The sandbox id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            ``url``, ``token`` and ``mcp_servers``.
+        """
+        call = ops.sandboxes_create_mcp_token(sandbox_id, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def reload_volumes(
+        self,
+        sandbox_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Reload every volume mounted in a running sandbox, so commits from
+        other sandboxes show (Modal). A mounted volume can look empty during
+        the reload. Behind the ``volume-reload`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            sandbox_id: The sandbox id.
+            timeout: Seconds for this call (85 by default: the server holds it up to 55).
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Raises:
+            ConflictError: a file on a mounted volume is open.
+        """
+        call = ops.sandboxes_reload_volumes(sandbox_id, timeout=timeout)
+        await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def code(self, sandbox_id: str) -> AsyncSandboxCode:
+        """The code calls of a sandbox you hold only the id of; the same as
+        ``sandbox.code``. Sends nothing.
+
+        Args:
+            sandbox_id: The sandbox id.
+
+        Returns:
+            The sandbox's code calls.
+        """
+        return AsyncSandboxCode(self._client, sandbox_id)
+
+    def desktop(self, sandbox_id: str) -> AsyncSandboxDesktop:
+        """The desktop calls of a sandbox you hold only the id of; the same as
+        ``sandbox.desktop``. Sends nothing.
+
+        Args:
+            sandbox_id: The sandbox id.
+
+        Returns:
+            The sandbox's desktop calls.
+        """
+        return AsyncSandboxDesktop(self._client, sandbox_id)
+
+    def sidecars(self, sandbox_id: str) -> AsyncSidecars:
+        """The sidecar calls of a sandbox you hold only the id of; the same as
+        ``sandbox.sidecars``, with no ``declared``. Sends nothing.
+
+        Args:
+            sandbox_id: The sandbox id.
+
+        Returns:
+            The sandbox's sidecar calls.
+        """
+        return AsyncSidecars(self._client, sandbox_id)
+
+    def mounts(self, sandbox_id: str) -> AsyncSandboxMounts:
+        """The mount calls of a sandbox you hold only the id of; the same as
+        ``sandbox.mounts``. Sends nothing.
+
+        Args:
+            sandbox_id: The sandbox id.
+
+        Returns:
+            The sandbox's mount calls.
+        """
+        return AsyncSandboxMounts(self._client, sandbox_id)
+
+    def logs(self, sandbox_id: str) -> AsyncSandboxLogs:
+        """The log of a sandbox you hold only the id of; the same as
+        ``sandbox.logs``. Sends nothing.
+
+        Args:
+            sandbox_id: The sandbox id.
+
+        Returns:
+            The sandbox's log calls.
+        """
+        return AsyncSandboxLogs(self._client, sandbox_id)
+
+    def metrics(self, sandbox_id: str) -> AsyncMetrics:
+        """The metrics of a sandbox you hold only the id of; the same as
+        ``sandbox.metrics``. Sends nothing.
+
+        Args:
+            sandbox_id: The sandbox id.
+
+        Returns:
+            The sandbox's metrics calls.
+        """
+        return AsyncMetrics(self._client, sandbox_id)
 
     def files(self, sandbox_id: str) -> AsyncSandboxFiles:
         """The files of a sandbox you hold only the id of; the same as
@@ -5100,6 +6741,42 @@ class AsyncVolumes(_AsyncResource):
             ops.volumes_delete(volume_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
 
+    async def fork(
+        self,
+        volume_id: str,
+        *,
+        name: str,
+        idempotency_key: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Volume:
+        """Copy a ``ready`` Vercel volume into a new volume. Behind the
+        ``sandbox-volume-advanced`` and ``volumes-vercel`` flags.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+        The fork is a second drive that Vercel stores and bills on
+        your Vercel account.
+
+        Args:
+            volume_id: The volume to copy.
+            name: The new volume's name, unique in the project.
+            idempotency_key: The ``Idempotency-Key`` to send. Left out, the
+                client makes one. With a session token none is made.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The new volume, ``ready``.
+
+        Raises:
+            ConflictError: the volume is not ready, cannot be forked, or the name is in use.
+        """
+        call = ops.volumes_fork(volume_id, name=name, idempotency_key=idempotency_key, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
 
 class AsyncProviders(_AsyncResource):
     """The sandbox providers, what each can run, and whether your project has a
@@ -5157,6 +6834,42 @@ class AsyncProviders(_AsyncResource):
         return await self._client._run(
             ops.providers_get(provider, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
+
+    async def get_account(
+        self,
+        provider: str,
+        *,
+        region: str | None = None,
+        start: str | datetime.datetime | None = None,
+        end: str | datetime.datetime | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> ProviderAccountFacts:
+        """Read facts about the provider account behind the project's stored
+        key, without making a sandbox: Blaxel features, regions and egress
+        IPs, E2B team metrics, or a DeepSeek balance. Behind the
+        ``provider-account-facts`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            provider: The provider, such as ``blaxel``, ``e2b`` or ``deepseek``.
+            region: Only this region (Blaxel).
+            start: The start of the team metrics range (E2B), a datetime or an ISO 8601 string.
+            end: The end of that range.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The facts the provider gives.
+        """
+        call = ops.providers_get_account(
+            provider, region=region, start=_iso_time(start), end=_iso_time(end), timeout=timeout
+        )
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
 
 
 class AsyncAgentCredentials(_AsyncResource):
@@ -5479,6 +7192,39 @@ class AsyncImages(_AsyncResource):
         return await self._client._run(
             ops.images_create_build_context(data, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
+
+    async def get_build_logs(
+        self,
+        image_id: str,
+        provider: str,
+        *,
+        limit: int | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> ImageBuildLogList:
+        """Read the provider's build log of one build of an image, oldest
+        first (Daytona, Modal and E2B). Needs an API key, not a session.
+        Behind the ``image-build-logs`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+        A line can hold anything the Dockerfile printed, so a line's
+        repr hides its ``message``.
+
+        Args:
+            image_id: The image id.
+            provider: The provider of the build, such as ``modal``.
+            limit: The most lines, from 1 to 2000 (500 by default).
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            ``data``, the lines, and ``truncated``.
+        """
+        call = ops.images_get_build_logs(image_id, provider, limit=limit, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
 
 
 class AsyncProjects(_AsyncResource):
@@ -5812,6 +7558,8 @@ class AsyncKeys(_AsyncResource):
         limit_reset: str | None = None,
         default_output_cap: int | None = None,
         max_egress_gb: float | None = None,
+        tool_hold: str | None = None,
+        spend_headers: bool | None = None,
         idempotency_key: str | None = None,
         extra_body: Mapping[str, Any] | None = None,
         timeout: Timeout = NOT_GIVEN,
@@ -5838,7 +7586,10 @@ class AsyncKeys(_AsyncResource):
             max_tokens: The most model tokens, input plus output, per period.
             limit: The most US dollars the key may spend per period.
             limit_action: What happens to running sandboxes when ``limit`` is
-                spent. ``stop_sandboxes`` deletes them; left out, they keep running.
+                spent. ``stop_sandboxes`` deletes them; ``pause_sandboxes`` pauses
+                sandboxes whose provider supports native pause (setting a 72-hour
+                ``paused_delete_at`` deadline) and deletes the rest; left out,
+                they keep running.
             max_sandboxes: The most sandboxes alive at once, counting those of
                 every key minted from this one.
             limit_reset: ``daily``, ``weekly`` or ``monthly``: when the counters go
@@ -5849,6 +7600,11 @@ class AsyncKeys(_AsyncResource):
             max_egress_gb: The most GB a sandbox of this key may send out.
                 Meadow enforces it once the account's ``sandbox-egress-cap``
                 feature is on.
+            tool_hold: How a dollar ``limit`` holds for server tools on model
+                calls: ``strict`` (the default) or ``estimated``.
+            spend_headers: When True, served model responses made with this key
+                include its spend-visibility headers whenever spend tracking is
+                active. Off by default and not inherited by minted keys.
             idempotency_key: The ``Idempotency-Key`` to send. Left out, the client
                 makes one. With a session token none is made.
             extra_body: Fields to add to the JSON body.
@@ -5882,6 +7638,8 @@ class AsyncKeys(_AsyncResource):
             limit_reset=limit_reset,
             default_output_cap=default_output_cap,
             max_egress_gb=max_egress_gb,
+            tool_hold=tool_hold,
+            spend_headers=spend_headers,
         )
         call = ops.keys_create(body={**body, **(extra_body or {})}, idempotency_key=idempotency_key, timeout=timeout)
         return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
@@ -5893,6 +7651,7 @@ class AsyncKeys(_AsyncResource):
         cursor: str | None = None,
         include_revoked: bool | None = None,
         include_expired: bool | None = None,
+        source: str | None = None,
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
@@ -5905,6 +7664,8 @@ class AsyncKeys(_AsyncResource):
             cursor: The ``next_cursor`` of the previous page.
             include_revoked: Include revoked keys.
             include_expired: Include expired keys.
+            source: Return only keys with this source (``api`` or ``playground``).
+                Left out, returns both.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
             max_retries: Retries for this call, in place of the client's ``max_retries``.
@@ -5921,6 +7682,7 @@ class AsyncKeys(_AsyncResource):
                 cursor=next_cursor,
                 include_revoked=include_revoked,
                 include_expired=include_expired,
+                source=source,
                 timeout=timeout,
                 max_retries=max_retries,
                 extra_headers=extra_headers,
@@ -5931,6 +7693,7 @@ class AsyncKeys(_AsyncResource):
             cursor=cursor,
             include_revoked=include_revoked,
             include_expired=include_expired,
+            source=source,
             timeout=timeout,
         )
         return _page(
@@ -6002,6 +7765,8 @@ class AsyncKeys(_AsyncResource):
         limit_reset: str | None | NotGiven = NOT_GIVEN,
         default_output_cap: int | None | NotGiven = NOT_GIVEN,
         max_egress_gb: float | None | NotGiven = NOT_GIVEN,
+        tool_hold: str | None = None,
+        spend_headers: bool | None = None,
         allowed_models: Sequence[str] | None | NotGiven = NOT_GIVEN,
         allowed_providers: Sequence[str] | None | NotGiven = NOT_GIVEN,
         allowed_sandbox_providers: Sequence[str] | None | NotGiven = NOT_GIVEN,
@@ -6025,12 +7790,18 @@ class AsyncKeys(_AsyncResource):
             max_requests: The new request limit.
             max_tokens: The new token limit.
             limit: The new dollar limit.
-            limit_action: What happens to running sandboxes when ``limit`` is spent.
+            limit_action: What happens to running sandboxes when ``limit`` is
+                spent: ``stop_sandboxes``, ``pause_sandboxes``, or None to clear.
             max_sandboxes: The new cap on sandboxes alive at once.
             limit_reset: When the counters reset.
             default_output_cap: The new default output token limit. None sends
                 null, which removes it.
             max_egress_gb: The new egress cap in GB. None sends null, which removes it.
+            tool_hold: How a dollar ``limit`` holds for server tools on model
+                calls: ``strict`` or ``estimated``. None sends nothing.
+            spend_headers: True includes spend-visibility headers on served model
+                responses when spend tracking is active; False omits them. None
+                sends nothing.
             allowed_models: The new list of models.
             allowed_providers: The new list of model providers.
             allowed_sandbox_providers: The new list of sandbox providers.
@@ -6049,7 +7820,7 @@ class AsyncKeys(_AsyncResource):
             await client.keys.update(key_id, max_tokens=None)  # remove the token limit
         """
         body = {
-            **_not_none(disabled=disabled),
+            **_not_none(disabled=disabled, tool_hold=tool_hold, spend_headers=spend_headers),
             **_passed(
                 name=name,
                 max_requests=max_requests,
@@ -6636,6 +8407,72 @@ class AsyncProviderKeys(_AsyncResource):
             _unchanged,
         )
 
+    async def set_zdr(
+        self,
+        provider: str,
+        name: str,
+        *,
+        basis: str,
+        covers: Sequence[str],
+        terms_version: str,
+        program: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> ProviderKey:
+        """State that the provider account of a named key keeps no request or
+        response content for the calls in ``covers``, so the key may serve a
+        zero data retention call. It replaces any earlier statement. Behind
+        the ``zero-data-retention`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            provider: The provider.
+            name: The key's name.
+            basis: ``contract``, ``account_setting`` or ``provider_terms``.
+            covers: The calls it covers, such as ``["all"]`` or ``["messages", "claude"]``.
+            terms_version: The version of the statement you agreed to. An old
+                one raises ``BadRequestError`` (``zdr_terms_outdated``) naming the current one.
+            program: The provider program, such as ``legacy_zdr``.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The provider key.
+        """
+        body = {"basis": basis, "covers": list(covers), "terms_version": terms_version, "program": program}
+        call = ops.provider_keys_set_zdr(provider, name, body=body, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def delete_zdr(
+        self,
+        provider: str,
+        name: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Remove a named key's zero data retention statement. Only a signed-in
+        owner may: a key gets ``PermissionDeniedError``. Behind the
+        ``zero-data-retention`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            provider: The provider.
+            name: The key's name.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+        """
+        call = ops.provider_keys_delete_zdr(provider, name, timeout=timeout)
+        await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
 
 class AsyncUsage(_AsyncResource):
     """Usage records, totals, single model calls, list prices and retention: ``client.usage``."""
@@ -6701,6 +8538,7 @@ class AsyncUsage(_AsyncResource):
         key_id: str | None = None,
         provider: str | None = None,
         model: str | None = None,
+        outcome: str | None = None,
         status: str | None = None,
         fell_back: bool | None = None,
         request_id: str | None = None,
@@ -6720,6 +8558,9 @@ class AsyncUsage(_AsyncResource):
             key_id: Only this key.
             provider: Only this provider.
             model: Only this model.
+            outcome: Only records with this outcome: ``succeeded``, ``failed``,
+                ``cut_by_limit``, ``cut_by_meadow`` or ``cancelled_by_client``.
+                Leave out ``status`` when you send this.
             status: ``served`` or ``failed``.
             fell_back: Only calls that fell back to another provider (True), or
                 only calls that did not (False).
@@ -6740,6 +8581,7 @@ class AsyncUsage(_AsyncResource):
             "key_id": key_id,
             "provider": provider,
             "model": model,
+            "outcome": outcome,
             "status": status,
             "fell_back": fell_back,
             "request_id": request_id,
@@ -7572,3 +9414,580 @@ __all__ = [
     "AsyncAccessRequests",
     "DEFAULT_BASE_URL",
 ]
+
+
+class AsyncNetworks(_AsyncResource):
+    """Private networks for the sandboxes of a project: ``client.networks``.
+    A sandbox joins one at create with ``private_network_id``.
+
+    Behind the ``sandbox-private-network`` flag, which may be off for your
+    account: then each call raises ``FeatureDisabledError``.
+
+    Example::
+
+        network = await client.networks.create(name="mesh", provider="daytona")
+        sandbox = await client.sandboxes.create(private_network_id=network.id)
+    """
+
+    async def create(
+        self,
+        *,
+        name: str,
+        provider: str,
+        provider_key_id: str | None = None,
+        accept_provider_wide_mesh: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> SandboxNetwork:
+        """Make a private network on one provider and provider key. Behind the
+        ``sandbox-private-network`` flag.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            name: A name, unique in the project.
+            provider: ``modal``, ``daytona`` or ``primeintellect``.
+            provider_key_id: The project's stored provider key every member uses.
+                Left out, the provider's first usable key.
+            accept_provider_wide_mesh: Must be True for ``modal``: every I6PN
+                sandbox in the Modal workspace and region can reach the members.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The network.
+
+        Raises:
+            ConflictError: the name is in use, or the project has 20 networks.
+        """
+        body = {
+            "name": name,
+            "provider": provider,
+            "provider_key_id": provider_key_id,
+            "accept_provider_wide_mesh": accept_provider_wide_mesh,
+        }
+        call = ops.networks_create(body=body, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def list(
+        self,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> AsyncCursorPage[SandboxNetwork]:
+        """List the project's networks, newest first, with their live members.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            One page with every network.
+        """
+        result = await self._client._run(
+            ops.networks_list(timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
+        )
+        return _page(result, None, _unchanged)
+
+    async def get(
+        self,
+        network_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> SandboxNetwork:
+        """Get a network with its live members.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            network_id: The network id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The network.
+        """
+        call = ops.networks_get(network_id, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def delete(
+        self,
+        network_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Delete a network.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            network_id: The network id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Raises:
+            ConflictError: the network has a live member. Delete its sandboxes first.
+        """
+        call = ops.networks_delete(network_id, timeout=timeout)
+        await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+
+class AsyncEgressSecrets(_AsyncResource):
+    """Secrets the provider adds to a sandbox's outbound HTTPS requests:
+    ``client.egress_secrets``. Needs the ``admin`` scope.
+
+    Meadow never returns a value: ``list`` and ``set`` return the name, the
+    header or JSON field, and the hosts. A sandbox names a secret at create
+    with ``egress_secrets``.
+
+    Example::
+
+        await client.egress_secrets.set(
+            "github", "Bearer ghp_example", header="Authorization", hosts=["api.github.com"]
+        )
+    """
+
+    async def list(
+        self,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> AsyncCursorPage[EgressSecret]:
+        """List the project's egress secrets by name, without their values.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            One page with every secret.
+        """
+        result = await self._client._run(
+            ops.egress_secrets_list(timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
+        )
+        return _page(result, None, _unchanged)
+
+    async def set(
+        self,
+        name: str,
+        value: str,
+        *,
+        hosts: Sequence[str],
+        header: str | None = None,
+        json_field: str | None = None,
+        keys_may_use: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> EgressSecret:
+        """Store a secret, in place of any with this name. Give exactly one of
+        ``header`` and ``json_field``. ``json_field`` is behind the
+        ``blaxel-egress-json`` flag, which may be off for your account.
+
+        The value is never returned, and never appears in an error or a repr.
+
+        Args:
+            name: 1 to 64 lowercase letters, digits, ``_`` and ``-``.
+            value: The whole header value, such as ``Bearer <token>``.
+            hosts: 1 to 10 exact host names, such as ``api.github.com``.
+            header: The HTTP header the provider sets, such as ``Authorization``.
+            json_field: A top-level JSON body field Blaxel's proxy sets.
+            keys_may_use: Let an API key with the ``egress_secrets`` scope name
+                it in a create (false by default).
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The stored secret, without its value.
+        """
+        body = {
+            "value": value,
+            "hosts": list(hosts),
+            "header": header,
+            "json_field": json_field,
+            "keys_may_use": keys_may_use,
+        }
+        call = ops.egress_secrets_set(name, body=body, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def delete(
+        self,
+        name: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Delete a secret. A sandbox that already started keeps its copy until
+        it ends: revoke the value where it was issued to stop it working.
+
+        Args:
+            name: The secret's name.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+        """
+        call = ops.egress_secrets_delete(name, timeout=timeout)
+        await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+
+class AsyncMCPSecrets(_AsyncResource):
+    """Keys for third-party MCP servers in E2B's gateway: ``client.mcp_secrets``.
+    Needs the ``admin`` scope.
+
+    Behind the ``e2b-mcp-gateway`` flag, which may be off for your account:
+    then each call raises ``FeatureDisabledError``. Meadow never returns a value.
+
+    Example::
+
+        await client.mcp_secrets.set(
+            "exa", "exa_example_key", provider_key="default", server="exa", field="apiKey"
+        )
+    """
+
+    async def list(
+        self,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> AsyncCursorPage[MCPSecret]:
+        """List the project's MCP secrets by name, without their values.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            One page with every secret.
+        """
+        result = await self._client._run(
+            ops.mcp_secrets_list(timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
+        )
+        return _page(result, None, _unchanged)
+
+    async def set(
+        self,
+        name: str,
+        value: str,
+        *,
+        provider_key: str,
+        server: str,
+        field: str,
+        keys_may_use: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> MCPSecret:
+        """Store an MCP server's key, bound to one E2B provider key, one server
+        and one field, in place of any with this name.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+        The value is never returned, and never appears in an error or a repr.
+
+        Args:
+            name: 1 to 64 lowercase letters, digits, ``_`` and ``-``.
+            value: The MCP server's key.
+            provider_key: The name of a stored ``e2b`` provider key.
+            server: The MCP server's name in E2B's gateway, such as ``exa``.
+            field: The configuration field, such as ``apiKey``.
+            keys_may_use: Let an API key with the ``egress_secrets`` scope name
+                it in a create (false by default).
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The stored secret, without its value.
+        """
+        body = {
+            "value": value,
+            "provider_key": provider_key,
+            "server": server,
+            "field": field,
+            "keys_may_use": keys_may_use,
+        }
+        call = ops.mcp_secrets_set(name, body=body, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def delete(
+        self,
+        name: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Delete an MCP secret.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            name: The secret's name.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+        """
+        call = ops.mcp_secrets_delete(name, timeout=timeout)
+        await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+
+class AsyncE2BWebhooks(_AsyncResource):
+    """Receivers for E2B's sandbox lifecycle webhooks: ``client.e2b_webhooks``.
+    Needs the ``admin`` scope. A project keeps up to 5.
+
+    Example::
+
+        receiver = await client.e2b_webhooks.create()
+        print(receiver.url)  # register it at E2B with receiver.secret
+    """
+
+    async def list(
+        self,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> AsyncCursorPage[ProviderWebhook]:
+        """List the project's E2B receivers, oldest first, without their secrets.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            One page with every receiver.
+        """
+        result = await self._client._run(
+            ops.e2b_webhooks_list(timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
+        )
+        return _page(result, None, _unchanged)
+
+    async def create(
+        self,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> ProviderWebhookCreated:
+        """Make a receiver with a new signing secret. The secret is returned
+        once: store it. Register ``url`` at E2B with ``secret`` as its signature secret.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The receiver: ``id``, ``url`` and ``secret``. The repr hides the secret.
+        """
+        return await self._client._run(
+            ops.e2b_webhooks_create(timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    async def delete(
+        self,
+        webhook_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Delete a receiver. Remove the webhook at E2B too. No feature flag
+        turns this off, so a leaked secret can be removed.
+
+        Args:
+            webhook_id: The receiver id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+        """
+        call = ops.e2b_webhooks_delete(webhook_id, timeout=timeout)
+        await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+
+class AsyncProviderTemplates(_AsyncResource):
+    """The templates Meadow built for this project in the provider account,
+    and their tags: ``client.provider_templates``. E2B today.
+
+    Behind the ``e2b-template-management`` flag, which may be off for your
+    account: then each call raises ``FeatureDisabledError``.
+
+    Example::
+
+        templates = await client.provider_templates.list("e2b", meadow_only=True)
+        for template in templates.data:
+            print(template)
+    """
+
+    async def list(
+        self,
+        provider: str,
+        *,
+        meadow_only: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> ProviderTemplateList:
+        """List the templates Meadow built for this project with its provider key.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            provider: The provider, such as ``e2b``.
+            meadow_only: Only templates Meadow named (``meadow-*``).
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The templates.
+        """
+        call = ops.templates_list(provider, meadow_only=meadow_only, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def cleanup(
+        self,
+        provider: str,
+        *,
+        older_than_seconds: int | None = None,
+        keep_template_ids: Sequence[str] | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> ProviderTemplateCleanupResult:
+        """Delete ``meadow-*`` templates no image or live sandbox uses. Templates
+        you named are never deleted.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            provider: The provider, such as ``e2b``.
+            older_than_seconds: Only templates last updated at least this long ago.
+            keep_template_ids: Template ids to keep.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            ``deleted``, ``skipped`` and ``failed``.
+        """
+        body = {"older_than_seconds": older_than_seconds, "keep_template_ids": _list(keep_template_ids)}
+        call = ops.templates_cleanup(provider, body=body, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def list_tags(
+        self,
+        provider: str,
+        template: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> ProviderTemplateTagList:
+        """List a template's tags.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            provider: The provider, such as ``e2b``.
+            template: The template id or name.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The tags.
+        """
+        call = ops.templates_list_tags(provider, template=template, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def assign_tags(
+        self,
+        provider: str,
+        target: str,
+        tags: Sequence[str],
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> ProviderTemplateTagsAssignResult:
+        """Add tags to a template build.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            provider: The provider, such as ``e2b``.
+            target: ``name:tag`` or ``name:build_id``.
+            tags: The tags to add.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+
+        Returns:
+            The ``build_id`` and its ``tags``.
+        """
+        call = ops.templates_assign_tags(provider, target=target, tags=tags, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def delete_tags(
+        self,
+        provider: str,
+        template: str,
+        tags: Sequence[str],
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Remove tags from a template. Its builds stay.
+
+        This may be off for your account: then it raises ``FeatureDisabledError``.
+
+        Args:
+            provider: The provider, such as ``e2b``.
+            template: The template name.
+            tags: The tags to remove.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They cannot set ``Authorization``.
+        """
+        call = ops.templates_delete_tags(provider, template=template, tags=tags, timeout=timeout)
+        await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)

@@ -35,16 +35,16 @@ class CodeResult:
     """
 
     main: bool
-    text: str | Unset = UNSET
-    html: str | Unset = UNSET
-    markdown: str | Unset = UNSET
-    latex: str | Unset = UNSET
-    svg: str | Unset = UNSET
-    png: str | Unset = UNSET
-    jpeg: str | Unset = UNSET
-    json: Any | Unset = UNSET
-    javascript: str | Unset = UNSET
-    chart: CodeResultChart | Unset = UNSET
+    text: str | Unset = _attrs_field(default=UNSET, repr=False)
+    html: str | Unset = _attrs_field(default=UNSET, repr=False)
+    markdown: str | Unset = _attrs_field(default=UNSET, repr=False)
+    latex: str | Unset = _attrs_field(default=UNSET, repr=False)
+    svg: str | Unset = _attrs_field(default=UNSET, repr=False)
+    png: str | Unset = _attrs_field(default=UNSET, repr=False)
+    jpeg: str | Unset = _attrs_field(default=UNSET, repr=False)
+    json: Any | Unset = _attrs_field(default=UNSET, repr=False)
+    javascript: str | Unset = _attrs_field(default=UNSET, repr=False)
+    chart: CodeResultChart | Unset = _attrs_field(default=UNSET, repr=False)
     omitted: list[str] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)

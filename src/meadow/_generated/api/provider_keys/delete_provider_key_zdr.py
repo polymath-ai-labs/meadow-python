@@ -93,8 +93,8 @@ def sync_detailed(
     Behind the feature flag `zero-data-retention`. People: `owner`.
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and sandbox providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
             `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
@@ -138,8 +138,8 @@ def sync(
     Behind the feature flag `zero-data-retention`. People: `owner`.
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and sandbox providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
             `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
@@ -178,8 +178,8 @@ async def asyncio_detailed(
     Behind the feature flag `zero-data-retention`. People: `owner`.
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and sandbox providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
             `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
@@ -221,8 +221,8 @@ async def asyncio(
     Behind the feature flag `zero-data-retention`. People: `owner`.
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and sandbox providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
             `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.

@@ -113,8 +113,9 @@ def sync_detailed(
     logs can contain anything a Dockerfile printed, secrets included, so the answer says
     `Cache-Control: no-store`.
 
-    Meadow reads build logs from Daytona, Modal and E2B. Other providers return 400
-    `unsupported`. Images whose builds carried `registry_auth` return 400
+    Meadow reads build logs from Daytona, Modal and E2B. An image with no build on
+    `provider` returns 404. A build on another provider returns 400 `unsupported`. Images whose builds
+    carried `registry_auth` return 400
     `invalid_request` and no provider text, because build logs can repeat registry
     credentials.
 
@@ -174,8 +175,9 @@ def sync(
     logs can contain anything a Dockerfile printed, secrets included, so the answer says
     `Cache-Control: no-store`.
 
-    Meadow reads build logs from Daytona, Modal and E2B. Other providers return 400
-    `unsupported`. Images whose builds carried `registry_auth` return 400
+    Meadow reads build logs from Daytona, Modal and E2B. An image with no build on
+    `provider` returns 404. A build on another provider returns 400 `unsupported`. Images whose builds
+    carried `registry_auth` return 400
     `invalid_request` and no provider text, because build logs can repeat registry
     credentials.
 
@@ -230,8 +232,9 @@ async def asyncio_detailed(
     logs can contain anything a Dockerfile printed, secrets included, so the answer says
     `Cache-Control: no-store`.
 
-    Meadow reads build logs from Daytona, Modal and E2B. Other providers return 400
-    `unsupported`. Images whose builds carried `registry_auth` return 400
+    Meadow reads build logs from Daytona, Modal and E2B. An image with no build on
+    `provider` returns 404. A build on another provider returns 400 `unsupported`. Images whose builds
+    carried `registry_auth` return 400
     `invalid_request` and no provider text, because build logs can repeat registry
     credentials.
 
@@ -289,8 +292,9 @@ async def asyncio(
     logs can contain anything a Dockerfile printed, secrets included, so the answer says
     `Cache-Control: no-store`.
 
-    Meadow reads build logs from Daytona, Modal and E2B. Other providers return 400
-    `unsupported`. Images whose builds carried `registry_auth` return 400
+    Meadow reads build logs from Daytona, Modal and E2B. An image with no build on
+    `provider` returns 404. A build on another provider returns 400 `unsupported`. Images whose builds
+    carried `registry_auth` return 400
     `invalid_request` and no provider text, because build logs can repeat registry
     credentials.
 

@@ -152,10 +152,11 @@ def sync_detailed(
     to read the lines written since. A page holds at most `limit` lines and about
     1 MiB of text; a line longer than 16 KiB is cut and marked `truncated`.
 
-    Meadow reads the log on E2B and Modal, on Daytona Linux behind
-    `sandbox-logs-daytona` (entrypoint stdout and stderr), and on Blaxel behind
-    `sandbox-logs-blaxel` (per-process stdout and stderr kept in memory by the
-    sandbox API). On other providers this returns 400 `unsupported` with
+    Meadow reads the log on E2B and Modal. Reading it on Daytona Linux (entrypoint
+    stdout and stderr), on Blaxel (per-process stdout and stderr kept in memory by
+    the sandbox API) and on Prime Intellect (the sandbox's log, split into lines) is
+    off for a new account: while it is off for the sandbox's provider, this returns
+    403 `feature_disabled`. On other providers this returns 400 `unsupported` with
     `details.capability: logs`: Vercel keeps no sandbox log, and a macOS sandbox
     returns the same 400. A paused sandbox returns 409. An ended sandbox returns
     409 unless `sandbox-logs-extended` is on and the provider retains logs after
@@ -238,10 +239,11 @@ def sync(
     to read the lines written since. A page holds at most `limit` lines and about
     1 MiB of text; a line longer than 16 KiB is cut and marked `truncated`.
 
-    Meadow reads the log on E2B and Modal, on Daytona Linux behind
-    `sandbox-logs-daytona` (entrypoint stdout and stderr), and on Blaxel behind
-    `sandbox-logs-blaxel` (per-process stdout and stderr kept in memory by the
-    sandbox API). On other providers this returns 400 `unsupported` with
+    Meadow reads the log on E2B and Modal. Reading it on Daytona Linux (entrypoint
+    stdout and stderr), on Blaxel (per-process stdout and stderr kept in memory by
+    the sandbox API) and on Prime Intellect (the sandbox's log, split into lines) is
+    off for a new account: while it is off for the sandbox's provider, this returns
+    403 `feature_disabled`. On other providers this returns 400 `unsupported` with
     `details.capability: logs`: Vercel keeps no sandbox log, and a macOS sandbox
     returns the same 400. A paused sandbox returns 409. An ended sandbox returns
     409 unless `sandbox-logs-extended` is on and the provider retains logs after
@@ -319,10 +321,11 @@ async def asyncio_detailed(
     to read the lines written since. A page holds at most `limit` lines and about
     1 MiB of text; a line longer than 16 KiB is cut and marked `truncated`.
 
-    Meadow reads the log on E2B and Modal, on Daytona Linux behind
-    `sandbox-logs-daytona` (entrypoint stdout and stderr), and on Blaxel behind
-    `sandbox-logs-blaxel` (per-process stdout and stderr kept in memory by the
-    sandbox API). On other providers this returns 400 `unsupported` with
+    Meadow reads the log on E2B and Modal. Reading it on Daytona Linux (entrypoint
+    stdout and stderr), on Blaxel (per-process stdout and stderr kept in memory by
+    the sandbox API) and on Prime Intellect (the sandbox's log, split into lines) is
+    off for a new account: while it is off for the sandbox's provider, this returns
+    403 `feature_disabled`. On other providers this returns 400 `unsupported` with
     `details.capability: logs`: Vercel keeps no sandbox log, and a macOS sandbox
     returns the same 400. A paused sandbox returns 409. An ended sandbox returns
     409 unless `sandbox-logs-extended` is on and the provider retains logs after
@@ -403,10 +406,11 @@ async def asyncio(
     to read the lines written since. A page holds at most `limit` lines and about
     1 MiB of text; a line longer than 16 KiB is cut and marked `truncated`.
 
-    Meadow reads the log on E2B and Modal, on Daytona Linux behind
-    `sandbox-logs-daytona` (entrypoint stdout and stderr), and on Blaxel behind
-    `sandbox-logs-blaxel` (per-process stdout and stderr kept in memory by the
-    sandbox API). On other providers this returns 400 `unsupported` with
+    Meadow reads the log on E2B and Modal. Reading it on Daytona Linux (entrypoint
+    stdout and stderr), on Blaxel (per-process stdout and stderr kept in memory by
+    the sandbox API) and on Prime Intellect (the sandbox's log, split into lines) is
+    off for a new account: while it is off for the sandbox's provider, this returns
+    403 `feature_disabled`. On other providers this returns 400 `unsupported` with
     `details.capability: logs`: Vercel keeps no sandbox log, and a macOS sandbox
     returns the same 400. A paused sandbox returns 409. An ended sandbox returns
     409 unless `sandbox-logs-extended` is on and the provider retains logs after

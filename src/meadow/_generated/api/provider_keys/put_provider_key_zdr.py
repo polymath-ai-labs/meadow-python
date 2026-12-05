@@ -98,7 +98,7 @@ def sync_detailed(
     """Attest a key's zero data retention
 
      Stores your statement that the provider account this key belongs to keeps
-    no request or response content for the calls in `covers` (ADR 0093). It
+    no request or response content for the calls in `covers`. It
     replaces any earlier attestation of the key. Meadow keeps no request or
     response content either way; the provider's retention is set by your own
     account with that provider. A key with an attestation may serve a zero data
@@ -147,14 +147,14 @@ def sync_detailed(
     is off. Scope: `admin`. People: `owner`.
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and sandbox providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
             `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
         name (str):
         body (ProviderKeyZDRAttestationWrite): A zero data retention attestation for one provider
-            key (ADR 0093).
+            key.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -187,7 +187,7 @@ def sync(
     """Attest a key's zero data retention
 
      Stores your statement that the provider account this key belongs to keeps
-    no request or response content for the calls in `covers` (ADR 0093). It
+    no request or response content for the calls in `covers`. It
     replaces any earlier attestation of the key. Meadow keeps no request or
     response content either way; the provider's retention is set by your own
     account with that provider. A key with an attestation may serve a zero data
@@ -236,14 +236,14 @@ def sync(
     is off. Scope: `admin`. People: `owner`.
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and sandbox providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
             `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
         name (str):
         body (ProviderKeyZDRAttestationWrite): A zero data retention attestation for one provider
-            key (ADR 0093).
+            key.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -271,7 +271,7 @@ async def asyncio_detailed(
     """Attest a key's zero data retention
 
      Stores your statement that the provider account this key belongs to keeps
-    no request or response content for the calls in `covers` (ADR 0093). It
+    no request or response content for the calls in `covers`. It
     replaces any earlier attestation of the key. Meadow keeps no request or
     response content either way; the provider's retention is set by your own
     account with that provider. A key with an attestation may serve a zero data
@@ -320,14 +320,14 @@ async def asyncio_detailed(
     is off. Scope: `admin`. People: `owner`.
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and sandbox providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
             `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
         name (str):
         body (ProviderKeyZDRAttestationWrite): A zero data retention attestation for one provider
-            key (ADR 0093).
+            key.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -358,7 +358,7 @@ async def asyncio(
     """Attest a key's zero data retention
 
      Stores your statement that the provider account this key belongs to keeps
-    no request or response content for the calls in `covers` (ADR 0093). It
+    no request or response content for the calls in `covers`. It
     replaces any earlier attestation of the key. Meadow keeps no request or
     response content either way; the provider's retention is set by your own
     account with that provider. A key with an attestation may serve a zero data
@@ -407,14 +407,14 @@ async def asyncio(
     is off. Scope: `admin`. People: `owner`.
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and sandbox providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
             `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
         name (str):
         body (ProviderKeyZDRAttestationWrite): A zero data retention attestation for one provider
-            key (ADR 0093).
+            key.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

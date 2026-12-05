@@ -20,8 +20,8 @@ class AnthropicError:
     """An error in Anthropic's envelope,
     `{"type": "error", "error": {"type", "message"}, "request_id"}`. The Anthropic
     SDKs pick the error class from the HTTP status and expose `error.type` as
-    `type` and `error.details.error_code` as `error_code`. `code`, `param` and
-    `attempts` inside `error` are Meadow's additions.
+    `type` and `error.details.error_code` as `error_code`. `code`, `param`,
+    `attempts`, `hint` and `docs_url` inside `error` are Meadow's additions.
 
         Attributes:
             type_ (AnthropicErrorType):

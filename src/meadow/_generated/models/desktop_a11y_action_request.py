@@ -25,7 +25,7 @@ class DesktopA11YActionRequest:
     id: str
     type_: DesktopA11YActionRequestType
     action: str | Unset = UNSET
-    value: str | Unset = UNSET
+    value: str | Unset = _attrs_field(default=UNSET, repr=False)
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 

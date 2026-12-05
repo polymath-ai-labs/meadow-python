@@ -23,6 +23,8 @@ class AnthropicErrorErrorDetails:
         allowed (Any | Unset): For `parameter_unsupported_for_model`: the values the model takes (an array), or the
             range (an object with `min` and `max`).
         use_instead (str | Unset): For `parameter_unsupported_for_model`: the field or route to use instead.
+        reason (str | Unset): For `key_spend_tool_unbounded`: why the server tool cannot be bounded, as
+            `ModelErrorDetails.reason` lists.
     """
 
     error_code: str | Unset = UNSET
@@ -31,6 +33,7 @@ class AnthropicErrorErrorDetails:
     format_: str | Unset = UNSET
     allowed: Any | Unset = UNSET
     use_instead: str | Unset = UNSET
+    reason: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -47,6 +50,8 @@ class AnthropicErrorErrorDetails:
 
         use_instead = self.use_instead
 
+        reason = self.reason
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
@@ -62,6 +67,8 @@ class AnthropicErrorErrorDetails:
             field_dict["allowed"] = allowed
         if use_instead is not UNSET:
             field_dict["use_instead"] = use_instead
+        if reason is not UNSET:
+            field_dict["reason"] = reason
 
         return field_dict
 
@@ -80,6 +87,8 @@ class AnthropicErrorErrorDetails:
 
         use_instead = d.pop("use_instead", UNSET)
 
+        reason = d.pop("reason", UNSET)
+
         anthropic_error_error_details = cls(
             error_code=error_code,
             model=model,
@@ -87,6 +96,7 @@ class AnthropicErrorErrorDetails:
             format_=format_,
             allowed=allowed,
             use_instead=use_instead,
+            reason=reason,
         )
 
         anthropic_error_error_details.additional_properties = d

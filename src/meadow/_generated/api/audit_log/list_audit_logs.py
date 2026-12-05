@@ -106,7 +106,7 @@ def sync_detailed(
     change whose entry cannot be written is not made and returns 500. Reads and
     model or sandbox calls are not recorded here.
 
-    An entry never holds a key secret, a vendor credential, a webhook secret or a
+    An entry never holds a key secret, a provider credential, a webhook secret or a
     webhook address. `details.fields` names what the request set, and
     `details.values` holds the new values of the fields that are safe to show.
 
@@ -162,7 +162,7 @@ def sync(
     change whose entry cannot be written is not made and returns 500. Reads and
     model or sandbox calls are not recorded here.
 
-    An entry never holds a key secret, a vendor credential, a webhook secret or a
+    An entry never holds a key secret, a provider credential, a webhook secret or a
     webhook address. `details.fields` names what the request set, and
     `details.values` holds the new values of the fields that are safe to show.
 
@@ -213,7 +213,7 @@ async def asyncio_detailed(
     change whose entry cannot be written is not made and returns 500. Reads and
     model or sandbox calls are not recorded here.
 
-    An entry never holds a key secret, a vendor credential, a webhook secret or a
+    An entry never holds a key secret, a provider credential, a webhook secret or a
     webhook address. `details.fields` names what the request set, and
     `details.values` holds the new values of the fields that are safe to show.
 
@@ -267,7 +267,7 @@ async def asyncio(
     change whose entry cannot be written is not made and returns 500. Reads and
     model or sandbox calls are not recorded here.
 
-    An entry never holds a key secret, a vendor credential, a webhook secret or a
+    An entry never holds a key secret, a provider credential, a webhook secret or a
     webhook address. `details.fields` names what the request set, and
     `details.values` holds the new values of the fields that are safe to show.
 

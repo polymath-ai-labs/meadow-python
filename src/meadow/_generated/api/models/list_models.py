@@ -150,29 +150,32 @@ def sync_detailed(
     """List the models this key can reach
 
      Returns every model the calling key can use right now, and for each one the
-    vendors that can serve it and the formats each vendor accepts. Call it after you
+    providers that can serve it and the formats each provider accepts. Call it after you
     store a provider key to check that routing sees it, and to pick a model id.
 
     A model is listed only when the account has a stored key for at least one of its
-    vendors, that key is enabled for the calling key's project, and the
-    `allowed_models` of the calling key and of every key above it permit it. A vendor
+    providers, that key is enabled for the calling key's project, and the
+    `allowed_models` of the calling key and of every key above it permit it. A provider
     the project's routing excludes, or one outside the `allowed_providers` of the
     calling key or a key above it, is left out.
     `azure` is listed for a model only when the stored `deployments` map names it.
+    While `model-specialized-ga` is on, the default model of each specialized
+    route, such as `deepseek-ocr` for `POST /v1/tools/ocr`, is listed with that
+    `route` and no formats.
     With no usable provider key the list is empty.
 
     The list is not paginated. It is Meadow's own catalog. A model that is missing
-    from it can still be called with a prefixed id such as `openrouter/<vendor id>`.
+    from it can still be called with a prefixed id such as `openrouter/<provider id>`.
 
     A plain id that is not in the catalog resolves in this order:
 
-    1. A vendor's documented alias for a listed model routes like that model.
+    1. A provider's documented alias for a listed model routes like that model.
        `claude-haiku-4-5` is Anthropic's alias for `claude-haiku-4-5-20251001`.
     2. An id of the `claude-`, `gpt-` (also `chatgpt-`, `o1`, `o3`, `o4`), `gemini-`
-       or `grok-` family goes to that family's own vendor (`anthropic`, `openai`,
+       or `grok-` family goes to that family's own provider (`anthropic`, `openai`,
        `google`, `xai`) as written, when the project has a provider key for it. No
-       other provider is tried for such an id, and the vendor's own 404 comes back
-       if the vendor does not know it. Project routing still applies.
+       other provider is tried for such an id, and the provider's own 404 comes back
+       if the provider does not know it. Project routing still applies.
     3. While the `provider-model-lists` feature is on: an id that the model list of
        exactly one provider's stored keys in the project names goes to that provider,
        on a key whose list names it. An id that more than one provider's keys list
@@ -183,7 +186,7 @@ def sync_detailed(
        serve. The message names the id and shows how to pin it.
 
     `allowed_models` stays exact: an unlisted id is served only when the list names
-    that plain id or pins it to that same vendor. An alias and the id it names
+    that plain id or pins it to that same provider. An alias and the id it names
     count as the same model.
 
     The envelope and each item also carry OpenAI's list fields (`object`, `created`,
@@ -242,29 +245,32 @@ def sync(
     """List the models this key can reach
 
      Returns every model the calling key can use right now, and for each one the
-    vendors that can serve it and the formats each vendor accepts. Call it after you
+    providers that can serve it and the formats each provider accepts. Call it after you
     store a provider key to check that routing sees it, and to pick a model id.
 
     A model is listed only when the account has a stored key for at least one of its
-    vendors, that key is enabled for the calling key's project, and the
-    `allowed_models` of the calling key and of every key above it permit it. A vendor
+    providers, that key is enabled for the calling key's project, and the
+    `allowed_models` of the calling key and of every key above it permit it. A provider
     the project's routing excludes, or one outside the `allowed_providers` of the
     calling key or a key above it, is left out.
     `azure` is listed for a model only when the stored `deployments` map names it.
+    While `model-specialized-ga` is on, the default model of each specialized
+    route, such as `deepseek-ocr` for `POST /v1/tools/ocr`, is listed with that
+    `route` and no formats.
     With no usable provider key the list is empty.
 
     The list is not paginated. It is Meadow's own catalog. A model that is missing
-    from it can still be called with a prefixed id such as `openrouter/<vendor id>`.
+    from it can still be called with a prefixed id such as `openrouter/<provider id>`.
 
     A plain id that is not in the catalog resolves in this order:
 
-    1. A vendor's documented alias for a listed model routes like that model.
+    1. A provider's documented alias for a listed model routes like that model.
        `claude-haiku-4-5` is Anthropic's alias for `claude-haiku-4-5-20251001`.
     2. An id of the `claude-`, `gpt-` (also `chatgpt-`, `o1`, `o3`, `o4`), `gemini-`
-       or `grok-` family goes to that family's own vendor (`anthropic`, `openai`,
+       or `grok-` family goes to that family's own provider (`anthropic`, `openai`,
        `google`, `xai`) as written, when the project has a provider key for it. No
-       other provider is tried for such an id, and the vendor's own 404 comes back
-       if the vendor does not know it. Project routing still applies.
+       other provider is tried for such an id, and the provider's own 404 comes back
+       if the provider does not know it. Project routing still applies.
     3. While the `provider-model-lists` feature is on: an id that the model list of
        exactly one provider's stored keys in the project names goes to that provider,
        on a key whose list names it. An id that more than one provider's keys list
@@ -275,7 +281,7 @@ def sync(
        serve. The message names the id and shows how to pin it.
 
     `allowed_models` stays exact: an unlisted id is served only when the list names
-    that plain id or pins it to that same vendor. An alias and the id it names
+    that plain id or pins it to that same provider. An alias and the id it names
     count as the same model.
 
     The envelope and each item also carry OpenAI's list fields (`object`, `created`,
@@ -330,29 +336,32 @@ async def asyncio_detailed(
     """List the models this key can reach
 
      Returns every model the calling key can use right now, and for each one the
-    vendors that can serve it and the formats each vendor accepts. Call it after you
+    providers that can serve it and the formats each provider accepts. Call it after you
     store a provider key to check that routing sees it, and to pick a model id.
 
     A model is listed only when the account has a stored key for at least one of its
-    vendors, that key is enabled for the calling key's project, and the
-    `allowed_models` of the calling key and of every key above it permit it. A vendor
+    providers, that key is enabled for the calling key's project, and the
+    `allowed_models` of the calling key and of every key above it permit it. A provider
     the project's routing excludes, or one outside the `allowed_providers` of the
     calling key or a key above it, is left out.
     `azure` is listed for a model only when the stored `deployments` map names it.
+    While `model-specialized-ga` is on, the default model of each specialized
+    route, such as `deepseek-ocr` for `POST /v1/tools/ocr`, is listed with that
+    `route` and no formats.
     With no usable provider key the list is empty.
 
     The list is not paginated. It is Meadow's own catalog. A model that is missing
-    from it can still be called with a prefixed id such as `openrouter/<vendor id>`.
+    from it can still be called with a prefixed id such as `openrouter/<provider id>`.
 
     A plain id that is not in the catalog resolves in this order:
 
-    1. A vendor's documented alias for a listed model routes like that model.
+    1. A provider's documented alias for a listed model routes like that model.
        `claude-haiku-4-5` is Anthropic's alias for `claude-haiku-4-5-20251001`.
     2. An id of the `claude-`, `gpt-` (also `chatgpt-`, `o1`, `o3`, `o4`), `gemini-`
-       or `grok-` family goes to that family's own vendor (`anthropic`, `openai`,
+       or `grok-` family goes to that family's own provider (`anthropic`, `openai`,
        `google`, `xai`) as written, when the project has a provider key for it. No
-       other provider is tried for such an id, and the vendor's own 404 comes back
-       if the vendor does not know it. Project routing still applies.
+       other provider is tried for such an id, and the provider's own 404 comes back
+       if the provider does not know it. Project routing still applies.
     3. While the `provider-model-lists` feature is on: an id that the model list of
        exactly one provider's stored keys in the project names goes to that provider,
        on a key whose list names it. An id that more than one provider's keys list
@@ -363,7 +372,7 @@ async def asyncio_detailed(
        serve. The message names the id and shows how to pin it.
 
     `allowed_models` stays exact: an unlisted id is served only when the list names
-    that plain id or pins it to that same vendor. An alias and the id it names
+    that plain id or pins it to that same provider. An alias and the id it names
     count as the same model.
 
     The envelope and each item also carry OpenAI's list fields (`object`, `created`,
@@ -420,29 +429,32 @@ async def asyncio(
     """List the models this key can reach
 
      Returns every model the calling key can use right now, and for each one the
-    vendors that can serve it and the formats each vendor accepts. Call it after you
+    providers that can serve it and the formats each provider accepts. Call it after you
     store a provider key to check that routing sees it, and to pick a model id.
 
     A model is listed only when the account has a stored key for at least one of its
-    vendors, that key is enabled for the calling key's project, and the
-    `allowed_models` of the calling key and of every key above it permit it. A vendor
+    providers, that key is enabled for the calling key's project, and the
+    `allowed_models` of the calling key and of every key above it permit it. A provider
     the project's routing excludes, or one outside the `allowed_providers` of the
     calling key or a key above it, is left out.
     `azure` is listed for a model only when the stored `deployments` map names it.
+    While `model-specialized-ga` is on, the default model of each specialized
+    route, such as `deepseek-ocr` for `POST /v1/tools/ocr`, is listed with that
+    `route` and no formats.
     With no usable provider key the list is empty.
 
     The list is not paginated. It is Meadow's own catalog. A model that is missing
-    from it can still be called with a prefixed id such as `openrouter/<vendor id>`.
+    from it can still be called with a prefixed id such as `openrouter/<provider id>`.
 
     A plain id that is not in the catalog resolves in this order:
 
-    1. A vendor's documented alias for a listed model routes like that model.
+    1. A provider's documented alias for a listed model routes like that model.
        `claude-haiku-4-5` is Anthropic's alias for `claude-haiku-4-5-20251001`.
     2. An id of the `claude-`, `gpt-` (also `chatgpt-`, `o1`, `o3`, `o4`), `gemini-`
-       or `grok-` family goes to that family's own vendor (`anthropic`, `openai`,
+       or `grok-` family goes to that family's own provider (`anthropic`, `openai`,
        `google`, `xai`) as written, when the project has a provider key for it. No
-       other provider is tried for such an id, and the vendor's own 404 comes back
-       if the vendor does not know it. Project routing still applies.
+       other provider is tried for such an id, and the provider's own 404 comes back
+       if the provider does not know it. Project routing still applies.
     3. While the `provider-model-lists` feature is on: an id that the model list of
        exactly one provider's stored keys in the project names goes to that provider,
        on a key whose list names it. An id that more than one provider's keys list
@@ -453,7 +465,7 @@ async def asyncio(
        serve. The message names the id and shows how to pin it.
 
     `allowed_models` stays exact: an unlisted id is served only when the list names
-    that plain id or pins it to that same vendor. An alias and the id it names
+    that plain id or pins it to that same provider. An alias and the id it names
     count as the same model.
 
     The envelope and each item also carry OpenAI's list fields (`object`, `created`,

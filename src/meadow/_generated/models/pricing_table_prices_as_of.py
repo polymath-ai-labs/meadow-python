@@ -12,7 +12,7 @@ T = TypeVar("T", bound="PricingTablePricesAsOf")
 
 @_attrs_define
 class PricingTablePricesAsOf:
-    """For each vendor, the day (`YYYY-MM-DD`) every one of its entries was last compared with its pricing page.
+    """For each provider, the day (`YYYY-MM-DD`) every one of its entries was last compared with its pricing page.
 
     Example:
         {'anthropic': '2026-11-28', 'daytona': '2026-11-28'}

@@ -2,16 +2,21 @@ from __future__ import annotations
 
 import datetime
 from collections.abc import Mapping
-from typing import Any, TypeVar, cast
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.call_outcome import CallOutcome
 from ..models.generation_api_type import GenerationApiType
 from ..models.generation_data_region import GenerationDataRegion
 from ..models.zdr_basis import ZdrBasis
 from ..models.zdr_request_change import ZdrRequestChange
 from ..models.zdr_source import ZdrSource
+
+if TYPE_CHECKING:
+    from ..models.attempt_trail_entry import AttemptTrailEntry
+
 
 T = TypeVar("T", bound="Generation")
 
@@ -38,8 +43,8 @@ class Generation:
                 provider. Example: claude-haiku-4-5-20251001.
             app_id (None): Always `null`. Meadow has no apps.
             streamed (bool | None):  Example: True.
-            cancelled (bool | None): True when the caller left before the answer ended (Meadow logged status 499). Example:
-                False.
+            cancelled (bool | None): True when the caller left before the answer ended: `outcome` is `cancelled_by_client`.
+                Example: False.
             provider_name (None | str): The Meadow provider that answered, or the last one tried: `anthropic`, `openai`,
                 `google`, `bedrock` and so on. OpenRouter writes a display name here. `null` when no provider was reached.
                 Example: anthropic.
@@ -92,8 +97,35 @@ class Generation:
             key_id (str): Meadow. The key that made the call. Example: key_00009946.
             provider_model_id (str): Meadow. The model id Meadow sent to the provider. Example: claude-haiku-4-5-20251001.
             format_ (str): Meadow. `chat_completions`, `messages`, `responses`, `generate_content`, `embeddings`,
-                `embed_content` or `moderations`. Example: messages.
-            status (int | None): Meadow. The HTTP status Meadow returned. 499 when the caller left first. Example: 200.
+                `embed_content`, `moderations`, `interactions`, or a specialized route: `completions`, `decisions`, `systemone`,
+                `tools.ocr`, `tools.search`, `tools.fetch`, `documents.search`, `music` or `virtual_try_on`. Example: messages.
+            status (int | None): Meadow. The HTTP status Meadow answered the caller. 499 when the caller left before Meadow
+                sent the response headers. A caller that left after the headers keeps the status Meadow sent, such as 200, and
+                `outcome` is `cancelled_by_client`. It does not say whether the call worked: a stream committed early answers
+                200 and can still fail. Read `outcome`. Example: 200.
+            outcome (CallOutcome): How the call ended. Read this, never the HTTP status, to learn whether a call
+                worked: a stream committed early answers 200 before any provider event and can
+                still fail.
+
+                - `succeeded`: the call worked. `error_code` is `null`.
+                - `failed`: the call failed. `error_code` says why: Meadow's code, or
+                  `provider_error` for a provider's error passed on as written, or
+                  `stream_failed` for a provider stream that broke after it started.
+                - `cut_by_limit`: a key limit, a budget or an in-flight limit refused it.
+                - `cut_by_meadow`: Meadow ended it: a restart or deploy, the stream cap, or a
+                  provider that sent nothing for too long (the `stream_cut` event).
+                - `cancelled_by_client`: the caller left or stopped reading first.
+
+                On an `abandoned_attempt` record the outcome is the try's own: `failed`, or
+                `cancelled_by_client` when the caller left after Meadow sent it, or
+                `cut_by_meadow` when Meadow stopped during the call. A failed call keeps the
+                cost a provider billed for it.
+                 Example: succeeded.
+            last_provider_status (int | None): Meadow. The HTTP status the provider answered on the last try. `null` when
+                that try got no answer (a timeout or a connection error) and on calls no provider was tried for. Example: 200.
+            committed_early (bool): Meadow. True when Meadow sent status 200 and the stream headers before the first
+                provider event, because the provider was silent for 15 seconds (`stream-early-commit-*` flags). `status` is then
+                200 whether or not the call worked. Example: False.
             attempts (int): Meadow. Providers tried for the call. Example: 1.
             fell_back (bool | None): Meadow. True when an earlier provider failed and this one answered. Example: False.
             first_byte_ms (int | None): Meadow. Milliseconds from the call arriving to the first byte of the answer.
@@ -102,8 +134,9 @@ class Generation:
                 `provider_reported`, `price_estimated`, `price_unknown` and so on. Example: price_table.
             cost_reason (None | str): Meadow. Why the cost is unknown or an estimate, as on `GET /v1/usage/requests`.
             error_code (None | str): Meadow. The `error.code` Meadow answered with when it refused or failed the call, such
-                as `key_request_limit_exceeded` or `budget_exceeded`. `null` for a served call, for a provider error passed
-                through as written, and for calls before 2026-11-30.
+                as `key_request_limit_exceeded` or `budget_exceeded`. `provider_error` for a provider error passed through as
+                written: read `last_provider_status` for the provider's status. `null` for a served call and for calls before
+                2026-11-30.
             zdr (bool): Meadow. True when the call was handled under zero data retention (ZDR): Meadow kept no request or
                 response content and routed the call only to a provider key eligible under ZDR. It describes what Meadow did;
                 your provider's retention is set by your account with that provider. False for calls before 2026-12-04. Example:
@@ -117,6 +150,10 @@ class Generation:
             zdr_request_changes (list[ZdrRequestChange] | None): Meadow. The fields Meadow wrote into a ZDR call to ask the
                 provider not to store it: `store_false` (`store: false`) and `openrouter_zdr` (OpenRouter's `provider.zdr: true`
                 and `provider.data_collection: "deny"`). `null` when it wrote none.
+            provider_key_name (None | str): Meadow. The name of the stored provider key that served the call. `null` when no
+                key served it. Example: default.
+            attempts_detail (list[AttemptTrailEntry] | None): Meadow. Every try of the call, in order, the one that served
+                last. `null` on calls recorded before 2026-12-04 and on image, speech and rerank calls.
     """
 
     id: str
@@ -169,6 +206,9 @@ class Generation:
     provider_model_id: str
     format_: str
     status: int | None
+    outcome: CallOutcome
+    last_provider_status: int | None
+    committed_early: bool
     attempts: int
     fell_back: bool | None
     first_byte_ms: int | None
@@ -179,6 +219,8 @@ class Generation:
     zdr_sources: list[ZdrSource] | None
     zdr_basis: None | ZdrBasis
     zdr_request_changes: list[ZdrRequestChange] | None
+    provider_key_name: None | str
+    attempts_detail: list[AttemptTrailEntry] | None
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -319,6 +361,13 @@ class Generation:
         status: int | None
         status = self.status
 
+        outcome = self.outcome.value
+
+        last_provider_status: int | None
+        last_provider_status = self.last_provider_status
+
+        committed_early = self.committed_early
+
         attempts = self.attempts
 
         fell_back: bool | None
@@ -363,6 +412,19 @@ class Generation:
 
         else:
             zdr_request_changes = self.zdr_request_changes
+
+        provider_key_name: None | str
+        provider_key_name = self.provider_key_name
+
+        attempts_detail: list[dict[str, Any]] | None
+        if isinstance(self.attempts_detail, list):
+            attempts_detail = []
+            for attempts_detail_type_0_item_data in self.attempts_detail:
+                attempts_detail_type_0_item = attempts_detail_type_0_item_data.to_dict()
+                attempts_detail.append(attempts_detail_type_0_item)
+
+        else:
+            attempts_detail = self.attempts_detail
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -418,6 +480,9 @@ class Generation:
                 "provider_model_id": provider_model_id,
                 "format": format_,
                 "status": status,
+                "outcome": outcome,
+                "last_provider_status": last_provider_status,
+                "committed_early": committed_early,
                 "attempts": attempts,
                 "fell_back": fell_back,
                 "first_byte_ms": first_byte_ms,
@@ -428,6 +493,8 @@ class Generation:
                 "zdr_sources": zdr_sources,
                 "zdr_basis": zdr_basis,
                 "zdr_request_changes": zdr_request_changes,
+                "provider_key_name": provider_key_name,
+                "attempts_detail": attempts_detail,
             }
         )
 
@@ -435,6 +502,8 @@ class Generation:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.attempt_trail_entry import AttemptTrailEntry  # noqa: PLC0415
+
         d = dict(src_dict)
         id = d.pop("id")
 
@@ -718,6 +787,17 @@ class Generation:
 
         status = _parse_status(d.pop("status"))
 
+        outcome = CallOutcome(d.pop("outcome"))
+
+        def _parse_last_provider_status(data: object) -> int | None:
+            if data is None:
+                return data
+            return cast(int | None, data)
+
+        last_provider_status = _parse_last_provider_status(d.pop("last_provider_status"))
+
+        committed_early = d.pop("committed_early")
+
         attempts = d.pop("attempts")
 
         def _parse_fell_back(data: object) -> bool | None:
@@ -812,6 +892,33 @@ class Generation:
 
         zdr_request_changes = _parse_zdr_request_changes(d.pop("zdr_request_changes"))
 
+        def _parse_provider_key_name(data: object) -> None | str:
+            if data is None:
+                return data
+            return cast(None | str, data)
+
+        provider_key_name = _parse_provider_key_name(d.pop("provider_key_name"))
+
+        def _parse_attempts_detail(data: object) -> list[AttemptTrailEntry] | None:
+            if data is None:
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                attempts_detail_type_0 = []
+                _attempts_detail_type_0 = data
+                for attempts_detail_type_0_item_data in _attempts_detail_type_0:
+                    attempts_detail_type_0_item = AttemptTrailEntry.from_dict(attempts_detail_type_0_item_data)
+
+                    attempts_detail_type_0.append(attempts_detail_type_0_item)
+
+                return attempts_detail_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[AttemptTrailEntry] | None, data)
+
+        attempts_detail = _parse_attempts_detail(d.pop("attempts_detail"))
+
         generation = cls(
             id=id,
             upstream_id=upstream_id,
@@ -863,6 +970,9 @@ class Generation:
             provider_model_id=provider_model_id,
             format_=format_,
             status=status,
+            outcome=outcome,
+            last_provider_status=last_provider_status,
+            committed_early=committed_early,
             attempts=attempts,
             fell_back=fell_back,
             first_byte_ms=first_byte_ms,
@@ -873,6 +983,8 @@ class Generation:
             zdr_sources=zdr_sources,
             zdr_basis=zdr_basis,
             zdr_request_changes=zdr_request_changes,
+            provider_key_name=provider_key_name,
+            attempts_detail=attempts_detail,
         )
 
         generation.additional_properties = d

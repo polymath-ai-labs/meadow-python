@@ -82,11 +82,11 @@ def sync_detailed(
 ) -> Response[Any | Error | Sandbox]:
     """Terminate a sandbox
 
-     Ends the sandbox at the vendor. Everything in it is lost. The sandbox record
+     Ends the sandbox at the provider. Everything in it is lost. The sandbox record
     stays and reads `terminated`, so `GET` and the list still return it.
 
-    Meadow waits up to 15 seconds for the vendor. It returns 204 when the vendor
-    confirms. When the vendor is slower it returns 202 with the sandbox in
+    Meadow waits up to 15 seconds for the provider. It returns 204 when the provider
+    confirms. When the provider is slower it returns 202 with the sandbox in
     `terminating`, and finishes the teardown in the background. Treat both as
     success. Poll `GET /v1/sandboxes/{sandbox_id}` if you need to see `terminated`.
 
@@ -123,11 +123,11 @@ def sync(
 ) -> Any | Error | Sandbox | None:
     """Terminate a sandbox
 
-     Ends the sandbox at the vendor. Everything in it is lost. The sandbox record
+     Ends the sandbox at the provider. Everything in it is lost. The sandbox record
     stays and reads `terminated`, so `GET` and the list still return it.
 
-    Meadow waits up to 15 seconds for the vendor. It returns 204 when the vendor
-    confirms. When the vendor is slower it returns 202 with the sandbox in
+    Meadow waits up to 15 seconds for the provider. It returns 204 when the provider
+    confirms. When the provider is slower it returns 202 with the sandbox in
     `terminating`, and finishes the teardown in the background. Treat both as
     success. Poll `GET /v1/sandboxes/{sandbox_id}` if you need to see `terminated`.
 
@@ -159,11 +159,11 @@ async def asyncio_detailed(
 ) -> Response[Any | Error | Sandbox]:
     """Terminate a sandbox
 
-     Ends the sandbox at the vendor. Everything in it is lost. The sandbox record
+     Ends the sandbox at the provider. Everything in it is lost. The sandbox record
     stays and reads `terminated`, so `GET` and the list still return it.
 
-    Meadow waits up to 15 seconds for the vendor. It returns 204 when the vendor
-    confirms. When the vendor is slower it returns 202 with the sandbox in
+    Meadow waits up to 15 seconds for the provider. It returns 204 when the provider
+    confirms. When the provider is slower it returns 202 with the sandbox in
     `terminating`, and finishes the teardown in the background. Treat both as
     success. Poll `GET /v1/sandboxes/{sandbox_id}` if you need to see `terminated`.
 
@@ -198,11 +198,11 @@ async def asyncio(
 ) -> Any | Error | Sandbox | None:
     """Terminate a sandbox
 
-     Ends the sandbox at the vendor. Everything in it is lost. The sandbox record
+     Ends the sandbox at the provider. Everything in it is lost. The sandbox record
     stays and reads `terminated`, so `GET` and the list still return it.
 
-    Meadow waits up to 15 seconds for the vendor. It returns 204 when the vendor
-    confirms. When the vendor is slower it returns 202 with the sandbox in
+    Meadow waits up to 15 seconds for the provider. It returns 204 when the provider
+    confirms. When the provider is slower it returns 202 with the sandbox in
     `terminating`, and finishes the teardown in the background. Treat both as
     success. Poll `GET /v1/sandboxes/{sandbox_id}` if you need to see `terminated`.
 

@@ -16,7 +16,7 @@ class ModelListWarning:
     """A stored provider key whose own model list could not be read.
 
     Attributes:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share one list.
+        provider (ProviderSlug): The name of a provider. Model providers and sandbox providers share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
             `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`, `e2b`, `blaxel`,
             `vercel`, `instabox`, `boat`, `primeintellect`.

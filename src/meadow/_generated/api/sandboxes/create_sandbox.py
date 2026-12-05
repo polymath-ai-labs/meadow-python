@@ -157,28 +157,30 @@ def sync_detailed(
     The status code is 202 in every case, also when `wait=true` returns a sandbox
     that is `running` or `failed`. Read `status` in the body.
 
-    **Vendor choice and fallback.** Meadow tries vendors in the order given by
+    **Provider choice and fallback.** Meadow tries providers in the order given by
     `provider.order`, else the project's `routing.sandboxes.order`, else `daytona`
-    then `modal`. It skips vendors the account has no key for. If a vendor cannot
+    then `modal`. It skips providers the account has no key for. If a provider cannot
     meet the request, refuses, has no capacity, or misses
     `provider.create_timeout_seconds`, Meadow tries the next one. Each try is
-    recorded in `attempts`. If every vendor fails, the sandbox ends as `failed` with
+    recorded in `attempts`. If every provider fails, the sandbox ends as `failed` with
     a `failure_reason`. The HTTP status stays 202 or 200, so read the sandbox body.
-    A vendor that failed lately on this account can be moved to the end of the
+    A provider that failed lately on this account can be moved to the end of the
     route while it cools down (`sandbox_health` on `GET /v1/provider-keys`). An
     order you set (`provider.order`, or the project's `routing.sandboxes.order`) is
-    tried as written unless its first vendor answered quota exceeded or no capacity
+    tried as written unless its first provider answered quota exceeded or no capacity
     for this account, or failed 3 creates in a row within 10 minutes, and its
-    cooldown has not ended. A route with no order moves any vendor that is cooling
-    down. A route with one vendor is never changed. Every move is listed in
-    `skipped_providers`. A vendor that rejects the stored key (401 or 403) fails
-    its attempt at once, the next vendor is tried, and the rejection does not count
-    against the vendor's health.
+    cooldown has not ended. A route with no order moves any provider that is cooling
+    down. A route with one provider is never changed. Every move is listed in
+    `skipped_providers`. A provider that rejects the stored key (401 or 403) fails
+    its attempt at once, the next provider is tried, and the rejection does not count
+    against the provider's health.
     On a project with `routing.lock`, a request that sends `provider.order`,
     `provider.only`, `provider.allow_fallbacks`, `provider.create_timeout_seconds`
     or `provider.options` returns 403.
 
     **Retries.** Send `Idempotency-Key` so a retry cannot create a second sandbox.
+    A retry with the same key and body returns 202 with the first sandbox and the
+    header `Idempotent-Replayed: true`.
 
     **Rules.**
 
@@ -188,14 +190,14 @@ def sync_detailed(
       fields `model_access`, `sandbox_access`, and `provider_options` return 400. To
       let code in the sandbox call Meadow, mint a narrow key with `POST /v1/keys`
       and pass it in `env`.
-    - `provider.options` is checked for every vendor in the route before any is
-      tried, so a bad option fails the request even when another vendor could serve
+    - `provider.options` is checked for every provider in the route before any is
+      tried, so a bad option fails the request even when another provider could serve
       it.
-    - `resources` are honoured on both vendors, but the units differ and Meadow
+    - `resources` are honoured on both providers, but the units differ and Meadow
       does not convert them: `cpu` counts virtual CPUs on Daytona and physical
       cores on Modal. On Modal `cpu` and `memory_mb` are hard limits unless you send
-      `provider.options.modal.burst: true`. A size or GPU type a vendor cannot
-      serve skips that vendor with an `unsupported` attempt that carries the
+      `provider.options.modal.burst: true`. A size or GPU type a provider cannot
+      serve skips that provider with an `unsupported` attempt that carries the
       reason. See `resources`.
     - The response does not echo `env` or `webhook_url`. Keep them on your side if
       you need them later. `image` (also for `image_id`), `timeout_seconds`,
@@ -265,28 +267,30 @@ def sync(
     The status code is 202 in every case, also when `wait=true` returns a sandbox
     that is `running` or `failed`. Read `status` in the body.
 
-    **Vendor choice and fallback.** Meadow tries vendors in the order given by
+    **Provider choice and fallback.** Meadow tries providers in the order given by
     `provider.order`, else the project's `routing.sandboxes.order`, else `daytona`
-    then `modal`. It skips vendors the account has no key for. If a vendor cannot
+    then `modal`. It skips providers the account has no key for. If a provider cannot
     meet the request, refuses, has no capacity, or misses
     `provider.create_timeout_seconds`, Meadow tries the next one. Each try is
-    recorded in `attempts`. If every vendor fails, the sandbox ends as `failed` with
+    recorded in `attempts`. If every provider fails, the sandbox ends as `failed` with
     a `failure_reason`. The HTTP status stays 202 or 200, so read the sandbox body.
-    A vendor that failed lately on this account can be moved to the end of the
+    A provider that failed lately on this account can be moved to the end of the
     route while it cools down (`sandbox_health` on `GET /v1/provider-keys`). An
     order you set (`provider.order`, or the project's `routing.sandboxes.order`) is
-    tried as written unless its first vendor answered quota exceeded or no capacity
+    tried as written unless its first provider answered quota exceeded or no capacity
     for this account, or failed 3 creates in a row within 10 minutes, and its
-    cooldown has not ended. A route with no order moves any vendor that is cooling
-    down. A route with one vendor is never changed. Every move is listed in
-    `skipped_providers`. A vendor that rejects the stored key (401 or 403) fails
-    its attempt at once, the next vendor is tried, and the rejection does not count
-    against the vendor's health.
+    cooldown has not ended. A route with no order moves any provider that is cooling
+    down. A route with one provider is never changed. Every move is listed in
+    `skipped_providers`. A provider that rejects the stored key (401 or 403) fails
+    its attempt at once, the next provider is tried, and the rejection does not count
+    against the provider's health.
     On a project with `routing.lock`, a request that sends `provider.order`,
     `provider.only`, `provider.allow_fallbacks`, `provider.create_timeout_seconds`
     or `provider.options` returns 403.
 
     **Retries.** Send `Idempotency-Key` so a retry cannot create a second sandbox.
+    A retry with the same key and body returns 202 with the first sandbox and the
+    header `Idempotent-Replayed: true`.
 
     **Rules.**
 
@@ -296,14 +300,14 @@ def sync(
       fields `model_access`, `sandbox_access`, and `provider_options` return 400. To
       let code in the sandbox call Meadow, mint a narrow key with `POST /v1/keys`
       and pass it in `env`.
-    - `provider.options` is checked for every vendor in the route before any is
-      tried, so a bad option fails the request even when another vendor could serve
+    - `provider.options` is checked for every provider in the route before any is
+      tried, so a bad option fails the request even when another provider could serve
       it.
-    - `resources` are honoured on both vendors, but the units differ and Meadow
+    - `resources` are honoured on both providers, but the units differ and Meadow
       does not convert them: `cpu` counts virtual CPUs on Daytona and physical
       cores on Modal. On Modal `cpu` and `memory_mb` are hard limits unless you send
-      `provider.options.modal.burst: true`. A size or GPU type a vendor cannot
-      serve skips that vendor with an `unsupported` attempt that carries the
+      `provider.options.modal.burst: true`. A size or GPU type a provider cannot
+      serve skips that provider with an `unsupported` attempt that carries the
       reason. See `resources`.
     - The response does not echo `env` or `webhook_url`. Keep them on your side if
       you need them later. `image` (also for `image_id`), `timeout_seconds`,
@@ -368,28 +372,30 @@ async def asyncio_detailed(
     The status code is 202 in every case, also when `wait=true` returns a sandbox
     that is `running` or `failed`. Read `status` in the body.
 
-    **Vendor choice and fallback.** Meadow tries vendors in the order given by
+    **Provider choice and fallback.** Meadow tries providers in the order given by
     `provider.order`, else the project's `routing.sandboxes.order`, else `daytona`
-    then `modal`. It skips vendors the account has no key for. If a vendor cannot
+    then `modal`. It skips providers the account has no key for. If a provider cannot
     meet the request, refuses, has no capacity, or misses
     `provider.create_timeout_seconds`, Meadow tries the next one. Each try is
-    recorded in `attempts`. If every vendor fails, the sandbox ends as `failed` with
+    recorded in `attempts`. If every provider fails, the sandbox ends as `failed` with
     a `failure_reason`. The HTTP status stays 202 or 200, so read the sandbox body.
-    A vendor that failed lately on this account can be moved to the end of the
+    A provider that failed lately on this account can be moved to the end of the
     route while it cools down (`sandbox_health` on `GET /v1/provider-keys`). An
     order you set (`provider.order`, or the project's `routing.sandboxes.order`) is
-    tried as written unless its first vendor answered quota exceeded or no capacity
+    tried as written unless its first provider answered quota exceeded or no capacity
     for this account, or failed 3 creates in a row within 10 minutes, and its
-    cooldown has not ended. A route with no order moves any vendor that is cooling
-    down. A route with one vendor is never changed. Every move is listed in
-    `skipped_providers`. A vendor that rejects the stored key (401 or 403) fails
-    its attempt at once, the next vendor is tried, and the rejection does not count
-    against the vendor's health.
+    cooldown has not ended. A route with no order moves any provider that is cooling
+    down. A route with one provider is never changed. Every move is listed in
+    `skipped_providers`. A provider that rejects the stored key (401 or 403) fails
+    its attempt at once, the next provider is tried, and the rejection does not count
+    against the provider's health.
     On a project with `routing.lock`, a request that sends `provider.order`,
     `provider.only`, `provider.allow_fallbacks`, `provider.create_timeout_seconds`
     or `provider.options` returns 403.
 
     **Retries.** Send `Idempotency-Key` so a retry cannot create a second sandbox.
+    A retry with the same key and body returns 202 with the first sandbox and the
+    header `Idempotent-Replayed: true`.
 
     **Rules.**
 
@@ -399,14 +405,14 @@ async def asyncio_detailed(
       fields `model_access`, `sandbox_access`, and `provider_options` return 400. To
       let code in the sandbox call Meadow, mint a narrow key with `POST /v1/keys`
       and pass it in `env`.
-    - `provider.options` is checked for every vendor in the route before any is
-      tried, so a bad option fails the request even when another vendor could serve
+    - `provider.options` is checked for every provider in the route before any is
+      tried, so a bad option fails the request even when another provider could serve
       it.
-    - `resources` are honoured on both vendors, but the units differ and Meadow
+    - `resources` are honoured on both providers, but the units differ and Meadow
       does not convert them: `cpu` counts virtual CPUs on Daytona and physical
       cores on Modal. On Modal `cpu` and `memory_mb` are hard limits unless you send
-      `provider.options.modal.burst: true`. A size or GPU type a vendor cannot
-      serve skips that vendor with an `unsupported` attempt that carries the
+      `provider.options.modal.burst: true`. A size or GPU type a provider cannot
+      serve skips that provider with an `unsupported` attempt that carries the
       reason. See `resources`.
     - The response does not echo `env` or `webhook_url`. Keep them on your side if
       you need them later. `image` (also for `image_id`), `timeout_seconds`,
@@ -474,28 +480,30 @@ async def asyncio(
     The status code is 202 in every case, also when `wait=true` returns a sandbox
     that is `running` or `failed`. Read `status` in the body.
 
-    **Vendor choice and fallback.** Meadow tries vendors in the order given by
+    **Provider choice and fallback.** Meadow tries providers in the order given by
     `provider.order`, else the project's `routing.sandboxes.order`, else `daytona`
-    then `modal`. It skips vendors the account has no key for. If a vendor cannot
+    then `modal`. It skips providers the account has no key for. If a provider cannot
     meet the request, refuses, has no capacity, or misses
     `provider.create_timeout_seconds`, Meadow tries the next one. Each try is
-    recorded in `attempts`. If every vendor fails, the sandbox ends as `failed` with
+    recorded in `attempts`. If every provider fails, the sandbox ends as `failed` with
     a `failure_reason`. The HTTP status stays 202 or 200, so read the sandbox body.
-    A vendor that failed lately on this account can be moved to the end of the
+    A provider that failed lately on this account can be moved to the end of the
     route while it cools down (`sandbox_health` on `GET /v1/provider-keys`). An
     order you set (`provider.order`, or the project's `routing.sandboxes.order`) is
-    tried as written unless its first vendor answered quota exceeded or no capacity
+    tried as written unless its first provider answered quota exceeded or no capacity
     for this account, or failed 3 creates in a row within 10 minutes, and its
-    cooldown has not ended. A route with no order moves any vendor that is cooling
-    down. A route with one vendor is never changed. Every move is listed in
-    `skipped_providers`. A vendor that rejects the stored key (401 or 403) fails
-    its attempt at once, the next vendor is tried, and the rejection does not count
-    against the vendor's health.
+    cooldown has not ended. A route with no order moves any provider that is cooling
+    down. A route with one provider is never changed. Every move is listed in
+    `skipped_providers`. A provider that rejects the stored key (401 or 403) fails
+    its attempt at once, the next provider is tried, and the rejection does not count
+    against the provider's health.
     On a project with `routing.lock`, a request that sends `provider.order`,
     `provider.only`, `provider.allow_fallbacks`, `provider.create_timeout_seconds`
     or `provider.options` returns 403.
 
     **Retries.** Send `Idempotency-Key` so a retry cannot create a second sandbox.
+    A retry with the same key and body returns 202 with the first sandbox and the
+    header `Idempotent-Replayed: true`.
 
     **Rules.**
 
@@ -505,14 +513,14 @@ async def asyncio(
       fields `model_access`, `sandbox_access`, and `provider_options` return 400. To
       let code in the sandbox call Meadow, mint a narrow key with `POST /v1/keys`
       and pass it in `env`.
-    - `provider.options` is checked for every vendor in the route before any is
-      tried, so a bad option fails the request even when another vendor could serve
+    - `provider.options` is checked for every provider in the route before any is
+      tried, so a bad option fails the request even when another provider could serve
       it.
-    - `resources` are honoured on both vendors, but the units differ and Meadow
+    - `resources` are honoured on both providers, but the units differ and Meadow
       does not convert them: `cpu` counts virtual CPUs on Daytona and physical
       cores on Modal. On Modal `cpu` and `memory_mb` are hard limits unless you send
-      `provider.options.modal.burst: true`. A size or GPU type a vendor cannot
-      serve skips that vendor with an `unsupported` attempt that carries the
+      `provider.options.modal.burst: true`. A size or GPU type a provider cannot
+      serve skips that provider with an `unsupported` attempt that carries the
       reason. See `resources`.
     - The response does not echo `env` or `webhook_url`. Keep them on your side if
       you need them later. `image` (also for `image_id`), `timeout_seconds`,

@@ -21,14 +21,14 @@ T = TypeVar("T", bound="PricingModel")
 
 @_attrs_define
 class PricingModel:
-    """The prices of one model at one vendor.
+    """The prices of one model at one provider.
 
     Attributes:
         provider (str):  Example: anthropic.
         model (str):  Example: claude-haiku-4-5.
-        source (str): The vendor page the price was read from.
+        source (str): The provider page the price was read from.
         checked (datetime.date): The day the entry was read from that page.
-        confirmed (bool): False when no call has been compared with the vendor's bill.
+        confirmed (bool): False when no call has been compared with the provider's bill.
         input_ (str | Unset):  Example: 1.
         output (str | Unset):  Example: 5.
         cache_read (str | Unset):  Example: 0.10.
@@ -39,14 +39,21 @@ class PricingModel:
         audio_output (str | Unset): An audio output token, on the same terms as `audio_input`.
         image_output (str | Unset): An image output token (Gemini's `IMAGE` modality). Applied only while the `model-
             image-generation` flag is on. Example: 60.
+        image_input (str | Unset): An image prompt token of a multimodal embedding model (Gemini's `IMAGE` modality).
+            Left out when the provider prints no image rate. Example: 0.45.
+        video_input (str | Unset): A video prompt token of a multimodal embedding model (`VIDEO`), on the same terms as
+            `image_input`. Example: 12.
+        document_input (str | Unset): A document (PDF) prompt token of a multimodal embedding model (`DOCUMENT`), on the
+            same terms as `image_input`.
         endpoint (PricingModelEndpoint | Unset): Set to `regional` on a Bedrock price for a model id with a geographic
-            or regional inference profile (`us.`, `eu.` and the like). Left out on the price for a `global.` model id and on
-            every other vendor.
+            or regional inference profile (`us.`, `eu.` and the like), and on a Vertex price for a call to a region other
+            than `global`. Left out on the price for a `global.` Bedrock model id, on the Vertex price for the `global`
+            region, and on every other provider.
         tiers (list[PricingTier] | Unset):
-        fast (PricingRates | Unset): Token prices in US dollars per million tokens. A rate the vendor does not sell is
+        fast (PricingRates | Unset): Token prices in US dollars per million tokens. A rate the provider does not sell is
             left out.
-        off_peak (PricingRates | Unset): Token prices in US dollars per million tokens. A rate the vendor does not sell
-            is left out.
+        off_peak (PricingRates | Unset): Token prices in US dollars per million tokens. A rate the provider does not
+            sell is left out.
         service_tiers (list[PricingServiceTier] | Unset):
         from_ (datetime.date | Unset): The price applies from this day.
         until (datetime.date | Unset): The price applies until this day.
@@ -65,6 +72,9 @@ class PricingModel:
     audio_input: str | Unset = UNSET
     audio_output: str | Unset = UNSET
     image_output: str | Unset = UNSET
+    image_input: str | Unset = UNSET
+    video_input: str | Unset = UNSET
+    document_input: str | Unset = UNSET
     endpoint: PricingModelEndpoint | Unset = UNSET
     tiers: list[PricingTier] | Unset = UNSET
     fast: PricingRates | Unset = UNSET
@@ -101,6 +111,12 @@ class PricingModel:
         audio_output = self.audio_output
 
         image_output = self.image_output
+
+        image_input = self.image_input
+
+        video_input = self.video_input
+
+        document_input = self.document_input
 
         endpoint: str | Unset = UNSET
         if not isinstance(self.endpoint, Unset):
@@ -163,6 +179,12 @@ class PricingModel:
             field_dict["audio_output"] = audio_output
         if image_output is not UNSET:
             field_dict["image_output"] = image_output
+        if image_input is not UNSET:
+            field_dict["image_input"] = image_input
+        if video_input is not UNSET:
+            field_dict["video_input"] = video_input
+        if document_input is not UNSET:
+            field_dict["document_input"] = document_input
         if endpoint is not UNSET:
             field_dict["endpoint"] = endpoint
         if tiers is not UNSET:
@@ -212,6 +234,12 @@ class PricingModel:
         audio_output = d.pop("audio_output", UNSET)
 
         image_output = d.pop("image_output", UNSET)
+
+        image_input = d.pop("image_input", UNSET)
+
+        video_input = d.pop("video_input", UNSET)
+
+        document_input = d.pop("document_input", UNSET)
 
         _endpoint = d.pop("endpoint", UNSET)
         endpoint: PricingModelEndpoint | Unset
@@ -280,6 +308,9 @@ class PricingModel:
             audio_input=audio_input,
             audio_output=audio_output,
             image_output=image_output,
+            image_input=image_input,
+            video_input=video_input,
+            document_input=document_input,
             endpoint=endpoint,
             tiers=tiers,
             fast=fast,

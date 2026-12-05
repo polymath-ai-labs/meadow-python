@@ -102,13 +102,15 @@ def sync_detailed(
      Removes one or more tags from `template` without deleting the underlying builds
     (for E2B, `DELETE /templates/tags`). `template` must name a template Meadow
     built for this project with the project's provider key; any other returns 404.
+    A `team/` namespace and a `:tag` suffix are removed before the check, and the
+    provider gets the name without them. Each tag must match Docker's tag form.
 
     Returns 403 `feature_disabled` while `e2b-template-management` is off, 403 for a
     key minted into a sandbox or a key with `sandbox_scope: "own"`, and 403
     `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
     out the provider.
 
-    Scope: `sandboxes`. People: `member` and above.
+    Writes an audit entry. Scope: `admin`. People: `admin` and above.
 
     Args:
         provider (str):
@@ -145,13 +147,15 @@ def sync(
      Removes one or more tags from `template` without deleting the underlying builds
     (for E2B, `DELETE /templates/tags`). `template` must name a template Meadow
     built for this project with the project's provider key; any other returns 404.
+    A `team/` namespace and a `:tag` suffix are removed before the check, and the
+    provider gets the name without them. Each tag must match Docker's tag form.
 
     Returns 403 `feature_disabled` while `e2b-template-management` is off, 403 for a
     key minted into a sandbox or a key with `sandbox_scope: "own"`, and 403
     `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
     out the provider.
 
-    Scope: `sandboxes`. People: `member` and above.
+    Writes an audit entry. Scope: `admin`. People: `admin` and above.
 
     Args:
         provider (str):
@@ -183,13 +187,15 @@ async def asyncio_detailed(
      Removes one or more tags from `template` without deleting the underlying builds
     (for E2B, `DELETE /templates/tags`). `template` must name a template Meadow
     built for this project with the project's provider key; any other returns 404.
+    A `team/` namespace and a `:tag` suffix are removed before the check, and the
+    provider gets the name without them. Each tag must match Docker's tag form.
 
     Returns 403 `feature_disabled` while `e2b-template-management` is off, 403 for a
     key minted into a sandbox or a key with `sandbox_scope: "own"`, and 403
     `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
     out the provider.
 
-    Scope: `sandboxes`. People: `member` and above.
+    Writes an audit entry. Scope: `admin`. People: `admin` and above.
 
     Args:
         provider (str):
@@ -224,13 +230,15 @@ async def asyncio(
      Removes one or more tags from `template` without deleting the underlying builds
     (for E2B, `DELETE /templates/tags`). `template` must name a template Meadow
     built for this project with the project's provider key; any other returns 404.
+    A `team/` namespace and a `:tag` suffix are removed before the check, and the
+    provider gets the name without them. Each tag must match Docker's tag form.
 
     Returns 403 `feature_disabled` while `e2b-template-management` is off, 403 for a
     key minted into a sandbox or a key with `sandbox_scope: "own"`, and 403
     `key_provider_access_denied` for a key whose `allowed_sandbox_providers` leaves
     out the provider.
 
-    Scope: `sandboxes`. People: `member` and above.
+    Writes an audit entry. Scope: `admin`. People: `admin` and above.
 
     Args:
         provider (str):

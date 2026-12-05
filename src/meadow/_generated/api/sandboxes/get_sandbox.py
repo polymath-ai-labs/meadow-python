@@ -76,8 +76,8 @@ def sync_detailed(
 ) -> Response[Error | Sandbox]:
     """Get a sandbox
 
-     Returns one sandbox with its status, the vendor hosting it, the attempts made
-    to create it, and `cost`: its hourly rate and what it has cost so far. Use it
+     Returns one sandbox with its status, the provider hosting it, the attempts made
+    to create it, and `cost`: what the provider billed for it, read after it ends. Use it
     to poll after create or delete. A sandbox stays readable after it has ended.
     `cost` comes from the usage records, which are written about once a minute, so
     a new sandbox reads `price_unknown` with `not_recorded` for up to a minute.
@@ -118,8 +118,8 @@ def sync(
 ) -> Error | Sandbox | None:
     """Get a sandbox
 
-     Returns one sandbox with its status, the vendor hosting it, the attempts made
-    to create it, and `cost`: its hourly rate and what it has cost so far. Use it
+     Returns one sandbox with its status, the provider hosting it, the attempts made
+    to create it, and `cost`: what the provider billed for it, read after it ends. Use it
     to poll after create or delete. A sandbox stays readable after it has ended.
     `cost` comes from the usage records, which are written about once a minute, so
     a new sandbox reads `price_unknown` with `not_recorded` for up to a minute.
@@ -155,8 +155,8 @@ async def asyncio_detailed(
 ) -> Response[Error | Sandbox]:
     """Get a sandbox
 
-     Returns one sandbox with its status, the vendor hosting it, the attempts made
-    to create it, and `cost`: its hourly rate and what it has cost so far. Use it
+     Returns one sandbox with its status, the provider hosting it, the attempts made
+    to create it, and `cost`: what the provider billed for it, read after it ends. Use it
     to poll after create or delete. A sandbox stays readable after it has ended.
     `cost` comes from the usage records, which are written about once a minute, so
     a new sandbox reads `price_unknown` with `not_recorded` for up to a minute.
@@ -195,8 +195,8 @@ async def asyncio(
 ) -> Error | Sandbox | None:
     """Get a sandbox
 
-     Returns one sandbox with its status, the vendor hosting it, the attempts made
-    to create it, and `cost`: its hourly rate and what it has cost so far. Use it
+     Returns one sandbox with its status, the provider hosting it, the attempts made
+    to create it, and `cost`: what the provider billed for it, read after it ends. Use it
     to poll after create or delete. A sandbox stays readable after it has ended.
     `cost` comes from the usage records, which are written about once a minute, so
     a new sandbox reads `price_unknown` with `not_recorded` for up to a minute.

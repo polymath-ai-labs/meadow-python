@@ -27,7 +27,7 @@ def _get_kwargs(
 
 def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> AnthropicError | OpenAIError | Any | Model:
+) -> AnthropicError | OpenAIError | Model:
     if response.status_code == 200:
         response_200 = Model.from_dict(response.json())
 
@@ -76,7 +76,24 @@ def _parse_response(
         return response_403
 
     if response.status_code == 404:
-        response_404 = response.json()
+
+        def _parse_response_404(data: object) -> AnthropicError | OpenAIError:
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                componentsschemas_model_route_error_type_0 = OpenAIError.from_dict(data)
+
+                return componentsschemas_model_route_error_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            if not isinstance(data, dict):
+                raise TypeError()
+            componentsschemas_model_route_error_type_1 = AnthropicError.from_dict(data)
+
+            return componentsschemas_model_route_error_type_1
+
+        response_404 = _parse_response_404(response.json())
+
         return response_404
 
     def _parse_response_default(data: object) -> AnthropicError | OpenAIError:
@@ -101,7 +118,7 @@ def _parse_response(
 
 def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx2.Response
-) -> Response[AnthropicError | OpenAIError | Any | Model]:
+) -> Response[AnthropicError | OpenAIError | Model]:
     return Response(
         status_code=HTTPStatus(response.status_code),
         content=response.content,
@@ -114,19 +131,22 @@ def sync_detailed(
     model: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[AnthropicError | OpenAIError | Any | Model]:
+) -> Response[AnthropicError | OpenAIError | Model]:
     """Read one model this key can reach
 
-     Returns one model from `GET /v1/models`, with what Meadow's catalog knows
-    about it: `max_output_tokens`, and for a Claude model its `thinking` types and
-    `efforts`. A field the catalog does not hold is left out. The model must be one
+     Returns one model from `GET /v1/models`: its `id`, `object`, `created`,
+    `owned_by` and `providers`, with what Meadow's catalog knows about it:
+    `max_output_tokens`, and for a Claude model its `thinking` types and
+    `efforts`. A field the catalog does not hold is left out. It never carries the
+    list fields `source`, `context_length`, `price_source`, `pricing` and
+    `spend_limit_callable`: read them on `GET /v1/models`. The model must be one
     `GET /v1/models` lists for the calling key: a model outside the key's
     `allowed_models`, or with no provider the key and project may use, answers 404
     `model_not_found`, the same as an unknown id. Send an id with a `/` with the
     slash escaped as `%2F`.
 
-    Behind the `model-catalog-v2` flag, off by default; while it is off this path
-    answers 404 as before.
+    This route is off for a new account. While it is off, the path answers 404
+    `route_not_found`, as a path Meadow does not serve.
 
     Scope: `models`.
 
@@ -138,7 +158,7 @@ def sync_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[AnthropicError | OpenAIError | Any | Model]
+        Response[AnthropicError | OpenAIError | Model]
     """
 
     kwargs = _get_kwargs(
@@ -156,19 +176,22 @@ def sync(
     model: str,
     *,
     client: AuthenticatedClient | Client,
-) -> AnthropicError | OpenAIError | Any | Model | None:
+) -> AnthropicError | OpenAIError | Model | None:
     """Read one model this key can reach
 
-     Returns one model from `GET /v1/models`, with what Meadow's catalog knows
-    about it: `max_output_tokens`, and for a Claude model its `thinking` types and
-    `efforts`. A field the catalog does not hold is left out. The model must be one
+     Returns one model from `GET /v1/models`: its `id`, `object`, `created`,
+    `owned_by` and `providers`, with what Meadow's catalog knows about it:
+    `max_output_tokens`, and for a Claude model its `thinking` types and
+    `efforts`. A field the catalog does not hold is left out. It never carries the
+    list fields `source`, `context_length`, `price_source`, `pricing` and
+    `spend_limit_callable`: read them on `GET /v1/models`. The model must be one
     `GET /v1/models` lists for the calling key: a model outside the key's
     `allowed_models`, or with no provider the key and project may use, answers 404
     `model_not_found`, the same as an unknown id. Send an id with a `/` with the
     slash escaped as `%2F`.
 
-    Behind the `model-catalog-v2` flag, off by default; while it is off this path
-    answers 404 as before.
+    This route is off for a new account. While it is off, the path answers 404
+    `route_not_found`, as a path Meadow does not serve.
 
     Scope: `models`.
 
@@ -180,7 +203,7 @@ def sync(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        AnthropicError | OpenAIError | Any | Model
+        AnthropicError | OpenAIError | Model
     """
 
     return sync_detailed(
@@ -193,19 +216,22 @@ async def asyncio_detailed(
     model: str,
     *,
     client: AuthenticatedClient | Client,
-) -> Response[AnthropicError | OpenAIError | Any | Model]:
+) -> Response[AnthropicError | OpenAIError | Model]:
     """Read one model this key can reach
 
-     Returns one model from `GET /v1/models`, with what Meadow's catalog knows
-    about it: `max_output_tokens`, and for a Claude model its `thinking` types and
-    `efforts`. A field the catalog does not hold is left out. The model must be one
+     Returns one model from `GET /v1/models`: its `id`, `object`, `created`,
+    `owned_by` and `providers`, with what Meadow's catalog knows about it:
+    `max_output_tokens`, and for a Claude model its `thinking` types and
+    `efforts`. A field the catalog does not hold is left out. It never carries the
+    list fields `source`, `context_length`, `price_source`, `pricing` and
+    `spend_limit_callable`: read them on `GET /v1/models`. The model must be one
     `GET /v1/models` lists for the calling key: a model outside the key's
     `allowed_models`, or with no provider the key and project may use, answers 404
     `model_not_found`, the same as an unknown id. Send an id with a `/` with the
     slash escaped as `%2F`.
 
-    Behind the `model-catalog-v2` flag, off by default; while it is off this path
-    answers 404 as before.
+    This route is off for a new account. While it is off, the path answers 404
+    `route_not_found`, as a path Meadow does not serve.
 
     Scope: `models`.
 
@@ -217,7 +243,7 @@ async def asyncio_detailed(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[AnthropicError | OpenAIError | Any | Model]
+        Response[AnthropicError | OpenAIError | Model]
     """
 
     kwargs = _get_kwargs(
@@ -233,19 +259,22 @@ async def asyncio(
     model: str,
     *,
     client: AuthenticatedClient | Client,
-) -> AnthropicError | OpenAIError | Any | Model | None:
+) -> AnthropicError | OpenAIError | Model | None:
     """Read one model this key can reach
 
-     Returns one model from `GET /v1/models`, with what Meadow's catalog knows
-    about it: `max_output_tokens`, and for a Claude model its `thinking` types and
-    `efforts`. A field the catalog does not hold is left out. The model must be one
+     Returns one model from `GET /v1/models`: its `id`, `object`, `created`,
+    `owned_by` and `providers`, with what Meadow's catalog knows about it:
+    `max_output_tokens`, and for a Claude model its `thinking` types and
+    `efforts`. A field the catalog does not hold is left out. It never carries the
+    list fields `source`, `context_length`, `price_source`, `pricing` and
+    `spend_limit_callable`: read them on `GET /v1/models`. The model must be one
     `GET /v1/models` lists for the calling key: a model outside the key's
     `allowed_models`, or with no provider the key and project may use, answers 404
     `model_not_found`, the same as an unknown id. Send an id with a `/` with the
     slash escaped as `%2F`.
 
-    Behind the `model-catalog-v2` flag, off by default; while it is off this path
-    answers 404 as before.
+    This route is off for a new account. While it is off, the path answers 404
+    `route_not_found`, as a path Meadow does not serve.
 
     Scope: `models`.
 
@@ -257,7 +286,7 @@ async def asyncio(
         httpx2.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        AnthropicError | OpenAIError | Any | Model
+        AnthropicError | OpenAIError | Model
     """
 
     return (

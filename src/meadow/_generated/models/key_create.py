@@ -13,6 +13,7 @@ from ..models.key_limit_action import KeyLimitAction
 from ..models.key_limit_reset import KeyLimitReset
 from ..models.key_sandbox_scope import KeySandboxScope
 from ..models.key_scope import KeyScope
+from ..models.key_tool_hold import KeyToolHold
 from ..types import UNSET, Unset
 
 T = TypeVar("T", bound="KeyCreate")
@@ -40,14 +41,14 @@ class KeyCreate:
 
             Matching is exact and case-sensitive, after Meadow reads the id the way a
             request's `model` is read. A plain id such as `claude-haiku-5-5` allows that
-            model on every provider that serves it. A vendor alias counts as the model it
+            model on every provider that serves it. A provider alias counts as the model it
             names (`claude-haiku-4-5` and `claude-haiku-4-5-20251001` are one model), and
             a leading `meadow/` is dropped. A prefixed id such as
             `anthropic/claude-haiku-5-5` allows the model on that provider only. A
             prefix Meadow does not know returns 400.
 
-            The list is checked against the model the request names, before any vendor
-            is called. When the vendor answers with another snapshot or reroutes the
+            The list is checked against the model the request names, before any provider
+            is called. When the provider answers with another snapshot or reroutes the
             model, the call is served and the usage record's `served_model` shows what
             answered.
 
@@ -62,7 +63,7 @@ class KeyCreate:
             It applies to every attempt of a call: the default route, `provider.order`,
             `provider.only`, a prefixed model id, the fallback models in `models` and
             each fallback to the next provider. A call whose route keeps no provider on
-            the list returns 403 `key_provider_access_denied` before any vendor is
+            the list returns 403 `key_provider_access_denied` before any provider is
             called. `GET /v1/models` lists only these providers. The name is the
             Meadow provider whose stored key pays for the call: with `openrouter` on the
             list, OpenRouter still picks its own upstream.
@@ -75,8 +76,10 @@ class KeyCreate:
             Left out, any. An empty list returns 400. Absent from responses when not
             set. It applies to the create, its failover to the next provider, and
             `build_on`. A create whose route keeps no provider on the list returns 403
-            `key_provider_access_denied`. A sandbox already running stays reachable
-            after its provider leaves the list.
+            `key_provider_access_denied`. The key cannot act on an existing sandbox at
+            a provider off the list either: exec, files, ports, SSH and the other calls
+            that reach the provider return 403 `key_provider_access_denied`. Reading,
+            listing and deleting the sandbox stay allowed.
 
             A key minted by a key with `allowed_sandbox_providers` must name providers
             from the minting key's list. A key is also held by the list of every key
@@ -132,23 +135,31 @@ class KeyCreate:
             spent. The
             `limit` counts model calls and ended sandboxes, so both can spend it. Null
             or left out, the default, leaves them running: only new sandboxes and
-            model calls are refused. `stop_sandboxes` also deletes every running
-            sandbox made with this key or with a key minted from it, within about a
-            minute of the `limit` being spent or of the first model call this key's
-            `limit` refuses with 402, also
-            while `usage` is below `limit`. One such refusal is enough, also one for a
-            single request with a large output cap. Stopped sandboxes are not
-            restarted when the limit resets or is raised. It is the same delete as
-            `DELETE /v1/sandboxes/{sandbox_id}`: the sandbox ends as `terminated`, its
+            model calls are refused. `stop_sandboxes` deletes every live sandbox
+            made with this key or with a key minted from it, within about a minute
+            of the `limit` being spent or of the first model call this key's `limit`
+            refuses with 402, also while `usage` is below `limit`. `pause_sandboxes`
+            pauses running sandboxes whose provider supports native pause and has a
+            known paused storage rate in the price table, sets a 72 hour auto-delete
+            deadline (`paused_delete_at`) so paused disk spend stays bounded, and
+            falls back to deleting sandboxes that cannot be paused (emitting
+            `sandbox.stopped_at_limit`). Resuming a paused sandbox on a spent key is
+            refused with 402 `key_spend_limit_exceeded` until the limit is raised or
+            the period resets, and places a fresh running spend hold first.
+
+            One 402 refusal is enough, also one for a single request with a large
+            output cap. Stopped sandboxes are not restarted when the limit resets or
+            is raised. `stop_sandboxes` uses the normal delete (`DELETE
+            /v1/sandboxes/{sandbox_id}`): the sandbox ends as `terminated`, its
             `sandbox.terminated` webhook event is sent, and work in it is lost.
 
             It acts only on the `limit` of the key it is set on. No reference product
-            stops running compute at a budget, so the name is Meadow's, in the
-            `limit_` family.
+            stops or pauses running compute at a budget, so the name is Meadow's, in
+            the `limit_` family.
         max_sandboxes (int | None | Unset): The most sandboxes that may be alive at once among those made by this key
             and by every key minted from it. Null or left out means no cap. A sandbox
             counts while it is `creating`, `running` or `terminating`, and while it is
-            `failed` with a vendor sandbox Meadow has not yet confirmed deleted. The
+            `failed` with a provider sandbox Meadow has not yet confirmed deleted. The
             count and the create are one database transaction, so two creates sent
             together cannot both take the last place. A create past the cap returns
             403 `key_sandbox_limit_exceeded`. It counts sandboxes, not dollars.
@@ -193,6 +204,31 @@ class KeyCreate:
             while the feature `sandbox-egress-cap` is on for the account (`features`
             on `GET /v1/key`); until then it is stored and does nothing. Null or left out, the default, sets no cap, or
             uses the project's.
+        tool_hold (KeyToolHold | Unset): How a dollar limit holds for server tools (web search, web fetch, code
+            execution, grounding) on this key's model calls. It matters only while a
+            `limit` applies to the key, on it or on a key above it.
+
+            `strict`, the default: each tool use holds one context window of the model
+            that serves, and a tool Meadow cannot bound is refused with 403
+            `key_spend_tool_unbounded`. The limit is hard for model tokens and for
+            server tools.
+
+            `estimated`: each tool use holds an estimate, and those tools are admitted.
+            The limit is hard for model tokens and advisory for server tools. A call can
+            cost more than it held, and it is charged in full. Calls in flight together
+            can pass what is left of the limit. There is no promised maximum overage.
+            Once the limit is spent, the next call is refused.
+
+            Only an owner or admin, or a key with the `admin` scope other than this key,
+            may set `estimated`, on the key that carries the `limit`. It returns 409
+            `tool_hold_strict_above` when a key above this one has a `limit` and
+            `strict`, or a budget with `hard_limit` covers the key (its project's budget
+            or the account's budget). A key minted from this one takes its value and
+            can set `strict`; it can set `estimated` only under the same rules. A request
+            cannot change it. Left out, the new key takes the minting key's value, or
+            `strict`. A key minted with `estimated`, sent or taken from the minting key,
+            writes the audit entry `api_key.tool_hold_changed`. See the Spend limits
+            guide, Server tools.
         sandbox_scope (KeySandboxScope | None | Unset): `own` limits the key to the sandboxes it creates and the
             sandboxes the
             keys minted from it create, with their snapshots, and to the volumes those
@@ -225,7 +261,21 @@ class KeyCreate:
             anywhere, a key changes `zdr` only on keys below it, and a key under a ZDR key or
             in a ZDR project cannot be given `zdr` false. Off by
             default behind the feature `zero-data-retention` (`features` on `GET /v1/key`):
-            sending it while the feature is off answers 403 `feature_disabled`.
+            sending it while the feature is off answers 403 `feature_disabled`. Turning it
+            on deletes nothing: the answer to `PATCH /v1/keys/{key_id}` with `zdr: true`
+            holds `zdr_stored_objects`, the objects stored at providers that Meadow records
+            for the key's project.
+             Default: False.
+        spend_headers (bool | Unset): When true, served model responses made with this key (including specialized
+            and token-count routes) include its own spend-visibility headers whenever
+            spend tracking is active (this key or an ancestor key has a `limit`, or a
+            hard budget covers the project or account): `x-meadow-key-usage-usd`, and
+            when this key itself has a `limit`, `x-meadow-key-limit-usd` and
+            `x-meadow-key-limit-remaining-usd` (room left after subtracting open holds),
+            listed in `Access-Control-Expose-Headers`. Omitted on unlimited keys with no
+            hard budget rather than reporting `0`. A child key never receives a parent
+            key's limit or usage or a project or account budget. Off by default and not
+            inherited by minted keys.
              Default: False.
         limit_reset (KeyLimitReset | None | Unset): When the key's `max_requests`, `max_tokens` and `limit` counters go
             back to zero. The
@@ -259,8 +309,10 @@ class KeyCreate:
     max_sandboxes: int | None | Unset = UNSET
     default_output_cap: int | None | Unset = UNSET
     max_egress_gb: float | None | Unset = UNSET
+    tool_hold: KeyToolHold | Unset = UNSET
     sandbox_scope: KeySandboxScope | None | Unset = UNSET
     zdr: bool | Unset = False
+    spend_headers: bool | Unset = False
     limit_reset: KeyLimitReset | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
@@ -347,6 +399,10 @@ class KeyCreate:
         else:
             max_egress_gb = self.max_egress_gb
 
+        tool_hold: str | Unset = UNSET
+        if not isinstance(self.tool_hold, Unset):
+            tool_hold = self.tool_hold.value
+
         sandbox_scope: None | str | Unset
         if isinstance(self.sandbox_scope, Unset):
             sandbox_scope = UNSET
@@ -356,6 +412,8 @@ class KeyCreate:
             sandbox_scope = self.sandbox_scope
 
         zdr = self.zdr
+
+        spend_headers = self.spend_headers
 
         limit_reset: None | str | Unset
         if isinstance(self.limit_reset, Unset):
@@ -398,10 +456,14 @@ class KeyCreate:
             field_dict["default_output_cap"] = default_output_cap
         if max_egress_gb is not UNSET:
             field_dict["max_egress_gb"] = max_egress_gb
+        if tool_hold is not UNSET:
+            field_dict["tool_hold"] = tool_hold
         if sandbox_scope is not UNSET:
             field_dict["sandbox_scope"] = sandbox_scope
         if zdr is not UNSET:
             field_dict["zdr"] = zdr
+        if spend_headers is not UNSET:
+            field_dict["spend_headers"] = spend_headers
         if limit_reset is not UNSET:
             field_dict["limit_reset"] = limit_reset
 
@@ -531,6 +593,13 @@ class KeyCreate:
 
         max_egress_gb = _parse_max_egress_gb(d.pop("max_egress_gb", UNSET))
 
+        _tool_hold = d.pop("tool_hold", UNSET)
+        tool_hold: KeyToolHold | Unset
+        if isinstance(_tool_hold, Unset):
+            tool_hold = UNSET
+        else:
+            tool_hold = KeyToolHold(_tool_hold)
+
         def _parse_sandbox_scope(data: object) -> KeySandboxScope | None | Unset:
             if data is None:
                 return data
@@ -549,6 +618,8 @@ class KeyCreate:
         sandbox_scope = _parse_sandbox_scope(d.pop("sandbox_scope", UNSET))
 
         zdr = d.pop("zdr", UNSET)
+
+        spend_headers = d.pop("spend_headers", UNSET)
 
         def _parse_limit_reset(data: object) -> KeyLimitReset | None | Unset:
             if data is None:
@@ -582,8 +653,10 @@ class KeyCreate:
             max_sandboxes=max_sandboxes,
             default_output_cap=default_output_cap,
             max_egress_gb=max_egress_gb,
+            tool_hold=tool_hold,
             sandbox_scope=sandbox_scope,
             zdr=zdr,
+            spend_headers=spend_headers,
             limit_reset=limit_reset,
         )
 
