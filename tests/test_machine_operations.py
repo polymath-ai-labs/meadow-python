@@ -1,0 +1,718 @@
+"""The machine calls added with the cut over to ``/v1/machines``, the
+``networks`` and ``egress_secrets`` groups, and the split key limits.
+
+Each call runs on the sync and the async client, through ``client.machines``
+and through the ``Machine`` handle, and checks the request the fake server
+received: the method, the path, the query and the JSON body."""
+
+from __future__ import annotations
+
+import datetime
+import inspect
+import json
+from collections.abc import Callable
+from functools import cache
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+import meadow
+from meadow import types
+from tests.conftest import Recorder, async_client_for, client_for, fixture, reply
+
+SPEC = Path(__file__).resolve().parent.parent / "openapi.yaml"
+MACHINE = "mch_0000000000000000000000a1"
+NETWORK = "net_0000000000000000000000n1"
+PROJECT = "prj_0000000000000000000000p1"
+T0 = "2026-01-01T00:00:00Z"
+ABSENT = object()
+
+
+@cache
+def example(path: str, method: str, status: str) -> Any:
+    """The JSON example the spec gives for one answer of one operation."""
+    spec = yaml.safe_load(SPEC.read_text(encoding="utf-8"))
+    content = spec["paths"][path][method]["responses"][status]["content"]["application/json"]
+    if "example" in content:
+        return content["example"]
+    return next(iter(content["examples"].values()))["value"]
+
+
+def listed(*items: Any, **extra: Any) -> dict[str, Any]:
+    return {"object": "list", "data": list(items), **extra}
+
+
+MACHINE_BODY = fixture("machine_running.json")
+LOG_PAGE = {
+    "object": "list",
+    "machine_id": MACHINE,
+    "provider": "daytona",
+    "data": [{"timestamp": T0, "message": "booted", "stream": "system", "level": None, "truncated": False}],
+    "has_more": False,
+    "next_cursor": "",
+}
+METRICS = {
+    "object": "machine_metrics",
+    "machine_id": MACHINE,
+    "provider": "daytona",
+    "source": "provider",
+    "sampled_at": T0,
+    "cpu": {"count": 2, "used_percent": 5.0},
+    "memory": {"used_bytes": 1, "total_bytes": 2},
+    "disk": {"used_bytes": 1, "total_bytes": 2},
+}
+NETWORK_BODY = {
+    "object": "machine_network",
+    "id": NETWORK,
+    "project_id": PROJECT,
+    "name": "mesh",
+    "provider": "daytona",
+    "provider_key_id": "pk_0000000000000000000000k1",
+    "mesh_scope": "network",
+    "members": [],
+    "created_at": T0,
+}
+FORK = {
+    "object": "list",
+    "source_machine_id": MACHINE,
+    "data": [
+        {"index": 1, "machine": {**MACHINE_BODY, "id": "mch_00000000000000000000000b"}},
+        {"index": 0, "machine": MACHINE_BODY},
+    ],
+    "vendor_copies_may_remain": [],
+}
+FILES = f"/v1/machines/{MACHINE}/files"
+
+
+# (id, the method of client.machines, its arguments after machine_id, its
+# keyword arguments, the HTTP method, the path, the query, the body or None,
+# the answer's status and body, the result's type or None)
+Case = tuple[str, str, tuple[Any, ...], dict[str, Any], str, str, dict[str, str], Any, int, Any, Any]
+MACHINE_CASES: list[Case] = [
+    ("revoke ssh", "revoke_ssh_access", (), {}, "DELETE", f"/v1/machines/{MACHINE}/ssh", {}, None, 204, None, None),
+    (
+        "publish port",
+        "publish_port",
+        (8080,),
+        {"ttl_seconds": 600},
+        "POST",
+        f"/v1/machines/{MACHINE}/ports/8080",
+        {},
+        {"public": True, "ttl_seconds": 600, "cors_origins": ABSENT},
+        200,
+        example("/v1/machines/{machine_id}/ports/{port}", "post", "200"),
+        types.PortAccess,
+    ),
+    (
+        "unpublish port",
+        "unpublish_port",
+        (8080,),
+        {},
+        "DELETE",
+        f"/v1/machines/{MACHINE}/ports/8080",
+        {},
+        None,
+        204,
+        None,
+        None,
+    ),
+    (
+        "recover",
+        "recover",
+        (),
+        {},
+        "POST",
+        f"/v1/machines/{MACHINE}/recover",
+        {},
+        None,
+        200,
+        MACHINE_BODY,
+        "machine",
+    ),
+    (
+        "attach agent sign-in",
+        "attach_agent_sign_in",
+        (),
+        {"agent": "claude-code", "sign_in": "work"},
+        "POST",
+        f"/v1/machines/{MACHINE}/agent-sign-ins",
+        {},
+        {"agent": "claude-code", "sign_in": "work", "replace": ABSENT},
+        200,
+        {**MACHINE_BODY, "agents": [{"agent": "claude-code", "sign_in": "work"}]},
+        "machine",
+    ),
+    (
+        "logs",
+        "logs",
+        (),
+        {"stream": "stderr", "tail": True},
+        "GET",
+        f"/v1/machines/{MACHINE}/logs",
+        {"stream": "stderr", "tail": "true"},
+        None,
+        200,
+        LOG_PAGE,
+        "page",
+    ),
+    (
+        "metrics",
+        "metrics",
+        (),
+        {"start": datetime.datetime(2026, 1, 1, tzinfo=datetime.UTC)},
+        "GET",
+        f"/v1/machines/{MACHINE}/metrics",
+        {"start": "2026-01-01T00:00:00+00:00"},
+        None,
+        200,
+        METRICS,
+        types.MachineMetrics,
+    ),
+    (
+        "reload volumes",
+        "reload_volumes",
+        (),
+        {},
+        "POST",
+        f"/v1/machines/{MACHINE}/volumes/reload",
+        {},
+        None,
+        204,
+        None,
+        None,
+    ),
+    (
+        "run code",
+        "run_code",
+        ("print(1)",),
+        {"new_context": True},
+        "POST",
+        f"/v1/machines/{MACHINE}/code",
+        {},
+        {"language": "python", "code": "print(1)", "new_context": True, "context_id": ABSENT, "stream": ABSENT},
+        200,
+        example("/v1/machines/{machine_id}/code", "post", "200"),
+        types.CodeRunResult,
+    ),
+    (
+        "desktop actions",
+        "desktop_actions",
+        ([{"type": "click", "x": 1, "y": 2}],),
+        {"screenshot_after": True},
+        "POST",
+        f"/v1/machines/{MACHINE}/desktop/actions",
+        {},
+        {"actions": [{"type": "click", "x": 1, "y": 2}], "screenshot_after": True, "wait_ms": ABSENT},
+        200,
+        example("/v1/machines/{machine_id}/desktop/actions", "post", "200"),
+        types.DesktopActionsResult,
+    ),
+    (
+        "delete file",
+        "delete_file",
+        ("/tmp/a",),
+        {},
+        "DELETE",
+        FILES,
+        {"path": "/tmp/a", "recursive": ABSENT},
+        None,
+        204,
+        None,
+        None,
+    ),
+    (
+        "list files",
+        "list_files",
+        ("/tmp",),
+        {"limit": 5},
+        "GET",
+        f"{FILES}/list",
+        {"path": "/tmp", "limit": "5", "cursor": ABSENT},
+        None,
+        200,
+        {**example("/v1/machines/{machine_id}/files/list", "get", "200"), "has_more": False},
+        "page",
+    ),
+    (
+        "stat file",
+        "stat_file",
+        ("/tmp/a",),
+        {},
+        "GET",
+        f"{FILES}/stat",
+        {"path": "/tmp/a"},
+        None,
+        200,
+        example("/v1/machines/{machine_id}/files/stat", "get", "200"),
+        types.FileEntry,
+    ),
+    (
+        "move file",
+        "move_file",
+        ("/tmp/a", "/tmp/b"),
+        {},
+        "POST",
+        f"{FILES}/move",
+        {"path": "/tmp/a", "to": "/tmp/b", "overwrite": ABSENT},
+        None,
+        204,
+        None,
+        None,
+    ),
+    (
+        "make directory",
+        "make_directory",
+        ("/tmp/d",),
+        {},
+        "POST",
+        f"{FILES}/mkdir",
+        {"path": "/tmp/d"},
+        None,
+        204,
+        None,
+        None,
+    ),
+    (
+        "chmod file",
+        "chmod_file",
+        ("/tmp/a", "755"),
+        {},
+        "POST",
+        f"{FILES}/chmod",
+        {"path": "/tmp/a", "mode": "755"},
+        None,
+        204,
+        None,
+        None,
+    ),
+    (
+        "set file permissions",
+        "set_file_permissions",
+        ("/tmp/a",),
+        {"owner": "root"},
+        "POST",
+        f"{FILES}/permissions",
+        {},
+        {"path": "/tmp/a", "owner": "root", "mode": ABSENT},
+        204,
+        None,
+        None,
+    ),
+    (
+        "create symlink",
+        "create_symlink",
+        ("/tmp/l", "/tmp/a"),
+        {"overwrite": False},
+        "POST",
+        f"{FILES}/symlink",
+        {},
+        {"path": "/tmp/l", "target": "/tmp/a", "overwrite": False},
+        204,
+        None,
+        None,
+    ),
+    (
+        "copy file",
+        "copy_file",
+        ("/tmp/a", "/tmp/b"),
+        {},
+        "POST",
+        f"{FILES}/copy",
+        {},
+        {"path": "/tmp/a", "to": "/tmp/b", "overwrite": ABSENT},
+        204,
+        None,
+        None,
+    ),
+    (
+        "search file contents",
+        "search_file_contents",
+        ("/tmp", "TODO"),
+        {},
+        "GET",
+        f"{FILES}/search",
+        {"path": "/tmp", "query": "TODO", "limit": ABSENT},
+        None,
+        200,
+        example("/v1/machines/{machine_id}/files/search", "get", "200"),
+        types.FileContentSearchResult,
+    ),
+    (
+        "search files",
+        "search_files",
+        ("/tmp",),
+        {"pattern": "*.py", "exclude_dirs": ["node_modules"]},
+        "POST",
+        f"{FILES}/search",
+        {},
+        {"path": "/tmp", "pattern": "*.py", "exclude_dirs": ["node_modules"], "fuzzy": ABSENT},
+        200,
+        listed({"path": "/tmp/a.py", "type": "file"}, has_more=False),
+        types.FileSearchResult,
+    ),
+    (
+        "find in files",
+        "find_in_files",
+        ("/tmp", "TODO"),
+        {"context_lines": 0},
+        "POST",
+        f"{FILES}/find",
+        {},
+        {"path": "/tmp", "query": "TODO", "context_lines": 0, "limit": ABSENT},
+        200,
+        listed({"path": "/tmp/a.py", "line": 1, "text": "# TODO"}, has_more=False),
+        types.FileFindResult,
+    ),
+    (
+        "replace in files",
+        "replace_in_files",
+        (["/tmp/a.py"], "old", "new"),
+        {},
+        "POST",
+        f"{FILES}/replace",
+        {},
+        {"files": ["/tmp/a.py"], "pattern": "old", "new_value": "new"},
+        200,
+        listed({"path": "/tmp/a.py", "success": True}),
+        types.FileReplaceResult,
+    ),
+    (
+        "write files",
+        "write_files",
+        ([{"path": "/tmp/a", "content": "hi"}],),
+        {},
+        "POST",
+        f"{FILES}/bulk-write",
+        {},
+        {"files": [{"path": "/tmp/a", "content": "hi"}]},
+        200,
+        listed({"path": "/tmp/a", "bytes": 2}),
+        types.FileBulkWriteResponse,
+    ),
+    (
+        "read files",
+        "read_files",
+        (("/tmp/a", "/tmp/b"),),
+        {},
+        "POST",
+        f"{FILES}/bulk-read",
+        {},
+        {"paths": ["/tmp/a", "/tmp/b"]},
+        200,
+        listed({"path": "/tmp/a", "content": "hi"}, {"path": "/tmp/b", "error": "not found"}),
+        types.FileBulkReadResponse,
+    ),
+    (
+        "sign file link",
+        "sign_file_link",
+        ("/tmp/a",),
+        {"ttl_seconds": 60},
+        "POST",
+        f"{FILES}/sign",
+        {},
+        {"path": "/tmp/a", "operation": "read", "ttl_seconds": 60, "direct": ABSENT},
+        201,
+        example("/v1/machines/{machine_id}/files/sign", "post", "201"),
+        types.FileLink,
+    ),
+    (
+        "revoke file links",
+        "revoke_file_links",
+        (),
+        {},
+        "DELETE",
+        f"{FILES}/sign",
+        {},
+        None,
+        200,
+        {"object": "file_link_revocation", "machine_id": MACHINE, "revoked": 2, "direct_links_revoked": False},
+        types.FileLinkRevocation,
+    ),
+    (
+        "fork",
+        "fork",
+        (),
+        {"count": 2, "wait": True},
+        "POST",
+        f"/v1/machines/{MACHINE}/fork",
+        {"wait": "true"},
+        {"count": 2, "name": ABSENT, "labels": ABSENT},
+        202,
+        FORK,
+        "fork",
+    ),
+]
+
+
+async def _run(result: Any) -> Any:
+    return await result if inspect.isawaitable(result) else result
+
+
+def _check_values(sent: dict[str, Any], want: dict[str, Any], what: str) -> None:
+    for name, value in want.items():
+        if value is ABSENT:
+            assert name not in sent, f"{what} {name} was sent: {sent}"
+        else:
+            assert sent.get(name) == value, f"{what} {name}: sent {sent.get(name)!r}, want {value!r}"
+
+
+async def _list_all(page: Any) -> list[Any]:
+    if hasattr(page, "__aiter__"):
+        return [item async for item in page]
+    return list(page)
+
+
+@pytest.mark.parametrize("via", ["resource", "handle"])
+@pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
+@pytest.mark.parametrize("case", MACHINE_CASES, ids=[case[0] for case in MACHINE_CASES])
+async def test_a_machine_call_sends_what_the_spec_says(case: Case, make: Callable[..., Any], via: str) -> None:
+    _, name, args, kwargs, method, path, query, body, status, answer, result_type = case
+    replies = [reply(status, answer)]
+    if via == "handle":
+        replies.insert(0, reply(200, MACHINE_BODY))
+    recorder = Recorder(*replies)
+    client = make(recorder)
+    if via == "handle":
+        machine = await _run(client.machines.get(MACHINE))
+        result = await _run(getattr(machine, name)(*args, **kwargs))
+    else:
+        result = await _run(getattr(client.machines, name)(MACHINE, *args, **kwargs))
+
+    request = recorder.requests[-1]
+    assert (request.method, request.url.path) == (method, path)
+    _check_values(dict(request.url.params), query, "query")
+    if body is None:
+        assert request.content == b""
+    else:
+        _check_values(json.loads(request.content), body, "body")
+
+    if result_type is None:
+        assert result is None
+    elif result_type == "machine":
+        assert isinstance(result, meadow.Machine | meadow.AsyncMachine)
+        assert result.id == MACHINE
+        if via == "handle":
+            assert result is machine
+    elif result_type == "page":
+        assert len(await _list_all(result)) == len(answer["data"])
+    elif result_type == "fork":
+        assert [m.id for m in result] == [MACHINE, "mch_00000000000000000000000b"]
+        assert all(isinstance(m, meadow.Machine | meadow.AsyncMachine) for m in result)
+    else:
+        assert isinstance(result, result_type)
+        assert result._request_id == "req_000000000000000000000001"
+
+
+async def test_a_handle_that_attaches_an_agent_reads_the_new_agents() -> None:
+    signed_in = {**MACHINE_BODY, "agents": [{"agent": "codex", "sign_in": "default"}]}
+    recorder = Recorder(reply(200, MACHINE_BODY), reply(200, signed_in))
+    machine = client_for(recorder).machines.get(MACHINE)
+    assert machine.attach_agent_sign_in(agent="codex") is machine
+    assert [a.agent for a in machine.agents] == ["codex"]
+
+
+@pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
+async def test_a_fork_with_a_failed_copy_raises_and_lists_the_started_one(make: Callable[..., Any]) -> None:
+    failed = {**MACHINE_BODY, "id": "mch_00000000000000000000000c", "status": "failed", "failure_reason": "timeout"}
+    batch = {**FORK, "data": [{"index": 0, "machine": MACHINE_BODY}, {"index": 1, "machine": failed}]}
+    client = make(Recorder(reply(202, batch)))
+    with pytest.raises(meadow.MachineFailedError) as caught:
+        await _run(client.machines.fork(MACHINE, count=2))
+    assert caught.value.started_machine_ids == [MACHINE]
+
+
+async def test_logs_page_through_next_cursor() -> None:
+    first = {**LOG_PAGE, "has_more": True, "next_cursor": "c2"}
+    recorder = Recorder(reply(200, first), reply(200, LOG_PAGE))
+    lines = list(client_for(recorder).machines.logs(MACHINE, level="error"))
+    assert [line.message for line in lines] == ["booted", "booted"]
+    second = recorder.requests[1].url.params
+    assert (second["cursor"], second["level"]) == ("c2", "error")
+
+
+@pytest.mark.parametrize("port", [0, 65536, True, "80"])
+def test_a_bad_port_is_refused_before_any_request(port: Any) -> None:
+    recorder = Recorder()
+    with pytest.raises(meadow.MeadowError, match="port must be an integer"):
+        client_for(recorder).machines.publish_port(MACHINE, port)
+    assert recorder.requests == []
+
+
+def test_run_code_waits_for_its_own_timeout() -> None:
+    recorder = Recorder(reply(200, example("/v1/machines/{machine_id}/code", "post", "200")))
+    client_for(recorder, timeout=5).machines.run_code(MACHINE, "1", timeout_seconds=120)
+    assert recorder.requests[0].extensions["timeout"]["read"] == pytest.approx(150)
+
+
+# Create and update
+
+
+@pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
+async def test_create_sends_agents_network_and_egress_secrets(make: Callable[..., Any]) -> None:
+    recorder = Recorder(reply(202, MACHINE_BODY))
+    await _run(
+        make(recorder).machines.create(
+            image="alpine",
+            agents=[{"agent": "codex"}, {"agent": "claude-code", "sign_in": "work"}],
+            private_network_id=NETWORK,
+            egress_secrets=["github"],
+        )
+    )
+    body = json.loads(recorder.requests[0].content)
+    assert body["agents"] == [{"agent": "codex"}, {"agent": "claude-code", "sign_in": "work"}]
+    assert (body["private_network_id"], body["egress_secrets"]) == (NETWORK, ["github"])
+    assert "agent" not in body
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "want"),
+    [
+        ({"timeout_seconds": 7200}, {"timeout_seconds": 7200, "network": ABSENT}),
+        ({"network": None}, {"network": {}}),
+        ({"labels": {}, "resources": {"cpu": 4}}, {"labels": {}, "resources": {"cpu": 4}, "network": ABSENT}),
+        ({"extra_body": {"env": {"set": {"A": "1"}}}}, {"env": {"set": {"A": "1"}}, "network": ABSENT}),
+    ],
+    ids=["lifetime only", "open network", "labels cleared and resize", "extra body"],
+)
+@pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
+async def test_update_sends_only_what_was_passed(
+    make: Callable[..., Any], kwargs: dict[str, Any], want: dict[str, Any]
+) -> None:
+    recorder = Recorder(reply(200, MACHINE_BODY))
+    await _run(make(recorder).machines.update(MACHINE, **kwargs))
+    _check_values(json.loads(recorder.requests[0].content), want, "body")
+
+
+# Networks and egress secrets
+
+
+GroupCase = tuple[str, Callable[[Any], Any], str, str, Any, int, Any, Any]
+GROUP_CASES: list[GroupCase] = [
+    (
+        "create network",
+        lambda c: c.networks.create(name="mesh", provider="modal", accept_provider_wide_mesh=True),
+        "POST",
+        "/v1/networks",
+        {"name": "mesh", "provider": "modal", "accept_provider_wide_mesh": True, "provider_key_id": ABSENT},
+        201,
+        NETWORK_BODY,
+        types.MachineNetwork,
+    ),
+    ("list networks", lambda c: c.networks.list(), "GET", "/v1/networks", None, 200, listed(NETWORK_BODY), "page"),
+    (
+        "get network",
+        lambda c: c.networks.get(NETWORK),
+        "GET",
+        f"/v1/networks/{NETWORK}",
+        None,
+        200,
+        NETWORK_BODY,
+        types.MachineNetwork,
+    ),
+    (
+        "delete network",
+        lambda c: c.networks.delete(NETWORK),
+        "DELETE",
+        f"/v1/networks/{NETWORK}",
+        None,
+        204,
+        None,
+        None,
+    ),
+    (
+        "list egress secrets",
+        lambda c: c.egress_secrets.list(),
+        "GET",
+        "/v1/egress-secrets",
+        None,
+        200,
+        example("/v1/egress-secrets", "get", "200"),
+        "page",
+    ),
+    (
+        "set egress secret",
+        lambda c: c.egress_secrets.set(
+            "github", value="ghp_000000000000", hosts=["api.github.com"], header="Authorization"
+        ),
+        "PUT",
+        "/v1/egress-secrets/github",
+        {"value": "ghp_000000000000", "hosts": ["api.github.com"], "header": "Authorization", "json_field": ABSENT},
+        200,
+        example("/v1/egress-secrets/{name}", "put", "200"),
+        types.EgressSecret,
+    ),
+    (
+        "delete egress secret",
+        lambda c: c.egress_secrets.delete("github"),
+        "DELETE",
+        "/v1/egress-secrets/github",
+        None,
+        204,
+        None,
+        None,
+    ),
+]
+
+
+@pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
+@pytest.mark.parametrize("case", GROUP_CASES, ids=[case[0] for case in GROUP_CASES])
+async def test_a_group_call_sends_what_the_spec_says(case: GroupCase, make: Callable[..., Any]) -> None:
+    _, call, method, path, body, status, answer, result_type = case
+    recorder = Recorder(reply(status, answer))
+    result = await _run(call(make(recorder)))
+    request = recorder.requests[0]
+    assert (request.method, request.url.path) == (method, path)
+    if body is None:
+        assert request.content == b""
+    else:
+        _check_values(json.loads(request.content), body, "body")
+    if result_type is None:
+        assert result is None
+    elif result_type == "page":
+        assert len(await _list_all(result)) == len(answer["data"])
+    else:
+        assert isinstance(result, result_type)
+
+
+def test_an_egress_secret_value_is_redacted_from_an_error() -> None:
+    secret = "ghp_0000000000000000secret"
+    echoed = {"error": {"type": "invalid_request", "code": "parameter_invalid", "message": f"bad value {secret}"}}
+    recorder = Recorder(reply(400, echoed))
+    with pytest.raises(meadow.BadRequestError) as caught:
+        client_for(recorder).egress_secrets.set("github", value=secret, hosts=["api.github.com"], header="x")
+    assert secret not in str(caught.value)
+
+
+# Split key limits
+
+
+@pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
+async def test_keys_send_model_and_machine_limits(make: Callable[..., Any]) -> None:
+    key = {"id": "key_0000000000000000000000k1", "project_id": PROJECT, "created_at": T0}
+    recorder = Recorder(
+        reply(201, {**key, "secret": "mdw_00000000", "model_limit": 5, "machine_limit": 20}),
+        reply(200, key),
+    )
+    client = make(recorder)
+    created = await _run(client.keys.create(project_id=PROJECT, limit=25, model_limit=5, machine_limit=20))
+    await _run(client.keys.update(key["id"], model_limit=None))
+    first, second = (json.loads(r.content) for r in recorder.requests)
+    assert (first["limit"], first["model_limit"], first["machine_limit"]) == (25, 5, 20)
+    assert second == {"model_limit": None}
+    assert (created.model_limit, created.machine_limit) == (5, 20)
+
+
+def test_no_sandbox_name_is_left_in_the_package() -> None:
+    names = set(dir(meadow)) | {name for name in dir(meadow.Meadow(api_key="mdw_x")) if not name.startswith("_")}
+    assert sorted(name for name in names if "sandbox" in name.lower()) == []
+
+
+def test_a_signed_file_link_and_an_egress_secret_value_stay_out_of_repr() -> None:
+    link = types.FileLink.from_dict(
+        {**example("/v1/machines/{machine_id}/files/sign", "post", "201"), "ticket": "tkt_0000secret"}
+    )
+    assert link.url not in repr(link) and "tkt_0000secret" not in repr(link)
+    put = types.EgressSecretPut.from_dict({"value": "ghp_0000secret", "hosts": ["api.github.com"]})
+    assert "ghp_0000secret" not in repr(put) and put.to_dict()["value"] == "ghp_0000secret"

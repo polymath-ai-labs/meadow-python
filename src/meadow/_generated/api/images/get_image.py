@@ -76,11 +76,11 @@ def sync_detailed(
 ) -> Response[Error | Image]:
     """Get an image and its builds
 
-     Returns the image and the status of its build on each vendor. Poll it after
+     Returns the image and the status of its build on each provider. Poll it after
     `POST /v1/images` until every build is `ready` or `failed`. A `failed` build
     carries the reason in `error`.
 
-    Scope: `sandboxes`.
+    Scope: `machines`.
 
     Args:
         image_id (str):
@@ -111,11 +111,11 @@ def sync(
 ) -> Error | Image | None:
     """Get an image and its builds
 
-     Returns the image and the status of its build on each vendor. Poll it after
+     Returns the image and the status of its build on each provider. Poll it after
     `POST /v1/images` until every build is `ready` or `failed`. A `failed` build
     carries the reason in `error`.
 
-    Scope: `sandboxes`.
+    Scope: `machines`.
 
     Args:
         image_id (str):
@@ -141,11 +141,11 @@ async def asyncio_detailed(
 ) -> Response[Error | Image]:
     """Get an image and its builds
 
-     Returns the image and the status of its build on each vendor. Poll it after
+     Returns the image and the status of its build on each provider. Poll it after
     `POST /v1/images` until every build is `ready` or `failed`. A `failed` build
     carries the reason in `error`.
 
-    Scope: `sandboxes`.
+    Scope: `machines`.
 
     Args:
         image_id (str):
@@ -174,11 +174,11 @@ async def asyncio(
 ) -> Error | Image | None:
     """Get an image and its builds
 
-     Returns the image and the status of its build on each vendor. Poll it after
+     Returns the image and the status of its build on each provider. Poll it after
     `POST /v1/images` until every build is `ready` or `failed`. A `failed` build
     carries the reason in `error`.
 
-    Scope: `sandboxes`.
+    Scope: `machines`.
 
     Args:
         image_id (str):

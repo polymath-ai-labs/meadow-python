@@ -31,31 +31,31 @@ class Budget:
         object_ (BudgetObject): Always `budget`.
         scope (BudgetScope): Whether the budget covers the whole account or one project.
         spend_usd (float): What was spent in the current window, from the usage records: model calls at list price, and
-            sandboxes that ended in the window with a cost the vendor reported, plus their `egress_cost`. A running sandbox
-            adds nothing until it ends and the vendor reports it. The name is OpenRouter's.
+            machines that ended in the window with a cost the provider reported, plus their `egress_cost`. A running machine
+            adds nothing until it ends and the provider reports it. The name is OpenRouter's.
         remaining_usd (float): `limit_usd` minus `spend_usd`. It can be negative: an alert-only budget does not stop
             spend, and one call may end above a hard limit.
         resets_at (datetime.datetime): When the current window ends.
         unknown_cost_records (int): Records in the window with no cost: calls on a provider Meadow has no price for,
-            calls with estimated tokens, sandboxes with no price. When this is above 0, `spend_usd` is lower than what you
+            calls with estimated tokens, machines with no price. When this is above 0, `spend_usd` is lower than what you
             were billed.
         created_at (datetime.datetime): When the budget was first set.
         updated_at (datetime.datetime): When it was last replaced.
         hard_limit (bool | Unset): False, the default: the budget only alerts and never refuses a call. True
             makes `limit_usd` a ceiling for the window. The dollars counted are model
-            spend as it happens, at list price, and sandbox spend: a sandbox create
-            holds the most the sandbox can cost, and when it ends it is charged the
+            spend as it happens, at list price, and machine spend: a machine create
+            holds the most the machine can cost, and when it ends it is charged the
             provider's figure, or its list rate times the seconds it ran until the
-            provider reports one. Once they reach it, model calls and sandbox creates
+            provider reports one. Once they reach it, model calls and machine creates
             in its scope are refused with 402 `budget_exceeded`, and a call or a
-            sandbox whose held estimate does not fit what is left is refused the same
+            machine whose held estimate does not fit what is left is refused the same
             way. A key in the scope of a hard budget is
             held to the rules of a key with a dollar `limit`: a model call must send an
             output cap, and a route that includes a provider with no price is refused
             with 403 `key_spend_price_unknown`.
 
             When it is switched on, the count starts at the window's `spend_usd` so
-            far. A hard limit never stops a running sandbox: sandboxes that are running
+            far. A hard limit never stops a running machine: machines that are running
             keep running, and their cost counts only after they end. Left out of a `PUT`, it is
             false: a `PUT` replaces the whole budget.
              Default: False.

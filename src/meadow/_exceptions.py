@@ -22,7 +22,7 @@ OpenAI errors reads the same way here::
             InvalidResponseError
         ExecStreamError
             ExecStreamTimeoutError
-        SandboxFailedError
+        MachineFailedError
 
 Server text is sanitized before it reaches an error's message and its
 display fields (``type``, ``code``, ``param``, ``request_id``,
@@ -58,7 +58,7 @@ __all__ = [
     "InternalServerError",
     "ExecStreamError",
     "ExecStreamTimeoutError",
-    "SandboxFailedError",
+    "MachineFailedError",
     "ResponseTooLargeError",
     "InvalidResponseError",
 ]
@@ -182,16 +182,16 @@ class MeadowError(Exception):
 
     A ``MeadowError`` itself means the client refused to send the call, or
     could not finish it on your side: a missing credential, an invalid
-    argument or id, a sandbox that ended while ``wait_running`` waited, or a
+    argument or id, a machine that ended while ``wait_running`` waited, or a
     local file that could not be read or written. Such an error is raised
     before any request when it is about the arguments.
 
     Example::
 
         try:
-            client.sandboxes.get(sandbox_id)
+            client.machines.get(machine_id)
         except meadow.NotFoundError:
-            ...  # the sandbox does not exist
+            ...  # the machine does not exist
         except meadow.MeadowError as err:
             print(err)
     """
@@ -315,18 +315,18 @@ class APIStatusError(APIError):
     code, the message and the request id, then ``details`` as JSON when the
     answer has them::
 
-        404 sandbox_not_found: no such sandbox (request_id: req_123)
+        404 machine_not_found: no such machine (request_id: req_123)
         400 no_eligible_provider: no provider ... (request_id: req_456) details: {"excluded":[...]}
 
     Attributes:
         status_code: The HTTP status.
         type: The error's type, such as ``invalid_request``, or None.
-        code: The error's code, such as ``sandbox_not_found``, or None.
+        code: The error's code, such as ``machine_not_found``, or None.
         param: The request field the error is about, or None.
         message: The server's message alone, or ``""`` when it sent none.
         request_id: The ``request_id`` of the body, else the ``x-request-id``
             header, or None. Quote it when you report a problem.
-        attempts: For a sandbox create, what happened at each provider it tried, as dicts.
+        attempts: For a machine create, what happened at each provider it tried, as dicts.
         details: More about the error, such as ``{"excluded": [...]}`` for
             ``no_eligible_provider``: the providers the route left out and why.
             An empty dict when the answer has none.
@@ -407,8 +407,8 @@ class PermissionDeniedError(APIStatusError):
 
 class FeatureDisabledError(PermissionDeniedError):
     """403 ``feature_disabled``: the call needs a feature that is off for the
-    account or project, such as a sandbox provider (``provider-blaxel``),
-    always-on sandboxes (``sandbox-always-on``) or the live desktop link
+    account or project, such as a machine provider (``provider-blaxel``),
+    always-on machines (``sandbox-always-on``) or the live desktop link
     (``desktop-stream``). The Meadow team turns features on;
     ``keys.get_current().features`` shows which are on.
 
@@ -430,7 +430,7 @@ class NotFoundError(APIStatusError):
 
 
 class ConflictError(APIStatusError):
-    """409: the current state refuses the request, such as a sandbox that is not running."""
+    """409: the current state refuses the request, such as a machine that is not running."""
 
 
 class UnprocessableEntityError(APIStatusError):
@@ -473,7 +473,7 @@ class ExecStreamError(MeadowError):
 class ExecStreamTimeoutError(ExecStreamError):
     """A streamed command sent nothing for ``idle_timeout`` seconds, so the
     stream was closed. The connection or the server may be gone. The command
-    may still be running in the sandbox, up to its ``timeout_seconds``, and
+    may still be running in the machine, up to its ``timeout_seconds``, and
     it has no id to stop it by: run a command you may need to stop with
     ``exec_background``.
 
@@ -489,26 +489,26 @@ class ExecStreamTimeoutError(ExecStreamError):
         self.idle_timeout = idle_timeout
 
 
-class SandboxFailedError(MeadowError):
-    """A sandbox create ended with a sandbox in ``failed``: ``create`` (with or
+class MachineFailedError(MeadowError):
+    """A machine create ended with a machine in ``failed``: ``create`` (with or
     without ``wait``), ``create_batch``, or ``wait_running`` saw it.
 
-    The message names the sandbox, its ``failure_reason``, the request id and
+    The message names the machine, its ``failure_reason``, the request id and
     what the providers said, such as::
 
-        sandbox sbx_123 failed: image_pull_failed (request id req_456): daytona: pull access denied
+        machine mch_123 failed: image_pull_failed (request id req_456): daytona: pull access denied
 
     Every field is sanitized like an ``APIStatusError``'s.
 
     Attributes:
         message: The text above.
-        sandbox_id: The failed sandbox, or None for a copy of a batch that was
+        machine_id: The failed machine, or None for a copy of a batch that was
             never created (its ``code`` is then the batch item's error code).
-        code: The sandbox's ``failure_reason``, such as ``image_pull_failed``,
+        code: The machine's ``failure_reason``, such as ``image_pull_failed``,
             or None when it has none.
         request_id: The ``x-request-id`` of the answer that showed the failure.
         attempts: What happened at each provider the create tried, as dicts.
-        started_sandbox_ids: For ``create_batch``, the ids of the copies that
+        started_machine_ids: For ``create_batch``, the ids of the copies that
             did not fail. They are running or starting and cost money until
             you delete them. Empty otherwise.
         spend_code: Why a spend check stopped the create, from the first
@@ -520,49 +520,49 @@ class SandboxFailedError(MeadowError):
         self,
         message: str,
         *,
-        sandbox_id: str | None,
+        machine_id: str | None,
         code: str | None,
         request_id: str | None,
         attempts: list[dict[str, Any]],
-        started_sandbox_ids: list[str] | None = None,
+        started_machine_ids: list[str] | None = None,
     ) -> None:
         super().__init__(message)
         self.message = message
-        self.sandbox_id = sandbox_id
+        self.machine_id = machine_id
         self.code = code
         self.request_id = request_id
         self.attempts = attempts
-        self.started_sandbox_ids = started_sandbox_ids or []
+        self.started_machine_ids = started_machine_ids or []
         self.spend_code = next(
             (a["spend_code"] for a in attempts if isinstance(a.get("spend_code"), str) and a["spend_code"]), None
         )
 
 
-def sandbox_failed(
+def machine_failed(
     *,
-    sandbox_id: Any,
+    machine_id: Any,
     code: Any,
     request_id: Any,
     attempts: Any,
     error_message: Any = None,
-    started_sandbox_ids: list[str] | None = None,
+    started_machine_ids: list[str] | None = None,
     failed_count: int = 1,
     secret: Secrets = None,
-) -> SandboxFailedError:
-    """The ``SandboxFailedError`` for a failed sandbox, or for a copy of a batch
-    that carries an ``error`` in place of a sandbox.
+) -> MachineFailedError:
+    """The ``MachineFailedError`` for a failed machine, or for a copy of a batch
+    that carries an ``error`` in place of a machine.
 
     Args:
-        sandbox_id: The sandbox's id, or None for a copy that was never created.
+        machine_id: The machine's id, or None for a copy that was never created.
         code: Its ``failure_reason``, or the batch item's error code.
         request_id: The ``x-request-id`` of the answer.
         attempts: Its ``attempts`` as dicts.
-        error_message: The batch item's error message, for a copy with no sandbox.
-        started_sandbox_ids: The copies of a batch that did not fail.
+        error_message: The batch item's error message, for a copy with no machine.
+        started_machine_ids: The copies of a batch that did not fail.
         failed_count: How many copies of a batch failed.
         secret: The values to redact.
     """
-    sid = sanitize(sandbox_id, secret, MAX_FIELD)
+    sid = sanitize(machine_id, secret, MAX_FIELD)
     reason = sanitize(code, secret, MAX_FIELD)
     rid = sanitize(request_id, secret, MAX_FIELD)
     clean = (
@@ -577,7 +577,7 @@ def sandbox_failed(
     ]
     if not said and isinstance(error_message, str) and error_message:
         said = [error_message]
-    text = f"sandbox {sid} failed" if sid else "a sandbox of the batch was not created"
+    text = f"machine {sid} failed" if sid else "a machine of the batch was not created"
     text += f": {reason or 'no failure_reason'}"
     spend = next((a["spend_code"] for a in clean if isinstance(a.get("spend_code"), str) and a["spend_code"]), None)
     if spend:
@@ -588,13 +588,13 @@ def sandbox_failed(
         text += ": " + "; ".join(said)
     if failed_count > 1:
         text += f" ({failed_count} copies failed)"
-    return SandboxFailedError(
+    return MachineFailedError(
         safe_text(text, secret),
-        sandbox_id=sid,
+        machine_id=sid,
         code=reason,
         request_id=rid,
         attempts=clean,
-        started_sandbox_ids=list(started_sandbox_ids or []),
+        started_machine_ids=list(started_machine_ids or []),
     )
 
 

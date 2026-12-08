@@ -96,8 +96,12 @@ def sync_detailed(
 ) -> Response[Error | Project]:
     """Update a project
 
-     Changes the name, the webhook address, or the routing defaults, and can rotate
-    the webhook secret. Fields you leave out stay as they are.
+     Changes the name, the webhook address, the routing defaults, the caps
+    (`max_machines`, `max_always_on_machines`, `default_output_cap`,
+    `max_egress_gb`), `restricted`, `zdr`, `allow_public_ports`,
+    `allow_direct_signed_file_urls` and `allow_external_snapshot_shares`, and can
+    rotate the webhook secret. Each field's description below says who may set it
+    and when it is refused. Fields you leave out stay as they are.
 
     Rules:
 
@@ -107,10 +111,18 @@ def sync_detailed(
     - `webhook_url: null` removes the webhook address.
     - `rotate_webhook_secret: true` replaces the webhook secret and returns the new
       one once in `webhook_secret`. The previous secret stays valid for 24 hours.
-      See the `sandboxEvent` webhook for how deliveries are signed during that time.
+      See the `machineEvent` webhook for how deliveries are signed during that time.
       The rotation and the other fields of the same request are applied together
       or not at all.
     - Unknown fields return 400, also inside `routing`.
+    - `only` and `ignore` lists that contradict each other return 400
+      `parameter_invalid` naming the `ignore` list: the same entry in both, or a
+      bare provider in `ignore` with a `provider:key` entry of that provider in
+      `only`.
+    - A `provider:key` entry that names a key by its name needs a key of that
+      provider with that name that serves this project. Otherwise the call returns
+      400 `parameter_invalid` naming the list. Meadow stores the key's id and shows
+      its current name.
     - `restricted: true` hides the project from every `member` and `viewer` who
       was not added to it with `addProjectMember`, from the next request on.
       `false` shows it to everyone in the account again. Owners and admins always
@@ -154,8 +166,12 @@ def sync(
 ) -> Error | Project | None:
     """Update a project
 
-     Changes the name, the webhook address, or the routing defaults, and can rotate
-    the webhook secret. Fields you leave out stay as they are.
+     Changes the name, the webhook address, the routing defaults, the caps
+    (`max_machines`, `max_always_on_machines`, `default_output_cap`,
+    `max_egress_gb`), `restricted`, `zdr`, `allow_public_ports`,
+    `allow_direct_signed_file_urls` and `allow_external_snapshot_shares`, and can
+    rotate the webhook secret. Each field's description below says who may set it
+    and when it is refused. Fields you leave out stay as they are.
 
     Rules:
 
@@ -165,10 +181,18 @@ def sync(
     - `webhook_url: null` removes the webhook address.
     - `rotate_webhook_secret: true` replaces the webhook secret and returns the new
       one once in `webhook_secret`. The previous secret stays valid for 24 hours.
-      See the `sandboxEvent` webhook for how deliveries are signed during that time.
+      See the `machineEvent` webhook for how deliveries are signed during that time.
       The rotation and the other fields of the same request are applied together
       or not at all.
     - Unknown fields return 400, also inside `routing`.
+    - `only` and `ignore` lists that contradict each other return 400
+      `parameter_invalid` naming the `ignore` list: the same entry in both, or a
+      bare provider in `ignore` with a `provider:key` entry of that provider in
+      `only`.
+    - A `provider:key` entry that names a key by its name needs a key of that
+      provider with that name that serves this project. Otherwise the call returns
+      400 `parameter_invalid` naming the list. Meadow stores the key's id and shows
+      its current name.
     - `restricted: true` hides the project from every `member` and `viewer` who
       was not added to it with `addProjectMember`, from the next request on.
       `false` shows it to everyone in the account again. Owners and admins always
@@ -207,8 +231,12 @@ async def asyncio_detailed(
 ) -> Response[Error | Project]:
     """Update a project
 
-     Changes the name, the webhook address, or the routing defaults, and can rotate
-    the webhook secret. Fields you leave out stay as they are.
+     Changes the name, the webhook address, the routing defaults, the caps
+    (`max_machines`, `max_always_on_machines`, `default_output_cap`,
+    `max_egress_gb`), `restricted`, `zdr`, `allow_public_ports`,
+    `allow_direct_signed_file_urls` and `allow_external_snapshot_shares`, and can
+    rotate the webhook secret. Each field's description below says who may set it
+    and when it is refused. Fields you leave out stay as they are.
 
     Rules:
 
@@ -218,10 +246,18 @@ async def asyncio_detailed(
     - `webhook_url: null` removes the webhook address.
     - `rotate_webhook_secret: true` replaces the webhook secret and returns the new
       one once in `webhook_secret`. The previous secret stays valid for 24 hours.
-      See the `sandboxEvent` webhook for how deliveries are signed during that time.
+      See the `machineEvent` webhook for how deliveries are signed during that time.
       The rotation and the other fields of the same request are applied together
       or not at all.
     - Unknown fields return 400, also inside `routing`.
+    - `only` and `ignore` lists that contradict each other return 400
+      `parameter_invalid` naming the `ignore` list: the same entry in both, or a
+      bare provider in `ignore` with a `provider:key` entry of that provider in
+      `only`.
+    - A `provider:key` entry that names a key by its name needs a key of that
+      provider with that name that serves this project. Otherwise the call returns
+      400 `parameter_invalid` naming the list. Meadow stores the key's id and shows
+      its current name.
     - `restricted: true` hides the project from every `member` and `viewer` who
       was not added to it with `addProjectMember`, from the next request on.
       `false` shows it to everyone in the account again. Owners and admins always
@@ -263,8 +299,12 @@ async def asyncio(
 ) -> Error | Project | None:
     """Update a project
 
-     Changes the name, the webhook address, or the routing defaults, and can rotate
-    the webhook secret. Fields you leave out stay as they are.
+     Changes the name, the webhook address, the routing defaults, the caps
+    (`max_machines`, `max_always_on_machines`, `default_output_cap`,
+    `max_egress_gb`), `restricted`, `zdr`, `allow_public_ports`,
+    `allow_direct_signed_file_urls` and `allow_external_snapshot_shares`, and can
+    rotate the webhook secret. Each field's description below says who may set it
+    and when it is refused. Fields you leave out stay as they are.
 
     Rules:
 
@@ -274,10 +314,18 @@ async def asyncio(
     - `webhook_url: null` removes the webhook address.
     - `rotate_webhook_secret: true` replaces the webhook secret and returns the new
       one once in `webhook_secret`. The previous secret stays valid for 24 hours.
-      See the `sandboxEvent` webhook for how deliveries are signed during that time.
+      See the `machineEvent` webhook for how deliveries are signed during that time.
       The rotation and the other fields of the same request are applied together
       or not at all.
     - Unknown fields return 400, also inside `routing`.
+    - `only` and `ignore` lists that contradict each other return 400
+      `parameter_invalid` naming the `ignore` list: the same entry in both, or a
+      bare provider in `ignore` with a `provider:key` entry of that provider in
+      `only`.
+    - A `provider:key` entry that names a key by its name needs a key of that
+      provider with that name that serves this project. Otherwise the call returns
+      400 `parameter_invalid` naming the list. Meadow stores the key's id and shows
+      its current name.
     - `restricted: true` hides the project from every `member` and `viewer` who
       was not added to it with `addProjectMember`, from the next request on.
       `false` shows it to everyone in the account again. Owners and admins always

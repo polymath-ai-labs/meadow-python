@@ -35,9 +35,13 @@ _UNSAFE = (
     ("POST", re.compile(r"^/v1/keys/[^/]+/rotate$")),
     ("POST", re.compile(r"^/v1/projects$")),
     ("POST", re.compile(r"^/v1/images$")),
-    ("POST", re.compile(r"^/v1/sandboxes/[^/]+/exec$")),
-    ("POST", re.compile(r"^/v1/sandboxes/[^/]+/execs/[^/]+/stdin$")),
-    ("POST", re.compile(r"^/v1/sandboxes/[^/]+/desktop/input$")),
+    ("POST", re.compile(r"^/v1/machines/[^/]+/exec$")),
+    ("POST", re.compile(r"^/v1/machines/[^/]+/execs/[^/]+/stdin$")),
+    ("POST", re.compile(r"^/v1/machines/[^/]+/desktop/input$")),
+    ("POST", re.compile(r"^/v1/machines/[^/]+/desktop/actions$")),
+    ("POST", re.compile(r"^/v1/machines/[^/]+/code$")),
+    ("POST", re.compile(r"^/v1/machines/[^/]+/files/(move|replace)$")),
+    ("POST", re.compile(r"^/v1/networks$")),
     ("POST", re.compile(r"^/v1/invites$")),
     ("POST", re.compile(r"^/v1/invites/[^/]+/accept$")),
     ("POST", re.compile(r"^/v1/invites/[^/]+/resend$")),
@@ -45,7 +49,7 @@ _UNSAFE = (
 )
 _PROJECT = re.compile(r"^/v1/projects/[^/]+$")
 # Creates the server replays by their Idempotency-Key.
-_KEYED_CREATE = re.compile(r"^/v1/sandboxes$|^/v1/sandboxes/[^/]+/snapshot$|^/v1/volumes$")
+_KEYED_CREATE = re.compile(r"^/v1/machines$|^/v1/machines/[^/]+/(snapshot|fork)$|^/v1/volumes$")
 _SERVER_SAYS_RETRY = frozenset({"server_restarting", "database_unavailable"})
 
 
@@ -62,11 +66,14 @@ def replay_safe(method: str, path: str, body: Any = None, *, idempotency_key: bo
     - creating an image (the server does not keep a failed create for
       replay, so a retry could start a second build);
     - a project update that rotates the webhook secret;
-    - running a command, and writing to its stdin;
-    - a desktop input (a second send would click or type again);
+    - running a command or code, and writing to a command's stdin;
+    - a desktop input or a batch of them (a second send would click or type again);
+    - moving a file, or replacing text in files (a second replace could
+      change the new text);
+    - creating a private network;
     - creating, accepting or emailing again an invite;
     - an access request;
-    - a sandbox create, a snapshot or a volume create without an
+    - a machine create, a fork, a snapshot or a volume create without an
       ``Idempotency-Key``. With one, the server replays the first create, so
       a retry is safe.
 

@@ -87,17 +87,19 @@ def sync_detailed(
     tree. Before 2026-11-24 the minted keys stayed alive. A minted key that was live
     under a key revoked before that date is still live: revoke it by its own id.
 
-    Sandboxes the key made keep running. A sandbox belongs to its project, so it
+    Machines the key made keep running. A machine belongs to its project, so it
     runs until its timeout or a delete, and any other key of the project with the
-    `sandboxes` scope can still run commands in it or delete it. After revoking a
-    leaked key, list the project's sandboxes with `GET /v1/sandboxes?status=running`
+    `machines` scope can still run commands in it or delete it. After revoking a
+    leaked key, list the project's machines with `GET /v1/machines?status=running`
     and delete the ones you do not expect. Switching a key off with `disabled` leaves
-    its sandboxes running too. Only `limit_action: stop_sandboxes` stops them, and
+    its machines running too. Only `limit_action: stop_machines` stops them, and
     only when a limit is spent.
 
     Returns 409 when the revoke would leave the account with no admin key that is
     neither revoked nor expired. That counts the admin keys below this one, which
     would be revoked with it. Mint another admin key from a key that stays first.
+    An account owner signed in to the dashboard may revoke the last admin key
+    while at least one active owner remains on the account.
 
     Scope: `admin`. A key can revoke only keys it may rotate (see `rotateKey`):
     itself, the keys minted from it at any depth, and another key only when the
@@ -144,17 +146,19 @@ def sync(
     tree. Before 2026-11-24 the minted keys stayed alive. A minted key that was live
     under a key revoked before that date is still live: revoke it by its own id.
 
-    Sandboxes the key made keep running. A sandbox belongs to its project, so it
+    Machines the key made keep running. A machine belongs to its project, so it
     runs until its timeout or a delete, and any other key of the project with the
-    `sandboxes` scope can still run commands in it or delete it. After revoking a
-    leaked key, list the project's sandboxes with `GET /v1/sandboxes?status=running`
+    `machines` scope can still run commands in it or delete it. After revoking a
+    leaked key, list the project's machines with `GET /v1/machines?status=running`
     and delete the ones you do not expect. Switching a key off with `disabled` leaves
-    its sandboxes running too. Only `limit_action: stop_sandboxes` stops them, and
+    its machines running too. Only `limit_action: stop_machines` stops them, and
     only when a limit is spent.
 
     Returns 409 when the revoke would leave the account with no admin key that is
     neither revoked nor expired. That counts the admin keys below this one, which
     would be revoked with it. Mint another admin key from a key that stays first.
+    An account owner signed in to the dashboard may revoke the last admin key
+    while at least one active owner remains on the account.
 
     Scope: `admin`. A key can revoke only keys it may rotate (see `rotateKey`):
     itself, the keys minted from it at any depth, and another key only when the
@@ -196,17 +200,19 @@ async def asyncio_detailed(
     tree. Before 2026-11-24 the minted keys stayed alive. A minted key that was live
     under a key revoked before that date is still live: revoke it by its own id.
 
-    Sandboxes the key made keep running. A sandbox belongs to its project, so it
+    Machines the key made keep running. A machine belongs to its project, so it
     runs until its timeout or a delete, and any other key of the project with the
-    `sandboxes` scope can still run commands in it or delete it. After revoking a
-    leaked key, list the project's sandboxes with `GET /v1/sandboxes?status=running`
+    `machines` scope can still run commands in it or delete it. After revoking a
+    leaked key, list the project's machines with `GET /v1/machines?status=running`
     and delete the ones you do not expect. Switching a key off with `disabled` leaves
-    its sandboxes running too. Only `limit_action: stop_sandboxes` stops them, and
+    its machines running too. Only `limit_action: stop_machines` stops them, and
     only when a limit is spent.
 
     Returns 409 when the revoke would leave the account with no admin key that is
     neither revoked nor expired. That counts the admin keys below this one, which
     would be revoked with it. Mint another admin key from a key that stays first.
+    An account owner signed in to the dashboard may revoke the last admin key
+    while at least one active owner remains on the account.
 
     Scope: `admin`. A key can revoke only keys it may rotate (see `rotateKey`):
     itself, the keys minted from it at any depth, and another key only when the
@@ -251,17 +257,19 @@ async def asyncio(
     tree. Before 2026-11-24 the minted keys stayed alive. A minted key that was live
     under a key revoked before that date is still live: revoke it by its own id.
 
-    Sandboxes the key made keep running. A sandbox belongs to its project, so it
+    Machines the key made keep running. A machine belongs to its project, so it
     runs until its timeout or a delete, and any other key of the project with the
-    `sandboxes` scope can still run commands in it or delete it. After revoking a
-    leaked key, list the project's sandboxes with `GET /v1/sandboxes?status=running`
+    `machines` scope can still run commands in it or delete it. After revoking a
+    leaked key, list the project's machines with `GET /v1/machines?status=running`
     and delete the ones you do not expect. Switching a key off with `disabled` leaves
-    its sandboxes running too. Only `limit_action: stop_sandboxes` stops them, and
+    its machines running too. Only `limit_action: stop_machines` stops them, and
     only when a limit is spent.
 
     Returns 409 when the revoke would leave the account with no admin key that is
     neither revoked nor expired. That counts the admin keys below this one, which
     would be revoked with it. Mint another admin key from a key that stays first.
+    An account owner signed in to the dashboard may revoke the last admin key
+    while at least one active owner remains on the account.
 
     Scope: `admin`. A key can revoke only keys it may rotate (see `rotateKey`):
     itself, the keys minted from it at any depth, and another key only when the

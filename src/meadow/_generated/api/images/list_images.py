@@ -13,6 +13,7 @@ def _get_kwargs(
     *,
     limit: int | Unset = 50,
     cursor: str | Unset = UNSET,
+    has_desktop: bool | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
@@ -20,6 +21,8 @@ def _get_kwargs(
     params["limit"] = limit
 
     params["cursor"] = cursor
+
+    params["has_desktop"] = has_desktop
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -82,17 +85,19 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     limit: int | Unset = 50,
     cursor: str | Unset = UNSET,
+    has_desktop: bool | Unset = UNSET,
 ) -> Response[Error | ImageList]:
     """List images
 
      Returns the images of the key's project, newest first, each with its build
-    status on every vendor.
+    status on every provider.
 
-    Scope: `sandboxes`.
+    Scope: `machines`.
 
     Args:
         limit (int | Unset):  Default: 50.
         cursor (str | Unset):
+        has_desktop (bool | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -105,6 +110,7 @@ def sync_detailed(
     kwargs = _get_kwargs(
         limit=limit,
         cursor=cursor,
+        has_desktop=has_desktop,
     )
 
     response = client.get_httpx_client().request(
@@ -119,17 +125,19 @@ def sync(
     client: AuthenticatedClient | Client,
     limit: int | Unset = 50,
     cursor: str | Unset = UNSET,
+    has_desktop: bool | Unset = UNSET,
 ) -> Error | ImageList | None:
     """List images
 
      Returns the images of the key's project, newest first, each with its build
-    status on every vendor.
+    status on every provider.
 
-    Scope: `sandboxes`.
+    Scope: `machines`.
 
     Args:
         limit (int | Unset):  Default: 50.
         cursor (str | Unset):
+        has_desktop (bool | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -143,6 +151,7 @@ def sync(
         client=client,
         limit=limit,
         cursor=cursor,
+        has_desktop=has_desktop,
     ).parsed
 
 
@@ -151,17 +160,19 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     limit: int | Unset = 50,
     cursor: str | Unset = UNSET,
+    has_desktop: bool | Unset = UNSET,
 ) -> Response[Error | ImageList]:
     """List images
 
      Returns the images of the key's project, newest first, each with its build
-    status on every vendor.
+    status on every provider.
 
-    Scope: `sandboxes`.
+    Scope: `machines`.
 
     Args:
         limit (int | Unset):  Default: 50.
         cursor (str | Unset):
+        has_desktop (bool | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -174,6 +185,7 @@ async def asyncio_detailed(
     kwargs = _get_kwargs(
         limit=limit,
         cursor=cursor,
+        has_desktop=has_desktop,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -186,17 +198,19 @@ async def asyncio(
     client: AuthenticatedClient | Client,
     limit: int | Unset = 50,
     cursor: str | Unset = UNSET,
+    has_desktop: bool | Unset = UNSET,
 ) -> Error | ImageList | None:
     """List images
 
      Returns the images of the key's project, newest first, each with its build
-    status on every vendor.
+    status on every provider.
 
-    Scope: `sandboxes`.
+    Scope: `machines`.
 
     Args:
         limit (int | Unset):  Default: 50.
         cursor (str | Unset):
+        has_desktop (bool | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -211,5 +225,6 @@ async def asyncio(
             client=client,
             limit=limit,
             cursor=cursor,
+            has_desktop=has_desktop,
         )
     ).parsed

@@ -19,7 +19,7 @@ class ModalEnvironment:
         name (str): The environment name, as a `modal` key's `environment` takes it.
         default (bool): True for the workspace's default environment.
         role (ModalEnvironmentRole | Unset): The token's role in the environment, as Modal reports it. Left out when
-            Modal sends none. Creating sandboxes needs `contributor`.
+            Modal sends none. Creating machines needs `contributor`.
     """
 
     name: str

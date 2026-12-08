@@ -65,7 +65,7 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
 ) -> Response[Error | ProviderKeyList]:
-    """List stored vendor credentials
+    """List stored provider credentials
 
      Returns one entry per stored key, sorted by provider name and then by
     `position`, in one response. Secrets are never returned. `last4` shows the last four
@@ -76,9 +76,10 @@ def sync_detailed(
     project sees every key of the projects they may see, each with its
     `project_id`.
 
-    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect` entry also
-    carries `sandbox_health`: whether recent
-    sandbox creates on that provider failed, and whether Meadow is trying it last
+    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`,
+    `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage` or
+    `starsling` entry also carries `machine_health`: whether recent
+    machine creates on that provider failed, and whether Meadow is trying it last
     for now. It is read-only.
 
     Scope: `admin`.
@@ -104,7 +105,7 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
 ) -> Error | ProviderKeyList | None:
-    """List stored vendor credentials
+    """List stored provider credentials
 
      Returns one entry per stored key, sorted by provider name and then by
     `position`, in one response. Secrets are never returned. `last4` shows the last four
@@ -115,9 +116,10 @@ def sync(
     project sees every key of the projects they may see, each with its
     `project_id`.
 
-    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect` entry also
-    carries `sandbox_health`: whether recent
-    sandbox creates on that provider failed, and whether Meadow is trying it last
+    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`,
+    `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage` or
+    `starsling` entry also carries `machine_health`: whether recent
+    machine creates on that provider failed, and whether Meadow is trying it last
     for now. It is read-only.
 
     Scope: `admin`.
@@ -139,7 +141,7 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
 ) -> Response[Error | ProviderKeyList]:
-    """List stored vendor credentials
+    """List stored provider credentials
 
      Returns one entry per stored key, sorted by provider name and then by
     `position`, in one response. Secrets are never returned. `last4` shows the last four
@@ -150,9 +152,10 @@ async def asyncio_detailed(
     project sees every key of the projects they may see, each with its
     `project_id`.
 
-    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect` entry also
-    carries `sandbox_health`: whether recent
-    sandbox creates on that provider failed, and whether Meadow is trying it last
+    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`,
+    `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage` or
+    `starsling` entry also carries `machine_health`: whether recent
+    machine creates on that provider failed, and whether Meadow is trying it last
     for now. It is read-only.
 
     Scope: `admin`.
@@ -176,7 +179,7 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
 ) -> Error | ProviderKeyList | None:
-    """List stored vendor credentials
+    """List stored provider credentials
 
      Returns one entry per stored key, sorted by provider name and then by
     `position`, in one response. Secrets are never returned. `last4` shows the last four
@@ -187,9 +190,10 @@ async def asyncio(
     project sees every key of the projects they may see, each with its
     `project_id`.
 
-    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect` entry also
-    carries `sandbox_health`: whether recent
-    sandbox creates on that provider failed, and whether Meadow is trying it last
+    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`,
+    `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage` or
+    `starsling` entry also carries `machine_health`: whether recent
+    machine creates on that provider failed, and whether Meadow is trying it last
     for now. It is read-only.
 
     Scope: `admin`.

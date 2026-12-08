@@ -65,5 +65,5 @@ def test_every_argument_is_described(name: str, fn: Any) -> None:
 
 def test_the_check_finds_the_groups_and_their_methods() -> None:
     names = {name for name, _ in OBJECTS}
-    assert {"Sandboxes.create", "AsyncSandboxes.exec_stream", "Sandbox.wait_running", "SyncCursorPage"} <= names
+    assert {"Machines.create", "AsyncMachines.exec_stream", "Machine.wait_running", "SyncCursorPage"} <= names
     assert len(METHODS) > 100

@@ -13,7 +13,7 @@ T = TypeVar("T", bound="ResourcesGpu")
 
 @_attrs_define
 class ResourcesGpu:
-    """Ask for GPUs. Left out, the sandbox has none.
+    """Ask for GPUs. Left out, the machine has none.
 
     Attributes:
         type_ (list[str] | Unset): GPU models in order of preference. Required and not empty when `gpu` is
@@ -27,18 +27,22 @@ class ResourcesGpu:
             - Modal offers `T4`, `L4`, `A10`, `A100`, `A100-40GB`, `A100-80GB`,
               `L40S`, `RTX-PRO-6000`, `H100`, `H200`, `B200`, `B200+` and `B300`. It
               takes the first name it offers and does not try the next one when that
-              type has no capacity.
+              type has no capacity. Where the `sandbox-gpu-extras` feature flag is
+              on, a list of more than one name is a fallback list: Modal gets every
+              name and takes the first with capacity, a list with a name Modal does
+              not offer skips Modal with an `unsupported` attempt, and the create
+              holds the price of the dearest name in the list.
 
             A name may end in `!`, which means exactly this type, such as `H100!`.
             Modal may place a plain `H100` on an H200 and a plain `A100` on an 80 GB
             A100. With `!` it does not: `H100!` is sent to Modal as written and
             `A100!` is sent as `A100-40GB`. For every other type the mark changes
-            nothing, because the vendors already place exactly that type. Daytona
+            nothing, because the providers already place exactly that type. Daytona
             has no such mark and gets the name without it. `B200+` means a B200 or
             a B300: Modal chooses, and Daytona takes whichever of the two has free
-            capacity, B200 first. The sandbox returns the names as you wrote them.
+            capacity, B200 first. The machine returns the names as you wrote them.
 
-            When the vendor placed a different type than the first one asked for,
+            When the provider placed a different type than the first one asked for,
             the served attempt's `detail` says so.
         count (int | Unset): How many GPUs, at least 1. Default: 1.
     """

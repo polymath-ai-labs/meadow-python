@@ -119,7 +119,7 @@ def sync_detailed(
      Returns everything a usage page needs in one answer: totals for the range, a time
     series in hour or day buckets, per-model figures (cost, error rate, latency, how
     often a call fell back to another provider and why, the share of input read from
-    cache), per-key totals, and sandbox figures (counts by status, running time and
+    cache), per-key totals, and machine figures (counts by status, running time and
     cost per provider, GPU time per GPU class, create time).
 
     `from` is included and `to` is excluded. Both are UTC: a date (`2026-11-24`) or an
@@ -127,8 +127,8 @@ def sync_detailed(
     `bucket=hour` the range may cover 31 days, with `bucket=day` 366 days.
 
     `group_by` splits the `series` by one field. `totals`, `by_model`, `by_key` and
-    `sandboxes` do not depend on it. Sandboxes have no model. With `group_by=model`
-    the series holds model calls only, and `totals` still includes sandboxes. With a
+    `machines` do not depend on it. Machines have no model. With `group_by=model`
+    the series holds model calls only, and `totals` still includes machines. With a
     `model` filter every section holds model calls only.
 
     A key with the `admin` scope sees the whole account. Any other key sees its own
@@ -193,7 +193,7 @@ def sync(
      Returns everything a usage page needs in one answer: totals for the range, a time
     series in hour or day buckets, per-model figures (cost, error rate, latency, how
     often a call fell back to another provider and why, the share of input read from
-    cache), per-key totals, and sandbox figures (counts by status, running time and
+    cache), per-key totals, and machine figures (counts by status, running time and
     cost per provider, GPU time per GPU class, create time).
 
     `from` is included and `to` is excluded. Both are UTC: a date (`2026-11-24`) or an
@@ -201,8 +201,8 @@ def sync(
     `bucket=hour` the range may cover 31 days, with `bucket=day` 366 days.
 
     `group_by` splits the `series` by one field. `totals`, `by_model`, `by_key` and
-    `sandboxes` do not depend on it. Sandboxes have no model. With `group_by=model`
-    the series holds model calls only, and `totals` still includes sandboxes. With a
+    `machines` do not depend on it. Machines have no model. With `group_by=model`
+    the series holds model calls only, and `totals` still includes machines. With a
     `model` filter every section holds model calls only.
 
     A key with the `admin` scope sees the whole account. Any other key sees its own
@@ -262,7 +262,7 @@ async def asyncio_detailed(
      Returns everything a usage page needs in one answer: totals for the range, a time
     series in hour or day buckets, per-model figures (cost, error rate, latency, how
     often a call fell back to another provider and why, the share of input read from
-    cache), per-key totals, and sandbox figures (counts by status, running time and
+    cache), per-key totals, and machine figures (counts by status, running time and
     cost per provider, GPU time per GPU class, create time).
 
     `from` is included and `to` is excluded. Both are UTC: a date (`2026-11-24`) or an
@@ -270,8 +270,8 @@ async def asyncio_detailed(
     `bucket=hour` the range may cover 31 days, with `bucket=day` 366 days.
 
     `group_by` splits the `series` by one field. `totals`, `by_model`, `by_key` and
-    `sandboxes` do not depend on it. Sandboxes have no model. With `group_by=model`
-    the series holds model calls only, and `totals` still includes sandboxes. With a
+    `machines` do not depend on it. Machines have no model. With `group_by=model`
+    the series holds model calls only, and `totals` still includes machines. With a
     `model` filter every section holds model calls only.
 
     A key with the `admin` scope sees the whole account. Any other key sees its own
@@ -334,7 +334,7 @@ async def asyncio(
      Returns everything a usage page needs in one answer: totals for the range, a time
     series in hour or day buckets, per-model figures (cost, error rate, latency, how
     often a call fell back to another provider and why, the share of input read from
-    cache), per-key totals, and sandbox figures (counts by status, running time and
+    cache), per-key totals, and machine figures (counts by status, running time and
     cost per provider, GPU time per GPU class, create time).
 
     `from` is included and `to` is excluded. Both are UTC: a date (`2026-11-24`) or an
@@ -342,8 +342,8 @@ async def asyncio(
     `bucket=hour` the range may cover 31 days, with `bucket=day` 366 days.
 
     `group_by` splits the `series` by one field. `totals`, `by_model`, `by_key` and
-    `sandboxes` do not depend on it. Sandboxes have no model. With `group_by=model`
-    the series holds model calls only, and `totals` still includes sandboxes. With a
+    `machines` do not depend on it. Machines have no model. With `group_by=model`
+    the series holds model calls only, and `totals` still includes machines. With a
     `model` filter every section holds model calls only.
 
     A key with the `admin` scope sees the whole account. Any other key sees its own

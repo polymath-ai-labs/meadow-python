@@ -11,14 +11,14 @@ class_overrides:
   KeyCreateAllowedProvidersItem:
     class_name: KeyAllowedProvider
     module_name: key_allowed_provider
-  KeyCreateAllowedSandboxProvidersItem:
-    class_name: KeyAllowedSandboxProvider
-    module_name: key_allowed_sandbox_provider
+  KeyCreateAllowedMachineProvidersItem:
+    class_name: KeyAllowedMachineProvider
+    module_name: key_allowed_machine_provider
   # A response type is named for what it holds. The generator's default names
   # carry the status code (CreateKeyResponse201) or the operation
   # (ListKeysResponse200); a public name has neither. A nested class takes
-  # its name from its parent's new name, so the `object` enum of SandboxList
-  # is overridden as SandboxListObject; the ten are one ListObject.
+  # its name from its parent's new name, so the `object` enum of MachineList
+  # is overridden as MachineListObject; the ten are one ListObject.
   CreateKeyResponse201:
     class_name: CreatedKey
     module_name: created_key
@@ -73,10 +73,10 @@ class_overrides:
   ProviderKeyListObject:
     class_name: ListObject
     module_name: list_object
-  ListSandboxesResponse200:
-    class_name: SandboxList
-    module_name: sandbox_list
-  SandboxListObject:
+  ListMachinesResponse200:
+    class_name: MachineList
+    module_name: machine_list
+  MachineListObject:
     class_name: ListObject
     module_name: list_object
   ListUsageRequestsResponse200:
@@ -95,9 +95,9 @@ class_overrides:
   BudgetWriteNotificationChannelType0Type:
     class_name: BudgetNotificationChannelType
     module_name: budget_notification_channel_type
-  SandboxProviderType0:
-    class_name: SandboxProvider
-    module_name: sandbox_provider
+  MachineProviderType0:
+    class_name: MachineProvider
+    module_name: machine_provider
   ExecFailureReasonType1:
     class_name: ExecFailureReason
     module_name: exec_failure_reason
@@ -107,15 +107,15 @@ class_overrides:
   ExecFailureReasonType3Type1:
     class_name: ExecFailureReason
     module_name: exec_failure_reason
-  SandboxFailureReasonType1:
-    class_name: SandboxFailureReason
-    module_name: sandbox_failure_reason
-  SandboxFailureReasonType2Type1:
-    class_name: SandboxFailureReason
-    module_name: sandbox_failure_reason
-  SandboxFailureReasonType3Type1:
-    class_name: SandboxFailureReason
-    module_name: sandbox_failure_reason
+  MachineFailureReasonType1:
+    class_name: MachineFailureReason
+    module_name: machine_failure_reason
+  MachineFailureReasonType2Type1:
+    class_name: MachineFailureReason
+    module_name: machine_failure_reason
+  MachineFailureReasonType3Type1:
+    class_name: MachineFailureReason
+    module_name: machine_failure_reason
   KeyCreateLimitActionType1:
     class_name: KeyLimitAction
     module_name: key_limit_action
@@ -155,9 +155,9 @@ class_overrides:
   KeyUpdateAllowedProvidersType0Item:
     class_name: KeyAllowedProvider
     module_name: key_allowed_provider
-  KeyUpdateAllowedSandboxProvidersType0Item:
-    class_name: KeyAllowedSandboxProvider
-    module_name: key_allowed_sandbox_provider
+  KeyUpdateAllowedMachineProvidersType0Item:
+    class_name: KeyAllowedMachineProvider
+    module_name: key_allowed_machine_provider
   # The error body is {"error": {...}, "request_id": ...}. The inner object
   # and its enums are named without the doubled Error.
   ErrorError:
@@ -212,43 +212,117 @@ class_overrides:
   VolumeListObject:
     class_name: ListObject
     module_name: list_object
-  SandboxBatchObject:
+  MachineBatchObject:
     class_name: ListObject
     module_name: list_object
-  # A sandbox's `agent` is the same enum as the `agent` of a create and of a
+  # A machine's `agent` is the same enum as the `agent` of a create and of a
   # stored sign-in.
-  SandboxAgentType1:
+  MachineAgentType1:
     class_name: Agent
     module_name: agent
-  SandboxAgentType2Type1:
+  MachineAgentType2Type1:
     class_name: Agent
     module_name: agent
-  SandboxAgentType3Type1:
+  MachineAgentType3Type1:
     class_name: Agent
     module_name: agent
-  SandboxCreateAgent:
+  MachineCreateAgent:
     class_name: Agent
     module_name: agent
   # The object form of a create's top-level `gpu`: {type, count}.
-  SandboxCreateGpuType1:
-    class_name: SandboxCreateGpu
-    module_name: sandbox_create_gpu
-  # A sandbox's `status_reason` and an egress cap's `action` are nullable enums.
-  SandboxStatusReasonType1:
-    class_name: SandboxStatusReason
-    module_name: sandbox_status_reason
-  SandboxStatusReasonType2Type1:
-    class_name: SandboxStatusReason
-    module_name: sandbox_status_reason
-  SandboxStatusReasonType3Type1:
-    class_name: SandboxStatusReason
-    module_name: sandbox_status_reason
-  SandboxEgressCapActionType1:
-    class_name: SandboxEgressCapAction
-    module_name: sandbox_egress_cap_action
-  SandboxEgressCapActionType2Type1:
-    class_name: SandboxEgressCapAction
-    module_name: sandbox_egress_cap_action
-  SandboxEgressCapActionType3Type1:
-    class_name: SandboxEgressCapAction
-    module_name: sandbox_egress_cap_action
+  MachineCreateGpuType1:
+    class_name: MachineCreateGpu
+    module_name: machine_create_gpu
+  # A machine's `status_reason` and an egress cap's `action` are nullable enums.
+  MachineStatusReasonType1:
+    class_name: MachineStatusReason
+    module_name: machine_status_reason
+  MachineStatusReasonType2Type1:
+    class_name: MachineStatusReason
+    module_name: machine_status_reason
+  MachineStatusReasonType3Type1:
+    class_name: MachineStatusReason
+    module_name: machine_status_reason
+  MachineEgressCapActionType1:
+    class_name: MachineEgressCapAction
+    module_name: machine_egress_cap_action
+  MachineEgressCapActionType2Type1:
+    class_name: MachineEgressCapAction
+    module_name: machine_egress_cap_action
+  MachineEgressCapActionType3Type1:
+    class_name: MachineEgressCapAction
+    module_name: machine_egress_cap_action
+  KeyCreateMachineScopeType1:
+    class_name: KeyMachineScope
+    module_name: key_machine_scope
+  KeyCreateMachineScopeType2Type1:
+    class_name: KeyMachineScope
+    module_name: key_machine_scope
+  KeyCreateMachineScopeType3Type1:
+    class_name: KeyMachineScope
+    module_name: key_machine_scope
+  # A playground key is created like a key and answered like one.
+  CreatePlaygroundKeyResponse201:
+    class_name: CreatedKey
+    module_name: created_key
+  ListE2BWebhooksResponse200:
+    class_name: ProviderWebhookList
+    module_name: provider_webhook_list
+  ProviderWebhookListObject:
+    class_name: ListObject
+    module_name: list_object
+  ListEgressSecretsResponse200:
+    class_name: EgressSecretList
+    module_name: egress_secret_list
+  EgressSecretListObject:
+    class_name: ListObject
+    module_name: list_object
+  ListMcpSecretsResponse200:
+    class_name: MCPSecretList
+    module_name: mcp_secret_list
+  MCPSecretListObject:
+    class_name: ListObject
+    module_name: list_object
+  MachineProviderSecretsType0:
+    class_name: MachineProviderSecrets
+    module_name: machine_provider_secrets
+  DesktopActionsResultContentTypeType1:
+    class_name: DesktopActionsResultContentType
+    module_name: desktop_actions_result_content_type
+  DesktopActionsResultContentTypeType2Type1:
+    class_name: DesktopActionsResultContentType
+    module_name: desktop_actions_result_content_type
+  DesktopActionsResultContentTypeType3Type1:
+    class_name: DesktopActionsResultContentType
+    module_name: desktop_actions_result_content_type
+  # A generation and a logged request say the same things about ZDR.
+  GenerationZdrBasisType1:
+    class_name: ZdrBasis
+    module_name: zdr_basis
+  GenerationZdrBasisType2Type1:
+    class_name: ZdrBasis
+    module_name: zdr_basis
+  GenerationZdrBasisType3Type1:
+    class_name: ZdrBasis
+    module_name: zdr_basis
+  UsageRequestZdrBasisType1:
+    class_name: ZdrBasis
+    module_name: zdr_basis
+  UsageRequestZdrBasisType2Type1:
+    class_name: ZdrBasis
+    module_name: zdr_basis
+  UsageRequestZdrBasisType3Type1:
+    class_name: ZdrBasis
+    module_name: zdr_basis
+  GenerationZdrRequestChangesType0Item:
+    class_name: ZdrRequestChange
+    module_name: zdr_request_change
+  UsageRequestZdrRequestChangesType0Item:
+    class_name: ZdrRequestChange
+    module_name: zdr_request_change
+  GenerationZdrSourcesType0Item:
+    class_name: ZdrSource
+    module_name: zdr_source
+  UsageRequestZdrSourcesType0Item:
+    class_name: ZdrSource
+    module_name: zdr_source

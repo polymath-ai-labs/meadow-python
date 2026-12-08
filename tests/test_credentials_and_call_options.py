@@ -16,7 +16,7 @@ from meadow import types
 from tests.conftest import API_KEY, BASE_URL, Recorder, async_client_for, client_for, fixture, reply
 
 SESSION = "eyJhbGciOiJFUzI1NiJ9.session0000000000"
-SANDBOX = "sbx_0000000000000000000000a1"
+MACHINE = "mch_0000000000000000000000a1"
 INTERNAL = {"error": {"type": "api_error", "code": "internal_error", "message": "boom"}}
 
 
@@ -75,7 +75,7 @@ def test_a_session_sends_no_automatic_idempotency_key_and_sends_a_create_once(no
     restarting = {"error": {"type": "api_error", "code": "internal_error", "message": "busy"}}
     recorder = Recorder(reply(503, restarting))
     with pytest.raises(meadow.InternalServerError):
-        session_client(recorder).sandboxes.create(image="alpine")
+        session_client(recorder).machines.create(image="alpine")
     assert len(recorder.requests) == 1
     assert "idempotency-key" not in recorder.requests[0].headers
 
@@ -87,7 +87,7 @@ def test_a_session_sends_no_automatic_idempotency_key_and_sends_a_create_once(no
         lambda c: c.projects.create(name="p"),
         lambda c: c.keys.create(project_id="prj_0000000000000000000000p1"),
         lambda c: c.keys.rotate("key_0000000000000000000000k1"),
-        lambda c: c.sandboxes.exec_background(SANDBOX, "true"),
+        lambda c: c.machines.exec_background(MACHINE, "true"),
     ],
     ids=["image", "project", "key", "rotation", "background exec"],
 )
@@ -99,8 +99,8 @@ def test_a_session_sends_no_automatic_idempotency_key_on_any_call(call: Any) -> 
 
 
 def test_a_session_still_sends_an_idempotency_key_the_caller_passed() -> None:
-    recorder = Recorder(reply(202, fixture("sandbox_running.json")))
-    session_client(recorder).sandboxes.create(image="alpine", idempotency_key="mine-1")
+    recorder = Recorder(reply(202, fixture("machine_running.json")))
+    session_client(recorder).machines.create(image="alpine", idempotency_key="mine-1")
     assert recorder.requests[0].headers["idempotency-key"] == "mine-1"
 
 
@@ -117,15 +117,15 @@ async def test_extra_headers_cannot_set_authorization_and_nothing_is_sent() -> N
     for make in (client_for, async_client_for):
         recorder = Recorder()
         with pytest.raises(meadow.MeadowError, match="extra_headers cannot set Authorization"):
-            result = make(recorder).sandboxes.get(SANDBOX, extra_headers={"Authorization": "Bearer other"})
+            result = make(recorder).machines.get(MACHINE, extra_headers={"Authorization": "Bearer other"})
             await result if inspect.isawaitable(result) else result
         assert recorder.requests == []
 
 
 def test_per_call_headers_beat_default_headers_which_beat_the_sdk_s_own() -> None:
-    recorder = Recorder(reply(200, fixture("sandbox_running.json")))
+    recorder = Recorder(reply(200, fixture("machine_running.json")))
     client = client_for(recorder, default_headers={"user-agent": "mine/1", "X-Team": "a", "X-Trace": "default"})
-    client.sandboxes.get(SANDBOX, extra_headers={"x-trace": "call"})
+    client.machines.get(MACHINE, extra_headers={"x-trace": "call"})
     headers = recorder.requests[0].headers
     assert headers.get_list("user-agent") == ["mine/1"]
     assert headers["x-team"] == "a"
@@ -133,8 +133,8 @@ def test_per_call_headers_beat_default_headers_which_beat_the_sdk_s_own() -> Non
 
 
 def test_the_idempotency_key_option_beats_a_raw_header() -> None:
-    recorder = Recorder(reply(202, fixture("sandbox_running.json")))
-    client_for(recorder).sandboxes.create(
+    recorder = Recorder(reply(202, fixture("machine_running.json")))
+    client_for(recorder).machines.create(
         image="alpine", idempotency_key="typed-1", extra_headers={"Idempotency-Key": "raw-1"}
     )
     assert recorder.requests[0].headers.get_list("idempotency-key") == ["typed-1"]
@@ -146,17 +146,17 @@ def test_the_idempotency_key_option_beats_a_raw_header() -> None:
 def test_max_retries_on_a_call_replaces_the_client_s(no_sleep: list[float]) -> None:
     recorder = Recorder(reply(500, INTERNAL))
     with pytest.raises(meadow.InternalServerError):
-        client_for(recorder).sandboxes.get(SANDBOX, max_retries=0)
+        client_for(recorder).machines.get(MACHINE, max_retries=0)
     assert len(recorder.requests) == 1
-    recorder = Recorder(reply(500, INTERNAL), reply(500, INTERNAL), reply(200, fixture("sandbox_running.json")))
-    client_for(recorder, max_retries=0).sandboxes.get(SANDBOX, max_retries=2)
+    recorder = Recorder(reply(500, INTERNAL), reply(500, INTERNAL), reply(200, fixture("machine_running.json")))
+    client_for(recorder, max_retries=0).machines.get(MACHINE, max_retries=2)
     assert len(recorder.requests) == 3
 
 
 async def test_max_retries_and_extra_headers_reach_the_async_client(no_sleep: list[float]) -> None:
-    recorder = Recorder(reply(500, INTERNAL), reply(200, fixture("sandbox_running.json")))
+    recorder = Recorder(reply(500, INTERNAL), reply(200, fixture("machine_running.json")))
     client = async_client_for(recorder, max_retries=0)
-    await client.sandboxes.get(SANDBOX, max_retries=1, extra_headers={"X-Trace": "t1"})
+    await client.machines.get(MACHINE, max_retries=1, extra_headers={"X-Trace": "t1"})
     assert [r.headers["x-trace"] for r in recorder.requests] == ["t1", "t1"]
 
 
@@ -164,7 +164,7 @@ async def test_max_retries_and_extra_headers_reach_the_async_client(no_sleep: li
 def test_a_bad_max_retries_is_refused_before_any_request(value: Any) -> None:
     recorder = Recorder()
     with pytest.raises(meadow.MeadowError, match="max_retries"):
-        client_for(recorder).sandboxes.get(SANDBOX, max_retries=value)
+        client_for(recorder).machines.get(MACHINE, max_retries=value)
     assert recorder.requests == []
 
 
@@ -208,14 +208,14 @@ def test_the_client_and_a_call_refuse_max_retries_with_one_message() -> None:
     with pytest.raises(meadow.MeadowError) as on_client:
         meadow.Meadow(api_key=API_KEY, base_url=BASE_URL, max_retries=-1)
     with pytest.raises(meadow.MeadowError) as on_call:
-        client_for(Recorder()).sandboxes.get(SANDBOX, max_retries=-1)
+        client_for(Recorder()).machines.get(MACHINE, max_retries=-1)
     assert str(on_client.value) == str(on_call.value)
 
 
-def test_the_sandbox_handle_passes_the_options_on() -> None:
-    recorder = Recorder(reply(200, fixture("sandbox_running.json")), reply(204))
-    sandbox = client_for(recorder).sandboxes.get(SANDBOX)
-    sandbox.upload_file("/tmp/a", b"x", extra_headers={"X-Trace": "upload"}, max_retries=0)
+def test_the_machine_handle_passes_the_options_on() -> None:
+    recorder = Recorder(reply(200, fixture("machine_running.json")), reply(204))
+    machine = client_for(recorder).machines.get(MACHINE)
+    machine.upload_file("/tmp/a", b"x", extra_headers={"X-Trace": "upload"}, max_retries=0)
     assert recorder.requests[1].headers["x-trace"] == "upload"
 
 
@@ -234,7 +234,7 @@ def test_every_page_of_a_list_keeps_the_call_s_options() -> None:
 def test_wait_running_waits_300_seconds_and_polls_every_second() -> None:
     for owner in (meadow.Meadow, meadow.AsyncMeadow):
         client = owner(api_key=API_KEY, base_url=BASE_URL)
-        for method in (client.sandboxes.wait_running, type(_handle(client)).wait_running):
+        for method in (client.machines.wait_running, type(_handle(client)).wait_running):
             params = inspect.signature(method).parameters
             assert params["timeout"].default == 300.0
             assert params["interval"].default == 1.0
@@ -242,24 +242,24 @@ def test_wait_running_waits_300_seconds_and_polls_every_second() -> None:
 
 @pytest.mark.parametrize("interval", [0, -1.0, float("nan")])
 async def test_wait_running_refuses_an_interval_that_is_not_above_zero(interval: float) -> None:
-    creating = {**fixture("sandbox_running.json"), "status": "creating"}
+    creating = {**fixture("machine_running.json"), "status": "creating"}
     recorder = Recorder()
     sync_client = client_for(recorder)
     async_client = async_client_for(recorder)
     with pytest.raises(meadow.MeadowError, match="interval"):
-        sync_client.sandboxes.wait_running(SANDBOX, interval=interval)
+        sync_client.machines.wait_running(MACHINE, interval=interval)
     with pytest.raises(meadow.MeadowError, match="interval"):
-        meadow.Sandbox(sync_client, types.Sandbox.from_dict(creating)).wait_running(interval=interval)
+        meadow.Machine(sync_client, types.Machine.from_dict(creating)).wait_running(interval=interval)
     with pytest.raises(meadow.MeadowError, match="interval"):
-        await async_client.sandboxes.wait_running(SANDBOX, interval=interval)
+        await async_client.machines.wait_running(MACHINE, interval=interval)
     with pytest.raises(meadow.MeadowError, match="interval"):
-        await meadow.AsyncSandbox(async_client, types.Sandbox.from_dict(creating)).wait_running(interval=interval)
+        await meadow.AsyncMachine(async_client, types.Machine.from_dict(creating)).wait_running(interval=interval)
     assert recorder.requests == []
 
 
 def _handle(client: Any) -> Any:
-    data = types.Sandbox.from_dict(fixture("sandbox_running.json"))
-    return meadow.Sandbox(client, data) if isinstance(client, meadow.Meadow) else meadow.AsyncSandbox(client, data)
+    data = types.Machine.from_dict(fixture("machine_running.json"))
+    return meadow.Machine(client, data) if isinstance(client, meadow.Meadow) else meadow.AsyncMachine(client, data)
 
 
 # Every method takes the per-call options
@@ -308,21 +308,21 @@ def test_an_empty_credential_passed_in_code_never_falls_back_to_the_key_variable
 def test_a_raw_idempotency_key_replaces_the_generated_one_and_makes_the_create_replayable(
     no_sleep: list[float],
 ) -> None:
-    recorder = Recorder(reply(503, INTERNAL), reply(202, fixture("sandbox_running.json")))
-    session_client(recorder).sandboxes.create(image="alpine", extra_headers={"Idempotency-Key": "raw-1"})
+    recorder = Recorder(reply(503, INTERNAL), reply(202, fixture("machine_running.json")))
+    session_client(recorder).machines.create(image="alpine", extra_headers={"Idempotency-Key": "raw-1"})
     assert [r.headers.get_list("idempotency-key") for r in recorder.requests] == [["raw-1"], ["raw-1"]]
-    recorder = Recorder(reply(202, fixture("sandbox_running.json")))
-    client_for(recorder).sandboxes.create(image="alpine", extra_headers={"idempotency-key": "raw-2"})
+    recorder = Recorder(reply(202, fixture("machine_running.json")))
+    client_for(recorder).machines.create(image="alpine", extra_headers={"idempotency-key": "raw-2"})
     assert recorder.requests[0].headers.get_list("idempotency-key") == ["raw-2"]
 
 
 @pytest.mark.parametrize("http_options", [{"headers": {"Authorization": "Bearer inherited"}}, {"auth": ("u", "p")}])
 def test_an_http_client_s_own_authorization_never_reaches_a_request(http_options: dict[str, Any]) -> None:
-    recorder = Recorder(reply(202, {"status": "received"}), reply(200, fixture("sandbox_running.json")))
+    recorder = Recorder(reply(202, {"status": "received"}), reply(200, fixture("machine_running.json")))
     http = httpx.Client(transport=httpx.MockTransport(recorder), **http_options)
     client = meadow.Meadow(api_key=API_KEY, base_url=BASE_URL, http_client=http)
     client.access_requests.create(email="a@example.com", name="A", company="C", use_case="Agents testing", needs="both")
-    client.sandboxes.get(SANDBOX)
+    client.machines.get(MACHINE)
     public, keyed = recorder.requests
     assert "authorization" not in public.headers
     assert keyed.headers.get_list("authorization") == [f"Bearer {API_KEY}"]

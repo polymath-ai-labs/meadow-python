@@ -95,14 +95,28 @@ def sync_detailed(
     """Store or replace the project's sign-in for an agent
 
      Stores the sign-in, encrypted, in place of any earlier one. Meadow never
-    returns it. Sandboxes that already started keep the copy they were given.
-    For `claude-code` this acts on the sign-in named `default`; use
-    `PUT /v1/agent-credentials/{agent}/{name}` to store others.
+    returns it. Machines that already started keep the copy they were given.
+    For `claude-code` and `antigravity` this acts on the sign-in named `default`;
+    use `PUT /v1/agent-credentials/{agent}/{name}` to store under another name.
 
     For `claude-code`, run `claude setup-token` on your own machine, sign in
-    with the Claude account the sandboxes should use, and send the token it
+    with the Claude account the machines should use, and send the token it
     prints as `credential`. Meadow checks that it starts with `sk-ant-oat` and
     has the shape of such a token. It does not call Anthropic to check it.
+
+    For `antigravity`, sign in on your own machine with file-based token storage
+    in a fresh home directory, so the login Meadow holds does not touch your
+    system keyring:
+
+    ```bash
+    mkdir -p "$HOME/.agy-meadow" && HOME="$HOME/.agy-meadow" AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 agy
+    ```
+
+    Complete the sign-in, then send the content of
+    `$HOME/.agy-meadow/.gemini/antigravity-cli/antigravity-oauth-token` as
+    `credential`. Meadow checks that the file is JSON with a `token.refresh_token`
+    and does not call Google to check it. Each person can store at most one
+    `antigravity` sign-in per project.
 
     For `codex`, sign in on your own machine with a fresh Codex home, so the login
     Meadow holds is separate from the one on your laptop:
@@ -122,7 +136,8 @@ def sync_detailed(
 
     Args:
         agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI.
+            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+            Antigravity CLI (`agy`).
         body (AgentCredentialPut): Unknown fields return 400.
 
     Raises:
@@ -154,14 +169,28 @@ def sync(
     """Store or replace the project's sign-in for an agent
 
      Stores the sign-in, encrypted, in place of any earlier one. Meadow never
-    returns it. Sandboxes that already started keep the copy they were given.
-    For `claude-code` this acts on the sign-in named `default`; use
-    `PUT /v1/agent-credentials/{agent}/{name}` to store others.
+    returns it. Machines that already started keep the copy they were given.
+    For `claude-code` and `antigravity` this acts on the sign-in named `default`;
+    use `PUT /v1/agent-credentials/{agent}/{name}` to store under another name.
 
     For `claude-code`, run `claude setup-token` on your own machine, sign in
-    with the Claude account the sandboxes should use, and send the token it
+    with the Claude account the machines should use, and send the token it
     prints as `credential`. Meadow checks that it starts with `sk-ant-oat` and
     has the shape of such a token. It does not call Anthropic to check it.
+
+    For `antigravity`, sign in on your own machine with file-based token storage
+    in a fresh home directory, so the login Meadow holds does not touch your
+    system keyring:
+
+    ```bash
+    mkdir -p "$HOME/.agy-meadow" && HOME="$HOME/.agy-meadow" AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 agy
+    ```
+
+    Complete the sign-in, then send the content of
+    `$HOME/.agy-meadow/.gemini/antigravity-cli/antigravity-oauth-token` as
+    `credential`. Meadow checks that the file is JSON with a `token.refresh_token`
+    and does not call Google to check it. Each person can store at most one
+    `antigravity` sign-in per project.
 
     For `codex`, sign in on your own machine with a fresh Codex home, so the login
     Meadow holds is separate from the one on your laptop:
@@ -181,7 +210,8 @@ def sync(
 
     Args:
         agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI.
+            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+            Antigravity CLI (`agy`).
         body (AgentCredentialPut): Unknown fields return 400.
 
     Raises:
@@ -208,14 +238,28 @@ async def asyncio_detailed(
     """Store or replace the project's sign-in for an agent
 
      Stores the sign-in, encrypted, in place of any earlier one. Meadow never
-    returns it. Sandboxes that already started keep the copy they were given.
-    For `claude-code` this acts on the sign-in named `default`; use
-    `PUT /v1/agent-credentials/{agent}/{name}` to store others.
+    returns it. Machines that already started keep the copy they were given.
+    For `claude-code` and `antigravity` this acts on the sign-in named `default`;
+    use `PUT /v1/agent-credentials/{agent}/{name}` to store under another name.
 
     For `claude-code`, run `claude setup-token` on your own machine, sign in
-    with the Claude account the sandboxes should use, and send the token it
+    with the Claude account the machines should use, and send the token it
     prints as `credential`. Meadow checks that it starts with `sk-ant-oat` and
     has the shape of such a token. It does not call Anthropic to check it.
+
+    For `antigravity`, sign in on your own machine with file-based token storage
+    in a fresh home directory, so the login Meadow holds does not touch your
+    system keyring:
+
+    ```bash
+    mkdir -p "$HOME/.agy-meadow" && HOME="$HOME/.agy-meadow" AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 agy
+    ```
+
+    Complete the sign-in, then send the content of
+    `$HOME/.agy-meadow/.gemini/antigravity-cli/antigravity-oauth-token` as
+    `credential`. Meadow checks that the file is JSON with a `token.refresh_token`
+    and does not call Google to check it. Each person can store at most one
+    `antigravity` sign-in per project.
 
     For `codex`, sign in on your own machine with a fresh Codex home, so the login
     Meadow holds is separate from the one on your laptop:
@@ -235,7 +279,8 @@ async def asyncio_detailed(
 
     Args:
         agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI.
+            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+            Antigravity CLI (`agy`).
         body (AgentCredentialPut): Unknown fields return 400.
 
     Raises:
@@ -265,14 +310,28 @@ async def asyncio(
     """Store or replace the project's sign-in for an agent
 
      Stores the sign-in, encrypted, in place of any earlier one. Meadow never
-    returns it. Sandboxes that already started keep the copy they were given.
-    For `claude-code` this acts on the sign-in named `default`; use
-    `PUT /v1/agent-credentials/{agent}/{name}` to store others.
+    returns it. Machines that already started keep the copy they were given.
+    For `claude-code` and `antigravity` this acts on the sign-in named `default`;
+    use `PUT /v1/agent-credentials/{agent}/{name}` to store under another name.
 
     For `claude-code`, run `claude setup-token` on your own machine, sign in
-    with the Claude account the sandboxes should use, and send the token it
+    with the Claude account the machines should use, and send the token it
     prints as `credential`. Meadow checks that it starts with `sk-ant-oat` and
     has the shape of such a token. It does not call Anthropic to check it.
+
+    For `antigravity`, sign in on your own machine with file-based token storage
+    in a fresh home directory, so the login Meadow holds does not touch your
+    system keyring:
+
+    ```bash
+    mkdir -p "$HOME/.agy-meadow" && HOME="$HOME/.agy-meadow" AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 agy
+    ```
+
+    Complete the sign-in, then send the content of
+    `$HOME/.agy-meadow/.gemini/antigravity-cli/antigravity-oauth-token` as
+    `credential`. Meadow checks that the file is JSON with a `token.refresh_token`
+    and does not call Google to check it. Each person can store at most one
+    `antigravity` sign-in per project.
 
     For `codex`, sign in on your own machine with a fresh Codex home, so the login
     Meadow holds is separate from the one on your laptop:
@@ -292,7 +351,8 @@ async def asyncio(
 
     Args:
         agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI.
+            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+            Antigravity CLI (`agy`).
         body (AgentCredentialPut): Unknown fields return 400.
 
     Raises:

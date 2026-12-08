@@ -112,10 +112,10 @@ def sync_detailed(
     Rules:
 
     - Left out, `scopes` gives the new key the minting key's scopes among `models`
-      and `sandboxes`. A key gets `admin` only when `scopes` names it. An empty
+      and `machines`. A key gets `admin` only when `scopes` names it. An empty
       `scopes` list returns 400.
     - `expires_at` must be in the future. Set it for a key that should end on its
-      own, such as one passed into a sandbox in `env`.
+      own, such as one passed into a machine in `env`.
     - `max_requests` and `max_tokens` are totals for the life of the key unless you
       set `limit_reset`. With `limit_reset` (`daily`, `weekly` or `monthly`) both
       counters go back to zero at the start of each period in UTC. Neither limit
@@ -123,10 +123,10 @@ def sync_detailed(
       mints it.
     - A key with `max_tokens` changes what a model request must contain. See the
       Models section.
-    - `max_sandboxes` caps how many sandboxes made by this key, and by keys minted
+    - `max_machines` caps how many machines made by this key, and by keys minted
       from it, may be alive at once. It may not be negative, and a minted key's cap
       cannot be above the minting key's. A create past it returns 403
-      `key_sandbox_limit_exceeded`. It is not reset by `limit_reset`.
+      `key_machine_limit_exceeded`. It is not reset by `limit_reset`.
     - Unknown fields return 400.
     - Revoking a key later revokes every key minted from it, at any depth. A
       revoked or disabled key cannot mint.
@@ -144,7 +144,7 @@ def sync_detailed(
     curl -sS -X POST "$MEADOW_BASE_URL/v1/keys" \\
       -H "Authorization: Bearer $MEADOW_API_KEY" \\
       -H "Content-Type: application/json" \\
-      -d '{"project_id":"'"$PROJECT_ID"'","name":"worker","scopes":["models","sandboxes"]}'
+      -d '{"project_id":"'"$PROJECT_ID"'","name":"worker","scopes":["models","machines"]}'
     ```
 
     Args:
@@ -191,10 +191,10 @@ def sync(
     Rules:
 
     - Left out, `scopes` gives the new key the minting key's scopes among `models`
-      and `sandboxes`. A key gets `admin` only when `scopes` names it. An empty
+      and `machines`. A key gets `admin` only when `scopes` names it. An empty
       `scopes` list returns 400.
     - `expires_at` must be in the future. Set it for a key that should end on its
-      own, such as one passed into a sandbox in `env`.
+      own, such as one passed into a machine in `env`.
     - `max_requests` and `max_tokens` are totals for the life of the key unless you
       set `limit_reset`. With `limit_reset` (`daily`, `weekly` or `monthly`) both
       counters go back to zero at the start of each period in UTC. Neither limit
@@ -202,10 +202,10 @@ def sync(
       mints it.
     - A key with `max_tokens` changes what a model request must contain. See the
       Models section.
-    - `max_sandboxes` caps how many sandboxes made by this key, and by keys minted
+    - `max_machines` caps how many machines made by this key, and by keys minted
       from it, may be alive at once. It may not be negative, and a minted key's cap
       cannot be above the minting key's. A create past it returns 403
-      `key_sandbox_limit_exceeded`. It is not reset by `limit_reset`.
+      `key_machine_limit_exceeded`. It is not reset by `limit_reset`.
     - Unknown fields return 400.
     - Revoking a key later revokes every key minted from it, at any depth. A
       revoked or disabled key cannot mint.
@@ -223,7 +223,7 @@ def sync(
     curl -sS -X POST "$MEADOW_BASE_URL/v1/keys" \\
       -H "Authorization: Bearer $MEADOW_API_KEY" \\
       -H "Content-Type: application/json" \\
-      -d '{"project_id":"'"$PROJECT_ID"'","name":"worker","scopes":["models","sandboxes"]}'
+      -d '{"project_id":"'"$PROJECT_ID"'","name":"worker","scopes":["models","machines"]}'
     ```
 
     Args:
@@ -265,10 +265,10 @@ async def asyncio_detailed(
     Rules:
 
     - Left out, `scopes` gives the new key the minting key's scopes among `models`
-      and `sandboxes`. A key gets `admin` only when `scopes` names it. An empty
+      and `machines`. A key gets `admin` only when `scopes` names it. An empty
       `scopes` list returns 400.
     - `expires_at` must be in the future. Set it for a key that should end on its
-      own, such as one passed into a sandbox in `env`.
+      own, such as one passed into a machine in `env`.
     - `max_requests` and `max_tokens` are totals for the life of the key unless you
       set `limit_reset`. With `limit_reset` (`daily`, `weekly` or `monthly`) both
       counters go back to zero at the start of each period in UTC. Neither limit
@@ -276,10 +276,10 @@ async def asyncio_detailed(
       mints it.
     - A key with `max_tokens` changes what a model request must contain. See the
       Models section.
-    - `max_sandboxes` caps how many sandboxes made by this key, and by keys minted
+    - `max_machines` caps how many machines made by this key, and by keys minted
       from it, may be alive at once. It may not be negative, and a minted key's cap
       cannot be above the minting key's. A create past it returns 403
-      `key_sandbox_limit_exceeded`. It is not reset by `limit_reset`.
+      `key_machine_limit_exceeded`. It is not reset by `limit_reset`.
     - Unknown fields return 400.
     - Revoking a key later revokes every key minted from it, at any depth. A
       revoked or disabled key cannot mint.
@@ -297,7 +297,7 @@ async def asyncio_detailed(
     curl -sS -X POST "$MEADOW_BASE_URL/v1/keys" \\
       -H "Authorization: Bearer $MEADOW_API_KEY" \\
       -H "Content-Type: application/json" \\
-      -d '{"project_id":"'"$PROJECT_ID"'","name":"worker","scopes":["models","sandboxes"]}'
+      -d '{"project_id":"'"$PROJECT_ID"'","name":"worker","scopes":["models","machines"]}'
     ```
 
     Args:
@@ -342,10 +342,10 @@ async def asyncio(
     Rules:
 
     - Left out, `scopes` gives the new key the minting key's scopes among `models`
-      and `sandboxes`. A key gets `admin` only when `scopes` names it. An empty
+      and `machines`. A key gets `admin` only when `scopes` names it. An empty
       `scopes` list returns 400.
     - `expires_at` must be in the future. Set it for a key that should end on its
-      own, such as one passed into a sandbox in `env`.
+      own, such as one passed into a machine in `env`.
     - `max_requests` and `max_tokens` are totals for the life of the key unless you
       set `limit_reset`. With `limit_reset` (`daily`, `weekly` or `monthly`) both
       counters go back to zero at the start of each period in UTC. Neither limit
@@ -353,10 +353,10 @@ async def asyncio(
       mints it.
     - A key with `max_tokens` changes what a model request must contain. See the
       Models section.
-    - `max_sandboxes` caps how many sandboxes made by this key, and by keys minted
+    - `max_machines` caps how many machines made by this key, and by keys minted
       from it, may be alive at once. It may not be negative, and a minted key's cap
       cannot be above the minting key's. A create past it returns 403
-      `key_sandbox_limit_exceeded`. It is not reset by `limit_reset`.
+      `key_machine_limit_exceeded`. It is not reset by `limit_reset`.
     - Unknown fields return 400.
     - Revoking a key later revokes every key minted from it, at any depth. A
       revoked or disabled key cannot mint.
@@ -374,7 +374,7 @@ async def asyncio(
     curl -sS -X POST "$MEADOW_BASE_URL/v1/keys" \\
       -H "Authorization: Bearer $MEADOW_API_KEY" \\
       -H "Content-Type: application/json" \\
-      -d '{"project_id":"'"$PROJECT_ID"'","name":"worker","scopes":["models","sandboxes"]}'
+      -d '{"project_id":"'"$PROJECT_ID"'","name":"worker","scopes":["models","machines"]}'
     ```
 
     Args:

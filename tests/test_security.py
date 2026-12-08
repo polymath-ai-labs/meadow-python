@@ -15,7 +15,7 @@ from meadow._sync_api import check_base_url
 from meadow.types import CreatedKey, Project, ProviderKeyWrite, SshAccess
 from tests.conftest import API_KEY, Recorder, client_for, reply
 
-SANDBOX = "sbx_0000000000000000000000a1"
+MACHINE = "mch_0000000000000000000000a1"
 
 
 @pytest.mark.parametrize("status", [301, 302, 307, 308])
@@ -91,7 +91,7 @@ def test_models_keep_secrets_out_of_repr_and_in_to_dict() -> None:
             "id": "key_0000000000000000000000k1",
             "project_id": "prj_0000000000000000000000p1",
             "name": "ci",
-            "scopes": ["sandboxes"],
+            "scopes": ["machines"],
             "created_at": "2026-01-01T00:00:00Z",
             "secret": "mdw_test_0000000000000000",
         }
@@ -128,7 +128,7 @@ def test_error_text_is_bounded_and_redacted() -> None:
     }
     recorder = Recorder(reply(400, body))
     with pytest.raises(meadow.BadRequestError) as caught:
-        client_for(recorder).sandboxes.get(SANDBOX)
+        client_for(recorder).machines.get(MACHINE)
     err = caught.value
     assert API_KEY not in err.message and API_KEY not in str(err)
     assert "sk-ant-abcdefghijkl" not in err.message

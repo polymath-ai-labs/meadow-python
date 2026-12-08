@@ -14,13 +14,13 @@ update_spec = load_script("update_spec")
 SPEC = {
     "openapi": "3.1.0",
     "info": {"title": "t", "version": "1"},
-    "tags": [{"name": "Models"}, {"name": "Sandboxes"}],
+    "tags": [{"name": "Models"}, {"name": "Machines"}],
     "paths": {
         "/v1/chat/completions": {
             "post": {"tags": ["Models"], "responses": {"200": {"$ref": "#/components/responses/ModelOnly"}}}
         },
-        "/v1/sandboxes": {
-            "get": {"tags": ["Sandboxes"], "responses": {"200": {"$ref": "#/components/responses/Sandboxes"}}},
+        "/v1/machines": {
+            "get": {"tags": ["Machines"], "responses": {"200": {"$ref": "#/components/responses/Machines"}}},
         },
     },
     "components": {
@@ -30,7 +30,7 @@ SPEC = {
                 "description": "m",
                 "content": {"application/json": {"schema": {"$ref": "#/components/schemas/M"}}},
             },
-            "Sandboxes": {
+            "Machines": {
                 "description": "s",
                 "content": {"application/json": {"schema": {"$ref": "#/components/schemas/S"}}},
             },
@@ -42,9 +42,9 @@ SPEC = {
 
 def test_it_keeps_every_operation_outside_the_models_tag() -> None:
     out = update_spec.filter_spec(SPEC)
-    assert list(out["paths"]) == ["/v1/sandboxes"]
+    assert list(out["paths"]) == ["/v1/machines"]
     assert sorted(out["components"]["schemas"]) == ["S"]
-    assert [t["name"] for t in out["tags"]] == ["Sandboxes"]
+    assert [t["name"] for t in out["tags"]] == ["Machines"]
     assert "bearer" in out["components"]["securitySchemes"]
 
 

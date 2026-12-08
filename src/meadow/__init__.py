@@ -1,4 +1,4 @@
-"""The Python SDK for Meadow's own API: sandboxes, images, projects, keys,
+"""The Python SDK for Meadow's own API: machines, images, projects, keys,
 provider keys, usage, budgets, the audit log, and the people of an account.
 
 Example::
@@ -6,8 +6,8 @@ Example::
     from meadow import Meadow
 
     client = Meadow()  # reads MEADOW_API_KEY
-    with client.sandboxes.create(image="python:3.12-slim", wait=True) as sandbox:
-        print(sandbox.exec("echo hello").stdout)
+    with client.machines.create(image="python:3.12-slim", wait=True) as machine:
+        print(machine.exec("echo hello").stdout)
 
 ``Meadow`` is the sync client and ``AsyncMeadow`` the async one. The API's
 objects are in ``meadow.types`` and the errors are importable from here. For
@@ -15,7 +15,7 @@ model calls, use the official OpenAI or Anthropic SDK with Meadow's base URL
 and your Meadow key. Docs: https://docs.usemeadow.ai
 """
 
-from ._async_api import DEFAULT_BASE_URL, AsyncCursorPage, AsyncMeadow, AsyncSandbox
+from ._async_api import DEFAULT_BASE_URL, AsyncCursorPage, AsyncMachine, AsyncMeadow
 from ._exceptions import (
     APIConnectionError,
     APIError,
@@ -29,17 +29,17 @@ from ._exceptions import (
     FeatureDisabledError,
     InternalServerError,
     InvalidResponseError,
+    MachineFailedError,
     MeadowError,
     NotFoundError,
     PermissionDeniedError,
     RateLimitError,
     ResponseTooLargeError,
-    SandboxFailedError,
     UnprocessableEntityError,
 )
 from ._operations import NOT_GIVEN, NotGiven
 from ._streaming import ExecEvent
-from ._sync_api import Meadow, Sandbox, SyncCursorPage
+from ._sync_api import Machine, Meadow, SyncCursorPage
 from ._version import __version__
 
 __all__ = [
@@ -47,8 +47,8 @@ __all__ = [
     "DEFAULT_BASE_URL",
     "Meadow",
     "AsyncMeadow",
-    "Sandbox",
-    "AsyncSandbox",
+    "Machine",
+    "AsyncMachine",
     "SyncCursorPage",
     "AsyncCursorPage",
     "ExecEvent",
@@ -70,7 +70,7 @@ __all__ = [
     "InternalServerError",
     "ExecStreamError",
     "ExecStreamTimeoutError",
-    "SandboxFailedError",
+    "MachineFailedError",
     "ResponseTooLargeError",
     "InvalidResponseError",
 ]

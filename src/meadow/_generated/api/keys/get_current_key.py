@@ -61,7 +61,7 @@ def sync_detailed(
     """Get the key that made this call
 
      Returns the key you sent, with its limits and how much of them is used. Any key
-    can call this, whatever its scopes, so a key you passed into a sandbox or an
+    can call this, whatever its scopes, so a key you passed into a machine or an
     agent can check its own budget before a call is refused. OpenRouter has the same
     call (`GET /api/v1/key`).
 
@@ -102,7 +102,7 @@ def sync(
     """Get the key that made this call
 
      Returns the key you sent, with its limits and how much of them is used. Any key
-    can call this, whatever its scopes, so a key you passed into a sandbox or an
+    can call this, whatever its scopes, so a key you passed into a machine or an
     agent can check its own budget before a call is refused. OpenRouter has the same
     call (`GET /api/v1/key`).
 
@@ -139,7 +139,7 @@ async def asyncio_detailed(
     """Get the key that made this call
 
      Returns the key you sent, with its limits and how much of them is used. Any key
-    can call this, whatever its scopes, so a key you passed into a sandbox or an
+    can call this, whatever its scopes, so a key you passed into a machine or an
     agent can check its own budget before a call is refused. OpenRouter has the same
     call (`GET /api/v1/key`).
 
@@ -178,7 +178,7 @@ async def asyncio(
     """Get the key that made this call
 
      Returns the key you sent, with its limits and how much of them is used. Any key
-    can call this, whatever its scopes, so a key you passed into a sandbox or an
+    can call this, whatever its scopes, so a key you passed into a machine or an
     agent can check its own budget before a call is refused. OpenRouter has the same
     call (`GET /api/v1/key`).
 

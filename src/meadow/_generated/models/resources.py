@@ -17,25 +17,25 @@ T = TypeVar("T", bound="Resources")
 
 @_attrs_define
 class Resources:
-    """The size of the sandbox. Unknown fields return 400.
+    """The size of the machine. Unknown fields return 400.
 
     Attributes:
-        cpu (float | Unset): The most CPU the sandbox can use. Must be above 0. The unit differs by vendor
+        cpu (float | Unset): The most CPU the machine can use. Must be above 0. The unit differs by provider
             and Meadow does not convert it: Daytona counts virtual CPUs and rounds up to
             a whole number. Modal counts physical cores, which it documents as two
             virtual CPUs each, and takes fractions. Modal also reserves this amount. Size
-            `cpu` for the vendor that will serve. With
+            `cpu` for the provider that will serve. With
             `provider.options.modal.burst: true` it is only a floor on Modal.
              Default: 2.0.
-        memory_mb (int | Unset): The most memory the sandbox can use, in MB, at least 1. Daytona rounds up to
+        memory_mb (int | Unset): The most memory the machine can use, in MB, at least 1. Daytona rounds up to
             a whole GiB. A command that passes the limit is killed on Daytona. On Modal
-            the whole sandbox ends and reads `failed` with `provider_lost`. With
+            the whole machine ends and reads `failed` with `provider_lost`. With
             `provider.options.modal.burst: true` it is only a floor on Modal.
              Default: 4096.
         disk_mb (int | Unset): Disk in MB, at least 1. Daytona rounds up to a whole GiB and gives 3 GiB
-            when this is left out. Modal has no disk setting: every sandbox gets 512
+            when this is left out. Modal has no disk setting: every machine gets 512
             GiB, and a request above that skips Modal with an `unsupported` attempt.
-        gpu (ResourcesGpu | Unset): Ask for GPUs. Left out, the sandbox has none.
+        gpu (ResourcesGpu | Unset): Ask for GPUs. Left out, the machine has none.
     """
 
     cpu: float | Unset = 2.0

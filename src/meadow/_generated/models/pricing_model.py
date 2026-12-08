@@ -21,25 +21,39 @@ T = TypeVar("T", bound="PricingModel")
 
 @_attrs_define
 class PricingModel:
-    """The prices of one model at one vendor.
+    """The prices of one model at one provider.
 
     Attributes:
         provider (str):  Example: anthropic.
         model (str):  Example: claude-haiku-4-5.
-        source (str): The vendor page the price was read from.
+        source (str): The provider page the price was read from.
         checked (datetime.date): The day the entry was read from that page.
-        confirmed (bool): False when no call has been compared with the vendor's bill.
+        confirmed (bool): False when no call has been compared with the provider's bill.
         input_ (str | Unset):  Example: 1.
         output (str | Unset):  Example: 5.
         cache_read (str | Unset):  Example: 0.10.
         cache_write (str | Unset): A 5 minute cache write. Example: 1.25.
         cache_write_long (str | Unset): A 1 hour cache write. Example: 2.
+        audio_input (str | Unset): An audio input token. Left out when the provider prints no audio rate; a call with
+            audio tokens then has no cost.
+        audio_output (str | Unset): An audio output token, on the same terms as `audio_input`.
+        image_output (str | Unset): An image output token (Gemini's `IMAGE` modality). Applied only while the `model-
+            image-generation` flag is on. Example: 60.
+        image_input (str | Unset): An image prompt token of a multimodal embedding model (Gemini's `IMAGE` modality).
+            Left out when the provider prints no image rate. Example: 0.45.
+        video_input (str | Unset): A video prompt token of a multimodal embedding model (`VIDEO`), on the same terms as
+            `image_input`. Example: 12.
+        document_input (str | Unset): A document (PDF) prompt token of a multimodal embedding model (`DOCUMENT`), on the
+            same terms as `image_input`.
         endpoint (PricingModelEndpoint | Unset): Set to `regional` on a Bedrock price for a model id with a geographic
-            or regional inference profile (`us.`, `eu.` and the like). Left out on the price for a `global.` model id and on
-            every other vendor.
+            or regional inference profile (`us.`, `eu.` and the like), and on a Vertex price for a call to a region other
+            than `global`. Left out on the price for a `global.` Bedrock model id, on the Vertex price for the `global`
+            region, and on every other provider.
         tiers (list[PricingTier] | Unset):
-        fast (PricingRates | Unset): Token prices in US dollars per million tokens. A rate the vendor does not sell is
+        fast (PricingRates | Unset): Token prices in US dollars per million tokens. A rate the provider does not sell is
             left out.
+        off_peak (PricingRates | Unset): Token prices in US dollars per million tokens. A rate the provider does not
+            sell is left out.
         service_tiers (list[PricingServiceTier] | Unset):
         from_ (datetime.date | Unset): The price applies from this day.
         until (datetime.date | Unset): The price applies until this day.
@@ -55,9 +69,16 @@ class PricingModel:
     cache_read: str | Unset = UNSET
     cache_write: str | Unset = UNSET
     cache_write_long: str | Unset = UNSET
+    audio_input: str | Unset = UNSET
+    audio_output: str | Unset = UNSET
+    image_output: str | Unset = UNSET
+    image_input: str | Unset = UNSET
+    video_input: str | Unset = UNSET
+    document_input: str | Unset = UNSET
     endpoint: PricingModelEndpoint | Unset = UNSET
     tiers: list[PricingTier] | Unset = UNSET
     fast: PricingRates | Unset = UNSET
+    off_peak: PricingRates | Unset = UNSET
     service_tiers: list[PricingServiceTier] | Unset = UNSET
     from_: datetime.date | Unset = UNSET
     until: datetime.date | Unset = UNSET
@@ -85,6 +106,18 @@ class PricingModel:
 
         cache_write_long = self.cache_write_long
 
+        audio_input = self.audio_input
+
+        audio_output = self.audio_output
+
+        image_output = self.image_output
+
+        image_input = self.image_input
+
+        video_input = self.video_input
+
+        document_input = self.document_input
+
         endpoint: str | Unset = UNSET
         if not isinstance(self.endpoint, Unset):
             endpoint = self.endpoint.value
@@ -99,6 +132,10 @@ class PricingModel:
         fast: dict[str, Any] | Unset = UNSET
         if not isinstance(self.fast, Unset):
             fast = self.fast.to_dict()
+
+        off_peak: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.off_peak, Unset):
+            off_peak = self.off_peak.to_dict()
 
         service_tiers: list[dict[str, Any]] | Unset = UNSET
         if not isinstance(self.service_tiers, Unset):
@@ -136,12 +173,26 @@ class PricingModel:
             field_dict["cache_write"] = cache_write
         if cache_write_long is not UNSET:
             field_dict["cache_write_long"] = cache_write_long
+        if audio_input is not UNSET:
+            field_dict["audio_input"] = audio_input
+        if audio_output is not UNSET:
+            field_dict["audio_output"] = audio_output
+        if image_output is not UNSET:
+            field_dict["image_output"] = image_output
+        if image_input is not UNSET:
+            field_dict["image_input"] = image_input
+        if video_input is not UNSET:
+            field_dict["video_input"] = video_input
+        if document_input is not UNSET:
+            field_dict["document_input"] = document_input
         if endpoint is not UNSET:
             field_dict["endpoint"] = endpoint
         if tiers is not UNSET:
             field_dict["tiers"] = tiers
         if fast is not UNSET:
             field_dict["fast"] = fast
+        if off_peak is not UNSET:
+            field_dict["off_peak"] = off_peak
         if service_tiers is not UNSET:
             field_dict["service_tiers"] = service_tiers
         if from_ is not UNSET:
@@ -178,6 +229,18 @@ class PricingModel:
 
         cache_write_long = d.pop("cache_write_long", UNSET)
 
+        audio_input = d.pop("audio_input", UNSET)
+
+        audio_output = d.pop("audio_output", UNSET)
+
+        image_output = d.pop("image_output", UNSET)
+
+        image_input = d.pop("image_input", UNSET)
+
+        video_input = d.pop("video_input", UNSET)
+
+        document_input = d.pop("document_input", UNSET)
+
         _endpoint = d.pop("endpoint", UNSET)
         endpoint: PricingModelEndpoint | Unset
         if isinstance(_endpoint, Unset):
@@ -200,6 +263,13 @@ class PricingModel:
             fast = UNSET
         else:
             fast = PricingRates.from_dict(_fast)
+
+        _off_peak = d.pop("off_peak", UNSET)
+        off_peak: PricingRates | Unset
+        if isinstance(_off_peak, Unset):
+            off_peak = UNSET
+        else:
+            off_peak = PricingRates.from_dict(_off_peak)
 
         _service_tiers = d.pop("service_tiers", UNSET)
         service_tiers: list[PricingServiceTier] | Unset = UNSET
@@ -235,9 +305,16 @@ class PricingModel:
             cache_read=cache_read,
             cache_write=cache_write,
             cache_write_long=cache_write_long,
+            audio_input=audio_input,
+            audio_output=audio_output,
+            image_output=image_output,
+            image_input=image_input,
+            video_input=video_input,
+            document_input=document_input,
             endpoint=endpoint,
             tiers=tiers,
             fast=fast,
+            off_peak=off_peak,
             service_tiers=service_tiers,
             from_=from_,
             until=until,

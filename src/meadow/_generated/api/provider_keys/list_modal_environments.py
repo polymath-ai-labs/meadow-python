@@ -96,7 +96,7 @@ def sync_detailed(
     The list is in Modal's order. `default` is true for the workspace's default
     environment, the one a key with no `environment` uses. `role` is the token's
     role there as Modal reports it: `contributor`, `viewer` or `custom`, and left
-    out when Modal sends none. Creating sandboxes needs `contributor`. In a live
+    out when Modal sends none. Creating machines needs `contributor`. In a live
     call on 2026-12-01, a service user with the Contributor role in one
     environment got that environment and the default one (as `viewer`), and none
     of the other eight. Meadow also leaves out any environment Modal marks with
@@ -154,7 +154,7 @@ def sync(
     The list is in Modal's order. `default` is true for the workspace's default
     environment, the one a key with no `environment` uses. `role` is the token's
     role there as Modal reports it: `contributor`, `viewer` or `custom`, and left
-    out when Modal sends none. Creating sandboxes needs `contributor`. In a live
+    out when Modal sends none. Creating machines needs `contributor`. In a live
     call on 2026-12-01, a service user with the Contributor role in one
     environment got that environment and the default one (as `viewer`), and none
     of the other eight. Meadow also leaves out any environment Modal marks with
@@ -207,7 +207,7 @@ async def asyncio_detailed(
     The list is in Modal's order. `default` is true for the workspace's default
     environment, the one a key with no `environment` uses. `role` is the token's
     role there as Modal reports it: `contributor`, `viewer` or `custom`, and left
-    out when Modal sends none. Creating sandboxes needs `contributor`. In a live
+    out when Modal sends none. Creating machines needs `contributor`. In a live
     call on 2026-12-01, a service user with the Contributor role in one
     environment got that environment and the default one (as `viewer`), and none
     of the other eight. Meadow also leaves out any environment Modal marks with
@@ -263,7 +263,7 @@ async def asyncio(
     The list is in Modal's order. `default` is true for the workspace's default
     environment, the one a key with no `environment` uses. `role` is the token's
     role there as Modal reports it: `contributor`, `viewer` or `custom`, and left
-    out when Modal sends none. Creating sandboxes needs `contributor`. In a live
+    out when Modal sends none. Creating machines needs `contributor`. In a live
     call on 2026-12-01, a service user with the Contributor role in one
     environment got that environment and the default one (as `viewer`), and none
     of the other eight. Meadow also leaves out any environment Modal marks with

@@ -39,7 +39,7 @@ The SDK is generated from a copy of Meadow's OpenAPI spec. The copy is updated b
    ```
 
    This writes `openapi.yaml` (the operations outside the Models tag, with made-up example values, and the commit in its header), then runs `make generate`. It writes nothing and exits 1 if an example value in the result does not look made up.
-3. Run `make test`. Fix the hand-written layer (`src/meadow/_async_api.py`, `src/meadow/_operations.py`) where an operation was added, removed or changed, then run `python3 scripts/make_sync.py`. A new operation fails `tests/test_coverage.py` until it has a method and a line in that test's table; add it to the README's method table too.
+3. Run `make test`. Fix the hand-written layer (`src/meadow/_async_api.py`, `src/meadow/_operations.py`) where an operation was added, removed or changed, then run `python3 scripts/make_sync.py`. A new operation fails `tests/test_coverage.py` until it has a method and a line in that test's `WRAPPED` table, or a line with the reason in `NOT_WRAPPED`; add a wrapped one to the README's method table too.
 4. Add a `CHANGELOG.md` entry under `[Unreleased]` for every change a caller can see.
 5. Open a pull request with the spec copy, the generated code and the hand-written changes together.
 
@@ -49,7 +49,7 @@ When an operation leaves the spec, its generated module goes away and `make test
 
 - Every test talks to an in-process fake server through httpx's `MockTransport`. No unit test reaches the network.
 - A change to what is sent needs a test that reads the request the fake server received, for the sync and the async client.
-- The contract test runs the README quickstart, and one or more calls for each group of the client, against a live Meadow. It makes one sandbox at a time, of the smallest size, and a project and a key, and deletes them. It also uploads a tiny build context, which has no delete call and expires 24 hours after its last use. It can cost money, and it needs an explicit opt-in:
+- The contract test runs the README quickstart, and one or more calls for each group of the client, against a live Meadow. It makes one machine at a time, of the smallest size, and a project and a key, and deletes them. It also uploads a tiny build context, which has no delete call and expires 24 hours after its last use. It can cost money, and it needs an explicit opt-in:
 
   ```bash
   MEADOW_API_KEY=mdw_... MEADOW_CONTRACT_TEST=1 scripts/contract

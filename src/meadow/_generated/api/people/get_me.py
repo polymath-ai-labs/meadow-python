@@ -56,7 +56,7 @@ def _build_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
 
 def sync_detailed(
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
 ) -> Response[Error | Me]:
     """Get the signed-in person, their account and the invites they can accept
 
@@ -65,7 +65,10 @@ def sync_detailed(
     features are on for them (`features`). Any
     signed-in person gets 200, also one who belongs to no account yet: then
     `memberships` is empty and `open_invites` lists the open invites to their email.
-    Every other route answers a person in no account with 403 `no_account_access`.
+    Every other route except `POST /v1/me/sign-out` and
+    `POST /v1/invites/{invite_id}/accept` answers a person in no account with
+    403 `no_account_access` (`POST /v1/me/sign-out` also accepts a member of a
+    disabled account).
 
     No request joins an account by itself: the person accepts one of `open_invites`
     with `POST /v1/invites/{invite_id}/accept`. `open_invites` is empty when the
@@ -98,7 +101,7 @@ def sync_detailed(
 
 def sync(
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
 ) -> Error | Me | None:
     """Get the signed-in person, their account and the invites they can accept
 
@@ -107,7 +110,10 @@ def sync(
     features are on for them (`features`). Any
     signed-in person gets 200, also one who belongs to no account yet: then
     `memberships` is empty and `open_invites` lists the open invites to their email.
-    Every other route answers a person in no account with 403 `no_account_access`.
+    Every other route except `POST /v1/me/sign-out` and
+    `POST /v1/invites/{invite_id}/accept` answers a person in no account with
+    403 `no_account_access` (`POST /v1/me/sign-out` also accepts a member of a
+    disabled account).
 
     No request joins an account by itself: the person accepts one of `open_invites`
     with `POST /v1/invites/{invite_id}/accept`. `open_invites` is empty when the
@@ -136,7 +142,7 @@ def sync(
 
 async def asyncio_detailed(
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
 ) -> Response[Error | Me]:
     """Get the signed-in person, their account and the invites they can accept
 
@@ -145,7 +151,10 @@ async def asyncio_detailed(
     features are on for them (`features`). Any
     signed-in person gets 200, also one who belongs to no account yet: then
     `memberships` is empty and `open_invites` lists the open invites to their email.
-    Every other route answers a person in no account with 403 `no_account_access`.
+    Every other route except `POST /v1/me/sign-out` and
+    `POST /v1/invites/{invite_id}/accept` answers a person in no account with
+    403 `no_account_access` (`POST /v1/me/sign-out` also accepts a member of a
+    disabled account).
 
     No request joins an account by itself: the person accepts one of `open_invites`
     with `POST /v1/invites/{invite_id}/accept`. `open_invites` is empty when the
@@ -176,7 +185,7 @@ async def asyncio_detailed(
 
 async def asyncio(
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
 ) -> Error | Me | None:
     """Get the signed-in person, their account and the invites they can accept
 
@@ -185,7 +194,10 @@ async def asyncio(
     features are on for them (`features`). Any
     signed-in person gets 200, also one who belongs to no account yet: then
     `memberships` is empty and `open_invites` lists the open invites to their email.
-    Every other route answers a person in no account with 403 `no_account_access`.
+    Every other route except `POST /v1/me/sign-out` and
+    `POST /v1/invites/{invite_id}/accept` answers a person in no account with
+    403 `no_account_access` (`POST /v1/me/sign-out` also accepts a member of a
+    disabled account).
 
     No request joins an account by itself: the person accepts one of `open_invites`
     with `POST /v1/invites/{invite_id}/accept`. `open_invites` is empty when the

@@ -3,6 +3,7 @@ Do not edit: edit ``_async_api.py`` and run the script."""
 
 from __future__ import annotations
 
+import builtins
 import datetime
 import ipaddress
 import os
@@ -25,13 +26,13 @@ from ._exceptions import (
     APITimeoutError,
     ExecStreamError,
     ExecStreamTimeoutError,
+    MachineFailedError,
     MeadowError,
     NotFoundError,
     ResponseTooLargeError,
-    SandboxFailedError,
+    machine_failed,
     origin,
     safe_text,
-    sandbox_failed,
     status_error,
     stream_error,
     transport_error,
@@ -42,17 +43,47 @@ from ._generated.models import (
     AgentCredential,
     Attempt,
     AuditLog,
+    BucketMount,
     Budget,
     BuildContext,
+    CodeRunResult,
     CreatedKey,
+    DesktopActionsResult,
     DesktopStream,
+    EgressSecret,
     Exec,
     ExecResult,
+    FileBulkReadResponse,
+    FileBulkWriteResponse,
+    FileContentSearchResult,
+    FileEntry,
+    FileFindResult,
+    FileLink,
+    FileLinkRevocation,
+    FileReplaceResult,
+    FileSearchResult,
     Generation,
     Image,
     Invite,
     InviteLink,
     Key,
+    MachineAgentSignIn,
+    MachineAlwaysOnWindow,
+    MachineCost,
+    MachineFailureReason,
+    MachineGpu,
+    MachineLabels,
+    MachineLogEntry,
+    MachineMetrics,
+    MachineNetwork,
+    MachineNetworkUsage,
+    MachinePersistentStorage,
+    MachineProvider,
+    MachineProviderSecrets,
+    MachineRoute,
+    MachineSidecars,
+    MachineStatusReason,
+    MachineWorkloadIdentity,
     Member,
     Membership,
     ModalEnvironment,
@@ -67,15 +98,6 @@ from ._generated.models import (
     Resources,
     Retention,
     RotatedKey,
-    SandboxAlwaysOnWindow,
-    SandboxCost,
-    SandboxFailureReason,
-    SandboxGpu,
-    SandboxLabels,
-    SandboxNetworkUsage,
-    SandboxProvider,
-    SandboxRoute,
-    SandboxStatusReason,
     SkippedProvider,
     Snapshot,
     SshAccess,
@@ -85,8 +107,8 @@ from ._generated.models import (
     Volume,
     VolumeMount,
 )
+from ._generated.models import Machine as MachineObject
 from ._generated.models import Me as MeObject
-from ._generated.models import Sandbox as SandboxObject
 from ._generated.types import UNSET, Unset
 from ._operations import NOT_GIVEN, Call, NotGiven, Timeout, parse_response
 from ._retry import DEFAULT_MAX_RETRIES, backoff, delay_before_retry, should_retry_status
@@ -126,8 +148,8 @@ class _Secret:
 
 
 class _Sent(_Secret):
-    """The values a sandbox create sent (``ops.request_values``), kept on the
-    handle it returns, so a ``SandboxFailedError`` that ``wait_running``
+    """The values a machine create sent (``ops.request_values``), kept on the
+    handle it returns, so a ``MachineFailedError`` that ``wait_running``
     raises later redacts them too. Printed and pickled as ``_Secret`` is."""
 
     __slots__ = ("_values",)
@@ -307,7 +329,7 @@ def check_base_url(base_url: str, allow_insecure_http: bool = False) -> str:
 
 
 class Meadow:
-    """A client for Meadow's own API: sandboxes, images, projects, keys, provider
+    """A client for Meadow's own API: machines, images, projects, keys, provider
     keys, usage, budgets, the audit log, and the people of an account.
 
     For model calls, use the official OpenAI or Anthropic SDK with
@@ -356,13 +378,13 @@ class Meadow:
             print(key.id, key._request_id)
 
     Attributes:
-        sandboxes: Sandboxes, and the commands and files inside them.
+        machines: Machines, and the commands and files inside them.
         images: Images built from a Dockerfile.
         projects: Projects and their members.
         keys: Meadow API keys.
-        snapshots: Saved sandboxes to start new ones from.
-        volumes: Named storage that outlives a sandbox.
-        providers: The sandbox providers and what each can run.
+        snapshots: Saved machines to start new ones from.
+        volumes: Named storage that outlives a machine.
+        providers: The machine providers and what each can run.
         provider_keys: Your stored provider keys.
         agent_credentials: Stored agent sign-ins (Codex, Claude Code).
         usage: Usage records, totals, prices and retention.
@@ -406,9 +428,11 @@ class Meadow:
         self._headers = ops.merge_headers(self._headers, ops.check_headers(default_headers, "default_headers"))
         self._owns_http = http_client is None
         self._http = http_client or httpx.Client(follow_redirects=False)
-        self.sandboxes = Sandboxes(self)
+        self.machines = Machines(self)
         self.snapshots = Snapshots(self)
         self.volumes = Volumes(self)
+        self.networks = Networks(self)
+        self.egress_secrets = EgressSecrets(self)
         self.providers = Providers(self)
         self.agent_credentials = AgentCredentials(self)
         self.images = Images(self)
@@ -679,32 +703,32 @@ def _unchanged(item: T) -> T:
     return item
 
 
-class Sandbox:
-    """A sandbox, and the calls that act on it.
+class Machine:
+    """A machine, and the calls that act on it.
 
-    ``sandboxes.create``, ``get``, ``list`` and ``update`` return this handle.
-    Each field of the API's ``Sandbox`` object (``id``, ``status``,
+    ``machines.create``, ``get``, ``list`` and ``update`` return this handle.
+    Each field of the API's ``Machine`` object (``id``, ``status``,
     ``provider``, ...) is a typed property that reads ``data``. A field a
     newer server sends that this version has no property for is still
-    readable as an attribute. ``with`` deletes the sandbox at the end
+    readable as an attribute. ``with`` deletes the machine at the end
     of the block, also when the block raises.
 
     Example::
 
-        sandbox = client.sandboxes.get(sandbox_id)
-        sandbox.wait_running()
-        sandbox.upload_file("/tmp/input.txt", "hello")
-        result = sandbox.exec("wc -c /tmp/input.txt")
+        machine = client.machines.get(machine_id)
+        machine.wait_running()
+        machine.upload_file("/tmp/input.txt", "hello")
+        result = machine.exec("wc -c /tmp/input.txt")
         print(result.stdout)
 
     Attributes:
-        data: The ``meadow.types.Sandbox`` model this handle last read.
+        data: The ``meadow.types.Machine`` model this handle last read.
     """
 
-    def __init__(self, client: Meadow, data: SandboxObject, sent: tuple[str, ...] = ()) -> None:
+    def __init__(self, client: Meadow, data: MachineObject, sent: tuple[str, ...] = ()) -> None:
         self._client = client
         self.data = data
-        # What the create that returned this handle sent, redacted from a SandboxFailedError.
+        # What the create that returned this handle sent, redacted from a MachineFailedError.
         self._sent = _Sent(sent)
 
     if not TYPE_CHECKING:
@@ -714,11 +738,11 @@ class Sandbox:
             return getattr(self.data, name)
 
     def __repr__(self) -> str:
-        return f"Sandbox(id={self.data.id!r}, status={_status(self.data)!r})"
+        return f"Machine(id={self.data.id!r}, status={_status(self.data)!r})"
 
     @property
     def id(self) -> str:
-        """The sandbox id (``sbx_...``)."""
+        """The machine id (``mch_...``)."""
         return self.data.id
 
     @property
@@ -730,12 +754,12 @@ class Sandbox:
 
     @property
     def project_id(self) -> str:
-        """The project the sandbox belongs to."""
+        """The project the machine belongs to."""
         return self.data.project_id
 
     @property
     def created_at(self) -> datetime.datetime:
-        """When the sandbox was created."""
+        """When the machine was created."""
         return self.data.created_at
 
     @property
@@ -744,19 +768,19 @@ class Sandbox:
         return self.data.name
 
     @property
-    def failure_reason(self) -> None | SandboxFailureReason | Unset:
-        """Why a ``failed`` sandbox failed."""
+    def failure_reason(self) -> None | MachineFailureReason | Unset:
+        """Why a ``failed`` machine failed."""
         return self.data.failure_reason
 
     @property
-    def provider(self) -> None | SandboxProvider | Unset:
-        """The provider that runs the sandbox, once one was chosen."""
+    def provider(self) -> None | MachineProvider | Unset:
+        """The provider that runs the machine, once one was chosen."""
         return self.data.provider
 
     @property
-    def provider_sandbox_id(self) -> None | str | Unset:
-        """The provider's own id for the sandbox."""
-        return self.data.provider_sandbox_id
+    def provider_machine_id(self) -> None | str | Unset:
+        """The provider's own id for the machine."""
+        return self.data.provider_machine_id
 
     @property
     def attempts(self) -> list[Attempt] | Unset:
@@ -770,11 +794,11 @@ class Sandbox:
 
     @property
     def resources(self) -> Resources | Unset:
-        """The CPU and memory of the sandbox."""
+        """The CPU and memory of the machine."""
         return self.data.resources
 
     @property
-    def labels(self) -> SandboxLabels | Unset:
+    def labels(self) -> MachineLabels | Unset:
         """Your key and value pairs."""
         return self.data.labels
 
@@ -795,22 +819,22 @@ class Sandbox:
 
     @property
     def started_at(self) -> datetime.datetime | None | Unset:
-        """When the sandbox started running."""
+        """When the machine started running."""
         return self.data.started_at
 
     @property
     def expires_at(self) -> datetime.datetime | None | Unset:
-        """When ``timeout_seconds`` ends the sandbox."""
+        """When ``timeout_seconds`` ends the machine."""
         return self.data.expires_at
 
     @property
     def terminated_at(self) -> datetime.datetime | None | Unset:
-        """When the sandbox ended."""
+        """When the machine ended."""
         return self.data.terminated_at
 
     @property
-    def cost(self) -> SandboxCost | Unset:
-        """What the sandbox cost, once the provider has reported it."""
+    def cost(self) -> MachineCost | Unset:
+        """What the machine cost, once the provider has reported it."""
         return self.data.cost
 
     @property
@@ -825,28 +849,28 @@ class Sandbox:
 
     @property
     def paused_at(self) -> datetime.datetime | None | Unset:
-        """When the sandbox was paused, or None when it is not paused."""
+        """When the machine was paused, or None when it is not paused."""
         return self.data.paused_at
 
     @property
     def image(self) -> None | str | Unset:
-        """The image the sandbox runs: the one the create named, or the
+        """The image the machine runs: the one the create named, or the
         provider's default image when it named none."""
         return self.data.image
 
     @property
-    def gpu(self) -> SandboxGpu | None | Unset:
+    def gpu(self) -> MachineGpu | None | Unset:
         """The GPU type and count, or None."""
         return self.data.gpu
 
     @property
     def os(self) -> None | str | Unset:
-        """The operating system of the provider configuration that serves the sandbox."""
+        """The operating system of the provider configuration that serves the machine."""
         return self.data.os
 
     @property
     def isolation(self) -> None | str | Unset:
-        """The isolation of the provider configuration that serves the sandbox:
+        """The isolation of the provider configuration that serves the machine:
         ``container``, ``gvisor`` or ``vm``."""
         return self.data.isolation
 
@@ -857,12 +881,12 @@ class Sandbox:
 
     @property
     def capabilities(self) -> list[str] | Unset:
-        """The capabilities this sandbox can use, such as ``pause`` or ``snapshot``."""
+        """The capabilities this machine can use, such as ``pause`` or ``snapshot``."""
         return self.data.capabilities
 
     @property
     def snapshot_id(self) -> None | str | Unset:
-        """The snapshot the sandbox started from, or None."""
+        """The snapshot the machine started from, or None."""
         return self.data.snapshot_id
 
     @property
@@ -873,40 +897,82 @@ class Sandbox:
     @property
     def timeout_seconds(self) -> int | Unset:
         """The longest lifetime in seconds: what the create sent, or 3600. Left
-        out on an always-on sandbox."""
+        out on an always-on machine."""
         return self.data.timeout_seconds
 
     @property
     def idle_timeout_seconds(self) -> int | None | Unset:
-        """Seconds with no call before the sandbox ends (or pauses, when
+        """Seconds with no call before the machine ends (or pauses, when
         always-on), or None when the create sent none."""
         return self.data.idle_timeout_seconds
 
     @property
-    def network_usage(self) -> SandboxNetworkUsage | Unset:
-        """The data the sandbox sent and received, and whether that was measured."""
+    def network_usage(self) -> MachineNetworkUsage | Unset:
+        """The data the machine sent and received, and whether that was measured."""
         return self.data.network_usage
 
     @property
     def always_on(self) -> bool | Unset:
-        """Whether the sandbox was created with ``capabilities=["always_on"]``: no end time."""
+        """Whether the machine was created with ``capabilities=["always_on"]``: no end time."""
         return self.data.always_on
 
     @property
-    def status_reason(self) -> SandboxStatusReason | None | Unset:
-        """Why the sandbox is in its status, such as ``idle`` for a paused
-        always-on sandbox, or None."""
+    def status_reason(self) -> MachineStatusReason | None | Unset:
+        """Why the machine is in its status, such as ``idle`` for a paused
+        always-on machine, or None."""
         return self.data.status_reason
 
     @property
-    def always_on_window(self) -> SandboxAlwaysOnWindow | None | Unset:
-        """The current 24-hour spend window of an always-on sandbox, or None."""
+    def always_on_window(self) -> MachineAlwaysOnWindow | None | Unset:
+        """The current 24-hour spend window of an always-on machine, or None."""
         return self.data.always_on_window
 
     @property
     def billing(self) -> None | str | Unset:
-        """How the sandbox is billed: ``direct``, by the provider on your key."""
+        """How the machine is billed: ``direct``, by the provider on your key."""
         return self.data.billing
+
+    @property
+    def agents(self) -> list[MachineAgentSignIn] | Unset:
+        """The coding agent sign-ins in the machine, from create or
+        ``attach_agent_sign_in``. Never a credential."""
+        return self.data.agents
+
+    @property
+    def paused_delete_at(self) -> datetime.datetime | None | Unset:
+        """When Meadow deletes the machine if it stays paused after a spend
+        limit paused it, or None."""
+        return self.data.paused_delete_at
+
+    @property
+    def provider_secrets(self) -> MachineProviderSecrets | None | Unset:
+        """The provider secret names the create named, by provider. Names only, never a value."""
+        return self.data.provider_secrets
+
+    @property
+    def bucket_mounts(self) -> list[BucketMount] | Unset:
+        """The buckets mounted at create. Never a credential."""
+        return self.data.bucket_mounts
+
+    @property
+    def workload_identity(self) -> MachineWorkloadIdentity | Unset:
+        """The workload identity the create asked for."""
+        return self.data.workload_identity
+
+    @property
+    def sidecars(self) -> MachineSidecars | Unset:
+        """The sidecars that run next to the machine."""
+        return self.data.sidecars
+
+    @property
+    def mcp_servers(self) -> list[str] | Unset:
+        """The names of the MCP servers the create set up. Names only."""
+        return self.data.mcp_servers
+
+    @property
+    def persistent_storage(self) -> MachinePersistentStorage | Unset:
+        """The machine's persistent storage, when the create asked for it."""
+        return self.data.persistent_storage
 
     @property
     def additional_properties(self) -> dict[str, Any]:
@@ -924,8 +990,8 @@ class Sandbox:
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
-    ) -> Sandbox:
-        """Read the sandbox again and update ``data``.
+    ) -> Machine:
+        """Read the machine again and update ``data``.
 
         Args:
             timeout: Seconds for this call, in place of the client's ``timeout``.
@@ -938,7 +1004,7 @@ class Sandbox:
             This handle.
         """
         self.data = self._client._run(
-            ops.sandboxes_get(self.id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
+            ops.machines_get(self.id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
         return self
 
@@ -949,8 +1015,8 @@ class Sandbox:
         interval: float = 1.0,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
-    ) -> Sandbox:
-        """Poll until the sandbox is running.
+    ) -> Machine:
+        """Poll until the machine is running.
 
         Args:
             timeout: The longest wait in seconds, every poll included. No sleep
@@ -966,9 +1032,9 @@ class Sandbox:
             This handle, now running.
 
         Raises:
-            SandboxFailedError: the sandbox is ``failed``. It carries the
+            MachineFailedError: the machine is ``failed``. It carries the
                 ``failure_reason``, the request id and the attempts.
-            MeadowError: the sandbox ended as ``terminating`` or
+            MeadowError: the machine ended as ``terminating`` or
                 ``terminated``, or it was not running when ``timeout`` passed. The
                 message says which. Also raised, before any poll, when
                 ``interval`` is not above 0.
@@ -981,7 +1047,7 @@ class Sandbox:
             if self.status == "failed":
                 raise _failed_error(self._client, self.data, sent=self._sent.values)
             if self.status in _ENDED:
-                raise MeadowError(safe_text(f"the sandbox is {self.status}: {_failure(self.data)}"))
+                raise MeadowError(safe_text(f"the machine is {self.status}: {_failure(self.data)}"))
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 raise _wait_ended(self.status)
@@ -1040,14 +1106,14 @@ class Sandbox:
             ``exit_code``, ``stdout``, ``stderr`` and ``timed_out``.
 
         Raises:
-            ConflictError: the sandbox is not running.
+            ConflictError: the machine is not running.
 
         Example::
 
-            result = sandbox.exec(["python", "-c", "print(6 * 7)"])
+            result = machine.exec(["python", "-c", "print(6 * 7)"])
             print(result.exit_code, result.stdout)
         """
-        return self._client.sandboxes.exec(
+        return self._client.machines.exec(
             self.id,
             command,
             cwd=cwd,
@@ -1086,7 +1152,7 @@ class Sandbox:
                 not sent.
             user: The user name or uid to run as. Left out, the image's user.
             timeout_seconds: Kill the command after this many seconds. Left out,
-                it runs until it exits, is killed, or the sandbox ends.
+                it runs until it exits, is killed, or the machine ends.
             stdin: Keep the command's stdin open for ``write_stdin``.
             idempotency_key: The ``Idempotency-Key`` to send. Left out, the client
                 makes one, so a retry cannot start the command twice. With a
@@ -1100,7 +1166,7 @@ class Sandbox:
         Returns:
             The command, with the ``id`` to pass to ``get_exec``.
         """
-        return self._client.sandboxes.exec_background(
+        return self._client.machines.exec_background(
             self.id,
             command,
             cwd=cwd,
@@ -1165,11 +1231,11 @@ class Sandbox:
 
         Example::
 
-            for event in sandbox.exec_stream("make test"):
+            for event in machine.exec_stream("make test"):
                 if event.event == "stdout":
                     print(event.data, end="")
         """
-        return self._client.sandboxes.exec_stream(
+        return self._client.machines.exec_stream(
             self.id,
             command,
             cwd=cwd,
@@ -1192,7 +1258,7 @@ class Sandbox:
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Exec:
-        """Read a background command of this sandbox and its output.
+        """Read a background command of this machine and its output.
 
         Output is read by offset, so a dropped connection loses nothing: pass
         the offsets the previous read returned.
@@ -1214,7 +1280,7 @@ class Sandbox:
             The command: its ``status``, the output after the offsets, the next
             offsets, and ``exit_code`` once it has ended.
         """
-        return self._client.sandboxes.get_exec(
+        return self._client.machines.get_exec(
             self.id,
             exec_id,
             stdout_offset=stdout_offset,
@@ -1233,8 +1299,8 @@ class Sandbox:
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Exec:
-        """Wait for a background command of this sandbox to end, and return it
-        with all of its output. See ``client.sandboxes.wait_exec``.
+        """Wait for a background command of this machine to end, and return it
+        with all of its output. See ``client.machines.wait_exec``.
 
         Args:
             exec_id: The command id from ``exec_background``.
@@ -1253,11 +1319,11 @@ class Sandbox:
 
         Example::
 
-            started = sandbox.exec_background("make test", timeout_seconds=1800)
-            done = sandbox.wait_exec(started.id, timeout=1800)
+            started = machine.exec_background("make test", timeout_seconds=1800)
+            done = machine.wait_exec(started.id, timeout=1800)
             print(done.status, done.exit_code, done.stdout)
         """
-        return self._client.sandboxes.wait_exec(
+        return self._client.machines.wait_exec(
             self.id, exec_id, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
         )
 
@@ -1269,7 +1335,7 @@ class Sandbox:
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Exec:
-        """Stop a background command of this sandbox and the processes it left
+        """Stop a background command of this machine and the processes it left
         running. Calling it twice, or on a command that has ended, is not an
         error.
 
@@ -1284,7 +1350,7 @@ class Sandbox:
         Returns:
             The command's final state.
         """
-        return self._client.sandboxes.kill_exec(
+        return self._client.machines.kill_exec(
             self.id, exec_id, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
         )
 
@@ -1294,9 +1360,9 @@ class Sandbox:
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
-    ) -> Sandbox:
-        """Pause the sandbox and update ``data``. Its files stay; its processes
-        end. Only a sandbox created with ``capabilities=["pause"]`` can pause.
+    ) -> Machine:
+        """Pause the machine and update ``data``. Its files stay; its processes
+        end. Only a machine created with ``capabilities=["pause"]`` can pause.
 
         Args:
             timeout: Seconds for this call, in place of the client's ``timeout``.
@@ -1309,11 +1375,11 @@ class Sandbox:
             This handle, now ``paused``.
 
         Raises:
-            BadRequestError: the sandbox cannot pause (code ``unsupported``).
-            ConflictError: the sandbox is not running.
+            BadRequestError: the machine cannot pause (code ``unsupported``).
+            ConflictError: the machine is not running.
         """
         self.data = (
-            self._client.sandboxes.pause(
+            self._client.machines.pause(
                 self.id, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
             )
         ).data
@@ -1325,8 +1391,8 @@ class Sandbox:
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
-    ) -> Sandbox:
-        """Start a paused sandbox again and update ``data``.
+    ) -> Machine:
+        """Start a paused machine again and update ``data``.
 
         Args:
             timeout: Seconds for this call, in place of the client's ``timeout``.
@@ -1339,10 +1405,10 @@ class Sandbox:
             This handle, now ``running``.
 
         Raises:
-            ConflictError: the sandbox is not paused.
+            ConflictError: the machine is not paused.
         """
         self.data = (
-            self._client.sandboxes.resume(
+            self._client.machines.resume(
                 self.id, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
             )
         ).data
@@ -1352,7 +1418,7 @@ class Sandbox:
         self,
         *,
         memory: bool | None = None,
-        end_sandbox: bool | None = None,
+        end_machine: bool | None = None,
         name: str | None = None,
         ttl_seconds: int | None = None,
         wait: bool = False,
@@ -1362,11 +1428,11 @@ class Sandbox:
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Snapshot:
-        """Save this sandbox's files as a snapshot. See ``sandboxes.snapshot``.
+        """Save this machine's files as a snapshot. See ``machines.snapshot``.
 
         Args:
             memory: Also save memory and running processes (Modal and E2B).
-            end_sandbox: End this sandbox once the snapshot is saved (needed
+            end_machine: End this machine once the snapshot is saved (needed
                 for a memory snapshot on Modal).
             name: A label for people.
             ttl_seconds: Delete the snapshot after this many seconds. Left out,
@@ -1385,10 +1451,10 @@ class Sandbox:
         Returns:
             The snapshot, usually ``creating``: ``snapshots.wait_ready(snapshot.id)``.
         """
-        return self._client.sandboxes.snapshot(
+        return self._client.machines.snapshot(
             self.id,
             memory=memory,
-            end_sandbox=end_sandbox,
+            end_machine=end_machine,
             name=name,
             ttl_seconds=ttl_seconds,
             wait=wait,
@@ -1406,7 +1472,7 @@ class Sandbox:
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> bytes:
-        """A PNG of this sandbox's screen. See ``sandboxes.get_desktop_screen``.
+        """A PNG of this machine's screen. See ``machines.get_desktop_screen``.
 
         Args:
             timeout: Seconds for this call, in place of the client's ``timeout``.
@@ -1418,7 +1484,7 @@ class Sandbox:
         Returns:
             The PNG image's bytes.
         """
-        return self._client.sandboxes.get_desktop_screen(
+        return self._client.machines.get_desktop_screen(
             self.id, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
         )
 
@@ -1431,8 +1497,8 @@ class Sandbox:
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> DesktopStream:
-        """A short-lived link to this sandbox's live desktop. See
-        ``sandboxes.get_desktop_stream``.
+        """A short-lived link to this machine's live desktop. See
+        ``machines.get_desktop_stream``.
 
         Args:
             ttl_seconds: How long the link works, from 60 to 14400 seconds (900
@@ -1447,7 +1513,7 @@ class Sandbox:
         Returns:
             The link. Its ``url`` and ``websocket_url`` are credentials.
         """
-        return self._client.sandboxes.get_desktop_stream(
+        return self._client.machines.get_desktop_stream(
             self.id,
             ttl_seconds=ttl_seconds,
             view_only=view_only,
@@ -1472,8 +1538,8 @@ class Sandbox:
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> None:
-        """Send one click, drag, scroll, text or key press to this sandbox's
-        desktop. See ``sandboxes.send_desktop_input``.
+        """Send one click, drag, scroll, text or key press to this machine's
+        desktop. See ``machines.send_desktop_input``.
 
         Args:
             type: ``click``, ``drag``, ``scroll``, ``text`` or ``key``.
@@ -1491,7 +1557,7 @@ class Sandbox:
             extra_headers: Headers for this call. They replace headers of the same
                 name, and cannot set ``Authorization``.
         """
-        self._client.sandboxes.send_desktop_input(
+        self._client.machines.send_desktop_input(
             self.id,
             type,
             x=x,
@@ -1517,10 +1583,10 @@ class Sandbox:
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> None:
-        """Write a file into the sandbox.
+        """Write a file into the machine.
 
         Args:
-            path: The absolute path in the sandbox. With ``archive="tar"``, the
+            path: The absolute path in the machine. With ``archive="tar"``, the
                 directory to unpack into.
             data: The content: bytes, text (sent as UTF-8) or a binary file object.
                 It is read whole before the call is sent.
@@ -1534,7 +1600,7 @@ class Sandbox:
         Raises:
             MeadowError: ``data`` could not be read. The cause is on ``raw_error``.
         """
-        self._client.sandboxes.upload_file(
+        self._client.machines.upload_file(
             self.id,
             path,
             data,
@@ -1553,10 +1619,10 @@ class Sandbox:
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> bytes:
-        """Read a file from the sandbox into memory.
+        """Read a file from the machine into memory.
 
         Args:
-            path: The absolute path in the sandbox.
+            path: The absolute path in the machine.
             archive: ``"tar"`` to read the directory ``path`` as a tar stream.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
@@ -1571,7 +1637,7 @@ class Sandbox:
             ResponseTooLargeError: the file is larger than the client's
                 ``max_download_bytes``. Use ``download_file_to`` for a large file.
         """
-        return self._client.sandboxes.download_file(
+        return self._client.machines.download_file(
             self.id, path, archive=archive, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
         )
 
@@ -1585,13 +1651,13 @@ class Sandbox:
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> int:
-        """Write a file from the sandbox to a binary file object, chunk by chunk.
+        """Write a file from the machine to a binary file object, chunk by chunk.
 
         The file is never held in memory whole. A short write is retried with
         the rest of the chunk.
 
         Args:
-            path: The absolute path in the sandbox.
+            path: The absolute path in the machine.
             destination: A binary file object with ``write``, such as
                 ``open(name, "wb")``.
             archive: ``"tar"`` to read the directory ``path`` as a tar stream.
@@ -1612,9 +1678,9 @@ class Sandbox:
         Example::
 
             with open("results.tar", "wb") as out:
-                sandbox.download_file_to("/work", out, archive="tar")
+                machine.download_file_to("/work", out, archive="tar")
         """
-        return self._client.sandboxes.download_file_to(
+        return self._client.machines.download_file_to(
             self.id,
             path,
             destination,
@@ -1631,10 +1697,10 @@ class Sandbox:
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> None:
-        """Delete the sandbox. A sandbox that is already gone is not an error.
+        """Delete the machine. A machine that is already gone is not an error.
 
         When the provider is slow, Meadow finishes the teardown in the background
-        and ``data`` is updated to the ``terminating`` sandbox.
+        and ``data`` is updated to the ``terminating`` machine.
 
         Args:
             timeout: Seconds for this call, in place of the client's ``timeout``.
@@ -1643,13 +1709,918 @@ class Sandbox:
             extra_headers: Headers for this call. They replace headers of the same
                 name, and cannot set ``Authorization``.
         """
-        result = self._client.sandboxes.delete(
+        result = self._client.machines.delete(
             self.id, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
         )
         if result is not None:
             self.data = result.data
 
-    def __enter__(self) -> Sandbox:
+    def revoke_ssh_access(
+        self,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """End every SSH credential of this machine. See ``machines.revoke_ssh_access``.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
+        self._client.machines.revoke_ssh_access(
+            self.id, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    def publish_port(
+        self,
+        port: int,
+        *,
+        ttl_seconds: int | None = None,
+        cors_origins: Sequence[str] | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> PortAccess:
+        """Make a port of this machine public. See ``machines.publish_port``.
+
+        Args:
+            port: The port inside the machine, from 1 to 65535.
+            ttl_seconds: End the public access after this many seconds, from 60 to 3600.
+            cors_origins: Browser origins allowed to read the port's responses from another site, such as
+                ``https://app.example.com``. At most 10.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The public URL and when it ends.
+        """
+        return self._client.machines.publish_port(
+            self.id,
+            port,
+            ttl_seconds=ttl_seconds,
+            cors_origins=cors_origins,
+            timeout=timeout,
+            max_retries=max_retries,
+            extra_headers=extra_headers,
+        )
+
+    def unpublish_port(
+        self,
+        port: int,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Make a public port of this machine private again. See ``machines.unpublish_port``.
+
+        Args:
+            port: The port inside the machine, from 1 to 65535.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
+        self._client.machines.unpublish_port(
+            self.id, port, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    def fork(
+        self,
+        *,
+        count: int | None = None,
+        name: str | None = None,
+        labels: Mapping[str, str] | None = None,
+        volumes: Sequence[Mapping[str, Any]] | None = None,
+        resources: Mapping[str, Any] | None = None,
+        wait: bool = False,
+        wait_timeout_seconds: int | None = None,
+        idempotency_key: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> list[Machine]:
+        """Copy this machine into ``count`` new machines. See ``machines.fork``.
+
+        Args:
+            count: How many forks to make, from 1 to 20. Left out, 1.
+            name: A label for people, for every fork.
+            labels: Labels for every fork.
+            volumes: Volumes to mount on every fork, as on ``create``. The source's volumes are not mounted unless you
+                name them here.
+            resources: The size of every fork in place of the source's (Boat only).
+            wait: Hold the call until every fork is ``running`` or ``failed``.
+            wait_timeout_seconds: The longest the server holds a ``wait`` call (300 by default).
+            idempotency_key: The ``Idempotency-Key`` to send. Left out, the client makes one. With a session token none
+                is made.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The forks, in order: ``running`` with ``wait=True``, else usually ``creating``.
+        """
+        return self._client.machines.fork(
+            self.id,
+            count=count,
+            name=name,
+            labels=labels,
+            volumes=volumes,
+            resources=resources,
+            wait=wait,
+            wait_timeout_seconds=wait_timeout_seconds,
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+            max_retries=max_retries,
+            extra_headers=extra_headers,
+        )
+
+    def recover(
+        self,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Machine:
+        """Recover this machine and update ``data``. See ``machines.recover``.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            This handle.
+        """
+        self.data = (
+            self._client.machines.recover(
+                self.id, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+            )
+        ).data
+        return self
+
+    def attach_agent_sign_in(
+        self,
+        *,
+        agent: str,
+        sign_in: str | None = None,
+        replace: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Machine:
+        """Sign a coding agent in to this machine and update ``data``. See ``machines.attach_agent_sign_in``.
+
+        Args:
+            agent: ``codex``, ``claude-code`` or ``antigravity``.
+            sign_in: The name of the stored sign-in. Left out, the one no create has used for longest (``default`` for
+                ``codex``).
+            replace: True replaces a sign-in of the same agent already in the machine.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            This handle.
+        """
+        self.data = (
+            self._client.machines.attach_agent_sign_in(
+                self.id,
+                agent=agent,
+                sign_in=sign_in,
+                replace=replace,
+                timeout=timeout,
+                max_retries=max_retries,
+                extra_headers=extra_headers,
+            )
+        ).data
+        return self
+
+    def logs(
+        self,
+        *,
+        limit: int | None = None,
+        cursor: str | None = None,
+        stream: str | None = None,
+        level: str | None = None,
+        search: str | None = None,
+        direction: str | None = None,
+        tail: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> SyncCursorPage[MachineLogEntry]:
+        """Read this machine's logs. See ``machines.logs``.
+
+        Args:
+            limit: The page size, from 1 to 1000.
+            cursor: The ``next_cursor`` of the previous page.
+            stream: Only ``stdout``, ``stderr`` or ``system`` lines.
+            level: Only lines of this level.
+            search: Only lines that hold this text.
+            direction: ``forward`` (oldest first) or ``backward``.
+            tail: Start from the newest lines.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The first page. ``for`` over it yields every line.
+        """
+        return self._client.machines.logs(
+            self.id,
+            limit=limit,
+            cursor=cursor,
+            stream=stream,
+            level=level,
+            search=search,
+            direction=direction,
+            tail=tail,
+            timeout=timeout,
+            max_retries=max_retries,
+            extra_headers=extra_headers,
+        )
+
+    def metrics(
+        self,
+        *,
+        start: datetime.datetime | None = None,
+        end: datetime.datetime | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> MachineMetrics:
+        """Read this machine's CPU, memory and disk use. See ``machines.metrics``.
+
+        Args:
+            start: The start of a range of samples, where the provider keeps them.
+            end: The end of that range.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The latest reading, and samples when a range was asked for.
+        """
+        return self._client.machines.metrics(
+            self.id, start=start, end=end, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    def reload_volumes(
+        self,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Reload this machine's volumes. See ``machines.reload_volumes``.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
+        self._client.machines.reload_volumes(
+            self.id, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    def run_code(
+        self,
+        code: str,
+        *,
+        language: str = "python",
+        context_id: str | None = None,
+        new_context: bool | None = None,
+        cwd: str | None = None,
+        timeout_seconds: int | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> CodeRunResult:
+        """Run code in this machine's code interpreter. See ``machines.run_code``.
+
+        Args:
+            code: The code to run.
+            language: ``python``, ``javascript``, ``typescript``, ``r``, ``java`` or ``bash``.
+            context_id: Run in a context an earlier call made with ``new_context``.
+            new_context: Make a new context, run the code in it and return its id.
+            cwd: The working directory.
+            timeout_seconds: How long the code may run, from 1 to 600 seconds. Left out, 60. Without ``timeout``, the
+                client waits that long plus 30 seconds.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The output, the rich results and the error the code raised, if any.
+        """
+        return self._client.machines.run_code(
+            self.id,
+            code,
+            language=language,
+            context_id=context_id,
+            new_context=new_context,
+            cwd=cwd,
+            timeout_seconds=timeout_seconds,
+            timeout=timeout,
+            max_retries=max_retries,
+            extra_headers=extra_headers,
+        )
+
+    def desktop_actions(
+        self,
+        actions: Sequence[Mapping[str, Any]],
+        *,
+        wait_ms: int | None = None,
+        screenshot_after: bool | None = None,
+        format: str | None = None,
+        quality: int | None = None,
+        scale: float | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> DesktopActionsResult:
+        """Send desktop inputs to this machine in one call. See ``machines.desktop_actions``.
+
+        Args:
+            actions: The inputs, such as ``[{"type": "click", "x": 10, "y": 20}, {"type": "type", "text": "hello"}]``.
+            wait_ms: Milliseconds to wait after the actions, before the screenshot.
+            screenshot_after: Return a screenshot taken after the actions.
+            format: ``png`` or ``jpeg`` for the screenshot.
+            quality: The JPEG quality.
+            scale: Scale the screenshot by this factor.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            How many actions were sent, and the screenshot when asked for.
+        """
+        return self._client.machines.desktop_actions(
+            self.id,
+            actions,
+            wait_ms=wait_ms,
+            screenshot_after=screenshot_after,
+            format=format,
+            quality=quality,
+            scale=scale,
+            timeout=timeout,
+            max_retries=max_retries,
+            extra_headers=extra_headers,
+        )
+
+    def delete_file(
+        self,
+        path: str,
+        *,
+        recursive: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Delete a file or directory in this machine. See ``machines.delete_file``.
+
+        Args:
+            path: The absolute path.
+            recursive: Delete a directory and everything in it.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
+        self._client.machines.delete_file(
+            self.id, path, recursive=recursive, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    def list_files(
+        self,
+        path: str,
+        *,
+        limit: int | None = None,
+        cursor: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> SyncCursorPage[FileEntry]:
+        """List a directory in this machine. See ``machines.list_files``.
+
+        Args:
+            path: The absolute path of the directory.
+            limit: The page size.
+            cursor: The ``next_cursor`` of the previous page.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The first page. ``for`` over it yields every entry.
+        """
+        return self._client.machines.list_files(
+            self.id,
+            path,
+            limit=limit,
+            cursor=cursor,
+            timeout=timeout,
+            max_retries=max_retries,
+            extra_headers=extra_headers,
+        )
+
+    def stat_file(
+        self,
+        path: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> FileEntry:
+        """Read a file's details in this machine. See ``machines.stat_file``.
+
+        Args:
+            path: The absolute path.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The entry.
+        """
+        return self._client.machines.stat_file(
+            self.id, path, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    def move_file(
+        self,
+        path: str,
+        to: str,
+        *,
+        overwrite: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Move a file in this machine. See ``machines.move_file``.
+
+        Args:
+            path: The absolute path to move.
+            to: The new absolute path.
+            overwrite: Replace what is at ``to``.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
+        self._client.machines.move_file(
+            self.id,
+            path,
+            to,
+            overwrite=overwrite,
+            timeout=timeout,
+            max_retries=max_retries,
+            extra_headers=extra_headers,
+        )
+
+    def make_directory(
+        self,
+        path: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Make a directory in this machine. See ``machines.make_directory``.
+
+        Args:
+            path: The absolute path.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
+        self._client.machines.make_directory(
+            self.id, path, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    def chmod_file(
+        self,
+        path: str,
+        mode: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Set the mode of a file in this machine. See ``machines.chmod_file``.
+
+        Args:
+            path: The absolute path.
+            mode: The octal mode, such as ``"755"``.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
+        self._client.machines.chmod_file(
+            self.id, path, mode, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    def set_file_permissions(
+        self,
+        path: str,
+        *,
+        mode: str | None = None,
+        owner: str | None = None,
+        group: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Set a file's permissions in this machine. See ``machines.set_file_permissions``.
+
+        Args:
+            path: The absolute path.
+            mode: The octal mode, such as ``"644"``.
+            owner: The new owner.
+            group: The new group.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
+        self._client.machines.set_file_permissions(
+            self.id,
+            path,
+            mode=mode,
+            owner=owner,
+            group=group,
+            timeout=timeout,
+            max_retries=max_retries,
+            extra_headers=extra_headers,
+        )
+
+    def create_symlink(
+        self,
+        path: str,
+        target: str,
+        *,
+        overwrite: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Make a symbolic link in this machine. See ``machines.create_symlink``.
+
+        Args:
+            path: Where the link goes.
+            target: What the link points to.
+            overwrite: Replace a file or link at ``path``. A directory is never replaced.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
+        self._client.machines.create_symlink(
+            self.id,
+            path,
+            target,
+            overwrite=overwrite,
+            timeout=timeout,
+            max_retries=max_retries,
+            extra_headers=extra_headers,
+        )
+
+    def copy_file(
+        self,
+        path: str,
+        to: str,
+        *,
+        overwrite: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Copy a file in this machine. See ``machines.copy_file``.
+
+        Args:
+            path: The absolute path to copy.
+            to: The absolute path of the copy.
+            overwrite: Replace what is at ``to``.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
+        self._client.machines.copy_file(
+            self.id,
+            path,
+            to,
+            overwrite=overwrite,
+            timeout=timeout,
+            max_retries=max_retries,
+            extra_headers=extra_headers,
+        )
+
+    def search_file_contents(
+        self,
+        path: str,
+        query: str,
+        *,
+        limit: int | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> FileContentSearchResult:
+        """Search file contents in this machine. See ``machines.search_file_contents``.
+
+        Args:
+            path: The directory to search.
+            query: The text to find.
+            limit: The most matches to return.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The matches.
+        """
+        return self._client.machines.search_file_contents(
+            self.id, path, query, limit=limit, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    def search_files(
+        self,
+        path: str,
+        *,
+        pattern: str | None = None,
+        type: str | None = None,
+        exclude_dirs: Sequence[str] | None = None,
+        exclude_hidden: bool | None = None,
+        fuzzy: bool | None = None,
+        limit: int | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> FileSearchResult:
+        """Find files by name in this machine. See ``machines.search_files``.
+
+        Args:
+            path: The directory to search.
+            pattern: A file name glob, or a fuzzy query with ``fuzzy``.
+            type: Only ``file`` or ``directory``.
+            exclude_dirs: Directory names to skip.
+            exclude_hidden: Skip hidden files and directories.
+            fuzzy: Read ``pattern`` as a fuzzy query.
+            limit: The most matches to return.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The matches.
+        """
+        return self._client.machines.search_files(
+            self.id,
+            path,
+            pattern=pattern,
+            type=type,
+            exclude_dirs=exclude_dirs,
+            exclude_hidden=exclude_hidden,
+            fuzzy=fuzzy,
+            limit=limit,
+            timeout=timeout,
+            max_retries=max_retries,
+            extra_headers=extra_headers,
+        )
+
+    def find_in_files(
+        self,
+        path: str,
+        query: str,
+        *,
+        case_sensitive: bool | None = None,
+        file_pattern: str | None = None,
+        exclude_dirs: Sequence[str] | None = None,
+        context_lines: int | None = None,
+        limit: int | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> FileFindResult:
+        """Find text in this machine's files. See ``machines.find_in_files``.
+
+        Args:
+            path: The directory to search.
+            query: The text to find.
+            case_sensitive: Match case.
+            file_pattern: Only files whose name matches this glob.
+            exclude_dirs: Directory names to skip.
+            context_lines: Lines of context around each match.
+            limit: The most matches to return.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The matches.
+        """
+        return self._client.machines.find_in_files(
+            self.id,
+            path,
+            query,
+            case_sensitive=case_sensitive,
+            file_pattern=file_pattern,
+            exclude_dirs=exclude_dirs,
+            context_lines=context_lines,
+            limit=limit,
+            timeout=timeout,
+            max_retries=max_retries,
+            extra_headers=extra_headers,
+        )
+
+    def replace_in_files(
+        self,
+        files: Sequence[str],
+        pattern: str,
+        new_value: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> FileReplaceResult:
+        """Replace text in this machine's files. See ``machines.replace_in_files``.
+
+        Args:
+            files: The absolute paths of the files.
+            pattern: The text to replace.
+            new_value: The text to put in its place.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            What happened in each file.
+        """
+        return self._client.machines.replace_in_files(
+            self.id, files, pattern, new_value, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    def write_files(
+        self,
+        files: Sequence[Mapping[str, Any]],
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> FileBulkWriteResponse:
+        """Write several files in this machine. See ``machines.write_files``.
+
+        Args:
+            files: Each ``{"path": ..., "content": ...}``, or with ``content_base64`` in place of ``content`` for bytes.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            What happened to each file.
+        """
+        return self._client.machines.write_files(
+            self.id, files, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    def read_files(
+        self,
+        paths: Sequence[str],
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> FileBulkReadResponse:
+        """Read several files of this machine. See ``machines.read_files``.
+
+        Args:
+            paths: The absolute paths.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            Each file's content, or why it could not be read.
+        """
+        return self._client.machines.read_files(
+            self.id, paths, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    def sign_file_link(
+        self,
+        path: str,
+        *,
+        operation: str = "read",
+        max_bytes: int | None = None,
+        ttl_seconds: int | None = None,
+        direct: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> FileLink:
+        """Make a signed link to a file of this machine. See ``machines.sign_file_link``.
+
+        Args:
+            path: The absolute path.
+            operation: ``read`` (``GET``) or ``write`` (``PUT``).
+            max_bytes: The most bytes a ``write`` may send.
+            ttl_seconds: How long the link works.
+            direct: Ask for the provider's own link. The project needs ``allow_direct_signed_file_urls``.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The URL, the method it takes and when it ends. Treat the URL as a secret.
+        """
+        return self._client.machines.sign_file_link(
+            self.id,
+            path,
+            operation=operation,
+            max_bytes=max_bytes,
+            ttl_seconds=ttl_seconds,
+            direct=direct,
+            timeout=timeout,
+            max_retries=max_retries,
+            extra_headers=extra_headers,
+        )
+
+    def revoke_file_links(
+        self,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> FileLinkRevocation:
+        """End every signed file link of this machine. See ``machines.revoke_file_links``.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            How many links were ended.
+        """
+        return self._client.machines.revoke_file_links(
+            self.id, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+        )
+
+    def __enter__(self) -> Machine:
         return self
 
     def __exit__(
@@ -1658,7 +2629,7 @@ class Sandbox:
         self.delete()
 
 
-def _sandbox_body(
+def _machine_body(
     *,
     image: str | None,
     image_id: str | None,
@@ -1678,13 +2649,16 @@ def _sandbox_body(
     snapshot_id: str | None,
     agent: str | None,
     agent_sign_in: str | None,
+    agents: Sequence[Mapping[str, Any]] | None,
+    private_network_id: str | None,
+    egress_secrets: Sequence[str] | None,
     gpu: str | Mapping[str, Any] | None,
     isolation: str | None,
     os: str | None,
     volumes: Sequence[Mapping[str, Any]] | None,
     reservation: Mapping[str, Any] | None,
 ) -> dict[str, Any]:
-    """The body of a sandbox create, and of a route preview, which takes the same."""
+    """The body of a machine create, and of a route preview, which takes the same."""
     # An empty map or list here is read by the server as left out, so it
     # is not sent. Fields where empty and left out differ (``build_on``,
     # ``project_ids``) are sent as written.
@@ -1707,6 +2681,9 @@ def _sandbox_body(
         "snapshot_id": snapshot_id,
         "agent": agent,
         "agent_sign_in": agent_sign_in,
+        "agents": [dict(a) for a in agents] if agents else None,
+        "private_network_id": private_network_id,
+        "egress_secrets": list(egress_secrets) if egress_secrets else None,
         "gpu": dict(gpu) if isinstance(gpu, Mapping) else gpu,
         "isolation": isolation,
         "os": os,
@@ -1716,18 +2693,18 @@ def _sandbox_body(
 
 
 def _wait_ended(status: str) -> MeadowError:
-    """The error for a sandbox that was not running when its wait ended."""
-    return MeadowError(safe_text(f"the sandbox is still {status} after the wait ended"))
+    """The error for a machine that was not running when its wait ended."""
+    return MeadowError(safe_text(f"the machine is still {status} after the wait ended"))
 
 
 def _status(data: Any) -> str:
-    """The sandbox status as a plain string, or ``""`` when it is missing."""
+    """The machine status as a plain string, or ``""`` when it is missing."""
     status = getattr(data, "status", None)
     return getattr(status, "value", status) or ""
 
 
 def _failure(data: Any) -> str:
-    """The sandbox's ``failure_reason`` as text, for an error message."""
+    """The machine's ``failure_reason`` as text, for an error message."""
     reason = getattr(data, "failure_reason", None)
     return str(getattr(reason, "value", reason) or "no failure_reason")
 
@@ -1740,56 +2717,56 @@ def _failed_error(
     request_id: str | None = None,
     started: list[str] | None = None,
     failed_count: int = 1,
-) -> SandboxFailedError:
-    """The ``SandboxFailedError`` for a ``failed`` sandbox model. Its text and
+) -> MachineFailedError:
+    """The ``MachineFailedError`` for a ``failed`` machine model. Its text and
     fields redact the client's credential and ``sent``, the values the create
     sent, since a provider can echo an env value or a registry password."""
     reason = getattr(data, "failure_reason", None)
     attempts = getattr(data, "attempts", None)
-    return sandbox_failed(
-        sandbox_id=getattr(data, "id", None),
+    return machine_failed(
+        machine_id=getattr(data, "id", None),
         code=getattr(reason, "value", reason),
         request_id=request_id or getattr(data, "_request_id", None),
         attempts=[a.to_dict() for a in attempts] if isinstance(attempts, list) else [],
-        started_sandbox_ids=started,
+        started_machine_ids=started,
         failed_count=failed_count,
         secret=(client._key.value, *sent),
     )
 
 
 def _check_batch(client: Meadow, batch: Any, sent: tuple[str, ...]) -> list[Any]:
-    """The sandboxes of a batch answer, in ``index`` order, or the
-    ``SandboxFailedError`` for its first failed copy when any copy failed or
+    """The machines of a batch answer, in ``index`` order, or the
+    ``MachineFailedError`` for its first failed copy when any copy failed or
     was not created. The error lists the copies that did start."""
     items = sorted(batch.data, key=lambda item: item.index)
     request_id = getattr(batch, "_request_id", None)
     started: list[str] = []
     failed: list[Any] = []
-    sandboxes: list[Any] = []
+    machines: list[Any] = []
     for item in items:
-        sandbox = item.sandbox if not isinstance(item.sandbox, Unset) else None
-        if sandbox is not None and _status(sandbox) != "failed":
-            sandbox._request_id = request_id
-            started.append(sandbox.id)
-            sandboxes.append(sandbox)
+        machine = item.machine if not isinstance(item.machine, Unset) else None
+        if machine is not None and _status(machine) != "failed":
+            machine._request_id = request_id
+            started.append(machine.id)
+            machines.append(machine)
         else:
             failed.append(item)
     if not failed:
-        return sandboxes
+        return machines
     first = failed[0]
-    sandbox = first.sandbox if not isinstance(first.sandbox, Unset) else None
-    if sandbox is not None:
+    machine = first.machine if not isinstance(first.machine, Unset) else None
+    if machine is not None:
         raise _failed_error(
-            client, sandbox, sent=sent, request_id=request_id, started=started, failed_count=len(failed)
+            client, machine, sent=sent, request_id=request_id, started=started, failed_count=len(failed)
         )
     error = first.error if not isinstance(first.error, Unset) else None
-    raise sandbox_failed(
-        sandbox_id=None,
+    raise machine_failed(
+        machine_id=None,
         code=getattr(error, "code", None),
         request_id=request_id,
         attempts=[],
         error_message=getattr(error, "message", None),
-        started_sandbox_ids=started,
+        started_machine_ids=started,
         failed_count=len(failed),
         secret=(client._key.value, *sent),
     )
@@ -1802,11 +2779,11 @@ class _Resource:
         self._client = client
 
 
-class Sandboxes(_Resource):
-    """Sandboxes, and the commands and files inside them: ``client.sandboxes``.
+class Machines(_Resource):
+    """Machines, and the commands and files inside them: ``client.machines``.
 
-    Most methods are also on the ``Sandbox`` handle that ``create`` and
-    ``get`` return, without the ``sandbox_id`` argument.
+    Most methods are also on the ``Machine`` handle that ``create`` and
+    ``get`` return, without the ``machine_id`` argument.
     """
 
     def create(
@@ -1832,6 +2809,9 @@ class Sandboxes(_Resource):
         volumes: Sequence[Mapping[str, Any]] | None = None,
         agent: str | None = None,
         agent_sign_in: str | None = None,
+        agents: Sequence[Mapping[str, Any]] | None = None,
+        private_network_id: str | None = None,
+        egress_secrets: Sequence[str] | None = None,
         labels: Mapping[str, str] | None = None,
         registry_auth: Mapping[str, Any] | None = None,
         webhook_url: str | None = None,
@@ -1842,13 +2822,13 @@ class Sandboxes(_Resource):
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
-    ) -> Sandbox:
-        """Create a sandbox.
+    ) -> Machine:
+        """Create a machine.
 
         An empty ``env``, ``labels``, ``ports``, ``network``, ``resources``,
         ``provider``, ``capabilities``, ``volumes`` or ``registry_auth`` is not
         sent: the API reads it as left out. ``with`` on the returned
-        sandbox deletes it at the end of the block, also when the block raises.
+        machine deletes it at the end of the block, also when the block raises.
 
         Args:
             image: The registry image to run, with its tag, such as
@@ -1860,7 +2840,7 @@ class Sandboxes(_Resource):
             image_id: An image made with ``images.create`` or
                 ``images.register``, in place of ``image``.
             snapshot_id: Start from this snapshot (``snap_...``) in place of an
-                image. The sandbox runs on the snapshot's provider and key.
+                image. The machine runs on the snapshot's provider and key.
                 Leave ``resources`` out to get the snapshot's size.
             name: A label for people. It need not be unique.
             resources: The size, such as ``{"cpu": 1, "memory_mb": 1024}``.
@@ -1868,22 +2848,22 @@ class Sandboxes(_Resource):
             gpu: One GPU of a type, such as ``"H100"``, or
                 ``{"type": ["H100"], "count": 2}``. The same as ``resources``'s
                 ``gpu``; when both are sent they must be equal.
-            env: Environment variables for every command in the sandbox. The API
+            env: Environment variables for every command in the machine. The API
                 never returns them.
             timeout_seconds: The longest lifetime, from 1 to 86400 seconds. The
-                sandbox ends when it passes, also when your program has died.
-            idle_timeout_seconds: End the sandbox after this many seconds with no
+                machine ends when it passes, also when your program has died.
+            idle_timeout_seconds: End the machine after this many seconds with no
                 call for it and no background command running.
-            ports: Ports inside the sandbox to reach from outside. They cannot be
+            ports: Ports inside the machine to reach from outside. They cannot be
                 added later. Read the address with ``get_port_access``.
-            ssh: Make the sandbox reachable over SSH. It cannot be turned on
+            ssh: Make the machine reachable over SSH. It cannot be turned on
                 later. Read the address and key with ``create_ssh_access``.
             capabilities: Names the provider must offer, such as ``["pause"]``,
                 ``["ssh"]``, ``["docker"]`` or ``["desktop"]``. Only providers
                 with all of them are tried. ``providers.list()`` lists them.
                 ``["always_on"]``, with ``timeout_seconds`` left out, makes a
-                sandbox with no end time (it needs the ``sandbox-always-on``
-                feature and room in the project's ``max_always_on_sandboxes``).
+                machine with no end time (it needs the ``sandbox-always-on``
+                feature and room in the project's ``max_always_on_machines``).
             isolation: ``container``, ``gvisor`` or ``vm``: only provider
                 configurations with this isolation or stronger are tried.
             os: Only provider configurations that run this operating system are
@@ -1891,7 +2871,7 @@ class Sandboxes(_Resource):
                 ``sandbox-macos`` feature and ``reservation``).
             reservation: ``{"accept_minimum_charge": True}`` with ``os="macos"``:
                 the create may buy a Mac for 24 hours, charged in full even if
-                the sandbox never starts, or reuse one the project bought.
+                the machine never starts, or reuse one the project bought.
             network: Outbound network rules, such as
                 ``{"allow_domains": ["pypi.org"]}``. Left out, the network is open.
             provider: Which providers to try and how, such as
@@ -1905,24 +2885,33 @@ class Sandboxes(_Resource):
                 mounts a volume binds it to one provider and key. Every later
                 create that mounts it runs only there, with no fallback to
                 another provider.
-            agent: ``codex`` or ``claude-code``: Meadow signs the agent in with a
-                sign-in stored by ``agent_credentials.put`` before the sandbox is
+            agent: ``codex``, ``claude-code`` or ``antigravity``: Meadow signs the agent in with a
+                sign-in stored by ``agent_credentials.put`` before the machine is
                 ``running``. Meadow does not install the agent.
             agent_sign_in: The name of the Claude Code sign-in to use. Left out,
                 the one no create has used for longest.
+            agents: One to three agents to sign in side by side, each
+                ``{"agent": "codex"}`` with an optional ``"sign_in"`` name. Use it
+                in place of ``agent`` and ``agent_sign_in``: the API refuses both.
+            private_network_id: A network made with ``networks.create`` for the
+                machine to join. Only the network's provider is tried.
+            egress_secrets: Names of egress secrets stored with
+                ``egress_secrets.set``. The provider adds each secret's header to
+                outbound HTTPS requests to its hosts, so the value never enters
+                the machine.
             labels: Your own key and value pairs. ``list(label=...)`` filters on them.
             registry_auth: ``{"username": ..., "password": ...}`` for a private ``image``.
-            webhook_url: Where to send this sandbox's status events, in place of
+            webhook_url: Where to send this machine's status events, in place of
                 the project's.
-            wait: Hold the call until the sandbox is ``running`` or ``failed``.
-                Without it the sandbox comes back ``creating``: call
+            wait: Hold the call until the machine is ``running`` or ``failed``.
+                Without it the machine comes back ``creating``: call
                 ``wait_running`` before you use it.
             wait_timeout_seconds: The longest the server holds a ``wait`` call
                 (300 by default, at most 900). Without ``timeout``, the client
                 waits that long plus 30 seconds.
             idempotency_key: The ``Idempotency-Key`` to send. Left out, the client
                 makes one, and every retry sends the same one, so a retry cannot
-                start a second sandbox. With a session token none is made.
+                start a second machine. With a session token none is made.
             extra_body: Fields to add to the JSON body, for a field this version
                 has no argument for.
             timeout: Seconds for this call, in place of the client's ``timeout``.
@@ -1932,13 +2921,13 @@ class Sandboxes(_Resource):
                 name, and cannot set ``Authorization``.
 
         Returns:
-            The sandbox: ``running`` with ``wait=True``, else usually ``creating``.
+            The machine: ``running`` with ``wait=True``, else usually ``creating``.
 
         Raises:
-            SandboxFailedError: the answer's sandbox is ``failed``, with or
-                without ``wait``. It carries the sandbox id, the
+            MachineFailedError: the answer's machine is ``failed``, with or
+                without ``wait``. It carries the machine id, the
                 ``failure_reason`` as ``code``, the request id and the attempts.
-                The failed sandbox runs nothing and costs nothing.
+                The failed machine runs nothing and costs nothing.
             BadRequestError: no provider can serve the create (code
                 ``no_eligible_provider``; ``details`` says why each was left out).
             UnprocessableEntityError: no stored provider key can serve the
@@ -1947,10 +2936,10 @@ class Sandboxes(_Resource):
 
         Example::
 
-            with client.sandboxes.create(image="python:3.12-slim", wait=True) as sandbox:
-                result = sandbox.exec("python --version")
+            with client.machines.create(image="python:3.12-slim", wait=True) as machine:
+                result = machine.exec("python --version")
         """
-        body = _sandbox_body(
+        body = _machine_body(
             image=image,
             image_id=image_id,
             name=name,
@@ -1969,13 +2958,16 @@ class Sandboxes(_Resource):
             snapshot_id=snapshot_id,
             agent=agent,
             agent_sign_in=agent_sign_in,
+            agents=agents,
+            private_network_id=private_network_id,
+            egress_secrets=egress_secrets,
             gpu=gpu,
             isolation=isolation,
             os=os,
             volumes=volumes,
             reservation=reservation,
         )
-        call = ops.sandboxes_create(
+        call = ops.machines_create(
             body=body,
             wait=wait,
             wait_timeout_seconds=wait_timeout_seconds,
@@ -1987,7 +2979,7 @@ class Sandboxes(_Resource):
         sent = ops.request_values(call)
         if _status(data) == "failed":
             raise _failed_error(self._client, data, sent=sent)
-        return Sandbox(self._client, data, sent)
+        return Machine(self._client, data, sent)
 
     def create_batch(
         self,
@@ -2013,6 +3005,9 @@ class Sandboxes(_Resource):
         volumes: Sequence[Mapping[str, Any]] | None = None,
         agent: str | None = None,
         agent_sign_in: str | None = None,
+        agents: Sequence[Mapping[str, Any]] | None = None,
+        private_network_id: str | None = None,
+        egress_secrets: Sequence[str] | None = None,
         labels: Mapping[str, str] | None = None,
         registry_auth: Mapping[str, Any] | None = None,
         webhook_url: str | None = None,
@@ -2023,12 +3018,12 @@ class Sandboxes(_Resource):
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
-    ) -> list[Sandbox]:
-        """Create ``count`` copies of a sandbox in one call, such as several
-        sandboxes from one snapshot.
+    ) -> list[Machine]:
+        """Create ``count`` copies of a machine in one call, such as several
+        machines from one snapshot.
 
         The limits and caps are checked for the whole batch, and one
-        ``Idempotency-Key`` covers it. Each copy is its own sandbox with its
+        ``Idempotency-Key`` covers it. Each copy is its own machine with its
         own status: one copy can fail while the others run.
 
         Args:
@@ -2042,7 +3037,7 @@ class Sandboxes(_Resource):
             image_id: An image made with ``images.create`` or
                 ``images.register``, in place of ``image``.
             snapshot_id: Start from this snapshot (``snap_...``) in place of an
-                image. The sandbox runs on the snapshot's provider and key.
+                image. The machine runs on the snapshot's provider and key.
                 Leave ``resources`` out to get the snapshot's size.
             name: A label for people. It need not be unique.
             resources: The size, such as ``{"cpu": 1, "memory_mb": 1024}``.
@@ -2050,22 +3045,22 @@ class Sandboxes(_Resource):
             gpu: One GPU of a type, such as ``"H100"``, or
                 ``{"type": ["H100"], "count": 2}``. The same as ``resources``'s
                 ``gpu``; when both are sent they must be equal.
-            env: Environment variables for every command in the sandbox. The API
+            env: Environment variables for every command in the machine. The API
                 never returns them.
             timeout_seconds: The longest lifetime, from 1 to 86400 seconds. The
-                sandbox ends when it passes, also when your program has died.
-            idle_timeout_seconds: End the sandbox after this many seconds with no
+                machine ends when it passes, also when your program has died.
+            idle_timeout_seconds: End the machine after this many seconds with no
                 call for it and no background command running.
-            ports: Ports inside the sandbox to reach from outside. They cannot be
+            ports: Ports inside the machine to reach from outside. They cannot be
                 added later. Read the address with ``get_port_access``.
-            ssh: Make the sandbox reachable over SSH. It cannot be turned on
+            ssh: Make the machine reachable over SSH. It cannot be turned on
                 later. Read the address and key with ``create_ssh_access``.
             capabilities: Names the provider must offer, such as ``["pause"]``,
                 ``["ssh"]``, ``["docker"]`` or ``["desktop"]``. Only providers
                 with all of them are tried. ``providers.list()`` lists them.
                 ``["always_on"]``, with ``timeout_seconds`` left out, makes a
-                sandbox with no end time (it needs the ``sandbox-always-on``
-                feature and room in the project's ``max_always_on_sandboxes``).
+                machine with no end time (it needs the ``sandbox-always-on``
+                feature and room in the project's ``max_always_on_machines``).
             isolation: ``container``, ``gvisor`` or ``vm``: only provider
                 configurations with this isolation or stronger are tried.
             os: Only provider configurations that run this operating system are
@@ -2073,7 +3068,7 @@ class Sandboxes(_Resource):
                 ``sandbox-macos`` feature and ``reservation``).
             reservation: ``{"accept_minimum_charge": True}`` with ``os="macos"``:
                 the create may buy a Mac for 24 hours, charged in full even if
-                the sandbox never starts, or reuse one the project bought.
+                the machine never starts, or reuse one the project bought.
             network: Outbound network rules, such as
                 ``{"allow_domains": ["pypi.org"]}``. Left out, the network is open.
             provider: Which providers to try and how, such as
@@ -2087,14 +3082,23 @@ class Sandboxes(_Resource):
                 mounts a volume binds it to one provider and key. Every later
                 create that mounts it runs only there, with no fallback to
                 another provider.
-            agent: ``codex`` or ``claude-code``: Meadow signs the agent in with a
-                sign-in stored by ``agent_credentials.put`` before the sandbox is
+            agent: ``codex``, ``claude-code`` or ``antigravity``: Meadow signs the agent in with a
+                sign-in stored by ``agent_credentials.put`` before the machine is
                 ``running``. Meadow does not install the agent.
             agent_sign_in: The name of the Claude Code sign-in to use. Left out,
                 the one no create has used for longest.
+            agents: One to three agents to sign in side by side, each
+                ``{"agent": "codex"}`` with an optional ``"sign_in"`` name. Use it
+                in place of ``agent`` and ``agent_sign_in``: the API refuses both.
+            private_network_id: A network made with ``networks.create`` for the
+                machine to join. Only the network's provider is tried.
+            egress_secrets: Names of egress secrets stored with
+                ``egress_secrets.set``. The provider adds each secret's header to
+                outbound HTTPS requests to its hosts, so the value never enters
+                the machine.
             labels: Your own key and value pairs. ``list(label=...)`` filters on them.
             registry_auth: ``{"username": ..., "password": ...}`` for a private ``image``.
-            webhook_url: Where to send this sandbox's status events, in place of
+            webhook_url: Where to send this machine's status events, in place of
                 the project's.
             wait: Hold the call until every copy is ``running`` or ``failed``.
                 Without it the copies come back ``creating``.
@@ -2115,12 +3119,12 @@ class Sandboxes(_Resource):
             The copies, in batch order.
 
         Raises:
-            SandboxFailedError: a copy is ``failed``, or the batch has an
+            MachineFailedError: a copy is ``failed``, or the batch has an
                 ``error`` in place of a copy. The error describes the first
-                failed copy. Its ``started_sandbox_ids`` lists the copies that did
+                failed copy. Its ``started_machine_ids`` lists the copies that did
                 not fail: they keep running, and cost money, until you delete
                 them, for example with
-                ``for sid in err.started_sandbox_ids: client.sandboxes.delete(sid)``.
+                ``for sid in err.started_machine_ids: client.machines.delete(sid)``.
             BadRequestError: no provider can serve the create (code
                 ``no_eligible_provider``).
             UnprocessableEntityError: no stored provider key can serve the
@@ -2128,9 +3132,9 @@ class Sandboxes(_Resource):
 
         Example::
 
-            copies = client.sandboxes.create_batch(count=3, snapshot_id=snapshot.id, wait=True)
+            copies = client.machines.create_batch(count=3, snapshot_id=snapshot.id, wait=True)
         """
-        body = _sandbox_body(
+        body = _machine_body(
             image=image,
             image_id=image_id,
             name=name,
@@ -2149,13 +3153,16 @@ class Sandboxes(_Resource):
             snapshot_id=snapshot_id,
             agent=agent,
             agent_sign_in=agent_sign_in,
+            agents=agents,
+            private_network_id=private_network_id,
+            egress_secrets=egress_secrets,
             gpu=gpu,
             isolation=isolation,
             os=os,
             volumes=volumes,
             reservation=reservation,
         )
-        call = ops.sandboxes_create_batch(
+        call = ops.machines_create_batch(
             body={**body, "count": count},
             wait=wait,
             wait_timeout_seconds=wait_timeout_seconds,
@@ -2165,7 +3172,7 @@ class Sandboxes(_Resource):
         )
         batch = self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
         sent = ops.request_values(call)
-        return [Sandbox(self._client, data, sent) for data in _check_batch(self._client, batch, sent)]
+        return [Machine(self._client, data, sent) for data in _check_batch(self._client, batch, sent)]
 
     def preview_route(
         self,
@@ -2190,6 +3197,9 @@ class Sandboxes(_Resource):
         volumes: Sequence[Mapping[str, Any]] | None = None,
         agent: str | None = None,
         agent_sign_in: str | None = None,
+        agents: Sequence[Mapping[str, Any]] | None = None,
+        private_network_id: str | None = None,
+        egress_secrets: Sequence[str] | None = None,
         labels: Mapping[str, str] | None = None,
         registry_auth: Mapping[str, Any] | None = None,
         webhook_url: str | None = None,
@@ -2197,7 +3207,7 @@ class Sandboxes(_Resource):
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
-    ) -> SandboxRoute:
+    ) -> MachineRoute:
         """Show where a create with these fields would go, without creating anything.
 
         It takes the fields of ``create``, reserves nothing and calls no provider.
@@ -2212,7 +3222,7 @@ class Sandboxes(_Resource):
             image_id: An image made with ``images.create`` or
                 ``images.register``, in place of ``image``.
             snapshot_id: Start from this snapshot (``snap_...``) in place of an
-                image. The sandbox runs on the snapshot's provider and key.
+                image. The machine runs on the snapshot's provider and key.
                 Leave ``resources`` out to get the snapshot's size.
             name: A label for people. It need not be unique.
             resources: The size, such as ``{"cpu": 1, "memory_mb": 1024}``.
@@ -2220,22 +3230,22 @@ class Sandboxes(_Resource):
             gpu: One GPU of a type, such as ``"H100"``, or
                 ``{"type": ["H100"], "count": 2}``. The same as ``resources``'s
                 ``gpu``; when both are sent they must be equal.
-            env: Environment variables for every command in the sandbox. The API
+            env: Environment variables for every command in the machine. The API
                 never returns them.
             timeout_seconds: The longest lifetime, from 1 to 86400 seconds. The
-                sandbox ends when it passes, also when your program has died.
-            idle_timeout_seconds: End the sandbox after this many seconds with no
+                machine ends when it passes, also when your program has died.
+            idle_timeout_seconds: End the machine after this many seconds with no
                 call for it and no background command running.
-            ports: Ports inside the sandbox to reach from outside. They cannot be
+            ports: Ports inside the machine to reach from outside. They cannot be
                 added later. Read the address with ``get_port_access``.
-            ssh: Make the sandbox reachable over SSH. It cannot be turned on
+            ssh: Make the machine reachable over SSH. It cannot be turned on
                 later. Read the address and key with ``create_ssh_access``.
             capabilities: Names the provider must offer, such as ``["pause"]``,
                 ``["ssh"]``, ``["docker"]`` or ``["desktop"]``. Only providers
                 with all of them are tried. ``providers.list()`` lists them.
                 ``["always_on"]``, with ``timeout_seconds`` left out, makes a
-                sandbox with no end time (it needs the ``sandbox-always-on``
-                feature and room in the project's ``max_always_on_sandboxes``).
+                machine with no end time (it needs the ``sandbox-always-on``
+                feature and room in the project's ``max_always_on_machines``).
             isolation: ``container``, ``gvisor`` or ``vm``: only provider
                 configurations with this isolation or stronger are tried.
             os: Only provider configurations that run this operating system are
@@ -2243,7 +3253,7 @@ class Sandboxes(_Resource):
                 ``sandbox-macos`` feature and ``reservation``).
             reservation: ``{"accept_minimum_charge": True}`` with ``os="macos"``:
                 the create may buy a Mac for 24 hours, charged in full even if
-                the sandbox never starts, or reuse one the project bought.
+                the machine never starts, or reuse one the project bought.
             network: Outbound network rules, such as
                 ``{"allow_domains": ["pypi.org"]}``. Left out, the network is open.
             provider: Which providers to try and how, such as
@@ -2257,14 +3267,23 @@ class Sandboxes(_Resource):
                 mounts a volume binds it to one provider and key. Every later
                 create that mounts it runs only there, with no fallback to
                 another provider.
-            agent: ``codex`` or ``claude-code``: Meadow signs the agent in with a
-                sign-in stored by ``agent_credentials.put`` before the sandbox is
+            agent: ``codex``, ``claude-code`` or ``antigravity``: Meadow signs the agent in with a
+                sign-in stored by ``agent_credentials.put`` before the machine is
                 ``running``. Meadow does not install the agent.
             agent_sign_in: The name of the Claude Code sign-in to use. Left out,
                 the one no create has used for longest.
+            agents: One to three agents to sign in side by side, each
+                ``{"agent": "codex"}`` with an optional ``"sign_in"`` name. Use it
+                in place of ``agent`` and ``agent_sign_in``: the API refuses both.
+            private_network_id: A network made with ``networks.create`` for the
+                machine to join. Only the network's provider is tried.
+            egress_secrets: Names of egress secrets stored with
+                ``egress_secrets.set``. The provider adds each secret's header to
+                outbound HTTPS requests to its hosts, so the value never enters
+                the machine.
             labels: Your own key and value pairs. ``list(label=...)`` filters on them.
             registry_auth: ``{"username": ..., "password": ...}`` for a private ``image``.
-            webhook_url: Where to send this sandbox's status events, in place of
+            webhook_url: Where to send this machine's status events, in place of
                 the project's.
             extra_body: Fields to add to the JSON body.
             timeout: Seconds for this call, in place of the client's ``timeout``.
@@ -2277,7 +3296,7 @@ class Sandboxes(_Resource):
             The providers a create would try, in order, in ``candidates``, and
             the ones it would leave out, with why, in ``excluded``.
         """
-        body = _sandbox_body(
+        body = _machine_body(
             image=image,
             image_id=image_id,
             name=name,
@@ -2296,27 +3315,30 @@ class Sandboxes(_Resource):
             snapshot_id=snapshot_id,
             agent=agent,
             agent_sign_in=agent_sign_in,
+            agents=agents,
+            private_network_id=private_network_id,
+            egress_secrets=egress_secrets,
             gpu=gpu,
             isolation=isolation,
             os=os,
             volumes=volumes,
             reservation=reservation,
         )
-        call = ops.sandboxes_preview_route(body=body, timeout=timeout, extra_body=extra_body)
+        call = ops.machines_preview_route(body=body, timeout=timeout, extra_body=extra_body)
         return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
 
     def get(
         self,
-        sandbox_id: str,
+        machine_id: str,
         *,
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
-    ) -> Sandbox:
-        """Read a sandbox.
+    ) -> Machine:
+        """Read a machine.
 
         Args:
-            sandbox_id: The sandbox id (``sbx_...``).
+            machine_id: The machine id (``mch_...``).
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
             max_retries: Retries for this call, in place of the client's ``max_retries``.
@@ -2324,15 +3346,15 @@ class Sandboxes(_Resource):
                 name, and cannot set ``Authorization``.
 
         Returns:
-            The sandbox.
+            The machine.
 
         Raises:
-            NotFoundError: no sandbox in this project has this id.
+            NotFoundError: no machine in this project has this id.
         """
-        return Sandbox(
+        return Machine(
             self._client,
             self._client._run(
-                ops.sandboxes_get(sandbox_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
+                ops.machines_get(machine_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
             ),
         )
 
@@ -2346,13 +3368,13 @@ class Sandboxes(_Resource):
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
-    ) -> SyncCursorPage[Sandbox]:
-        """List sandboxes, newest first.
+    ) -> SyncCursorPage[Machine]:
+        """List machines, newest first.
 
         Args:
-            status: Only sandboxes with this status: ``creating``, ``running``,
+            status: Only machines with this status: ``creating``, ``running``,
                 ``terminating``, ``terminated`` or ``failed``.
-            label: Only sandboxes with every one of these labels, each written
+            label: Only machines with every one of these labels, each written
                 ``key=value``.
             limit: The page size, from 1 to 200.
             cursor: The ``next_cursor`` of the previous page. Left out for the
@@ -2364,16 +3386,16 @@ class Sandboxes(_Resource):
                 name, and cannot set ``Authorization``.
 
         Returns:
-            The first page. ``for`` over it yields every sandbox and fetches
+            The first page. ``for`` over it yields every machine and fetches
             the next pages as needed, with the same filters and options.
 
         Example::
 
-            for sandbox in client.sandboxes.list(status="running"):
-                print(sandbox.id, sandbox.created_at)
+            for machine in client.machines.list(status="running"):
+                print(machine.id, machine.created_at)
         """
 
-        def fetch(next_cursor: str) -> SyncCursorPage[Sandbox]:
+        def fetch(next_cursor: str) -> SyncCursorPage[Machine]:
             return self.list(
                 status=status,
                 label=label,
@@ -2384,28 +3406,43 @@ class Sandboxes(_Resource):
                 extra_headers=extra_headers,
             )
 
-        call = ops.sandboxes_list(status=status, label=label, limit=limit, cursor=cursor, timeout=timeout)
+        call = ops.machines_list(status=status, label=label, limit=limit, cursor=cursor, timeout=timeout)
         return _page(
             self._client._run(call, max_retries=max_retries, extra_headers=extra_headers),
             fetch,
-            lambda data: Sandbox(self._client, data),
+            lambda data: Machine(self._client, data),
         )
 
     def update(
         self,
-        sandbox_id: str,
+        machine_id: str,
         *,
-        network: Mapping[str, Any] | None,
+        network: Mapping[str, Any] | None | NotGiven = NOT_GIVEN,
+        resources: Mapping[str, Any] | None = None,
+        timeout_seconds: int | None = None,
+        labels: Mapping[str, str] | None = None,
+        extra_body: Mapping[str, Any] | None = None,
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
-    ) -> Sandbox:
-        """Replace the network rules of a running sandbox.
+    ) -> Machine:
+        """Change a running machine. Only the arguments you pass are sent, so a
+        field you leave out keeps its value. Sending the same value again
+        changes nothing, so a retry is safe.
 
         Args:
-            sandbox_id: The sandbox id.
+            machine_id: The machine id.
             network: The new rule set, which replaces the old one as a whole.
-                None opens the network.
+                None opens the network. Left out, the rules stay.
+            resources: A new size, such as ``{"cpu": 4, "memory_mb": 8192}``
+                (behind the ``sandbox-resize`` feature).
+            timeout_seconds: The new total lifetime in seconds from
+                ``started_at``. It can only grow (behind the
+                ``sandbox-extend-lifetime`` feature).
+            labels: Labels that replace yours as a whole. ``{}`` clears them
+                (behind the ``sandbox-labels`` feature).
+            extra_body: Fields to add to the JSON body, for a field this version
+                has no argument for, such as ``env``.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
             max_retries: Retries for this call, in place of the client's ``max_retries``.
@@ -2413,32 +3450,41 @@ class Sandboxes(_Resource):
                 name, and cannot set ``Authorization``.
 
         Returns:
-            The sandbox with its new rules.
+            The machine after the change.
 
         Raises:
-            ConflictError: the sandbox is not running.
+            ConflictError: the machine is not running.
         """
-        call = ops.sandboxes_update(sandbox_id, network=network, timeout=timeout)
-        return Sandbox(
+        body = _not_none(
+            resources=dict(resources) if resources is not None else None,
+            timeout_seconds=timeout_seconds,
+            labels=dict(labels) if labels is not None else None,
+        )
+        if not isinstance(network, NotGiven):
+            # The API replaces the whole rule set and takes no null: ``{}`` is
+            # the open network, which is what None asks for.
+            body["network"] = dict(network) if network is not None else {}
+        call = ops.machines_update(machine_id, body=body, extra_body=extra_body, timeout=timeout)
+        return Machine(
             self._client, self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
         )
 
     def wait_running(
         self,
-        sandbox_id: str,
+        machine_id: str,
         *,
         timeout: float = 300.0,
         interval: float = 1.0,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
-    ) -> Sandbox:
-        """Poll a sandbox until it is running.
+    ) -> Machine:
+        """Poll a machine until it is running.
 
-        The same as ``(client.sandboxes.get(sandbox_id)).wait_running()``,
+        The same as ``(client.machines.get(machine_id)).wait_running()``,
         with ``timeout`` bounding the first read too.
 
         Args:
-            sandbox_id: The sandbox id.
+            machine_id: The machine id.
             timeout: The longest wait in seconds, every poll included. No sleep or
                 poll runs past it.
             interval: Seconds between polls, above 0.
@@ -2446,10 +3492,10 @@ class Sandboxes(_Resource):
             extra_headers: Headers for each poll. They cannot set ``Authorization``.
 
         Returns:
-            The running sandbox.
+            The running machine.
 
         Raises:
-            MeadowError: the sandbox ended as ``failed``, ``terminating`` or
+            MeadowError: the machine ended as ``failed``, ``terminating`` or
                 ``terminated``, or it was not running when ``timeout`` passed.
                 Also raised, before any request, when ``interval`` is not above 0.
         """
@@ -2458,8 +3504,8 @@ class Sandboxes(_Resource):
         client_limit = self._client.timeout
         bounded = client_limit is None or timeout < client_limit
         try:
-            sandbox = self.get(
-                sandbox_id,
+            machine = self.get(
+                machine_id,
                 timeout=timeout if bounded else client_limit,
                 max_retries=max_retries,
                 extra_headers=extra_headers,
@@ -2468,7 +3514,7 @@ class Sandboxes(_Resource):
             if not bounded:
                 raise
             raise _wait_ended("creating") from None
-        return sandbox.wait_running(
+        return machine.wait_running(
             timeout=max(0.0, deadline - time.monotonic()),
             interval=interval,
             max_retries=max_retries,
@@ -2477,18 +3523,18 @@ class Sandboxes(_Resource):
 
     def delete(
         self,
-        sandbox_id: str,
+        machine_id: str,
         *,
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
-    ) -> Sandbox | None:
-        """Delete a sandbox. A 404 with the code ``sandbox_not_found`` is not
-        an error: the sandbox is already gone. Any other 404, such as one for a
+    ) -> Machine | None:
+        """Delete a machine. A 404 with the code ``machine_not_found`` is not
+        an error: the machine is already gone. Any other 404, such as one for a
         wrong ``base_url`` path, raises NotFoundError.
 
         Args:
-            sandbox_id: The sandbox id.
+            machine_id: The machine id.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
             max_retries: Retries for this call, in place of the client's ``max_retries``.
@@ -2496,23 +3542,23 @@ class Sandboxes(_Resource):
                 name, and cannot set ``Authorization``.
 
         Returns:
-            None when the sandbox is gone (204), or the sandbox in
+            None when the machine is gone (204), or the machine in
             ``terminating`` when the provider is slow and Meadow finishes the
             teardown in the background (202).
         """
         try:
             data = self._client._run(
-                ops.sandboxes_delete(sandbox_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
+                ops.machines_delete(machine_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
             )
         except NotFoundError as err:
-            if err.code != "sandbox_not_found":
+            if err.code != "machine_not_found":
                 raise
             return None
-        return None if data is None else Sandbox(self._client, data)
+        return None if data is None else Machine(self._client, data)
 
     def exec(
         self,
-        sandbox_id: str,
+        machine_id: str,
         command: str | Sequence[str],
         *,
         cwd: str | None = None,
@@ -2530,7 +3576,7 @@ class Sandboxes(_Resource):
         marks safe, and a connection that never opened are still retried.
 
         Args:
-            sandbox_id: The sandbox id.
+            machine_id: The machine id.
             command: The command. A string runs through ``sh -c``; a list runs as
                 given, with no shell.
             cwd: The working directory. Left out, the image's.
@@ -2550,11 +3596,11 @@ class Sandboxes(_Resource):
             ``exit_code``, ``stdout``, ``stderr`` and ``timed_out``.
 
         Raises:
-            ConflictError: the sandbox is not running.
+            ConflictError: the machine is not running.
 
         Example::
 
-            result = client.sandboxes.exec(sandbox_id, ["python", "-c", "print(6 * 7)"])
+            result = client.machines.exec(machine_id, ["python", "-c", "print(6 * 7)"])
             print(result.exit_code, result.stdout)
         """
         body = {
@@ -2564,12 +3610,12 @@ class Sandboxes(_Resource):
             "user": user,
             "timeout_seconds": timeout_seconds,
         }
-        call = ops.sandboxes_exec(sandbox_id, body=body, idempotency_key=None, timeout=timeout)
+        call = ops.machines_exec(machine_id, body=body, idempotency_key=None, timeout=timeout)
         return cast(ExecResult, self._client._run(call, max_retries=max_retries, extra_headers=extra_headers))
 
     def exec_background(
         self,
-        sandbox_id: str,
+        machine_id: str,
         command: str | Sequence[str],
         *,
         cwd: str | None = None,
@@ -2588,7 +3634,7 @@ class Sandboxes(_Resource):
         stop it with ``kill_exec``.
 
         Args:
-            sandbox_id: The sandbox id.
+            machine_id: The machine id.
             command: The command. A string runs through ``sh -c``; a list runs as
                 given, with no shell.
             cwd: The working directory. Left out, the image's.
@@ -2596,7 +3642,7 @@ class Sandboxes(_Resource):
                 not sent.
             user: The user name or uid to run as. Left out, the image's user.
             timeout_seconds: Kill the command after this many seconds. Left out,
-                it runs until it exits, is killed, or the sandbox ends.
+                it runs until it exits, is killed, or the machine ends.
             stdin: Keep the command's stdin open for ``write_stdin``.
             idempotency_key: The ``Idempotency-Key`` to send. Left out, the client
                 makes one, so a retry cannot start the command twice. With a
@@ -2619,12 +3665,12 @@ class Sandboxes(_Resource):
             "stdin": stdin,
             "background": True,
         }
-        call = ops.sandboxes_exec(sandbox_id, body=body, idempotency_key=idempotency_key, timeout=timeout)
+        call = ops.machines_exec(machine_id, body=body, idempotency_key=idempotency_key, timeout=timeout)
         return cast(Exec, self._client._run(call, max_retries=max_retries, extra_headers=extra_headers))
 
     def exec_stream(
         self,
-        sandbox_id: str,
+        machine_id: str,
         command: str | Sequence[str],
         *,
         cwd: str | None = None,
@@ -2646,7 +3692,7 @@ class Sandboxes(_Resource):
         ``exec_background`` and ``wait_exec``.
 
         Args:
-            sandbox_id: The sandbox id.
+            machine_id: The machine id.
             command: The command. A string runs through ``sh -c``; a list runs as
                 given, with no shell.
             cwd: The working directory. Left out, the image's.
@@ -2675,7 +3721,7 @@ class Sandboxes(_Resource):
 
         Example::
 
-            for event in client.sandboxes.exec_stream(sandbox_id, "make test"):
+            for event in client.machines.exec_stream(machine_id, "make test"):
                 if event.event == "stdout":
                     print(event.data, end="")
         """
@@ -2687,8 +3733,8 @@ class Sandboxes(_Resource):
             "timeout_seconds": timeout_seconds,
         }
         idle = ops.stream_idle_timeout(idle_timeout, timeout_seconds)
-        call = ops.sandboxes_exec(
-            sandbox_id, body=body, idempotency_key=None, timeout=None, stream=True, read_timeout=idle
+        call = ops.machines_exec(
+            machine_id, body=body, idempotency_key=None, timeout=None, stream=True, read_timeout=idle
         )
         response = self._client._send(call, max_retries=max_retries, extra_headers=extra_headers)
         parser = ExecStreamParser()
@@ -2714,7 +3760,7 @@ class Sandboxes(_Resource):
 
     def get_exec(
         self,
-        sandbox_id: str,
+        machine_id: str,
         exec_id: str,
         *,
         stdout_offset: int | None = None,
@@ -2730,7 +3776,7 @@ class Sandboxes(_Resource):
         the offsets the previous read returned.
 
         Args:
-            sandbox_id: The sandbox id.
+            machine_id: The machine id.
             exec_id: The command id from ``exec_background``.
             stdout_offset: Return stdout from this byte on.
             stderr_offset: Return stderr from this byte on.
@@ -2747,8 +3793,8 @@ class Sandboxes(_Resource):
             The command: its ``status``, the output after the offsets, the next
             offsets, and ``exit_code`` once it has ended.
         """
-        call = ops.sandboxes_get_exec(
-            sandbox_id,
+        call = ops.machines_get_exec(
+            machine_id,
             exec_id,
             stdout_offset=stdout_offset,
             stderr_offset=stderr_offset,
@@ -2759,7 +3805,7 @@ class Sandboxes(_Resource):
 
     def kill_exec(
         self,
-        sandbox_id: str,
+        machine_id: str,
         exec_id: str,
         *,
         timeout: Timeout = NOT_GIVEN,
@@ -2770,7 +3816,7 @@ class Sandboxes(_Resource):
         it twice, or on a command that has ended, is not an error.
 
         Args:
-            sandbox_id: The sandbox id.
+            machine_id: The machine id.
             exec_id: The command id.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
@@ -2782,14 +3828,14 @@ class Sandboxes(_Resource):
             The command's final state.
         """
         return self._client._run(
-            ops.sandboxes_kill_exec(sandbox_id, exec_id, timeout=timeout),
+            ops.machines_kill_exec(machine_id, exec_id, timeout=timeout),
             max_retries=max_retries,
             extra_headers=extra_headers,
         )
 
     def wait_exec(
         self,
-        sandbox_id: str,
+        machine_id: str,
         exec_id: str,
         *,
         timeout: float | None = 300.0,
@@ -2806,7 +3852,7 @@ class Sandboxes(_Resource):
         most 16 MiB of each stream.
 
         Args:
-            sandbox_id: The sandbox id.
+            machine_id: The machine id.
             exec_id: The command id from ``exec_background``.
             timeout: The longest wait in seconds, every read included. None for
                 no limit. The last read can end up to a second after it. A read
@@ -2828,8 +3874,8 @@ class Sandboxes(_Resource):
 
         Example::
 
-            started = client.sandboxes.exec_background(sandbox_id, "make test")
-            done = client.sandboxes.wait_exec(sandbox_id, started.id, timeout=1800)
+            started = client.machines.exec_background(machine_id, "make test")
+            done = client.machines.wait_exec(machine_id, started.id, timeout=1800)
             print(done.status, done.exit_code, done.stdout)
         """
         if timeout is not None:
@@ -2846,7 +3892,7 @@ class Sandboxes(_Resource):
                 # second before the deadline is not a busy loop.
                 wait = max(1, min(ops.EXEC_WAIT_SECONDS, int(deadline - time.monotonic())))
             current = self.get_exec(
-                sandbox_id,
+                machine_id,
                 exec_id,
                 stdout_offset=stdout_offset,
                 stderr_offset=stderr_offset,
@@ -2884,7 +3930,7 @@ class Sandboxes(_Resource):
 
     def write_stdin(
         self,
-        sandbox_id: str,
+        machine_id: str,
         exec_id: str,
         data: str,
         *,
@@ -2899,7 +3945,7 @@ class Sandboxes(_Resource):
         second send could deliver the input twice.
 
         Args:
-            sandbox_id: The sandbox id.
+            machine_id: The machine id.
             exec_id: The command id.
             data: The text to write.
             close: Close stdin after this write.
@@ -2910,26 +3956,26 @@ class Sandboxes(_Resource):
                 name, and cannot set ``Authorization``.
         """
         self._client._run(
-            ops.sandboxes_write_stdin(sandbox_id, exec_id, data=data, close=close, timeout=timeout),
+            ops.machines_write_stdin(machine_id, exec_id, data=data, close=close, timeout=timeout),
             max_retries=max_retries,
             extra_headers=extra_headers,
         )
 
     def pause(
         self,
-        sandbox_id: str,
+        machine_id: str,
         *,
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
-    ) -> Sandbox:
-        """Pause a sandbox. Its files stay; its processes end. Exec, files,
-        ports and SSH return 409 until ``resume``. Only a sandbox created with
-        ``capabilities=["pause"]`` can pause. A paused sandbox still counts
-        toward ``max_sandboxes``.
+    ) -> Machine:
+        """Pause a machine. Its files stay; its processes end. Exec, files,
+        ports and SSH return 409 until ``resume``. Only a machine created with
+        ``capabilities=["pause"]`` can pause. A paused machine still counts
+        toward ``max_machines``.
 
         Args:
-            sandbox_id: The sandbox id.
+            machine_id: The machine id.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
             max_retries: Retries for this call, in place of the client's ``max_retries``.
@@ -2937,29 +3983,29 @@ class Sandboxes(_Resource):
                 name, and cannot set ``Authorization``.
 
         Returns:
-            The sandbox, ``paused``, with ``paused_at`` set.
+            The machine, ``paused``, with ``paused_at`` set.
 
         Raises:
-            BadRequestError: the sandbox cannot pause (code ``unsupported``).
-            ConflictError: the sandbox is not running.
+            BadRequestError: the machine cannot pause (code ``unsupported``).
+            ConflictError: the machine is not running.
         """
-        call = ops.sandboxes_pause(sandbox_id, timeout=timeout)
-        return Sandbox(
+        call = ops.machines_pause(machine_id, timeout=timeout)
+        return Machine(
             self._client, self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
         )
 
     def resume(
         self,
-        sandbox_id: str,
+        machine_id: str,
         *,
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
-    ) -> Sandbox:
-        """Start a paused sandbox again, with the files it had. Processes start fresh.
+    ) -> Machine:
+        """Start a paused machine again, with the files it had. Processes start fresh.
 
         Args:
-            sandbox_id: The sandbox id.
+            machine_id: The machine id.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
             max_retries: Retries for this call, in place of the client's ``max_retries``.
@@ -2967,22 +4013,22 @@ class Sandboxes(_Resource):
                 name, and cannot set ``Authorization``.
 
         Returns:
-            The sandbox, ``running``.
+            The machine, ``running``.
 
         Raises:
-            ConflictError: the sandbox is not paused.
+            ConflictError: the machine is not paused.
         """
-        call = ops.sandboxes_resume(sandbox_id, timeout=timeout)
-        return Sandbox(
+        call = ops.machines_resume(machine_id, timeout=timeout)
+        return Machine(
             self._client, self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
         )
 
     def snapshot(
         self,
-        sandbox_id: str,
+        machine_id: str,
         *,
         memory: bool | None = None,
-        end_sandbox: bool | None = None,
+        end_machine: bool | None = None,
         name: str | None = None,
         ttl_seconds: int | None = None,
         wait: bool = False,
@@ -2992,16 +4038,16 @@ class Sandboxes(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Snapshot:
-        """Save a running sandbox's files as a snapshot, to start new sandboxes
+        """Save a running machine's files as a snapshot, to start new machines
         from with ``create(snapshot_id=...)`` or ``create_batch``. The source
-        keeps running unless ``end_sandbox`` is set. A sandbox created with
+        keeps running unless ``end_machine`` is set. A machine created with
         ``agent`` cannot be snapshotted.
 
         Args:
-            sandbox_id: The sandbox id. It must be ``running``.
+            machine_id: The machine id. It must be ``running``.
             memory: Also save memory and running processes. Modal needs
-                ``end_sandbox=True`` with it; E2B does not.
-            end_sandbox: End the source sandbox once the snapshot is saved.
+                ``end_machine=True`` with it; E2B does not.
+            end_machine: End the source machine once the snapshot is saved.
             name: A label for people.
             ttl_seconds: Delete the snapshot after this many seconds, from 1 to
                 31536000. Left out, a files-only snapshot is kept 30 days.
@@ -3023,11 +4069,11 @@ class Sandboxes(_Resource):
             ``snapshots.wait_ready(snapshot.id)`` before you start from it.
 
         Raises:
-            ConflictError: the sandbox is not running.
+            ConflictError: the machine is not running.
         """
-        body = {"memory": memory, "end_sandbox": end_sandbox, "name": name, "ttl_seconds": ttl_seconds}
-        call = ops.sandboxes_snapshot(
-            sandbox_id,
+        body = {"memory": memory, "end_machine": end_machine, "name": name, "ttl_seconds": ttl_seconds}
+        call = ops.machines_snapshot(
+            machine_id,
             body=body,
             wait=wait,
             wait_timeout_seconds=wait_timeout_seconds,
@@ -3038,18 +4084,18 @@ class Sandboxes(_Resource):
 
     def get_desktop_screen(
         self,
-        sandbox_id: str,
+        machine_id: str,
         *,
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> bytes:
-        """A PNG of a sandbox's screen. Meadow starts the desktop on the first
+        """A PNG of a machine's screen. Meadow starts the desktop on the first
         desktop call. Only Daytona has a desktop, on an image with the desktop
         packages, such as its default image.
 
         Args:
-            sandbox_id: The sandbox id.
+            machine_id: The machine id.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
             max_retries: Retries for this call, in place of the client's ``max_retries``.
@@ -3060,15 +4106,15 @@ class Sandboxes(_Resource):
             The PNG image's bytes.
 
         Raises:
-            BadRequestError: the sandbox has no desktop (code ``unsupported``;
+            BadRequestError: the machine has no desktop (code ``unsupported``;
                 ``details`` names the missing capability or packages).
         """
-        call = ops.sandboxes_get_desktop_screen(sandbox_id, timeout=timeout)
+        call = ops.machines_get_desktop_screen(machine_id, timeout=timeout)
         return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
 
     def get_desktop_stream(
         self,
-        sandbox_id: str,
+        machine_id: str,
         *,
         ttl_seconds: int | None = None,
         view_only: bool | None = None,
@@ -3076,15 +4122,15 @@ class Sandboxes(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> DesktopStream:
-        """A short-lived bearer link that opens a sandbox's live desktop, for a
+        """A short-lived bearer link that opens a machine's live desktop, for a
         person or an agent to watch it or take over. Anyone who holds the link
         can use it until ``expires_at``: do not log it. Only Daytona Linux has
         one; it needs the account's ``desktop-stream`` feature.
 
         Args:
-            sandbox_id: The sandbox id.
+            machine_id: The machine id.
             ttl_seconds: How long the link works, from 60 to 14400 seconds (900
-                by default). Meadow shortens it to the sandbox's remaining
+                by default). Meadow shortens it to the machine's remaining
                 lifetime.
             view_only: True for a link that shows the desktop and drops all input.
             timeout: Seconds for this call, in place of the client's ``timeout``.
@@ -3100,16 +4146,16 @@ class Sandboxes(_Resource):
 
         Raises:
             FeatureDisabledError: the ``desktop-stream`` feature is off for the account.
-            BadRequestError: the sandbox has no live desktop (code ``unsupported``).
+            BadRequestError: the machine has no live desktop (code ``unsupported``).
         """
-        call = ops.sandboxes_get_desktop_stream(
-            sandbox_id, ttl_seconds=ttl_seconds, view_only=view_only, timeout=timeout
+        call = ops.machines_get_desktop_stream(
+            machine_id, ttl_seconds=ttl_seconds, view_only=view_only, timeout=timeout
         )
         return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
 
     def send_desktop_input(
         self,
-        sandbox_id: str,
+        machine_id: str,
         type: str,
         *,
         x: int | None = None,
@@ -3124,13 +4170,13 @@ class Sandboxes(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> None:
-        """Send one click, drag, scroll, text or key press to a sandbox's desktop.
+        """Send one click, drag, scroll, text or key press to a machine's desktop.
 
         It is not resent after a 5xx, a timeout or a lost connection, since a
         second send would click or type again.
 
         Args:
-            sandbox_id: The sandbox id.
+            machine_id: The machine id.
             type: ``click``, ``drag``, ``scroll``, ``text`` or ``key``.
             x: The x position, for ``click``, ``drag`` and ``scroll``.
             y: The y position, for ``click``, ``drag`` and ``scroll``.
@@ -3147,7 +4193,7 @@ class Sandboxes(_Resource):
                 name, and cannot set ``Authorization``.
 
         Raises:
-            BadRequestError: the sandbox has no desktop (code ``unsupported``).
+            BadRequestError: the machine has no desktop (code ``unsupported``).
         """
         body = {
             "type": type,
@@ -3160,12 +4206,12 @@ class Sandboxes(_Resource):
             "text": text,
             "keys": _list(keys),
         }
-        call = ops.sandboxes_send_desktop_input(sandbox_id, body=body, timeout=timeout)
+        call = ops.machines_send_desktop_input(machine_id, body=body, timeout=timeout)
         self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
 
     def get_port_access(
         self,
-        sandbox_id: str,
+        machine_id: str,
         port: int,
         *,
         timeout: Timeout = NOT_GIVEN,
@@ -3175,8 +4221,8 @@ class Sandboxes(_Resource):
         """The address of a port opened with ``create(ports=...)``.
 
         Args:
-            sandbox_id: The sandbox id.
-            port: The port inside the sandbox, from 1 to 65535.
+            machine_id: The machine id.
+            port: The port inside the machine, from 1 to 65535.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
             max_retries: Retries for this call, in place of the client's ``max_retries``.
@@ -3193,23 +4239,23 @@ class Sandboxes(_Resource):
                 is sent.
         """
         return self._client._run(
-            ops.sandboxes_get_port_access(sandbox_id, port, timeout=timeout),
+            ops.machines_get_port_access(machine_id, port, timeout=timeout),
             max_retries=max_retries,
             extra_headers=extra_headers,
         )
 
     def create_ssh_access(
         self,
-        sandbox_id: str,
+        machine_id: str,
         *,
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> SshAccess:
-        """The SSH address and credential of a sandbox created with ``ssh=True``.
+        """The SSH address and credential of a machine created with ``ssh=True``.
 
         Args:
-            sandbox_id: The sandbox id.
+            machine_id: The machine id.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
             max_retries: Retries for this call, in place of the client's ``max_retries``.
@@ -3222,16 +4268,16 @@ class Sandboxes(_Resource):
             it. Each call returns a new one.
 
         Raises:
-            NotFoundError: the sandbox was created without ``ssh=True``
+            NotFoundError: the machine was created without ``ssh=True``
                 (``ssh_not_enabled``), or does not exist.
         """
         return self._client._run(
-            ops.sandboxes_create_ssh(sandbox_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
+            ops.machines_create_ssh(machine_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
 
     def upload_file(
         self,
-        sandbox_id: str,
+        machine_id: str,
         path: str,
         data: bytes | str | Any,
         *,
@@ -3240,11 +4286,11 @@ class Sandboxes(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> None:
-        """Write a file into the sandbox.
+        """Write a file into the machine.
 
         Args:
-            sandbox_id: The sandbox id.
-            path: The absolute path in the sandbox. With ``archive="tar"``, the
+            machine_id: The machine id.
+            path: The absolute path in the machine. With ``archive="tar"``, the
                 directory to unpack into.
             data: The content: bytes, text (sent as UTF-8) or a binary file object.
                 It is read whole before the call is sent.
@@ -3258,12 +4304,12 @@ class Sandboxes(_Resource):
         Raises:
             MeadowError: ``data`` could not be read. The cause is on ``raw_error``.
         """
-        call = ops.sandboxes_upload_file(sandbox_id, path=path, data=data, archive=archive, timeout=timeout)
+        call = ops.machines_upload_file(machine_id, path=path, data=data, archive=archive, timeout=timeout)
         self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
 
     def download_file(
         self,
-        sandbox_id: str,
+        machine_id: str,
         path: str,
         *,
         archive: str | None = None,
@@ -3271,11 +4317,11 @@ class Sandboxes(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> bytes:
-        """Read a file from the sandbox into memory.
+        """Read a file from the machine into memory.
 
         Args:
-            sandbox_id: The sandbox id.
-            path: The absolute path in the sandbox.
+            machine_id: The machine id.
+            path: The absolute path in the machine.
             archive: ``"tar"`` to read the directory ``path`` as a tar stream.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
@@ -3290,12 +4336,12 @@ class Sandboxes(_Resource):
             ResponseTooLargeError: the file is larger than the client's
                 ``max_download_bytes``. Use ``download_file_to`` for a large file.
         """
-        call = ops.sandboxes_download_file(sandbox_id, path=path, archive=archive, timeout=timeout)
+        call = ops.machines_download_file(machine_id, path=path, archive=archive, timeout=timeout)
         return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
 
     def download_file_to(
         self,
-        sandbox_id: str,
+        machine_id: str,
         path: str,
         destination: Any,
         *,
@@ -3304,14 +4350,14 @@ class Sandboxes(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> int:
-        """Write a file from the sandbox to a binary file object, chunk by chunk.
+        """Write a file from the machine to a binary file object, chunk by chunk.
 
         The file is never held in memory whole. A short write is retried with
         the rest of the chunk.
 
         Args:
-            sandbox_id: The sandbox id.
-            path: The absolute path in the sandbox.
+            machine_id: The machine id.
+            path: The absolute path in the machine.
             destination: A binary file object with ``write``, such as
                 ``open(name, "wb")``.
             archive: ``"tar"`` to read the directory ``path`` as a tar stream.
@@ -3332,9 +4378,9 @@ class Sandboxes(_Resource):
         Example::
 
             with open("results.tar", "wb") as out:
-                client.sandboxes.download_file_to(sandbox_id, "/work", out, archive="tar")
+                client.machines.download_file_to(machine_id, "/work", out, archive="tar")
         """
-        call = ops.sandboxes_download_file(sandbox_id, path=path, archive=archive, timeout=timeout, stream=True)
+        call = ops.machines_download_file(machine_id, path=path, archive=archive, timeout=timeout, stream=True)
         response = self._client._send(call, max_retries=max_retries, extra_headers=extra_headers)
         written = 0
         try:
@@ -3344,6 +4390,1050 @@ class Sandboxes(_Resource):
         finally:
             _close_quietly(response)
         return written
+
+    def revoke_ssh_access(
+        self,
+        machine_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """End every SSH credential of a machine that ``create_ssh_access`` gave out.
+
+        Args:
+            machine_id: The machine id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
+        call = ops.machines_revoke_ssh(machine_id, timeout=timeout)
+        self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def publish_port(
+        self,
+        machine_id: str,
+        port: int,
+        *,
+        ttl_seconds: int | None = None,
+        cors_origins: Sequence[str] | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> PortAccess:
+        """Make a port of a running machine reachable by anyone who has its URL, with no header.
+
+        The port must have been in ``ports`` at create, and the project needs ``allow_public_ports``.
+        ``get_port_access`` gives a private link instead.
+
+        Args:
+            machine_id: The machine id.
+            port: The port inside the machine, from 1 to 65535.
+            ttl_seconds: End the public access after this many seconds, from 60 to 3600.
+            cors_origins: Browser origins allowed to read the port's responses from another site, such as
+                ``https://app.example.com``. At most 10.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The public URL and when it ends.
+
+        Raises:
+            PermissionDeniedError: the project does not allow public ports
+                (code ``public_ports_not_allowed``).
+            BadRequestError: the port is reserved or was not listed at create.
+        """
+        call = ops.machines_publish_port(
+            machine_id,
+            port,
+            body=_not_none(public=True, ttl_seconds=ttl_seconds, cors_origins=_list(cors_origins)),
+            timeout=timeout,
+        )
+        return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def unpublish_port(
+        self,
+        machine_id: str,
+        port: int,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Make a public port of a machine private again. Calling it on a private port is not an error.
+
+        Args:
+            machine_id: The machine id.
+            port: The port inside the machine, from 1 to 65535.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
+        call = ops.machines_unpublish_port(machine_id, port, timeout=timeout)
+        self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def fork(
+        self,
+        machine_id: str,
+        *,
+        count: int | None = None,
+        name: str | None = None,
+        labels: Mapping[str, str] | None = None,
+        volumes: Sequence[Mapping[str, Any]] | None = None,
+        resources: Mapping[str, Any] | None = None,
+        wait: bool = False,
+        wait_timeout_seconds: int | None = None,
+        idempotency_key: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> builtins.list[Machine]:
+        """Copy a running machine into ``count`` new machines. The source keeps running.
+
+        Modal copies the files; E2B also copies memory and running processes. Another provider raises BadRequestError
+        (code ``unsupported``). Every retry sends the same ``Idempotency-Key``, so a retry cannot make more forks.
+
+        Args:
+            machine_id: The machine id.
+            count: How many forks to make, from 1 to 20. Left out, 1.
+            name: A label for people, for every fork.
+            labels: Labels for every fork.
+            volumes: Volumes to mount on every fork, as on ``create``. The source's volumes are not mounted unless you
+                name them here.
+            resources: The size of every fork in place of the source's (Boat only).
+            wait: Hold the call until every fork is ``running`` or ``failed``.
+            wait_timeout_seconds: The longest the server holds a ``wait`` call (300 by default).
+            idempotency_key: The ``Idempotency-Key`` to send. Left out, the client makes one. With a session token none
+                is made.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The forks, in order: ``running`` with ``wait=True``, else usually ``creating``.
+
+        Raises:
+            MachineFailedError: a fork failed or was not made. It lists the forks
+                that did start in ``started_machine_ids``.
+            BadRequestError: the provider cannot fork (code ``unsupported``).
+        """
+        call = ops.machines_fork(
+            machine_id,
+            body=_not_none(
+                count=count,
+                name=name,
+                labels=_dict(labels),
+                volumes=[dict(v) for v in volumes] if volumes is not None else None,
+                resources=_dict(resources),
+            ),
+            wait=wait,
+            wait_timeout_seconds=wait_timeout_seconds,
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+        )
+        batch = self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+        sent = ops.request_values(call)
+        return [Machine(self._client, data, sent) for data in _check_batch(self._client, batch, sent)]
+
+    def recover(
+        self,
+        machine_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Machine:
+        """Ask the provider to recover a machine from an error state it can recover from.
+
+        A machine that is already healthy comes back unchanged.
+
+        Off by default, behind the ``sandbox-recover`` feature flag: while it is off the call raises
+        FeatureDisabledError.
+
+        Args:
+            machine_id: The machine id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The machine.
+
+        Raises:
+            BadRequestError: the provider cannot recover it (code ``unsupported``).
+        """
+        call = ops.machines_recover(machine_id, timeout=timeout)
+        return Machine(
+            self._client, self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+        )
+
+    def attach_agent_sign_in(
+        self,
+        machine_id: str,
+        *,
+        agent: str,
+        sign_in: str | None = None,
+        replace: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Machine:
+        """Sign a coding agent in to a running machine without making it again.
+
+        Meadow writes a sign-in stored with ``agent_credentials.put``. Meadow does not install the agent. A machine that
+        holds a sign-in cannot be snapshotted or forked.
+
+        Args:
+            machine_id: The machine id.
+            agent: ``codex``, ``claude-code`` or ``antigravity``.
+            sign_in: The name of the stored sign-in. Left out, the one no create has used for longest (``default`` for
+                ``codex``).
+            replace: True replaces a sign-in of the same agent already in the machine.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The machine, with the agent in ``agents``.
+
+        Raises:
+            ConflictError: the machine is not running, or the agent is already
+                signed in and ``replace`` is not True.
+        """
+        call = ops.machines_attach_agent_sign_in(
+            machine_id, body=_not_none(agent=agent, sign_in=sign_in, replace=replace), timeout=timeout
+        )
+        return Machine(
+            self._client, self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+        )
+
+    def logs(
+        self,
+        machine_id: str,
+        *,
+        limit: int | None = None,
+        cursor: str | None = None,
+        stream: str | None = None,
+        level: str | None = None,
+        search: str | None = None,
+        direction: str | None = None,
+        tail: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> SyncCursorPage[MachineLogEntry]:
+        """Read a machine's logs from its provider, oldest first.
+
+        Off by default, behind the ``sandbox-logs`` feature flag: while it is off the call raises FeatureDisabledError.
+
+        Args:
+            machine_id: The machine id.
+            limit: The page size, from 1 to 1000.
+            cursor: The ``next_cursor`` of the previous page.
+            stream: Only ``stdout``, ``stderr`` or ``system`` lines.
+            level: Only lines of this level.
+            search: Only lines that hold this text.
+            direction: ``forward`` (oldest first) or ``backward``.
+            tail: Start from the newest lines.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The first page. ``for`` over it yields every line.
+        """
+
+        def fetch(next_cursor: str) -> SyncCursorPage[MachineLogEntry]:
+            return self.logs(
+                machine_id,
+                limit=limit,
+                stream=stream,
+                level=level,
+                search=search,
+                direction=direction,
+                tail=tail,
+                cursor=next_cursor,
+                timeout=timeout,
+                max_retries=max_retries,
+                extra_headers=extra_headers,
+            )
+
+        call = ops.machines_logs(
+            machine_id,
+            limit=limit,
+            cursor=cursor,
+            stream=stream,
+            level=level,
+            search=search,
+            direction=direction,
+            tail=tail,
+            timeout=timeout,
+        )
+        return _page(
+            self._client._run(call, max_retries=max_retries, extra_headers=extra_headers), fetch, _unchanged
+        )
+
+    def metrics(
+        self,
+        machine_id: str,
+        *,
+        start: datetime.datetime | None = None,
+        end: datetime.datetime | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> MachineMetrics:
+        """Read a machine's CPU, memory and disk use.
+
+        Off by default, behind the ``sandbox-metrics`` feature flag: while it is off the call raises
+        FeatureDisabledError.
+
+        Args:
+            machine_id: The machine id.
+            start: The start of a range of samples, where the provider keeps them.
+            end: The end of that range.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The latest reading, and samples when a range was asked for.
+        """
+        call = ops.machines_metrics(machine_id, start=start, end=end, timeout=timeout)
+        return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def reload_volumes(
+        self,
+        machine_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Reload every volume mounted in a running machine, so commits made by other machines show. The call waits for
+        the reload (up to 55 seconds on Modal). Only Modal can. Behind the ``volume-reload`` feature flag.
+
+        Args:
+            machine_id: The machine id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Raises:
+            ConflictError: a file on a volume is open in the machine.
+        """
+        call = ops.machines_reload_volumes(machine_id, timeout=timeout)
+        self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def run_code(
+        self,
+        machine_id: str,
+        code: str,
+        *,
+        language: str = "python",
+        context_id: str | None = None,
+        new_context: bool | None = None,
+        cwd: str | None = None,
+        timeout_seconds: int | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> CodeRunResult:
+        """Run code in a machine's code interpreter and wait for the result.
+
+        E2B runs every language; Daytona runs ``python``, ``javascript`` and ``typescript``. It is sent once after a
+        5xx, a timeout or a lost connection: a retry could run the code twice. Meadow does not log or store the code or
+        its output.
+
+        Off by default, behind the ``sandbox-code-interpreter`` feature flag: while it is off the call raises
+        FeatureDisabledError.
+
+        Args:
+            machine_id: The machine id.
+            code: The code to run.
+            language: ``python``, ``javascript``, ``typescript``, ``r``, ``java`` or ``bash``.
+            context_id: Run in a context an earlier call made with ``new_context``.
+            new_context: Make a new context, run the code in it and return its id.
+            cwd: The working directory.
+            timeout_seconds: How long the code may run, from 1 to 600 seconds. Left out, 60. Without ``timeout``, the
+                client waits that long plus 30 seconds.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The output, the rich results and the error the code raised, if any.
+
+        Example::
+
+            result = client.machines.run_code(machine_id, "print(1 + 1)")
+            print(result.stdout)
+        """
+        call = ops.machines_run_code(
+            machine_id,
+            body=_not_none(
+                language=language,
+                code=code,
+                context_id=context_id,
+                new_context=new_context,
+                cwd=cwd,
+                timeout_seconds=timeout_seconds,
+            ),
+            timeout=timeout,
+        )
+        return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def desktop_actions(
+        self,
+        machine_id: str,
+        actions: Sequence[Mapping[str, Any]],
+        *,
+        wait_ms: int | None = None,
+        screenshot_after: bool | None = None,
+        format: str | None = None,
+        quality: int | None = None,
+        scale: float | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> DesktopActionsResult:
+        """Send up to 20 desktop inputs in order, in one call, and optionally take a screenshot after them. Each action
+        takes the fields of ``send_desktop_input``. It is sent once after a 5xx, a timeout or a lost connection: a retry
+        would click or type again.
+
+        Args:
+            machine_id: The machine id.
+            actions: The inputs, such as ``[{"type": "click", "x": 10, "y": 20}, {"type": "type", "text": "hello"}]``.
+            wait_ms: Milliseconds to wait after the actions, before the screenshot.
+            screenshot_after: Return a screenshot taken after the actions.
+            format: ``png`` or ``jpeg`` for the screenshot.
+            quality: The JPEG quality.
+            scale: Scale the screenshot by this factor.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            How many actions were sent, and the screenshot when asked for.
+        """
+        call = ops.machines_desktop_actions(
+            machine_id,
+            body=_not_none(
+                actions=[dict(a) for a in actions],
+                wait_ms=wait_ms,
+                screenshot_after=screenshot_after,
+                format=format,
+                quality=quality,
+                scale=scale,
+            ),
+            timeout=timeout,
+        )
+        return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def delete_file(
+        self,
+        machine_id: str,
+        path: str,
+        *,
+        recursive: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Delete a file or directory in a machine.
+
+        Off by default, behind the ``sandbox-file-ops`` feature flag: while it is off the call raises
+        FeatureDisabledError.
+
+        Args:
+            machine_id: The machine id.
+            path: The absolute path.
+            recursive: Delete a directory and everything in it.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
+        call = ops.files_delete(machine_id, path=path, recursive=recursive, timeout=timeout)
+        self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def list_files(
+        self,
+        machine_id: str,
+        path: str,
+        *,
+        limit: int | None = None,
+        cursor: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> SyncCursorPage[FileEntry]:
+        """List a directory in a machine.
+
+        Off by default, behind the ``sandbox-file-ops`` feature flag: while it is off the call raises
+        FeatureDisabledError.
+
+        Args:
+            machine_id: The machine id.
+            path: The absolute path of the directory.
+            limit: The page size.
+            cursor: The ``next_cursor`` of the previous page.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The first page. ``for`` over it yields every entry.
+        """
+
+        def fetch(next_cursor: str) -> SyncCursorPage[FileEntry]:
+            return self.list_files(
+                machine_id,
+                path,
+                limit=limit,
+                cursor=next_cursor,
+                timeout=timeout,
+                max_retries=max_retries,
+                extra_headers=extra_headers,
+            )
+
+        call = ops.files_list(machine_id, path=path, limit=limit, cursor=cursor, timeout=timeout)
+        return _page(
+            self._client._run(call, max_retries=max_retries, extra_headers=extra_headers), fetch, _unchanged
+        )
+
+    def stat_file(
+        self,
+        machine_id: str,
+        path: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> FileEntry:
+        """Read the type, size, mode and time of a file in a machine.
+
+        Off by default, behind the ``sandbox-file-ops`` feature flag: while it is off the call raises
+        FeatureDisabledError.
+
+        Args:
+            machine_id: The machine id.
+            path: The absolute path.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The entry.
+        """
+        call = ops.files_stat(machine_id, path=path, timeout=timeout)
+        return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def move_file(
+        self,
+        machine_id: str,
+        path: str,
+        to: str,
+        *,
+        overwrite: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Move or rename a file or directory in a machine.
+
+        Off by default, behind the ``sandbox-file-ops`` feature flag: while it is off the call raises
+        FeatureDisabledError.
+
+        Args:
+            machine_id: The machine id.
+            path: The absolute path to move.
+            to: The new absolute path.
+            overwrite: Replace what is at ``to``.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
+        call = ops.files_move(machine_id, path=path, to=to, overwrite=overwrite, timeout=timeout)
+        self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def make_directory(
+        self,
+        machine_id: str,
+        path: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Make a directory in a machine, with any missing parents. A directory already there is not an error.
+
+        Off by default, behind the ``sandbox-file-ops`` feature flag: while it is off the call raises
+        FeatureDisabledError.
+
+        Args:
+            machine_id: The machine id.
+            path: The absolute path.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
+        call = ops.files_mkdir(machine_id, path=path, timeout=timeout)
+        self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def chmod_file(
+        self,
+        machine_id: str,
+        path: str,
+        mode: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Set the mode of a file in a machine.
+
+        Off by default, behind the ``sandbox-file-ops`` feature flag: while it is off the call raises
+        FeatureDisabledError.
+
+        Args:
+            machine_id: The machine id.
+            path: The absolute path.
+            mode: The octal mode, such as ``"755"``.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
+        call = ops.files_chmod(machine_id, path=path, mode=mode, timeout=timeout)
+        self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def set_file_permissions(
+        self,
+        machine_id: str,
+        path: str,
+        *,
+        mode: str | None = None,
+        owner: str | None = None,
+        group: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Set the mode, owner or group of a file in a machine.
+
+        Off by default, behind the ``sandbox-file-ops-extras`` feature flag: while it is off the call raises
+        FeatureDisabledError.
+
+        Args:
+            machine_id: The machine id.
+            path: The absolute path.
+            mode: The octal mode, such as ``"644"``.
+            owner: The new owner.
+            group: The new group.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
+        call = ops.files_set_permissions(
+            machine_id, body=_not_none(path=path, mode=mode, owner=owner, group=group), timeout=timeout
+        )
+        self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def create_symlink(
+        self,
+        machine_id: str,
+        path: str,
+        target: str,
+        *,
+        overwrite: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Make a symbolic link in a machine, with any missing parent directories.
+
+        Off by default, behind the ``sandbox-file-extras`` feature flag: while it is off the call raises
+        FeatureDisabledError.
+
+        Args:
+            machine_id: The machine id.
+            path: Where the link goes.
+            target: What the link points to.
+            overwrite: Replace a file or link at ``path``. A directory is never replaced.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
+        call = ops.files_symlink(
+            machine_id, body=_not_none(path=path, target=target, overwrite=overwrite), timeout=timeout
+        )
+        self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def copy_file(
+        self,
+        machine_id: str,
+        path: str,
+        to: str,
+        *,
+        overwrite: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Copy a file or directory in a machine, without following links.
+
+        Off by default, behind the ``sandbox-file-extras`` feature flag: while it is off the call raises
+        FeatureDisabledError.
+
+        Args:
+            machine_id: The machine id.
+            path: The absolute path to copy.
+            to: The absolute path of the copy.
+            overwrite: Replace what is at ``to``.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
+        call = ops.files_copy(machine_id, body=_not_none(path=path, to=to, overwrite=overwrite), timeout=timeout)
+        self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def search_file_contents(
+        self,
+        machine_id: str,
+        path: str,
+        query: str,
+        *,
+        limit: int | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> FileContentSearchResult:
+        """Find the files under a directory of a machine whose text holds ``query``.
+
+        Off by default, behind the ``sandbox-file-ops`` feature flag: while it is off the call raises
+        FeatureDisabledError.
+
+        Args:
+            machine_id: The machine id.
+            path: The directory to search.
+            query: The text to find.
+            limit: The most matches to return.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The matches.
+        """
+        call = ops.files_search_contents(machine_id, path=path, query=query, limit=limit, timeout=timeout)
+        return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def search_files(
+        self,
+        machine_id: str,
+        path: str,
+        *,
+        pattern: str | None = None,
+        type: str | None = None,
+        exclude_dirs: Sequence[str] | None = None,
+        exclude_hidden: bool | None = None,
+        fuzzy: bool | None = None,
+        limit: int | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> FileSearchResult:
+        """Find files under a directory of a machine by name.
+
+        Off by default, behind the ``sandbox-file-ops-extras`` feature flag: while it is off the call raises
+        FeatureDisabledError.
+
+        Args:
+            machine_id: The machine id.
+            path: The directory to search.
+            pattern: A file name glob, or a fuzzy query with ``fuzzy``.
+            type: Only ``file`` or ``directory``.
+            exclude_dirs: Directory names to skip.
+            exclude_hidden: Skip hidden files and directories.
+            fuzzy: Read ``pattern`` as a fuzzy query.
+            limit: The most matches to return.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The matches.
+        """
+        call = ops.files_search(
+            machine_id,
+            body=_not_none(
+                path=path,
+                pattern=pattern,
+                type=type,
+                exclude_dirs=_list(exclude_dirs),
+                exclude_hidden=exclude_hidden,
+                fuzzy=fuzzy,
+                limit=limit,
+            ),
+            timeout=timeout,
+        )
+        return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def find_in_files(
+        self,
+        machine_id: str,
+        path: str,
+        query: str,
+        *,
+        case_sensitive: bool | None = None,
+        file_pattern: str | None = None,
+        exclude_dirs: Sequence[str] | None = None,
+        context_lines: int | None = None,
+        limit: int | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> FileFindResult:
+        """Find lines that hold ``query`` in the files under a directory of a machine, with lines of context.
+
+        Off by default, behind the ``sandbox-file-ops-extras`` feature flag: while it is off the call raises
+        FeatureDisabledError.
+
+        Args:
+            machine_id: The machine id.
+            path: The directory to search.
+            query: The text to find.
+            case_sensitive: Match case.
+            file_pattern: Only files whose name matches this glob.
+            exclude_dirs: Directory names to skip.
+            context_lines: Lines of context around each match.
+            limit: The most matches to return.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The matches.
+        """
+        call = ops.files_find(
+            machine_id,
+            body=_not_none(
+                path=path,
+                query=query,
+                case_sensitive=case_sensitive,
+                file_pattern=file_pattern,
+                exclude_dirs=_list(exclude_dirs),
+                context_lines=context_lines,
+                limit=limit,
+            ),
+            timeout=timeout,
+        )
+        return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def replace_in_files(
+        self,
+        machine_id: str,
+        files: Sequence[str],
+        pattern: str,
+        new_value: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> FileReplaceResult:
+        """Replace text in files of a machine. It is sent once after a 5xx, a timeout or a lost connection: a retry
+        could replace again.
+
+        Off by default, behind the ``sandbox-file-ops-extras`` feature flag: while it is off the call raises
+        FeatureDisabledError.
+
+        Args:
+            machine_id: The machine id.
+            files: The absolute paths of the files.
+            pattern: The text to replace.
+            new_value: The text to put in its place.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            What happened in each file.
+        """
+        call = ops.files_replace(
+            machine_id, body={"files": list(files), "pattern": pattern, "new_value": new_value}, timeout=timeout
+        )
+        return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def write_files(
+        self,
+        machine_id: str,
+        files: Sequence[Mapping[str, Any]],
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> FileBulkWriteResponse:
+        """Write several files in a machine in one call.
+
+        Off by default, behind the ``sandbox-file-ops-extras`` feature flag: while it is off the call raises
+        FeatureDisabledError.
+
+        Args:
+            machine_id: The machine id.
+            files: Each ``{"path": ..., "content": ...}``, or with ``content_base64`` in place of ``content`` for bytes.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            What happened to each file.
+        """
+        call = ops.files_write_many(machine_id, files=files, timeout=timeout)
+        return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def read_files(
+        self,
+        machine_id: str,
+        paths: Sequence[str],
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> FileBulkReadResponse:
+        """Read several files of a machine in one call.
+
+        Off by default, behind the ``sandbox-file-ops-extras`` feature flag: while it is off the call raises
+        FeatureDisabledError.
+
+        Args:
+            machine_id: The machine id.
+            paths: The absolute paths.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            Each file's content, or why it could not be read.
+        """
+        call = ops.files_read_many(machine_id, paths=paths, timeout=timeout)
+        return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def sign_file_link(
+        self,
+        machine_id: str,
+        path: str,
+        *,
+        operation: str = "read",
+        max_bytes: int | None = None,
+        ttl_seconds: int | None = None,
+        direct: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> FileLink:
+        """Make a short-lived URL that reads or writes one file of a machine with no API key.
+
+        Off by default, behind the ``sandbox-signed-file-urls`` feature flag: while it is off the call raises
+        FeatureDisabledError.
+
+        Args:
+            machine_id: The machine id.
+            path: The absolute path.
+            operation: ``read`` (``GET``) or ``write`` (``PUT``).
+            max_bytes: The most bytes a ``write`` may send.
+            ttl_seconds: How long the link works.
+            direct: Ask for the provider's own link. The project needs ``allow_direct_signed_file_urls``.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The URL, the method it takes and when it ends. Treat the URL as a secret.
+        """
+        call = ops.files_sign_link(
+            machine_id,
+            body=_not_none(path=path, operation=operation, max_bytes=max_bytes, ttl_seconds=ttl_seconds, direct=direct),
+            timeout=timeout,
+        )
+        return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def revoke_file_links(
+        self,
+        machine_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> FileLinkRevocation:
+        """End every signed file link of a machine.
+
+        Args:
+            machine_id: The machine id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            How many links were ended.
+        """
+        call = ops.files_revoke_links(machine_id, timeout=timeout)
+        return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
 
 
 def _write_all(destination: Any, chunk: bytes) -> None:
@@ -3376,17 +5466,232 @@ def _check_event(event: ExecEvent, client: Meadow, call: Call[Any]) -> bool:
     return True
 
 
-class Snapshots(_Resource):
-    """Snapshots: saved sandbox files to start new sandboxes from: ``client.snapshots``.
+class Networks(_Resource):
+    """Private networks that let a project's machines reach each other: ``client.networks``.
 
-    Make one with ``sandboxes.snapshot``. A snapshot stays on the provider and
-    provider key of its sandbox, and a sandbox started from it runs there too.
+    Pass a network's id as ``private_network_id`` to ``machines.create``.
+    """
+
+    def create(
+        self,
+        *,
+        name: str,
+        provider: str,
+        provider_key_id: str | None = None,
+        accept_provider_wide_mesh: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> MachineNetwork:
+        """Make a private network.
+
+        It is sent once after a 5xx, a timeout or a lost connection: a retry
+        could make a second network.
+
+        Args:
+            name: A label for people.
+            provider: The provider every member runs on: ``modal``, ``daytona``,
+                ``primeintellect`` or ``munito``.
+            provider_key_id: The stored provider key every member uses. Left
+                out, Meadow picks one.
+            accept_provider_wide_mesh: Must be True for ``modal``: every machine
+                in the key's Modal workspace and region can reach the members.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The network.
+        """
+        body = _not_none(
+            name=name,
+            provider=provider,
+            provider_key_id=provider_key_id,
+            accept_provider_wide_mesh=accept_provider_wide_mesh,
+        )
+        call = ops.networks_create(body=body, timeout=timeout)
+        return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def list(
+        self,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> SyncCursorPage[MachineNetwork]:
+        """List the project's networks.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            Every network, on one page.
+        """
+        call = ops.networks_list(timeout=timeout)
+        return _page(
+            self._client._run(call, max_retries=max_retries, extra_headers=extra_headers), None, _unchanged
+        )
+
+    def get(
+        self,
+        network_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> MachineNetwork:
+        """Read a network and its members.
+
+        Args:
+            network_id: The network id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The network.
+        """
+        call = ops.networks_get(network_id, timeout=timeout)
+        return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def delete(
+        self,
+        network_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Delete a network.
+
+        Args:
+            network_id: The network id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Raises:
+            ConflictError: a machine still uses the network.
+        """
+        call = ops.networks_delete(network_id, timeout=timeout)
+        self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+
+class EgressSecrets(_Resource):
+    """Secrets the provider adds to a machine's outbound HTTPS requests, outside
+    the machine, so the value never enters it: ``client.egress_secrets``.
+
+    Name them in ``egress_secrets`` of ``machines.create``. The API never
+    returns a value.
     """
 
     def list(
         self,
         *,
-        sandbox_id: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> SyncCursorPage[EgressSecret]:
+        """List the project's egress secrets, without their values.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            Every egress secret, on one page.
+        """
+        call = ops.egress_secrets_list(timeout=timeout)
+        return _page(
+            self._client._run(call, max_retries=max_retries, extra_headers=extra_headers), None, _unchanged
+        )
+
+    def set(
+        self,
+        name: str,
+        *,
+        value: str,
+        hosts: Sequence[str],
+        header: str | None = None,
+        json_field: str | None = None,
+        keys_may_use: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> EgressSecret:
+        """Store an egress secret, or replace the one of that name.
+
+        Args:
+            name: The secret's name: 1 to 64 of ``a-z``, ``0-9``, ``_`` and ``-``.
+            value: The secret. It is never returned.
+            hosts: The exact host names it is sent to, lowercase.
+            header: The HTTP header the provider sets, such as ``Authorization``.
+                Send exactly one of ``header`` and ``json_field``.
+            json_field: A top-level JSON body field to set in place of a header
+                (Blaxel only).
+            keys_may_use: Let an API key with the ``egress_secrets`` scope name
+                the secret in a create.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The secret, without its value.
+        """
+        body = _not_none(
+            value=value, hosts=list(hosts), header=header, json_field=json_field, keys_may_use=keys_may_use
+        )
+        call = ops.egress_secrets_set(name, body=body, timeout=timeout)
+        return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def delete(
+        self,
+        name: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Delete an egress secret.
+
+        Args:
+            name: The secret's name.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
+        call = ops.egress_secrets_delete(name, timeout=timeout)
+        self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+
+class Snapshots(_Resource):
+    """Snapshots: saved machine files to start new machines from: ``client.snapshots``.
+
+    Make one with ``machines.snapshot``. A snapshot stays on the provider and
+    provider key of its machine, and a machine started from it runs there too.
+    """
+
+    def list(
+        self,
+        *,
+        machine_id: str | None = None,
         limit: int | None = None,
         cursor: str | None = None,
         timeout: Timeout = NOT_GIVEN,
@@ -3396,7 +5701,7 @@ class Snapshots(_Resource):
         """List the project's snapshots, newest first.
 
         Args:
-            sandbox_id: Only the snapshots of this sandbox.
+            machine_id: Only the snapshots of this machine.
             limit: The page size, from 1 to 200.
             cursor: The ``next_cursor`` of the previous page.
             timeout: Seconds for this call, in place of the client's ``timeout``.
@@ -3411,7 +5716,7 @@ class Snapshots(_Resource):
 
         def fetch(next_cursor: str) -> SyncCursorPage[Snapshot]:
             return self.list(
-                sandbox_id=sandbox_id,
+                machine_id=machine_id,
                 limit=limit,
                 cursor=next_cursor,
                 timeout=timeout,
@@ -3419,7 +5724,7 @@ class Snapshots(_Resource):
                 extra_headers=extra_headers,
             )
 
-        call = ops.snapshots_list(sandbox_id=sandbox_id, limit=limit, cursor=cursor, timeout=timeout)
+        call = ops.snapshots_list(machine_id=machine_id, limit=limit, cursor=cursor, timeout=timeout)
         return _page(
             self._client._run(call, max_retries=max_retries, extra_headers=extra_headers), fetch, _unchanged
         )
@@ -3461,7 +5766,7 @@ class Snapshots(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Snapshot | None:
-        """Delete a snapshot and its copy at the provider. Sandboxes started
+        """Delete a snapshot and its copy at the provider. Machines started
         from it keep running.
 
         Args:
@@ -3546,12 +5851,12 @@ class Snapshots(_Resource):
 
 
 class Volumes(_Resource):
-    """Volumes: named storage that outlives a sandbox: ``client.volumes``.
+    """Volumes: named storage that outlives a machine: ``client.volumes``.
 
-    Mount one with ``sandboxes.create(volumes=[{"id": ..., "path": "/data"}])``.
+    Mount one with ``machines.create(volumes=[{"id": ..., "path": "/data"}])``.
     The first create that mounts a volume binds it to one provider and
     provider key, and every later create that mounts it runs there. A
-    snapshot of a sandbox does not include its volumes.
+    snapshot of a machine does not include its volumes.
     """
 
     def create(
@@ -3564,7 +5869,7 @@ class Volumes(_Resource):
         extra_headers: Mapping[str, str] | None = None,
     ) -> Volume:
         """Create a volume. It calls no provider: the volume is ``unbound``
-        until a sandbox create mounts it.
+        until a machine create mounts it.
 
         Args:
             name: 1 to 64 characters, unique in the project among volumes that
@@ -3676,8 +5981,8 @@ class Volumes(_Resource):
             when it is ``deleted``.
 
         Raises:
-            ConflictError: a sandbox that has not ended mounts it, including one
-                that is ``creating`` or ``paused``. Delete the sandbox first.
+            ConflictError: a machine that has not ended mounts it, including one
+                that is ``creating`` or ``paused``. Delete the machine first.
         """
         return self._client._run(
             ops.volumes_delete(volume_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
@@ -3685,7 +5990,7 @@ class Volumes(_Resource):
 
 
 class Providers(_Resource):
-    """The sandbox providers, what each can run, and whether your project has a
+    """The machine providers, what each can run, and whether your project has a
     usable key for it: ``client.providers``."""
 
     def list(
@@ -3695,7 +6000,7 @@ class Providers(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> ProviderList:
-        """List the sandbox providers.
+        """List the machine providers.
 
         Args:
             timeout: Seconds for this call, in place of the client's ``timeout``.
@@ -3721,7 +6026,7 @@ class Providers(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> Provider:
-        """Read one sandbox provider.
+        """Read one machine provider.
 
         Args:
             provider: The provider, such as ``daytona``.
@@ -3745,7 +6050,7 @@ class Providers(_Resource):
 class AgentCredentials(_Resource):
     """Agent sign-ins of the project: ``client.agent_credentials``.
 
-    A stored sign-in lets ``sandboxes.create(agent=...)`` start a sandbox with
+    A stored sign-in lets ``machines.create(agent=...)`` start a machine with
     the agent signed in: ``codex`` (the ``~/.codex/auth.json`` that
     ``codex login`` writes) or ``claude-code`` (a token from
     ``claude setup-token``). Meadow encrypts the credential and never returns
@@ -3840,7 +6145,7 @@ class AgentCredentials(_Resource):
 
 
 class Images(_Resource):
-    """Images to start sandboxes from: built from a Dockerfile, or registered
+    """Images to start machines from: built from a Dockerfile, or registered
     from images you already have at a provider: ``client.images``."""
 
     def create(
@@ -3888,7 +6193,7 @@ class Images(_Resource):
 
         Returns:
             The image, with one entry in ``builds`` per provider. Pass its ``id``
-            to ``sandboxes.create(image_id=...)``.
+            to ``machines.create(image_id=...)``.
         """
         body = {
             "dockerfile": dockerfile,
@@ -3936,7 +6241,7 @@ class Images(_Resource):
 
         Returns:
             The image, with each build ``ready`` and ``registered`` true. Pass its
-            ``id`` to ``sandboxes.create(image_id=...)``.
+            ``id`` to ``machines.create(image_id=...)``.
         """
         body = {"builds": [dict(build) for build in builds], "name": name}
         call = ops.images_create(
@@ -4065,18 +6370,18 @@ class Images(_Resource):
 
 
 class Projects(_Resource):
-    """Projects, the unit that keys, sandboxes and images belong to: ``client.projects``."""
+    """Projects, the unit that keys, machines and images belong to: ``client.projects``."""
 
     def create(
         self,
         *,
         name: str,
         webhook_url: str | None = None,
-        max_sandboxes: int | None = None,
+        max_machines: int | None = None,
         routing: Mapping[str, Any] | None = None,
         default_output_cap: int | None = None,
         max_egress_gb: float | None = None,
-        max_always_on_sandboxes: int | None = None,
+        max_always_on_machines: int | None = None,
         idempotency_key: str | None = None,
         extra_body: Mapping[str, Any] | None = None,
         timeout: Timeout = NOT_GIVEN,
@@ -4090,9 +6395,9 @@ class Projects(_Resource):
 
         Args:
             name: A name for people. It need not be unique.
-            webhook_url: Where to send the events of sandboxes that set no
+            webhook_url: Where to send the events of machines that set no
                 ``webhook_url`` of their own. It must be https.
-            max_sandboxes: The most sandboxes of this project alive at once.
+            max_machines: The most machines of this project alive at once.
             routing: Defaults for every request made with this project's keys,
                 such as ``{"models": {"sort": "price", "max_price": {"prompt": 1,
                 "completion": 4}}}``. ``models`` takes the fields of a model
@@ -4100,13 +6405,13 @@ class Projects(_Resource):
                 ``allow_fallbacks``, ``sort``, ``max_price`` in US dollars per
                 million tokens) and ``per_model`` overrides. An entry of
                 ``order``, ``only`` or ``ignore`` is a provider (``anthropic``) or
-                one of its keys (``anthropic:batch``). ``sandboxes`` and ``lock``
-                are the sandbox defaults and the lock.
+                one of its keys (``anthropic:batch``). ``machines`` and ``lock``
+                are the machine defaults and the lock.
             default_output_cap: The output token limit Meadow sends with a
                 model call that sets none, for every key of the project. A
                 key's own ``default_output_cap`` wins.
-            max_egress_gb: The most GB a sandbox of the project may send out.
-            max_always_on_sandboxes: The most always-on sandboxes at once (0,
+            max_egress_gb: The most GB a machine of the project may send out.
+            max_always_on_machines: The most always-on machines at once (0,
                 the API's default, allows none).
             idempotency_key: The ``Idempotency-Key`` to send. Left out, the client
                 makes one. With a session token none is made.
@@ -4123,11 +6428,11 @@ class Projects(_Resource):
         body = _not_none(
             name=name,
             webhook_url=webhook_url,
-            max_sandboxes=max_sandboxes,
+            max_machines=max_machines,
             routing=_dict(routing),
             default_output_cap=default_output_cap,
             max_egress_gb=max_egress_gb,
-            max_always_on_sandboxes=max_always_on_sandboxes,
+            max_always_on_machines=max_always_on_machines,
         )
         call = ops.projects_create(
             body={**body, **(extra_body or {})}, idempotency_key=idempotency_key, timeout=timeout
@@ -4195,11 +6500,11 @@ class Projects(_Resource):
         *,
         name: str | None = None,
         webhook_url: str | None | NotGiven = NOT_GIVEN,
-        max_sandboxes: int | None | NotGiven = NOT_GIVEN,
+        max_machines: int | None | NotGiven = NOT_GIVEN,
         routing: Mapping[str, Any] | None = None,
         default_output_cap: int | None | NotGiven = NOT_GIVEN,
         max_egress_gb: float | None | NotGiven = NOT_GIVEN,
-        max_always_on_sandboxes: int | None = None,
+        max_always_on_machines: int | None = None,
         rotate_webhook_secret: bool | None = None,
         restricted: bool | None = None,
         extra_body: Mapping[str, Any] | None = None,
@@ -4216,11 +6521,11 @@ class Projects(_Resource):
             project_id: The project id.
             name: The new name. None sends nothing.
             webhook_url: The new webhook URL. None sends null, which removes it.
-            max_sandboxes: The new cap. None sends null, which removes it.
+            max_machines: The new cap. None sends null, which removes it.
             default_output_cap: The new default output token limit. None sends
                 null, which removes it.
             max_egress_gb: The new egress cap in GB. None sends null, which removes it.
-            max_always_on_sandboxes: The new cap on always-on sandboxes. None
+            max_always_on_machines: The new cap on always-on machines. None
                 sends nothing.
             routing: The new routing, which replaces the old one as a whole.
                 It takes the fields of ``create``'s ``routing``.
@@ -4245,11 +6550,11 @@ class Projects(_Resource):
                 routing=_dict(routing),
                 rotate_webhook_secret=rotate_webhook_secret,
                 restricted=restricted,
-                max_always_on_sandboxes=max_always_on_sandboxes,
+                max_always_on_machines=max_always_on_machines,
             ),
             **_passed(
                 webhook_url=webhook_url,
-                max_sandboxes=max_sandboxes,
+                max_machines=max_machines,
                 default_output_cap=default_output_cap,
                 max_egress_gb=max_egress_gb,
             ),
@@ -4280,7 +6585,7 @@ class Projects(_Resource):
                 name, and cannot set ``Authorization``.
 
         Raises:
-            ConflictError: the project still has live sandboxes or images. The
+            ConflictError: the project still has live machines or images. The
                 message says what; nothing was removed.
         """
         self._client._run(
@@ -4385,13 +6690,15 @@ class Keys(_Resource):
         scopes: Sequence[str] | None = None,
         allowed_models: Sequence[str] | None = None,
         allowed_providers: Sequence[str] | None = None,
-        allowed_sandbox_providers: Sequence[str] | None = None,
+        allowed_machine_providers: Sequence[str] | None = None,
         expires_at: str | datetime.datetime | None = None,
         max_requests: int | None = None,
         max_tokens: int | None = None,
         limit: float | None = None,
+        model_limit: float | None = None,
+        machine_limit: float | None = None,
         limit_action: str | None = None,
-        max_sandboxes: int | None = None,
+        max_machines: int | None = None,
         limit_reset: str | None = None,
         default_output_cap: int | None = None,
         max_egress_gb: float | None = None,
@@ -4410,26 +6717,32 @@ class Keys(_Resource):
         Args:
             project_id: The project the key belongs to.
             name: A label for people.
-            scopes: Any of ``models``, ``sandboxes`` and ``admin``. Left out, the
-                key gets the minting key's ``models`` and ``sandboxes`` scopes.
+            scopes: Any of ``models``, ``machines`` and ``admin``. Left out, the
+                key gets the minting key's ``models`` and ``machines`` scopes.
             allowed_models: The model ids the key may call. Left out, any.
             allowed_providers: The model providers its calls may go to. Left out, any.
-            allowed_sandbox_providers: The sandbox providers it may use. Left out, any.
+            allowed_machine_providers: The machine providers it may use. Left out, any.
             expires_at: When the key stops working, as a datetime or an ISO 8601
                 string. Left out, never.
             max_requests: The most model requests per period.
             max_tokens: The most model tokens, input plus output, per period.
-            limit: The most US dollars the key may spend per period.
-            limit_action: What happens to running sandboxes when ``limit`` is
-                spent. ``stop_sandboxes`` deletes them; left out, they keep running.
-            max_sandboxes: The most sandboxes alive at once, counting those of
+            limit: The most US dollars the key may spend per period, on model
+                calls and machines together.
+            model_limit: The most US dollars the key may spend on model calls per
+                period, on top of ``limit``. Machines never count against it.
+            machine_limit: The most US dollars the key may spend on machines per
+                period, on top of ``limit``. Model calls never count against it.
+            limit_action: What happens to running machines when ``limit`` is
+                spent. ``stop_machines`` deletes them; left out, they keep running.
+                It never acts on ``model_limit`` or ``machine_limit``.
+            max_machines: The most machines alive at once, counting those of
                 every key minted from this one.
             limit_reset: ``daily``, ``weekly`` or ``monthly``: when the counters go
                 back to zero. Left out, the period is the key's whole life.
             default_output_cap: The output token limit Meadow sends with a
                 model call that sets none. It wins over the project's. On a key
                 with a dollar ``limit`` it can also lower what a call holds.
-            max_egress_gb: The most GB a sandbox of this key may send out.
+            max_egress_gb: The most GB a machine of this key may send out.
                 Meadow enforces it once the account's ``sandbox-egress-cap``
                 feature is on.
             idempotency_key: The ``Idempotency-Key`` to send. Left out, the client
@@ -4446,7 +6759,7 @@ class Keys(_Resource):
 
         Example::
 
-            key = client.keys.create(project_id=project_id, name="ci", scopes=["sandboxes"])
+            key = client.keys.create(project_id=project_id, name="ci", scopes=["machines"])
             print(key.secret)
         """
         body = _not_none(
@@ -4455,13 +6768,15 @@ class Keys(_Resource):
             scopes=_list(scopes),
             allowed_models=_list(allowed_models),
             allowed_providers=_list(allowed_providers),
-            allowed_sandbox_providers=_list(allowed_sandbox_providers),
+            allowed_machine_providers=_list(allowed_machine_providers),
             expires_at=_iso_time(expires_at),
             max_requests=max_requests,
             max_tokens=max_tokens,
             limit=limit,
+            model_limit=model_limit,
+            machine_limit=machine_limit,
             limit_action=limit_action,
-            max_sandboxes=max_sandboxes,
+            max_machines=max_machines,
             limit_reset=limit_reset,
             default_output_cap=default_output_cap,
             max_egress_gb=max_egress_gb,
@@ -4580,14 +6895,16 @@ class Keys(_Resource):
         max_requests: int | None | NotGiven = NOT_GIVEN,
         max_tokens: int | None | NotGiven = NOT_GIVEN,
         limit: float | None | NotGiven = NOT_GIVEN,
+        model_limit: float | None | NotGiven = NOT_GIVEN,
+        machine_limit: float | None | NotGiven = NOT_GIVEN,
         limit_action: str | None | NotGiven = NOT_GIVEN,
-        max_sandboxes: int | None | NotGiven = NOT_GIVEN,
+        max_machines: int | None | NotGiven = NOT_GIVEN,
         limit_reset: str | None | NotGiven = NOT_GIVEN,
         default_output_cap: int | None | NotGiven = NOT_GIVEN,
         max_egress_gb: float | None | NotGiven = NOT_GIVEN,
         allowed_models: Sequence[str] | None | NotGiven = NOT_GIVEN,
         allowed_providers: Sequence[str] | None | NotGiven = NOT_GIVEN,
-        allowed_sandbox_providers: Sequence[str] | None | NotGiven = NOT_GIVEN,
+        allowed_machine_providers: Sequence[str] | None | NotGiven = NOT_GIVEN,
         extra_body: Mapping[str, Any] | None = None,
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
@@ -4608,15 +6925,19 @@ class Keys(_Resource):
             max_requests: The new request limit.
             max_tokens: The new token limit.
             limit: The new dollar limit.
-            limit_action: What happens to running sandboxes when ``limit`` is spent.
-            max_sandboxes: The new cap on sandboxes alive at once.
+            model_limit: The new dollar cap on model calls. None sends null,
+                which removes it. It cannot be higher than ``limit``.
+            machine_limit: The new dollar cap on machines. None sends null,
+                which removes it. It cannot be higher than ``limit``.
+            limit_action: What happens to running machines when ``limit`` is spent.
+            max_machines: The new cap on machines alive at once.
             limit_reset: When the counters reset.
             default_output_cap: The new default output token limit. None sends
                 null, which removes it.
             max_egress_gb: The new egress cap in GB. None sends null, which removes it.
             allowed_models: The new list of models.
             allowed_providers: The new list of model providers.
-            allowed_sandbox_providers: The new list of sandbox providers.
+            allowed_machine_providers: The new list of machine providers.
             extra_body: Fields to add to the JSON body.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
@@ -4638,14 +6959,16 @@ class Keys(_Resource):
                 max_requests=max_requests,
                 max_tokens=max_tokens,
                 limit=limit,
+                model_limit=model_limit,
+                machine_limit=machine_limit,
                 limit_action=limit_action,
-                max_sandboxes=max_sandboxes,
+                max_machines=max_machines,
                 limit_reset=limit_reset,
                 default_output_cap=default_output_cap,
                 max_egress_gb=max_egress_gb,
                 allowed_models=_list(allowed_models),
                 allowed_providers=_list(allowed_providers),
-                allowed_sandbox_providers=_list(allowed_sandbox_providers),
+                allowed_machine_providers=_list(allowed_machine_providers),
             ),
             **(extra_body or {}),
         }
@@ -4743,7 +7066,7 @@ def _iso_time(value: str | datetime.datetime | None) -> str | None:
 
 
 class ProviderKeys(_Resource):
-    """Your stored keys for model providers and sandbox providers: ``client.provider_keys``.
+    """Your stored keys for model providers and machine providers: ``client.provider_keys``.
 
     Meadow checks a credential with the provider when you store it, and never
     returns it. A provider key belongs to one project. The calls that name a
@@ -4865,7 +7188,7 @@ class ProviderKeys(_Resource):
         """Remove a provider's first key (``position`` 1) in the project in context.
         Its other keys stay and move up; ``delete_key`` removes one by name.
 
-        A ``daytona`` or ``modal`` key that still has sandboxes starting,
+        A ``daytona`` or ``modal`` key that still has machines starting,
         running or stopping on it is not deleted. Switch it off with
         ``update_key(provider, name, disabled=True)`` instead, and delete it once
         they have ended.
@@ -4880,7 +7203,7 @@ class ProviderKeys(_Resource):
 
         Raises:
             NotFoundError: no key is stored for this provider.
-            ConflictError: sandboxes still run on the key (``provider_key_in_use``).
+            ConflictError: machines still run on the key (``provider_key_in_use``).
                 Nothing was deleted.
             MeadowError: ``provider`` is not a known provider.
         """
@@ -5075,7 +7398,7 @@ class ProviderKeys(_Resource):
         up one position, model calls stop using it at once, and project routing
         that names it skips it.
 
-        A ``daytona`` or ``modal`` key that still has sandboxes starting,
+        A ``daytona`` or ``modal`` key that still has machines starting,
         running or stopping on it is not deleted. Switch it off with
         ``update_key(provider, name, disabled=True)`` instead, and delete it once
         they have ended.
@@ -5093,7 +7416,7 @@ class ProviderKeys(_Resource):
 
         Raises:
             NotFoundError: the provider has no key by that name.
-            ConflictError: sandboxes still run on the key (``provider_key_in_use``).
+            ConflictError: machines still run on the key (``provider_key_in_use``).
                 Nothing was deleted.
             MeadowError: ``provider`` is not a known provider, or ``name`` cannot go
                 into a URL. No request is sent.
@@ -5350,7 +7673,7 @@ class Usage(_Resource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> PricingTable:
-        """The list prices Meadow holds, for models and sandboxes. They are list
+        """The list prices Meadow holds, for models and machines. They are list
         prices, not a bill.
 
         It needs no credential, and the client sends none on this call.
@@ -6121,7 +8444,7 @@ class AccessRequests(_Resource):
             name: The name of the person asking.
             company: Their company.
             use_case: What they want to build, 10 to 1000 characters.
-            needs: ``models``, ``sandboxes`` or ``both``.
+            needs: ``models``, ``machines`` or ``both``.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
             max_retries: Retries for this call, in place of the client's ``max_retries``.
@@ -6139,9 +8462,9 @@ class AccessRequests(_Resource):
 
 __all__ = [
     "Meadow",
-    "Sandbox",
+    "Machine",
     "SyncCursorPage",
-    "Sandboxes",
+    "Machines",
     "Images",
     "Projects",
     "Keys",

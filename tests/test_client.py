@@ -26,10 +26,10 @@ def test_reads_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_sends_key_and_user_agent() -> None:
-    recorder = Recorder(reply(200, fixture("sandbox_running.json")))
-    client_for(recorder).sandboxes.get("sbx_0000000000000000000000a1")
+    recorder = Recorder(reply(200, fixture("machine_running.json")))
+    client_for(recorder).machines.get("mch_0000000000000000000000a1")
     request = recorder.requests[0]
-    assert str(request.url) == f"{BASE_URL}/v1/sandboxes/sbx_0000000000000000000000a1"
+    assert str(request.url) == f"{BASE_URL}/v1/machines/mch_0000000000000000000000a1"
     assert request.headers["authorization"] == f"Bearer {API_KEY}"
     python = platform.python_version()
     want = f"meadow-python/{meadow.__version__} (python {python}; {sys.platform} {platform.machine()})"
@@ -37,26 +37,26 @@ def test_sends_key_and_user_agent() -> None:
 
 
 def test_create_sends_the_body_wait_and_an_idempotency_key() -> None:
-    recorder = Recorder(reply(202, fixture("sandbox_running.json")))
-    sandbox = client_for(recorder).sandboxes.create(image="python:3.12-slim", timeout_seconds=600, wait=True)
+    recorder = Recorder(reply(202, fixture("machine_running.json")))
+    machine = client_for(recorder).machines.create(image="python:3.12-slim", timeout_seconds=600, wait=True)
     request = recorder.requests[0]
     assert json.loads(request.content) == {"image": "python:3.12-slim", "timeout_seconds": 600}
     assert request.url.params["wait"] == "true"
     assert len(request.headers["idempotency-key"]) == 36
-    assert sandbox.id == "sbx_0000000000000000000000a1"
-    assert sandbox.status == "running"
-    assert str(sandbox.provider) == "modal"
+    assert machine.id == "mch_0000000000000000000000a1"
+    assert machine.status == "running"
+    assert str(machine.provider) == "modal"
 
 
 def test_extra_body_reaches_the_server() -> None:
-    recorder = Recorder(reply(202, fixture("sandbox_running.json")))
-    client_for(recorder).sandboxes.create(image="alpine", extra_body={"new_field": 1})
+    recorder = Recorder(reply(202, fixture("machine_running.json")))
+    client_for(recorder).machines.create(image="alpine", extra_body={"new_field": 1})
     assert json.loads(recorder.requests[0].content)["new_field"] == 1
 
 
 def test_exec_sends_argv_and_reads_the_result() -> None:
     recorder = Recorder(reply(200, {"exit_code": 0, "stdout": "42\n", "stderr": "", "timed_out": False}))
-    result = client_for(recorder).sandboxes.exec("sbx_0000000000000000000000a1", ["python", "-c", "print(42)"])
+    result = client_for(recorder).machines.exec("mch_0000000000000000000000a1", ["python", "-c", "print(42)"])
     assert json.loads(recorder.requests[0].content) == {"command": ["python", "-c", "print(42)"]}
     assert "idempotency-key" not in recorder.requests[0].headers
     assert (result.exit_code, result.stdout) == (0, "42\n")
@@ -65,7 +65,7 @@ def test_exec_sends_argv_and_reads_the_result() -> None:
 def test_background_exec_carries_an_idempotency_key() -> None:
     exec_ = {"id": "exe_0000000000000000000000e1", "status": "running", "stdout": "", "stderr": ""}
     recorder = Recorder(reply(202, exec_))
-    started = client_for(recorder).sandboxes.exec_background("sbx_0000000000000000000000a1", "sleep 5")
+    started = client_for(recorder).machines.exec_background("mch_0000000000000000000000a1", "sleep 5")
     assert json.loads(recorder.requests[0].content)["background"] is True
     assert "idempotency-key" in recorder.requests[0].headers
     assert started.id == "exe_0000000000000000000000e1"
@@ -74,8 +74,8 @@ def test_background_exec_carries_an_idempotency_key() -> None:
 def test_files_round_trip() -> None:
     recorder = Recorder(reply(204), reply(200, b"hello\n", {"content-type": "application/octet-stream"}))
     client = client_for(recorder)
-    client.sandboxes.upload_file("sbx_0000000000000000000000a1", "/tmp/a.txt", "hello\n")
-    assert client.sandboxes.download_file("sbx_0000000000000000000000a1", "/tmp/a.txt") == b"hello\n"
+    client.machines.upload_file("mch_0000000000000000000000a1", "/tmp/a.txt", "hello\n")
+    assert client.machines.download_file("mch_0000000000000000000000a1", "/tmp/a.txt") == b"hello\n"
     upload, download = recorder.requests
     assert (upload.method, upload.url.params["path"], upload.content) == ("PUT", "/tmp/a.txt", b"hello\n")
     assert upload.headers["content-type"] == "application/octet-stream"
@@ -95,25 +95,25 @@ def test_build_context_is_sent_as_gzip() -> None:
     assert context.id == "bctx_0000000000000000000000b1"
 
 
-def test_sandbox_context_deletes_on_exit_even_after_an_error() -> None:
-    recorder = Recorder(reply(202, fixture("sandbox_running.json")), reply(204))
+def test_machine_context_deletes_on_exit_even_after_an_error() -> None:
+    recorder = Recorder(reply(202, fixture("machine_running.json")), reply(204))
     client = client_for(recorder)
-    with pytest.raises(RuntimeError), client.sandboxes.create(image="alpine") as sandbox:
-        assert sandbox.id
+    with pytest.raises(RuntimeError), client.machines.create(image="alpine") as machine:
+        assert machine.id
         raise RuntimeError("boom")
     assert recorder.requests[1].method == "DELETE"
 
 
-def test_delete_of_a_gone_sandbox_is_not_an_error() -> None:
-    gone = {"error": {"type": "not_found", "code": "sandbox_not_found", "message": "sandbox not found"}}
+def test_delete_of_a_gone_machine_is_not_an_error() -> None:
+    gone = {"error": {"type": "not_found", "code": "machine_not_found", "message": "machine not found"}}
     recorder = Recorder(reply(404, gone))
-    assert client_for(recorder).sandboxes.delete("sbx_0000000000000000000000a1") is None
+    assert client_for(recorder).machines.delete("mch_0000000000000000000000a1") is None
 
 
-async def test_delete_of_a_gone_sandbox_is_not_an_error_on_the_async_client() -> None:
-    gone = {"error": {"type": "not_found", "code": "sandbox_not_found", "message": "sandbox not found"}}
+async def test_delete_of_a_gone_machine_is_not_an_error_on_the_async_client() -> None:
+    gone = {"error": {"type": "not_found", "code": "machine_not_found", "message": "machine not found"}}
     client = async_client_for(Recorder(reply(404, gone)))
-    assert await client.sandboxes.delete("sbx_0000000000000000000000a1") is None
+    assert await client.machines.delete("mch_0000000000000000000000a1") is None
 
 
 @pytest.mark.parametrize(
@@ -124,22 +124,22 @@ async def test_delete_of_a_gone_sandbox_is_not_an_error_on_the_async_client() ->
         "<html>404</html>",
     ],
 )
-async def test_delete_raises_a_404_that_does_not_say_the_sandbox_is_gone(body: object) -> None:
-    # A wrong base_url path answers 404 too. Only sandbox_not_found means gone.
+async def test_delete_raises_a_404_that_does_not_say_the_machine_is_gone(body: object) -> None:
+    # A wrong base_url path answers 404 too. Only machine_not_found means gone.
     with pytest.raises(meadow.NotFoundError):
-        client_for(Recorder(reply(404, body))).sandboxes.delete("sbx_0000000000000000000000a1")
+        client_for(Recorder(reply(404, body))).machines.delete("mch_0000000000000000000000a1")
     with pytest.raises(meadow.NotFoundError):
-        await async_client_for(Recorder(reply(404, body))).sandboxes.delete("sbx_0000000000000000000000a1")
+        await async_client_for(Recorder(reply(404, body))).machines.delete("mch_0000000000000000000000a1")
 
 
 def test_list_iterates_every_page() -> None:
-    first = {"object": "list", "data": [fixture("sandbox_running.json")], "has_more": True, "next_cursor": "c2"}
-    second_item = {**fixture("sandbox_running.json"), "id": "sbx_0000000000000000000000a2"}
+    first = {"object": "list", "data": [fixture("machine_running.json")], "has_more": True, "next_cursor": "c2"}
+    second_item = {**fixture("machine_running.json"), "id": "mch_0000000000000000000000a2"}
     second = {"object": "list", "data": [second_item], "has_more": False, "next_cursor": None}
     recorder = Recorder(reply(200, first), reply(200, second))
-    page = client_for(recorder).sandboxes.list(status="running", limit=1)
+    page = client_for(recorder).machines.list(status="running", limit=1)
     assert page.has_more and page.next_cursor == "c2"
-    assert [s.id for s in page] == ["sbx_0000000000000000000000a1", "sbx_0000000000000000000000a2"]
+    assert [s.id for s in page] == ["mch_0000000000000000000000a1", "mch_0000000000000000000000a2"]
     assert recorder.requests[0].url.params["status"] == "running"
     assert recorder.requests[1].url.params["cursor"] == "c2"
 
@@ -149,12 +149,12 @@ def test_a_call_timeout_overrides_the_client_default() -> None:
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen.append(request.extensions["timeout"])
-        return reply(202 if request.method == "POST" else 200, fixture("sandbox_running.json"))
+        return reply(202 if request.method == "POST" else 200, fixture("machine_running.json"))
 
     client = client_for(Recorder(handler, handler, handler), timeout=5.0)
-    client.sandboxes.get("sbx_0000000000000000000000a1")
-    client.sandboxes.get("sbx_0000000000000000000000a1", timeout=1.5)
-    client.sandboxes.create(image="alpine", wait=True)
+    client.machines.get("mch_0000000000000000000000a1")
+    client.machines.get("mch_0000000000000000000000a1", timeout=1.5)
+    client.machines.create(image="alpine", wait=True)
     assert seen[0]["read"] == pytest.approx(5.0, abs=0.1)
     assert seen[1]["read"] == pytest.approx(1.5, abs=0.1)
     assert seen[2]["read"] == pytest.approx(330.0, abs=0.1)

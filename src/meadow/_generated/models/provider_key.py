@@ -11,7 +11,10 @@ from ..models.provider_slug import ProviderSlug
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
-    from ..models.sandbox_provider_health import SandboxProviderHealth
+    from ..models.machine_provider_health import MachineProviderHealth
+    from ..models.provider_bucket_grant import ProviderBucketGrant
+    from ..models.provider_key_zdr import ProviderKeyZDR
+    from ..models.workload_identity_grants import WorkloadIdentityGrants
 
 
 T = TypeVar("T", bound="ProviderKey")
@@ -19,16 +22,19 @@ T = TypeVar("T", bound="ProviderKey")
 
 @_attrs_define
 class ProviderKey:
-    """A stored vendor credential, without its secret. A key belongs to one project. A
+    """A stored provider credential, without its secret. A key belongs to one project. A
     project holds up to 10 keys of each provider, each with a fixed `id` and a
     `name`. A project's keys of one provider are tried in `position` order on a model
     call.
 
         Attributes:
-            provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share one list.
+            provider (ProviderSlug): The name of a provider. Model providers and machine providers share one list.
                 Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-                `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`, `e2b`, `blaxel`,
-                `vercel`, `instabox`, `boat`, `primeintellect`.
+                `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`, `luma`, `runanywhere`,
+                `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`,
+                `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`,
+                `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`,
+                `agent37`, `kernel`, `offstage`, `starsling`.
             created_at (datetime.datetime): When a credential for this provider was first stored. Replacing it does not
                 change this.
             id (str | Unset): The key's fixed id. A rename does not change it. Project routing stores it.
@@ -42,25 +48,48 @@ class ProviderKey:
             allowed_models (list[str] | None | Unset): The models the key may serve, written as in a Meadow key's
                 `allowed_models`. Null means every model.
             last4 (str | Unset): The last four characters of the stored key (for `modal`, of the token id).
-            project_id (None | str | Unset): The project the key belongs to. Only that project's calls and sandboxes use it.
+            project_id (None | str | Unset): The project the key belongs to. Only that project's calls and machines use it.
                 Null for a key whose project was deleted, which nothing uses.
             project_ids (list[str] | None | Unset): The older form of `project_id`, kept for one release: the key's project
                 as a list of one. An empty list is a key whose project was deleted. Keys that served several projects before
                 2026-12-01 were split into one key per project, with the same credential.
-            verified_at (datetime.datetime | None | Unset): When Meadow last checked the credential against the vendor.
-            sandbox_health (SandboxProviderHealth | Unset): What Meadow remembers about recent sandbox creates on this
+            verified_at (datetime.datetime | None | Unset): When Meadow last checked the credential against the provider.
+            machine_health (MachineProviderHealth | Unset): What Meadow remembers about recent machine creates on this
                 provider with this
-                account's key. Present for sandbox providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`,
-                `primeintellect`) only. It is a circuit breaker.
+                account's key. Present for machine providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`,
+                `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`,
+                `offstage`, `starsling`) only. It is a circuit breaker.
                 `closed`: the provider is tried in its usual place. `open`: it failed lately, so a
                 create with another provider in its route tries the other one first, until
                 `retry_at`. `half_open`: one create is trying it again, and that create's result
                 closes it or opens it again. A provider opens after 3 failed creates in a row
-                within 10 minutes (timeout or vendor error), for 60 seconds, or after one quota,
+                within 10 minutes (timeout or provider error), for 60 seconds, or after one quota,
                 capacity or rate limit answer, for 30 seconds. A rejected key (401 or 403) does
                 not count. An order the caller or the project set moves an open provider only
                 on a hard signal: a quota or capacity answer, or the 3 failures in a row. A
                 route with one provider is never reordered. Storing the key again clears it.
+            zdr (ProviderKeyZDR | Unset): The key's standing under zero data retention (ZDR). Present on model provider
+                keys while the feature flag `zero-data-retention` is on.
+            allowed_provider_secrets (list[str] | Unset): The names of secrets in this key's provider account that a machine
+                create on
+                this key may name with `provider.options.modal.secrets`,
+                `provider.options.daytona.secrets`, `provider.options.e2b.secrets` or
+                `provider.options.offstage.secrets`. Empty, the default, allows none. Present
+                on every key, empty unless set. Only a Modal, Daytona, E2B or Offstage key can
+                hold names. Set it
+                with `PATCH` (`owner` and `admin`). Replacing the key's credential empties it,
+                since a new credential may reach another provider account. Meadow never
+                creates, edits, lists or reads the secrets. Setting it is off for a new
+                account: while it is off, a `PATCH` that sends it returns 403
+                `feature_disabled`.
+            allowed_provider_buckets (list[ProviderBucketGrant] | Unset): The buckets in this key's provider account that a
+                machine create on this key may
+                mount with `bucket_mounts`. Empty, the default, allows none. Present on every
+                key, empty unless set. Only a Modal key can hold buckets. Set it with `PATCH`
+                (`owner` and `admin`). Replacing the key's credential empties it. Setting it
+                is off for a new account: while it is off, a `PATCH` that sends it returns
+                403 `feature_disabled`.
+            allowed_workload_identities (WorkloadIdentityGrants | Unset):
     """
 
     provider: ProviderSlug
@@ -74,7 +103,11 @@ class ProviderKey:
     project_id: None | str | Unset = UNSET
     project_ids: list[str] | None | Unset = UNSET
     verified_at: datetime.datetime | None | Unset = UNSET
-    sandbox_health: SandboxProviderHealth | Unset = UNSET
+    machine_health: MachineProviderHealth | Unset = UNSET
+    zdr: ProviderKeyZDR | Unset = UNSET
+    allowed_provider_secrets: list[str] | Unset = UNSET
+    allowed_provider_buckets: list[ProviderBucketGrant] | Unset = UNSET
+    allowed_workload_identities: WorkloadIdentityGrants | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -125,9 +158,28 @@ class ProviderKey:
         else:
             verified_at = self.verified_at
 
-        sandbox_health: dict[str, Any] | Unset = UNSET
-        if not isinstance(self.sandbox_health, Unset):
-            sandbox_health = self.sandbox_health.to_dict()
+        machine_health: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.machine_health, Unset):
+            machine_health = self.machine_health.to_dict()
+
+        zdr: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.zdr, Unset):
+            zdr = self.zdr.to_dict()
+
+        allowed_provider_secrets: list[str] | Unset = UNSET
+        if not isinstance(self.allowed_provider_secrets, Unset):
+            allowed_provider_secrets = self.allowed_provider_secrets
+
+        allowed_provider_buckets: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.allowed_provider_buckets, Unset):
+            allowed_provider_buckets = []
+            for allowed_provider_buckets_item_data in self.allowed_provider_buckets:
+                allowed_provider_buckets_item = allowed_provider_buckets_item_data.to_dict()
+                allowed_provider_buckets.append(allowed_provider_buckets_item)
+
+        allowed_workload_identities: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.allowed_workload_identities, Unset):
+            allowed_workload_identities = self.allowed_workload_identities.to_dict()
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -155,14 +207,25 @@ class ProviderKey:
             field_dict["project_ids"] = project_ids
         if verified_at is not UNSET:
             field_dict["verified_at"] = verified_at
-        if sandbox_health is not UNSET:
-            field_dict["sandbox_health"] = sandbox_health
+        if machine_health is not UNSET:
+            field_dict["machine_health"] = machine_health
+        if zdr is not UNSET:
+            field_dict["zdr"] = zdr
+        if allowed_provider_secrets is not UNSET:
+            field_dict["allowed_provider_secrets"] = allowed_provider_secrets
+        if allowed_provider_buckets is not UNSET:
+            field_dict["allowed_provider_buckets"] = allowed_provider_buckets
+        if allowed_workload_identities is not UNSET:
+            field_dict["allowed_workload_identities"] = allowed_workload_identities
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
-        from ..models.sandbox_provider_health import SandboxProviderHealth  # noqa: PLC0415
+        from ..models.machine_provider_health import MachineProviderHealth  # noqa: PLC0415
+        from ..models.provider_bucket_grant import ProviderBucketGrant  # noqa: PLC0415
+        from ..models.provider_key_zdr import ProviderKeyZDR  # noqa: PLC0415
+        from ..models.workload_identity_grants import WorkloadIdentityGrants  # noqa: PLC0415
 
         d = dict(src_dict)
         provider = ProviderSlug(d.pop("provider"))
@@ -239,12 +302,37 @@ class ProviderKey:
 
         verified_at = _parse_verified_at(d.pop("verified_at", UNSET))
 
-        _sandbox_health = d.pop("sandbox_health", UNSET)
-        sandbox_health: SandboxProviderHealth | Unset
-        if isinstance(_sandbox_health, Unset):
-            sandbox_health = UNSET
+        _machine_health = d.pop("machine_health", UNSET)
+        machine_health: MachineProviderHealth | Unset
+        if isinstance(_machine_health, Unset):
+            machine_health = UNSET
         else:
-            sandbox_health = SandboxProviderHealth.from_dict(_sandbox_health)
+            machine_health = MachineProviderHealth.from_dict(_machine_health)
+
+        _zdr = d.pop("zdr", UNSET)
+        zdr: ProviderKeyZDR | Unset
+        if isinstance(_zdr, Unset):
+            zdr = UNSET
+        else:
+            zdr = ProviderKeyZDR.from_dict(_zdr)
+
+        allowed_provider_secrets = cast(list[str], d.pop("allowed_provider_secrets", UNSET))
+
+        _allowed_provider_buckets = d.pop("allowed_provider_buckets", UNSET)
+        allowed_provider_buckets: list[ProviderBucketGrant] | Unset = UNSET
+        if _allowed_provider_buckets is not UNSET:
+            allowed_provider_buckets = []
+            for allowed_provider_buckets_item_data in _allowed_provider_buckets:
+                allowed_provider_buckets_item = ProviderBucketGrant.from_dict(allowed_provider_buckets_item_data)
+
+                allowed_provider_buckets.append(allowed_provider_buckets_item)
+
+        _allowed_workload_identities = d.pop("allowed_workload_identities", UNSET)
+        allowed_workload_identities: WorkloadIdentityGrants | Unset
+        if isinstance(_allowed_workload_identities, Unset):
+            allowed_workload_identities = UNSET
+        else:
+            allowed_workload_identities = WorkloadIdentityGrants.from_dict(_allowed_workload_identities)
 
         provider_key = cls(
             provider=provider,
@@ -258,7 +346,11 @@ class ProviderKey:
             project_id=project_id,
             project_ids=project_ids,
             verified_at=verified_at,
-            sandbox_health=sandbox_health,
+            machine_health=machine_health,
+            zdr=zdr,
+            allowed_provider_secrets=allowed_provider_secrets,
+            allowed_provider_buckets=allowed_provider_buckets,
+            allowed_workload_identities=allowed_workload_identities,
         )
 
         provider_key.additional_properties = d

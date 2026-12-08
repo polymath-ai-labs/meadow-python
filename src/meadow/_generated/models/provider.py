@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.provider_access import ProviderAccess
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
@@ -18,26 +19,31 @@ T = TypeVar("T", bound="Provider")
 
 @_attrs_define
 class Provider:
-    """One sandbox provider, with each way it can run a sandbox.
+    """One machine provider, with each way it can run a machine.
 
     Attributes:
-        id (str): The provider, `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect`.
-        access (str): - `direct`: the key's project stores a usable key for this provider, and
+        id (str): The provider, `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`,
+            `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage` or
+            `starsling`.
+        access (ProviderAccess): - `direct`: the key's project stores a usable key for this provider, and
               the provider bills that account.
             - `unavailable`: the project stores no usable key for it.
-        configurations (list[ProviderConfiguration]): The ways this provider can run a sandbox. Each has its own
+            - `not_allowed`: the provider is outside the `allowed_machine_providers` of
+              the calling key or of a key above it, so a create by this key never uses
+              it. It does not say whether the project stores a key for it.
+        configurations (list[ProviderConfiguration]): The ways this provider can run a machine. Each has its own
             isolation, GPU types
             and capabilities. A create uses the first configuration that has every
             capability it asks for and meets its `os` and `isolation`. The caller does not
-            pick one by name.
-        egress (ProviderEgressPrice | Unset): What the provider lists for data a sandbox sends out, as Meadow prices it
+            pick one by name. Empty when `access` is `not_allowed`.
+        egress (ProviderEgressPrice | Unset): What the provider lists for data a machine sends out, as Meadow prices it
             for
             `egress_cost`. Meadow takes no free allowance off, because it cannot see the
             account's other traffic.
     """
 
     id: str
-    access: str
+    access: ProviderAccess
     configurations: list[ProviderConfiguration]
     egress: ProviderEgressPrice | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -46,7 +52,7 @@ class Provider:
     def to_dict(self) -> dict[str, Any]:
         id = self.id
 
-        access = self.access
+        access = self.access.value
 
         configurations = []
         for configurations_item_data in self.configurations:
@@ -79,7 +85,7 @@ class Provider:
         d = dict(src_dict)
         id = d.pop("id")
 
-        access = d.pop("access")
+        access = ProviderAccess(d.pop("access"))
 
         configurations = []
         _configurations = d.pop("configurations")

@@ -8,6 +8,7 @@ source is read here (``read_source``).
 
 from __future__ import annotations
 
+import datetime
 import io
 import math
 import re
@@ -37,8 +38,72 @@ from ._generated.api.budgets import (
     put_account_budget,
     put_project_budget,
 )
+from ._generated.api.egress_secrets import delete_egress_secret, list_egress_secrets, put_egress_secret
 from ._generated.api.images import create_image, delete_image, get_image, list_images
 from ._generated.api.keys import create_key, get_current_key, get_key, list_keys, revoke_key, rotate_key, update_key
+from ._generated.api.machines import (
+    attach_machine_agent_sign_in,
+    bulk_read_files,
+    bulk_write_files,
+    chmod_file,
+    copy_file,
+    create_machine,
+    create_machine_network,
+    create_snapshot,
+    create_ssh_access,
+    create_symlink,
+    create_volume,
+    delete_file,
+    delete_machine,
+    delete_machine_network,
+    delete_snapshot,
+    delete_volume,
+    download_file,
+    exec_in_machine,
+    find_in_files,
+    fork_machine,
+    get_desktop_screen,
+    get_desktop_stream,
+    get_exec,
+    get_machine,
+    get_machine_logs,
+    get_machine_metrics,
+    get_machine_network,
+    get_port,
+    get_provider,
+    get_snapshot,
+    get_volume,
+    kill_exec,
+    list_files,
+    list_machine_networks,
+    list_machines,
+    list_providers,
+    list_snapshots,
+    list_volumes,
+    make_directory,
+    move_file,
+    pause_machine,
+    publish_port,
+    recover_machine,
+    reload_machine_volumes,
+    replace_in_files,
+    resume_machine,
+    revoke_file_links,
+    revoke_ssh_access,
+    route_machine,
+    run_desktop_actions,
+    run_machine_code,
+    search_file_contents,
+    search_files,
+    send_desktop_input,
+    set_file_permissions,
+    sign_file_link,
+    stat_file,
+    unpublish_port,
+    update_machine,
+    upload_file,
+    write_exec_stdin,
+)
 from ._generated.api.people import (
     accept_invite,
     create_access_request,
@@ -76,37 +141,6 @@ from ._generated.api.provider_keys import (
     verify_named_provider_key,
     verify_provider_key,
 )
-from ._generated.api.sandboxes import (
-    create_sandbox,
-    create_snapshot,
-    create_ssh_access,
-    create_volume,
-    delete_sandbox,
-    delete_snapshot,
-    delete_volume,
-    download_file,
-    exec_in_sandbox,
-    get_desktop_screen,
-    get_desktop_stream,
-    get_exec,
-    get_port,
-    get_provider,
-    get_sandbox,
-    get_snapshot,
-    get_volume,
-    kill_exec,
-    list_providers,
-    list_sandboxes,
-    list_snapshots,
-    list_volumes,
-    pause_sandbox,
-    resume_sandbox,
-    route_sandbox,
-    send_desktop_input,
-    update_sandbox,
-    upload_file,
-    write_exec_stdin,
-)
 from ._generated.api.usage import get_generation, get_pricing, get_retention, get_usage, list_usage_requests
 from ._generated.models import (
     AccessRequestCreate,
@@ -115,19 +149,48 @@ from ._generated.models import (
     AgentCredential,
     AgentCredentialList,
     AgentCredentialPut,
+    AttachMachineAgentSignInRequest,
     AuditLogList,
     Budget,
     BudgetWrite,
     BuildContext,
+    CodeRunRequest,
+    CodeRunResult,
     CreatedKey,
+    DesktopActionsRequest,
+    DesktopActionsResult,
     DesktopInput,
     DesktopStream,
     DownloadFileArchive,
+    EgressSecret,
+    EgressSecretList,
+    EgressSecretPut,
     Exec,
     ExecRequest,
     ExecResult,
+    FileBulkReadRequest,
+    FileBulkReadResponse,
+    FileBulkWriteRequest,
+    FileBulkWriteResponse,
+    FileContentSearchResult,
+    FileCopyRequest,
+    FileEntry,
+    FileFindRequest,
+    FileFindResult,
+    FileLink,
+    FileLinkRequest,
+    FileLinkRevocation,
+    FileList,
+    FilePermissionsRequest,
+    FileReplaceRequest,
+    FileReplaceResult,
+    FileSearchRequest,
+    FileSearchResult,
+    FileSymlinkRequest,
     Generation,
     GenerationResponse,
+    GetMachineLogsDirection,
+    GetMachineLogsStream,
     GetUsageBucket,
     GetUsageGroupBy,
     Image,
@@ -143,6 +206,20 @@ from ._generated.models import (
     KeyRotate,
     KeyUpdate,
     ListUsageRequestsStatus,
+    Machine,
+    MachineBatch,
+    MachineCreate,
+    MachineFork,
+    MachineForkCreate,
+    MachineList,
+    MachineLogPage,
+    MachineMetrics,
+    MachineNetwork,
+    MachineNetworkCreate,
+    MachineNetworkList,
+    MachineRoute,
+    MachineStatus,
+    MachineUpdate,
     Me,
     Member,
     MemberList,
@@ -152,6 +229,7 @@ from ._generated.models import (
     ModalEnvironmentsRequest,
     NamedProviderKeyWrite,
     PortAccess,
+    PortPublishRequest,
     PricingTable,
     Project,
     ProjectCreate,
@@ -170,13 +248,6 @@ from ._generated.models import (
     ProviderSlug,
     Retention,
     RotatedKey,
-    Sandbox,
-    SandboxBatch,
-    SandboxCreate,
-    SandboxList,
-    SandboxRoute,
-    SandboxStatus,
-    SandboxUpdate,
     Snapshot,
     SnapshotCreate,
     SnapshotList,
@@ -202,12 +273,14 @@ DEFAULT_TIMEOUT = 60.0
 WAIT_MARGIN = 30.0
 # Seconds an upload, a download or a build context upload may take by default.
 FILE_TRANSFER_TIMEOUT = 600.0
-# The server's defaults for how long it holds a call: a sandbox create, an
+# The server's defaults for how long it holds a call: a machine create, an
 # image create and a snapshot with ``wait``, and a command's ``timeout_seconds``.
-SANDBOX_WAIT_SECONDS = 300
+MACHINE_WAIT_SECONDS = 300
 IMAGE_WAIT_SECONDS = 600
 SNAPSHOT_WAIT_SECONDS = 600
 EXEC_TIMEOUT_SECONDS = 600
+# The server's default for how long a code run may take (timeout_seconds).
+CODE_TIMEOUT_SECONDS = 60
 # The longest the server holds a read of a background command (wait_seconds).
 EXEC_WAIT_SECONDS = 60
 # A sent value at least this long is redacted from the error text of its answer.
@@ -260,7 +333,7 @@ class Call(Generic[T]):
     """
 
     method: str
-    # The path below the base URL, such as ``/v1/sandboxes``. Checked by ``check_path``.
+    # The path below the base URL, such as ``/v1/machines``. Checked by ``check_path``.
     path: str
     # Turns a bounded success answer into the result.
     parse: Callable[[httpx.Response], T]
@@ -626,10 +699,10 @@ def command_body(command: str | Sequence[str]) -> str | list[str]:
     return list(command)
 
 
-# Sandboxes
+# Machines
 
 
-def sandboxes_create(
+def machines_create(
     *,
     body: Mapping[str, Any],
     wait: bool,
@@ -637,9 +710,9 @@ def sandboxes_create(
     idempotency_key: str | None,
     timeout: Timeout,
     extra_body: Mapping[str, Any] | None,
-) -> Call[Sandbox]:
-    return _sandbox_create_call(
-        _parser(create_sandbox, Sandbox),
+) -> Call[Machine]:
+    return _machine_create_call(
+        _parser(create_machine, Machine),
         body=body,
         wait=wait,
         wait_timeout_seconds=wait_timeout_seconds,
@@ -649,7 +722,7 @@ def sandboxes_create(
     )
 
 
-def sandboxes_create_batch(
+def machines_create_batch(
     *,
     body: Mapping[str, Any],
     wait: bool,
@@ -657,18 +730,18 @@ def sandboxes_create_batch(
     idempotency_key: str | None,
     timeout: Timeout,
     extra_body: Mapping[str, Any] | None,
-) -> Call[SandboxBatch]:
+) -> Call[MachineBatch]:
     """A create with ``count``: the answer is a batch. An answer with one
-    sandbox in place of a batch is read as a batch of that one."""
-    inner = _parser(create_sandbox, Sandbox | SandboxBatch)  # type: ignore[arg-type]
+    machine in place of a batch is read as a batch of that one."""
+    inner = _parser(create_machine, Machine | MachineBatch)  # type: ignore[arg-type]
 
-    def parse(response: httpx.Response) -> SandboxBatch:
+    def parse(response: httpx.Response) -> MachineBatch:
         result = inner(response)
-        if isinstance(result, Sandbox):
-            return SandboxBatch.from_dict({"object": "list", "data": [{"index": 0, "sandbox": result.to_dict()}]})
-        return cast(SandboxBatch, result)
+        if isinstance(result, Machine):
+            return MachineBatch.from_dict({"object": "list", "data": [{"index": 0, "machine": result.to_dict()}]})
+        return cast(MachineBatch, result)
 
-    return _sandbox_create_call(
+    return _machine_create_call(
         parse,
         body=body,
         wait=wait,
@@ -679,7 +752,7 @@ def sandboxes_create_batch(
     )
 
 
-def _sandbox_create_call(
+def _machine_create_call(
     parse: Callable[[httpx.Response], T],
     *,
     body: Mapping[str, Any],
@@ -689,14 +762,14 @@ def _sandbox_create_call(
     timeout: Timeout,
     extra_body: Mapping[str, Any] | None,
 ) -> Call[T]:
-    kwargs = create_sandbox._get_kwargs(
-        body=_body(SandboxCreate, body),
+    kwargs = create_machine._get_kwargs(
+        body=_body(MachineCreate, body),
         wait=wait,
         idempotency_key=_idempotency(idempotency_key),
         **_not_none(wait_timeout_seconds=wait_timeout_seconds),
     )
     _send_wait_timeout_only_with_wait(kwargs, wait)
-    held: float | NotGiven = _held_timeout(wait_timeout_seconds, SANDBOX_WAIT_SECONDS) if wait else NOT_GIVEN
+    held: float | NotGiven = _held_timeout(wait_timeout_seconds, MACHINE_WAIT_SECONDS) if wait else NOT_GIVEN
     return _call(
         kwargs,
         parse,
@@ -707,44 +780,44 @@ def _sandbox_create_call(
     )
 
 
-def sandboxes_preview_route(
+def machines_preview_route(
     *, body: Mapping[str, Any], timeout: Timeout, extra_body: Mapping[str, Any] | None
-) -> Call[SandboxRoute]:
-    kwargs = route_sandbox._get_kwargs(body=_body(SandboxCreate, body))
-    return _call(kwargs, _parser(route_sandbox, SandboxRoute), timeout=timeout, extra_body=extra_body)
+) -> Call[MachineRoute]:
+    kwargs = route_machine._get_kwargs(body=_body(MachineCreate, body))
+    return _call(kwargs, _parser(route_machine, MachineRoute), timeout=timeout, extra_body=extra_body)
 
 
-def sandboxes_list(
+def machines_list(
     *, status: str | None, label: Sequence[str] | None, limit: int | None, cursor: str | None, timeout: Timeout
-) -> Call[SandboxList]:
-    kwargs = list_sandboxes._get_kwargs(
+) -> Call[MachineList]:
+    kwargs = list_machines._get_kwargs(
         **_not_none(
-            status=SandboxStatus(status) if status else None,
+            status=MachineStatus(status) if status else None,
             label=list(label) if label is not None else None,
             limit=limit,
             cursor=cursor,
         )
     )
-    return _call(kwargs, _parser(list_sandboxes, SandboxList), timeout=timeout)
+    return _call(kwargs, _parser(list_machines, MachineList), timeout=timeout)
 
 
-def sandboxes_get(sandbox_id: str, *, timeout: Timeout) -> Call[Sandbox]:
-    return _call(get_sandbox._get_kwargs(sandbox_id), _parser(get_sandbox, Sandbox), timeout=timeout)
+def machines_get(machine_id: str, *, timeout: Timeout) -> Call[Machine]:
+    return _call(get_machine._get_kwargs(machine_id), _parser(get_machine, Machine), timeout=timeout)
 
 
-def sandboxes_update(sandbox_id: str, *, network: Mapping[str, Any] | None, timeout: Timeout) -> Call[Sandbox]:
-    # The API replaces the whole rule set and takes no null: ``{}`` is the
-    # open network, which is what None asks for.
-    body = SandboxUpdate.from_dict({"network": dict(network) if network is not None else {}})
-    return _call(update_sandbox._get_kwargs(sandbox_id, body=body), _parser(update_sandbox, Sandbox), timeout=timeout)
+def machines_update(
+    machine_id: str, *, body: Mapping[str, Any], extra_body: Mapping[str, Any] | None, timeout: Timeout
+) -> Call[Machine]:
+    kwargs = update_machine._get_kwargs(machine_id, body=MachineUpdate.from_dict(dict(body)))
+    return _call(kwargs, _parser(update_machine, Machine), timeout=timeout, extra_body=extra_body)
 
 
-def sandboxes_delete(sandbox_id: str, *, timeout: Timeout) -> Call[Sandbox | None]:
-    return _call(delete_sandbox._get_kwargs(sandbox_id), _maybe(delete_sandbox, Sandbox), timeout=timeout)
+def machines_delete(machine_id: str, *, timeout: Timeout) -> Call[Machine | None]:
+    return _call(delete_machine._get_kwargs(machine_id), _maybe(delete_machine, Machine), timeout=timeout)
 
 
-def sandboxes_exec(
-    sandbox_id: str,
+def machines_exec(
+    machine_id: str,
     *,
     body: Mapping[str, Any],
     idempotency_key: str | None,
@@ -752,7 +825,7 @@ def sandboxes_exec(
     stream: bool = False,
     read_timeout: float | None = None,
 ) -> Call[Any]:
-    """``POST /v1/sandboxes/{id}/exec`` in one of its three modes.
+    """``POST /v1/machines/{id}/exec`` in one of its three modes.
 
     - Wait (the default): the answer is an ``ExecResult``, and the client
       waits for the command's ``timeout_seconds`` plus ``WAIT_MARGIN``.
@@ -767,8 +840,8 @@ def sandboxes_exec(
     values = {**body, "stream": True} if stream else dict(body)
     background = bool(values.get("background"))
     key = _idempotency(idempotency_key) if background else idempotency_key
-    kwargs = exec_in_sandbox._get_kwargs(
-        sandbox_id, body=ExecRequest.from_dict(_not_none(**values)), **_not_none(idempotency_key=key)
+    kwargs = exec_in_machine._get_kwargs(
+        machine_id, body=ExecRequest.from_dict(_not_none(**values)), **_not_none(idempotency_key=key)
     )
     if stream:
         kwargs.setdefault("headers", {})["Accept"] = "text/event-stream"
@@ -776,14 +849,14 @@ def sandboxes_exec(
         call.read_timeout = read_timeout
         return call
     if background:
-        parse_exec = _parser(exec_in_sandbox, Exec)
+        parse_exec = _parser(exec_in_machine, Exec)
         return _call(kwargs, parse_exec, timeout=timeout, auto_idempotency=idempotency_key is None)
     held = _held_timeout(values.get("timeout_seconds"), EXEC_TIMEOUT_SECONDS)
-    return _call(kwargs, _parser(exec_in_sandbox, ExecResult), timeout=timeout, default_timeout=held)
+    return _call(kwargs, _parser(exec_in_machine, ExecResult), timeout=timeout, default_timeout=held)
 
 
-def sandboxes_get_exec(
-    sandbox_id: str,
+def machines_get_exec(
+    machine_id: str,
     exec_id: str,
     *,
     stdout_offset: int | None,
@@ -792,7 +865,7 @@ def sandboxes_get_exec(
     timeout: Timeout,
 ) -> Call[Exec]:
     kwargs = get_exec._get_kwargs(
-        sandbox_id,
+        machine_id,
         exec_id,
         **_not_none(stdout_offset=stdout_offset, stderr_offset=stderr_offset, wait_seconds=wait_seconds),
     )
@@ -805,27 +878,27 @@ def sandboxes_get_exec(
     )
 
 
-def sandboxes_kill_exec(sandbox_id: str, exec_id: str, *, timeout: Timeout) -> Call[Exec]:
-    return _call(kill_exec._get_kwargs(sandbox_id, exec_id), _parser(kill_exec, Exec), timeout=timeout)
+def machines_kill_exec(machine_id: str, exec_id: str, *, timeout: Timeout) -> Call[Exec]:
+    return _call(kill_exec._get_kwargs(machine_id, exec_id), _parser(kill_exec, Exec), timeout=timeout)
 
 
-def sandboxes_write_stdin(
-    sandbox_id: str, exec_id: str, *, data: str, close: bool | None, timeout: Timeout
+def machines_write_stdin(
+    machine_id: str, exec_id: str, *, data: str, close: bool | None, timeout: Timeout
 ) -> Call[None]:
     body = WriteExecStdinBody.from_dict(_not_none(data=data, close=close))
-    return _call(write_exec_stdin._get_kwargs(sandbox_id, exec_id, body=body), _none, timeout=timeout)
+    return _call(write_exec_stdin._get_kwargs(machine_id, exec_id, body=body), _none, timeout=timeout)
 
 
-def sandboxes_pause(sandbox_id: str, *, timeout: Timeout) -> Call[Sandbox]:
-    return _call(pause_sandbox._get_kwargs(sandbox_id), _parser(pause_sandbox, Sandbox), timeout=timeout)
+def machines_pause(machine_id: str, *, timeout: Timeout) -> Call[Machine]:
+    return _call(pause_machine._get_kwargs(machine_id), _parser(pause_machine, Machine), timeout=timeout)
 
 
-def sandboxes_resume(sandbox_id: str, *, timeout: Timeout) -> Call[Sandbox]:
-    return _call(resume_sandbox._get_kwargs(sandbox_id), _parser(resume_sandbox, Sandbox), timeout=timeout)
+def machines_resume(machine_id: str, *, timeout: Timeout) -> Call[Machine]:
+    return _call(resume_machine._get_kwargs(machine_id), _parser(resume_machine, Machine), timeout=timeout)
 
 
-def sandboxes_snapshot(
-    sandbox_id: str,
+def machines_snapshot(
+    machine_id: str,
     *,
     body: Mapping[str, Any],
     wait: bool,
@@ -834,7 +907,7 @@ def sandboxes_snapshot(
     timeout: Timeout,
 ) -> Call[Snapshot]:
     kwargs = create_snapshot._get_kwargs(
-        sandbox_id,
+        machine_id,
         body=_body(SnapshotCreate, body),
         wait=wait,
         idempotency_key=_idempotency(idempotency_key),
@@ -851,41 +924,39 @@ def sandboxes_snapshot(
     )
 
 
-def sandboxes_get_desktop_screen(sandbox_id: str, *, timeout: Timeout) -> Call[bytes]:
-    """``GET /v1/sandboxes/{id}/desktop/screen``. The generator writes no parser
+def machines_get_desktop_screen(machine_id: str, *, timeout: Timeout) -> Call[bytes]:
+    """``GET /v1/machines/{id}/desktop/screen``. The generator writes no parser
     for its PNG answer, so the bytes are read here."""
-    kwargs = get_desktop_screen._get_kwargs(sandbox_id)
+    kwargs = get_desktop_screen._get_kwargs(machine_id)
     kwargs.setdefault("headers", {})["Accept"] = "image/png"
     return _call(kwargs, _bytes, timeout=timeout)
 
 
-def sandboxes_get_desktop_stream(
-    sandbox_id: str, *, ttl_seconds: int | None, view_only: bool | None, timeout: Timeout
+def machines_get_desktop_stream(
+    machine_id: str, *, ttl_seconds: int | None, view_only: bool | None, timeout: Timeout
 ) -> Call[DesktopStream]:
     given = _not_none(ttl_seconds=ttl_seconds, view_only=view_only)
-    kwargs = get_desktop_stream._get_kwargs(sandbox_id, **given)
+    kwargs = get_desktop_stream._get_kwargs(machine_id, **given)
     # The generated code sends the spec's defaults for what was left out; the server applies its own.
     kwargs["params"] = {k: v for k, v in kwargs.get("params", {}).items() if k in given}
     return _call(kwargs, _parser(get_desktop_stream, DesktopStream), timeout=timeout)
 
 
-def sandboxes_send_desktop_input(sandbox_id: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[None]:
-    kwargs = send_desktop_input._get_kwargs(sandbox_id, body=_body(DesktopInput, body))
+def machines_send_desktop_input(machine_id: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[None]:
+    kwargs = send_desktop_input._get_kwargs(machine_id, body=_body(DesktopInput, body))
     return _call(kwargs, _none, timeout=timeout)
 
 
-def sandboxes_get_port_access(sandbox_id: str, port: int, *, timeout: Timeout) -> Call[PortAccess]:
-    if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
-        raise MeadowError("port must be an integer from 1 to 65535")
-    return _call(get_port._get_kwargs(sandbox_id, port), _parser(get_port, PortAccess), timeout=timeout)
+def machines_get_port_access(machine_id: str, port: int, *, timeout: Timeout) -> Call[PortAccess]:
+    return _call(get_port._get_kwargs(machine_id, _check_port(port)), _parser(get_port, PortAccess), timeout=timeout)
 
 
-def sandboxes_create_ssh(sandbox_id: str, *, timeout: Timeout) -> Call[SshAccess]:
-    return _call(create_ssh_access._get_kwargs(sandbox_id), _parser(create_ssh_access, SshAccess), timeout=timeout)
+def machines_create_ssh(machine_id: str, *, timeout: Timeout) -> Call[SshAccess]:
+    return _call(create_ssh_access._get_kwargs(machine_id), _parser(create_ssh_access, SshAccess), timeout=timeout)
 
 
-def sandboxes_upload_file(
-    sandbox_id: str, *, path: str, data: bytes | str | Any, archive: str | None, timeout: Timeout
+def machines_upload_file(
+    machine_id: str, *, path: str, data: bytes | str | Any, archive: str | None, timeout: Timeout
 ) -> Call[None]:
     # Read the source now, so a failing file object gives a fixed-message
     # error before any request is sent.
@@ -893,28 +964,239 @@ def sandboxes_upload_file(
     params: dict[str, Any] = {"body": File(payload=payload), "path": path}
     if archive:
         params["archive"] = UploadFileArchive(archive)
-    kwargs = upload_file._get_kwargs(sandbox_id, **params)
+    kwargs = upload_file._get_kwargs(machine_id, **params)
     return _call(kwargs, _none, timeout=timeout, default_timeout=FILE_TRANSFER_TIMEOUT)
 
 
-def sandboxes_download_file(
-    sandbox_id: str, *, path: str, archive: str | None, timeout: Timeout, stream: bool = False
+def machines_download_file(
+    machine_id: str, *, path: str, archive: str | None, timeout: Timeout, stream: bool = False
 ) -> Call[bytes]:
     params: dict[str, Any] = {"path": path}
     if archive:
         params["archive"] = DownloadFileArchive(archive)
-    kwargs = download_file._get_kwargs(sandbox_id, **params)
+    kwargs = download_file._get_kwargs(machine_id, **params)
     kwargs.setdefault("headers", {})["Accept"] = "application/octet-stream"
     return _call(kwargs, _bytes, timeout=timeout, default_timeout=FILE_TRANSFER_TIMEOUT, stream=stream, download=True)
+
+
+def _check_port(port: int) -> int:
+    if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
+        raise MeadowError("port must be an integer from 1 to 65535")
+    return port
+
+
+def machines_revoke_ssh(machine_id: str, *, timeout: Timeout) -> Call[None]:
+    return _call(revoke_ssh_access._get_kwargs(machine_id), _none, timeout=timeout)
+
+
+def machines_publish_port(machine_id: str, port: int, *, body: Mapping[str, Any], timeout: Timeout) -> Call[PortAccess]:
+    kwargs = publish_port._get_kwargs(machine_id, _check_port(port), body=_body(PortPublishRequest, body))
+    return _call(kwargs, _parser(publish_port, PortAccess), timeout=timeout)
+
+
+def machines_unpublish_port(machine_id: str, port: int, *, timeout: Timeout) -> Call[None]:
+    return _call(unpublish_port._get_kwargs(machine_id, _check_port(port)), _none, timeout=timeout)
+
+
+def machines_fork(
+    machine_id: str,
+    *,
+    body: Mapping[str, Any],
+    wait: bool,
+    wait_timeout_seconds: int | None,
+    idempotency_key: str | None,
+    timeout: Timeout,
+) -> Call[MachineFork]:
+    kwargs = fork_machine._get_kwargs(
+        machine_id,
+        body=_body(MachineForkCreate, body),
+        wait=wait,
+        idempotency_key=_idempotency(idempotency_key),
+        **_not_none(wait_timeout_seconds=wait_timeout_seconds),
+    )
+    _send_wait_timeout_only_with_wait(kwargs, wait)
+    held: float | NotGiven = _held_timeout(wait_timeout_seconds, MACHINE_WAIT_SECONDS) if wait else NOT_GIVEN
+    return _call(
+        kwargs,
+        _parser(fork_machine, MachineFork),
+        timeout=timeout,
+        default_timeout=held,
+        auto_idempotency=idempotency_key is None,
+    )
+
+
+def machines_recover(machine_id: str, *, timeout: Timeout) -> Call[Machine]:
+    return _call(recover_machine._get_kwargs(machine_id), _parser(recover_machine, Machine), timeout=timeout)
+
+
+def machines_attach_agent_sign_in(machine_id: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[Machine]:
+    kwargs = attach_machine_agent_sign_in._get_kwargs(machine_id, body=_body(AttachMachineAgentSignInRequest, body))
+    return _call(kwargs, _parser(attach_machine_agent_sign_in, Machine), timeout=timeout)
+
+
+def machines_logs(
+    machine_id: str,
+    *,
+    limit: int | None,
+    cursor: str | None,
+    stream: str | None,
+    level: str | None,
+    search: str | None,
+    direction: str | None,
+    tail: bool | None,
+    timeout: Timeout,
+) -> Call[MachineLogPage]:
+    given = _not_none(
+        limit=limit,
+        cursor=cursor,
+        stream=GetMachineLogsStream(stream) if stream else None,
+        level=level,
+        search=search,
+        direction=GetMachineLogsDirection(direction) if direction else None,
+        tail=tail,
+    )
+    kwargs = get_machine_logs._get_kwargs(machine_id, **given)
+    # The generated code sends the spec's defaults for what was left out; the server applies its own.
+    kwargs["params"] = {k: v for k, v in kwargs.get("params", {}).items() if k in given}
+    return _call(kwargs, _parser(get_machine_logs, MachineLogPage), timeout=timeout)
+
+
+def machines_metrics(
+    machine_id: str, *, start: datetime.datetime | None, end: datetime.datetime | None, timeout: Timeout
+) -> Call[MachineMetrics]:
+    kwargs = get_machine_metrics._get_kwargs(machine_id, **_not_none(start=start, end=end))
+    return _call(kwargs, _parser(get_machine_metrics, MachineMetrics), timeout=timeout)
+
+
+def machines_reload_volumes(machine_id: str, *, timeout: Timeout) -> Call[None]:
+    # The server holds the call until the reload ends (up to 55 seconds on Modal).
+    kwargs = reload_machine_volumes._get_kwargs(machine_id)
+    return _call(kwargs, _none, timeout=timeout, default_timeout=DEFAULT_TIMEOUT + WAIT_MARGIN)
+
+
+def machines_run_code(machine_id: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[CodeRunResult]:
+    kwargs = run_machine_code._get_kwargs(machine_id, body=_body(CodeRunRequest, body))
+    held = _held_timeout(body.get("timeout_seconds"), CODE_TIMEOUT_SECONDS)
+    return _call(kwargs, _parser(run_machine_code, CodeRunResult), timeout=timeout, default_timeout=held)
+
+
+def machines_desktop_actions(
+    machine_id: str, *, body: Mapping[str, Any], timeout: Timeout
+) -> Call[DesktopActionsResult]:
+    kwargs = run_desktop_actions._get_kwargs(machine_id, body=_body(DesktopActionsRequest, body))
+    return _call(kwargs, _parser(run_desktop_actions, DesktopActionsResult), timeout=timeout)
+
+
+# Files inside a machine
+
+
+def files_delete(machine_id: str, *, path: str, recursive: bool | None, timeout: Timeout) -> Call[None]:
+    given = _not_none(recursive=recursive)
+    kwargs = delete_file._get_kwargs(machine_id, path=path, **given)
+    kwargs["params"] = {k: v for k, v in kwargs.get("params", {}).items() if k == "path" or k in given}
+    return _call(kwargs, _none, timeout=timeout)
+
+
+def files_list(
+    machine_id: str, *, path: str, limit: int | None, cursor: str | None, timeout: Timeout
+) -> Call[FileList]:
+    given = _not_none(limit=limit, cursor=cursor)
+    kwargs = list_files._get_kwargs(machine_id, path=path, **given)
+    kwargs["params"] = {k: v for k, v in kwargs.get("params", {}).items() if k == "path" or k in given}
+    return _call(kwargs, _parser(list_files, FileList), timeout=timeout)
+
+
+def files_stat(machine_id: str, *, path: str, timeout: Timeout) -> Call[FileEntry]:
+    return _call(stat_file._get_kwargs(machine_id, path=path), _parser(stat_file, FileEntry), timeout=timeout)
+
+
+def files_move(machine_id: str, *, path: str, to: str, overwrite: bool | None, timeout: Timeout) -> Call[None]:
+    given = _not_none(overwrite=overwrite)
+    kwargs = move_file._get_kwargs(machine_id, path=path, to=to, **given)
+    kwargs["params"] = {k: v for k, v in kwargs.get("params", {}).items() if k in ("path", "to") or k in given}
+    return _call(kwargs, _none, timeout=timeout)
+
+
+def files_mkdir(machine_id: str, *, path: str, timeout: Timeout) -> Call[None]:
+    return _call(make_directory._get_kwargs(machine_id, path=path), _none, timeout=timeout)
+
+
+def files_chmod(machine_id: str, *, path: str, mode: str, timeout: Timeout) -> Call[None]:
+    return _call(chmod_file._get_kwargs(machine_id, path=path, mode=mode), _none, timeout=timeout)
+
+
+def files_set_permissions(machine_id: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[None]:
+    kwargs = set_file_permissions._get_kwargs(machine_id, body=_body(FilePermissionsRequest, body))
+    return _call(kwargs, _none, timeout=timeout)
+
+
+def files_symlink(machine_id: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[None]:
+    kwargs = create_symlink._get_kwargs(machine_id, body=_body(FileSymlinkRequest, body))
+    return _call(kwargs, _none, timeout=timeout)
+
+
+def files_copy(machine_id: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[None]:
+    return _call(copy_file._get_kwargs(machine_id, body=_body(FileCopyRequest, body)), _none, timeout=timeout)
+
+
+def files_search_contents(
+    machine_id: str, *, path: str, query: str, limit: int | None, timeout: Timeout
+) -> Call[FileContentSearchResult]:
+    given = _not_none(limit=limit)
+    kwargs = search_file_contents._get_kwargs(machine_id, path=path, query=query, **given)
+    kwargs["params"] = {k: v for k, v in kwargs.get("params", {}).items() if k in ("path", "query") or k in given}
+    return _call(kwargs, _parser(search_file_contents, FileContentSearchResult), timeout=timeout)
+
+
+def files_search(machine_id: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[FileSearchResult]:
+    kwargs = search_files._get_kwargs(machine_id, body=_body(FileSearchRequest, body))
+    return _call(kwargs, _parser(search_files, FileSearchResult), timeout=timeout)
+
+
+def files_find(machine_id: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[FileFindResult]:
+    kwargs = find_in_files._get_kwargs(machine_id, body=_body(FileFindRequest, body))
+    return _call(kwargs, _parser(find_in_files, FileFindResult), timeout=timeout)
+
+
+def files_replace(machine_id: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[FileReplaceResult]:
+    kwargs = replace_in_files._get_kwargs(machine_id, body=_body(FileReplaceRequest, body))
+    return _call(kwargs, _parser(replace_in_files, FileReplaceResult), timeout=timeout)
+
+
+def files_write_many(
+    machine_id: str, *, files: Sequence[Mapping[str, Any]], timeout: Timeout
+) -> Call[FileBulkWriteResponse]:
+    body = FileBulkWriteRequest.from_dict({"files": [dict(f) for f in files]})
+    kwargs = bulk_write_files._get_kwargs(machine_id, body=body)
+    return _call(
+        kwargs, _parser(bulk_write_files, FileBulkWriteResponse), timeout=timeout, default_timeout=FILE_TRANSFER_TIMEOUT
+    )
+
+
+def files_read_many(machine_id: str, *, paths: Sequence[str], timeout: Timeout) -> Call[FileBulkReadResponse]:
+    kwargs = bulk_read_files._get_kwargs(machine_id, body=FileBulkReadRequest(paths=list(paths)))
+    return _call(
+        kwargs, _parser(bulk_read_files, FileBulkReadResponse), timeout=timeout, default_timeout=FILE_TRANSFER_TIMEOUT
+    )
+
+
+def files_sign_link(machine_id: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[FileLink]:
+    kwargs = sign_file_link._get_kwargs(machine_id, body=_body(FileLinkRequest, body))
+    return _call(kwargs, _parser(sign_file_link, FileLink), timeout=timeout)
+
+
+def files_revoke_links(machine_id: str, *, timeout: Timeout) -> Call[FileLinkRevocation]:
+    kwargs = revoke_file_links._get_kwargs(machine_id)
+    return _call(kwargs, _parser(revoke_file_links, FileLinkRevocation), timeout=timeout)
 
 
 # Snapshots
 
 
 def snapshots_list(
-    *, sandbox_id: str | None, limit: int | None, cursor: str | None, timeout: Timeout
+    *, machine_id: str | None, limit: int | None, cursor: str | None, timeout: Timeout
 ) -> Call[SnapshotList]:
-    kwargs = list_snapshots._get_kwargs(**_not_none(sandbox_id=sandbox_id, limit=limit, cursor=cursor))
+    kwargs = list_snapshots._get_kwargs(**_not_none(machine_id=machine_id, limit=limit, cursor=cursor))
     return _call(kwargs, _parser(list_snapshots, SnapshotList), timeout=timeout)
 
 
@@ -1324,6 +1606,44 @@ def access_requests_create(*, body: Mapping[str, Any], timeout: Timeout) -> Call
     # Public: it needs no credential, so none is sent.
     kwargs = create_access_request._get_kwargs(body=AccessRequestCreate.from_dict(dict(body)))
     return _call(kwargs, _parser(create_access_request, AccessRequestReceived), timeout=timeout, auth=False)
+
+
+# Networks
+
+
+def networks_create(*, body: Mapping[str, Any], timeout: Timeout) -> Call[MachineNetwork]:
+    kwargs = create_machine_network._get_kwargs(body=_body(MachineNetworkCreate, body))
+    return _call(kwargs, _parser(create_machine_network, MachineNetwork), timeout=timeout)
+
+
+def networks_list(*, timeout: Timeout) -> Call[MachineNetworkList]:
+    kwargs = list_machine_networks._get_kwargs()
+    return _call(kwargs, _parser(list_machine_networks, MachineNetworkList), timeout=timeout)
+
+
+def networks_get(network_id: str, *, timeout: Timeout) -> Call[MachineNetwork]:
+    kwargs = get_machine_network._get_kwargs(network_id)
+    return _call(kwargs, _parser(get_machine_network, MachineNetwork), timeout=timeout)
+
+
+def networks_delete(network_id: str, *, timeout: Timeout) -> Call[None]:
+    return _call(delete_machine_network._get_kwargs(network_id), _none, timeout=timeout)
+
+
+# Egress secrets
+
+
+def egress_secrets_list(*, timeout: Timeout) -> Call[EgressSecretList]:
+    return _call(list_egress_secrets._get_kwargs(), _parser(list_egress_secrets, EgressSecretList), timeout=timeout)
+
+
+def egress_secrets_set(name: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[EgressSecret]:
+    kwargs = put_egress_secret._get_kwargs(name, body=_body(EgressSecretPut, body))
+    return _call(kwargs, _parser(put_egress_secret, EgressSecret), timeout=timeout)
+
+
+def egress_secrets_delete(name: str, *, timeout: Timeout) -> Call[None]:
+    return _call(delete_egress_secret._get_kwargs(name), _none, timeout=timeout)
 
 
 __all__ = ["NOT_GIVEN", "NotGiven", "Call"]

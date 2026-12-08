@@ -103,7 +103,8 @@ def sync_detailed(
     """ Rename, switch off, limit or move a named key
 
      Changes a key without its credential: its `name`, `disabled`,
-    `allowed_models` or `position`. A rename keeps the key's `id`, so project
+    `allowed_models`, `position` or `allowed_provider_secrets`. A rename keeps the key's `id`, so
+    project
     routing that names the key keeps working. A name another key of the provider
     has in the same project returns 409 `provider_key_name_taken`. The key is
     found in the project in context, as on `PUT`.
@@ -118,11 +119,15 @@ def sync_detailed(
     ```
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and machine providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`,
+            `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`,
+            `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
+            `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
+            `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
+            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`.
         name (str):
         body (ProviderKeyUpdate): A change to a named key that needs no credential. A field left
             out is left as it is.
@@ -158,7 +163,8 @@ def sync(
     """ Rename, switch off, limit or move a named key
 
      Changes a key without its credential: its `name`, `disabled`,
-    `allowed_models` or `position`. A rename keeps the key's `id`, so project
+    `allowed_models`, `position` or `allowed_provider_secrets`. A rename keeps the key's `id`, so
+    project
     routing that names the key keeps working. A name another key of the provider
     has in the same project returns 409 `provider_key_name_taken`. The key is
     found in the project in context, as on `PUT`.
@@ -173,11 +179,15 @@ def sync(
     ```
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and machine providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`,
+            `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`,
+            `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
+            `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
+            `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
+            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`.
         name (str):
         body (ProviderKeyUpdate): A change to a named key that needs no credential. A field left
             out is left as it is.
@@ -208,7 +218,8 @@ async def asyncio_detailed(
     """ Rename, switch off, limit or move a named key
 
      Changes a key without its credential: its `name`, `disabled`,
-    `allowed_models` or `position`. A rename keeps the key's `id`, so project
+    `allowed_models`, `position` or `allowed_provider_secrets`. A rename keeps the key's `id`, so
+    project
     routing that names the key keeps working. A name another key of the provider
     has in the same project returns 409 `provider_key_name_taken`. The key is
     found in the project in context, as on `PUT`.
@@ -223,11 +234,15 @@ async def asyncio_detailed(
     ```
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and machine providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`,
+            `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`,
+            `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
+            `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
+            `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
+            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`.
         name (str):
         body (ProviderKeyUpdate): A change to a named key that needs no credential. A field left
             out is left as it is.
@@ -261,7 +276,8 @@ async def asyncio(
     """ Rename, switch off, limit or move a named key
 
      Changes a key without its credential: its `name`, `disabled`,
-    `allowed_models` or `position`. A rename keeps the key's `id`, so project
+    `allowed_models`, `position` or `allowed_provider_secrets`. A rename keeps the key's `id`, so
+    project
     routing that names the key keeps working. A name another key of the provider
     has in the same project returns 409 `provider_key_name_taken`. The key is
     found in the project in context, as on `PUT`.
@@ -276,11 +292,15 @@ async def asyncio(
     ```
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and machine providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`,
+            `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`,
+            `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
+            `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
+            `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
+            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`.
         name (str):
         body (ProviderKeyUpdate): A change to a named key that needs no credential. A field left
             out is left as it is.

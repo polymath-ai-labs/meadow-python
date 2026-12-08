@@ -14,17 +14,17 @@ T = TypeVar("T", bound="ProviderEgressPrice")
 
 @_attrs_define
 class ProviderEgressPrice:
-    """What the provider lists for data a sandbox sends out, as Meadow prices it for
+    """What the provider lists for data a machine sends out, as Meadow prices it for
     `egress_cost`. Meadow takes no free allowance off, because it cannot see the
     account's other traffic.
 
         Attributes:
             status (ProviderEgressPriceStatus): `listed`: read from the provider's pricing page on `checked_on`. `unknown`:
-                Meadow has no price for it, and its sandboxes are charged no egress.
+                Meadow has no price for it, and its machines are charged no egress.
             usd_per_gib (float | None): US dollars per GiB (2^30 bytes) sent out. 0 when the provider lists no network
                 charge. Null when `status` is `unknown`.
             free_allowance (None | str): The free allowance the provider lists, in its own words, for the account and not
-                per sandbox. Null when it lists none.
+                per machine. Null when it lists none.
             source (None | str): The pricing page the figure comes from.
             checked_on (datetime.date | None): When Meadow last read that page.
     """

@@ -14,7 +14,7 @@ T = TypeVar("T", bound="PricingGpu")
 
 @_attrs_define
 class PricingGpu:
-    """One GPU type's price per hour. A price the vendor does not sell is left out.
+    """One GPU type's price per hour. A price the provider does not sell is left out.
 
     Attributes:
         type_ (str):  Example: H100.

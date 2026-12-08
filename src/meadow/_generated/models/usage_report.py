@@ -13,9 +13,9 @@ from ..models.usage_report_object import UsageReportObject
 
 if TYPE_CHECKING:
     from ..models.usage_key_totals import UsageKeyTotals
+    from ..models.usage_machines import UsageMachines
     from ..models.usage_model_stats import UsageModelStats
     from ..models.usage_point import UsagePoint
-    from ..models.usage_sandboxes import UsageSandboxes
     from ..models.usage_totals import UsageTotals
 
 
@@ -41,7 +41,7 @@ class UsageReport:
             usage has no point.
         by_model (list[UsageModelStats]): Per-model figures for the range, highest cost first. At most 200.
         by_key (list[UsageKeyTotals]): Per-key totals for the range, highest cost first. At most 50.
-        sandboxes (UsageSandboxes): Sandbox figures for the range.
+        machines (UsageMachines): Machine figures for the range.
     """
 
     object_: UsageReportObject
@@ -55,7 +55,7 @@ class UsageReport:
     series: list[UsagePoint]
     by_model: list[UsageModelStats]
     by_key: list[UsageKeyTotals]
-    sandboxes: UsageSandboxes
+    machines: UsageMachines
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -91,7 +91,7 @@ class UsageReport:
             by_key_item = by_key_item_data.to_dict()
             by_key.append(by_key_item)
 
-        sandboxes = self.sandboxes.to_dict()
+        machines = self.machines.to_dict()
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
@@ -108,7 +108,7 @@ class UsageReport:
                 "series": series,
                 "by_model": by_model,
                 "by_key": by_key,
-                "sandboxes": sandboxes,
+                "machines": machines,
             }
         )
 
@@ -117,9 +117,9 @@ class UsageReport:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.usage_key_totals import UsageKeyTotals  # noqa: PLC0415
+        from ..models.usage_machines import UsageMachines  # noqa: PLC0415
         from ..models.usage_model_stats import UsageModelStats  # noqa: PLC0415
         from ..models.usage_point import UsagePoint  # noqa: PLC0415
-        from ..models.usage_sandboxes import UsageSandboxes  # noqa: PLC0415
         from ..models.usage_totals import UsageTotals  # noqa: PLC0415
 
         d = dict(src_dict)
@@ -160,7 +160,7 @@ class UsageReport:
 
             by_key.append(by_key_item)
 
-        sandboxes = UsageSandboxes.from_dict(d.pop("sandboxes"))
+        machines = UsageMachines.from_dict(d.pop("machines"))
 
         usage_report = cls(
             object_=object_,
@@ -174,7 +174,7 @@ class UsageReport:
             series=series,
             by_model=by_model,
             by_key=by_key,
-            sandboxes=sandboxes,
+            machines=machines,
         )
 
         usage_report.additional_properties = d

@@ -10,14 +10,14 @@ import pytest
 import meadow
 from tests.conftest import FIXTURES, Recorder, async_client_for, client_for, fixture, reply
 
-SANDBOX = "sbx_0000000000000000000000a1"
+MACHINE = "mch_0000000000000000000000a1"
 STREAM = (FIXTURES / "exec_stream.txt").read_bytes()
 SSE = {"content-type": "text/event-stream"}
 
 
 def test_exec_stream_yields_output_then_exit() -> None:
     recorder = Recorder(reply(200, STREAM, SSE))
-    events = list(client_for(recorder).sandboxes.exec_stream(SANDBOX, "make"))
+    events = list(client_for(recorder).machines.exec_stream(MACHINE, "make"))
     assert [(e.event, e.data) for e in events[:3]] == [
         ("stdout", "line 1\n"),
         ("stderr", "warn\n"),
@@ -36,22 +36,22 @@ def test_exec_stream_raises_on_an_error_event() -> None:
     )
     recorder = Recorder(reply(200, body, SSE))
     with pytest.raises(meadow.ExecStreamError) as caught:
-        list(client_for(recorder).sandboxes.exec_stream(SANDBOX, "make"))
+        list(client_for(recorder).machines.exec_stream(MACHINE, "make"))
     assert caught.value.code == "server_restarting"
 
 
 def test_exec_stream_without_exit_is_an_error() -> None:
     recorder = Recorder(reply(200, b'event: stdout\ndata: "a\\n"\n\n', SSE))
     with pytest.raises(meadow.ExecStreamError, match="without an exit"):
-        list(client_for(recorder).sandboxes.exec_stream(SANDBOX, "make"))
+        list(client_for(recorder).machines.exec_stream(MACHINE, "make"))
 
 
 async def test_async_client_runs_the_same_calls() -> None:
     ok = {"exit_code": 0, "stdout": "42\n", "stderr": "", "timed_out": False}
-    recorder = Recorder(reply(202, fixture("sandbox_running.json")), reply(200, ok), reply(204))
+    recorder = Recorder(reply(202, fixture("machine_running.json")), reply(200, ok), reply(204))
     async with async_client_for(recorder) as client:
-        async with await client.sandboxes.create(image="python:3.12-slim", wait=True) as sandbox:
-            result = await sandbox.exec(["python", "-c", "print(42)"])
+        async with await client.machines.create(image="python:3.12-slim", wait=True) as machine:
+            result = await machine.exec(["python", "-c", "print(42)"])
     assert result.stdout == "42\n"
     assert [r.method for r in recorder.requests] == ["POST", "POST", "DELETE"]
 
@@ -78,7 +78,7 @@ async def test_async_list_iterates_every_page() -> None:
 async def test_async_exec_stream() -> None:
     recorder = Recorder(reply(200, STREAM, SSE))
     client = async_client_for(recorder)
-    events = [e async for e in client.sandboxes.exec_stream(SANDBOX, "make")]
+    events = [e async for e in client.machines.exec_stream(MACHINE, "make")]
     assert events[-1].exit_code == 2
 
 

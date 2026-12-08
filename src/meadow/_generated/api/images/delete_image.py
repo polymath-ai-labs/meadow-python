@@ -87,43 +87,43 @@ def sync_detailed(
 ) -> Response[Any | Error | Image]:
     """Delete an image
 
-     Deletes the image and its built image on every vendor. Running sandboxes that
+     Deletes the image and its built image on every provider. Running machines that
     were created from it are not affected. A registered build (`registered: true`)
     is never deleted at the provider: Meadow removes only its own record, and the
     provider's image stays in your account. Neither are the per-size Daytona
     snapshots Meadow made from a registered snapshot, named
     `<snapshot name>-c<cpu>m<memory>d<disk>`; delete those at Daytona by hand. The rule is the same as
     for
-    `DELETE /v1/sandboxes/{sandbox_id}`: Meadow waits a short time for each vendor.
+    `DELETE /v1/machines/{machine_id}`: Meadow waits a short time for each provider.
 
-    - 204: every vendor image is gone.
-    - 202: a vendor delete is still under way. The body is the image with `status`
+    - 204: every provider image is gone.
+    - 202: a provider delete is still under way. The body is the image with `status`
       `deleting`. Meadow finishes the delete in the background. Poll
       `GET /v1/images/{image_id}` until it returns 404, or call delete again. A
-      `deleting` image cannot start a sandbox.
-    - 200: the image is deleted in Meadow and a copy may remain at a vendor. See
+      `deleting` image cannot start a machine.
+    - 200: the image is deleted in Meadow and a copy may remain at a provider. See
       below.
 
-    A slow or failing vendor never makes this call return 502. Before 2026-11-24 it
+    A slow or failing provider never makes this call return 502. Before 2026-11-24 it
     returned 502 `image deletion is still in progress; retry delete`. Calling delete
     again while the image is `deleting` is safe. Once the image is gone the call
     returns 404.
 
-    Meadow deletes the vendor image with your current provider key for that vendor,
-    whatever key built the image. If that key is gone, or the vendor keeps refusing,
+    Meadow deletes the provider image with your current provider key for that provider,
+    whatever key built the image. If that key is gone, or the provider keeps refusing,
     Meadow tries at most 10 times over at most 24 hours. Then it finishes the delete
     on its side and stops. The image then reads `deleted` with
-    `vendor_copies_may_remain` naming the vendor, and this call and
+    `vendor_copies_may_remain` naming the provider, and this call and
     `GET /v1/images/{image_id}` return it with 200 from then on, so that you can
-    remove the copy at the vendor by hand. The same happens at once when you changed
-    the provider key and the vendor reports no such image under the new key: the
-    image may still sit in the old vendor account.
+    remove the copy at the provider by hand. The same happens at once when you changed
+    the provider key and the provider reports no such image under the new key: the
+    image may still sit in the old provider account.
 
-    The files of a build context that were copied to a vendor's storage stay there.
-    Neither vendor offers a way to remove them, so keep secrets out of build
+    The files of a build context that were copied to a provider's storage stay there.
+    Neither provider offers a way to remove them, so keep secrets out of build
     contexts.
 
-    Scope: `sandboxes`.
+    Scope: `machines`.
 
     Args:
         image_id (str):
@@ -154,43 +154,43 @@ def sync(
 ) -> Any | Error | Image | None:
     """Delete an image
 
-     Deletes the image and its built image on every vendor. Running sandboxes that
+     Deletes the image and its built image on every provider. Running machines that
     were created from it are not affected. A registered build (`registered: true`)
     is never deleted at the provider: Meadow removes only its own record, and the
     provider's image stays in your account. Neither are the per-size Daytona
     snapshots Meadow made from a registered snapshot, named
     `<snapshot name>-c<cpu>m<memory>d<disk>`; delete those at Daytona by hand. The rule is the same as
     for
-    `DELETE /v1/sandboxes/{sandbox_id}`: Meadow waits a short time for each vendor.
+    `DELETE /v1/machines/{machine_id}`: Meadow waits a short time for each provider.
 
-    - 204: every vendor image is gone.
-    - 202: a vendor delete is still under way. The body is the image with `status`
+    - 204: every provider image is gone.
+    - 202: a provider delete is still under way. The body is the image with `status`
       `deleting`. Meadow finishes the delete in the background. Poll
       `GET /v1/images/{image_id}` until it returns 404, or call delete again. A
-      `deleting` image cannot start a sandbox.
-    - 200: the image is deleted in Meadow and a copy may remain at a vendor. See
+      `deleting` image cannot start a machine.
+    - 200: the image is deleted in Meadow and a copy may remain at a provider. See
       below.
 
-    A slow or failing vendor never makes this call return 502. Before 2026-11-24 it
+    A slow or failing provider never makes this call return 502. Before 2026-11-24 it
     returned 502 `image deletion is still in progress; retry delete`. Calling delete
     again while the image is `deleting` is safe. Once the image is gone the call
     returns 404.
 
-    Meadow deletes the vendor image with your current provider key for that vendor,
-    whatever key built the image. If that key is gone, or the vendor keeps refusing,
+    Meadow deletes the provider image with your current provider key for that provider,
+    whatever key built the image. If that key is gone, or the provider keeps refusing,
     Meadow tries at most 10 times over at most 24 hours. Then it finishes the delete
     on its side and stops. The image then reads `deleted` with
-    `vendor_copies_may_remain` naming the vendor, and this call and
+    `vendor_copies_may_remain` naming the provider, and this call and
     `GET /v1/images/{image_id}` return it with 200 from then on, so that you can
-    remove the copy at the vendor by hand. The same happens at once when you changed
-    the provider key and the vendor reports no such image under the new key: the
-    image may still sit in the old vendor account.
+    remove the copy at the provider by hand. The same happens at once when you changed
+    the provider key and the provider reports no such image under the new key: the
+    image may still sit in the old provider account.
 
-    The files of a build context that were copied to a vendor's storage stay there.
-    Neither vendor offers a way to remove them, so keep secrets out of build
+    The files of a build context that were copied to a provider's storage stay there.
+    Neither provider offers a way to remove them, so keep secrets out of build
     contexts.
 
-    Scope: `sandboxes`.
+    Scope: `machines`.
 
     Args:
         image_id (str):
@@ -216,43 +216,43 @@ async def asyncio_detailed(
 ) -> Response[Any | Error | Image]:
     """Delete an image
 
-     Deletes the image and its built image on every vendor. Running sandboxes that
+     Deletes the image and its built image on every provider. Running machines that
     were created from it are not affected. A registered build (`registered: true`)
     is never deleted at the provider: Meadow removes only its own record, and the
     provider's image stays in your account. Neither are the per-size Daytona
     snapshots Meadow made from a registered snapshot, named
     `<snapshot name>-c<cpu>m<memory>d<disk>`; delete those at Daytona by hand. The rule is the same as
     for
-    `DELETE /v1/sandboxes/{sandbox_id}`: Meadow waits a short time for each vendor.
+    `DELETE /v1/machines/{machine_id}`: Meadow waits a short time for each provider.
 
-    - 204: every vendor image is gone.
-    - 202: a vendor delete is still under way. The body is the image with `status`
+    - 204: every provider image is gone.
+    - 202: a provider delete is still under way. The body is the image with `status`
       `deleting`. Meadow finishes the delete in the background. Poll
       `GET /v1/images/{image_id}` until it returns 404, or call delete again. A
-      `deleting` image cannot start a sandbox.
-    - 200: the image is deleted in Meadow and a copy may remain at a vendor. See
+      `deleting` image cannot start a machine.
+    - 200: the image is deleted in Meadow and a copy may remain at a provider. See
       below.
 
-    A slow or failing vendor never makes this call return 502. Before 2026-11-24 it
+    A slow or failing provider never makes this call return 502. Before 2026-11-24 it
     returned 502 `image deletion is still in progress; retry delete`. Calling delete
     again while the image is `deleting` is safe. Once the image is gone the call
     returns 404.
 
-    Meadow deletes the vendor image with your current provider key for that vendor,
-    whatever key built the image. If that key is gone, or the vendor keeps refusing,
+    Meadow deletes the provider image with your current provider key for that provider,
+    whatever key built the image. If that key is gone, or the provider keeps refusing,
     Meadow tries at most 10 times over at most 24 hours. Then it finishes the delete
     on its side and stops. The image then reads `deleted` with
-    `vendor_copies_may_remain` naming the vendor, and this call and
+    `vendor_copies_may_remain` naming the provider, and this call and
     `GET /v1/images/{image_id}` return it with 200 from then on, so that you can
-    remove the copy at the vendor by hand. The same happens at once when you changed
-    the provider key and the vendor reports no such image under the new key: the
-    image may still sit in the old vendor account.
+    remove the copy at the provider by hand. The same happens at once when you changed
+    the provider key and the provider reports no such image under the new key: the
+    image may still sit in the old provider account.
 
-    The files of a build context that were copied to a vendor's storage stay there.
-    Neither vendor offers a way to remove them, so keep secrets out of build
+    The files of a build context that were copied to a provider's storage stay there.
+    Neither provider offers a way to remove them, so keep secrets out of build
     contexts.
 
-    Scope: `sandboxes`.
+    Scope: `machines`.
 
     Args:
         image_id (str):
@@ -281,43 +281,43 @@ async def asyncio(
 ) -> Any | Error | Image | None:
     """Delete an image
 
-     Deletes the image and its built image on every vendor. Running sandboxes that
+     Deletes the image and its built image on every provider. Running machines that
     were created from it are not affected. A registered build (`registered: true`)
     is never deleted at the provider: Meadow removes only its own record, and the
     provider's image stays in your account. Neither are the per-size Daytona
     snapshots Meadow made from a registered snapshot, named
     `<snapshot name>-c<cpu>m<memory>d<disk>`; delete those at Daytona by hand. The rule is the same as
     for
-    `DELETE /v1/sandboxes/{sandbox_id}`: Meadow waits a short time for each vendor.
+    `DELETE /v1/machines/{machine_id}`: Meadow waits a short time for each provider.
 
-    - 204: every vendor image is gone.
-    - 202: a vendor delete is still under way. The body is the image with `status`
+    - 204: every provider image is gone.
+    - 202: a provider delete is still under way. The body is the image with `status`
       `deleting`. Meadow finishes the delete in the background. Poll
       `GET /v1/images/{image_id}` until it returns 404, or call delete again. A
-      `deleting` image cannot start a sandbox.
-    - 200: the image is deleted in Meadow and a copy may remain at a vendor. See
+      `deleting` image cannot start a machine.
+    - 200: the image is deleted in Meadow and a copy may remain at a provider. See
       below.
 
-    A slow or failing vendor never makes this call return 502. Before 2026-11-24 it
+    A slow or failing provider never makes this call return 502. Before 2026-11-24 it
     returned 502 `image deletion is still in progress; retry delete`. Calling delete
     again while the image is `deleting` is safe. Once the image is gone the call
     returns 404.
 
-    Meadow deletes the vendor image with your current provider key for that vendor,
-    whatever key built the image. If that key is gone, or the vendor keeps refusing,
+    Meadow deletes the provider image with your current provider key for that provider,
+    whatever key built the image. If that key is gone, or the provider keeps refusing,
     Meadow tries at most 10 times over at most 24 hours. Then it finishes the delete
     on its side and stops. The image then reads `deleted` with
-    `vendor_copies_may_remain` naming the vendor, and this call and
+    `vendor_copies_may_remain` naming the provider, and this call and
     `GET /v1/images/{image_id}` return it with 200 from then on, so that you can
-    remove the copy at the vendor by hand. The same happens at once when you changed
-    the provider key and the vendor reports no such image under the new key: the
-    image may still sit in the old vendor account.
+    remove the copy at the provider by hand. The same happens at once when you changed
+    the provider key and the provider reports no such image under the new key: the
+    image may still sit in the old provider account.
 
-    The files of a build context that were copied to a vendor's storage stay there.
-    Neither vendor offers a way to remove them, so keep secrets out of build
+    The files of a build context that were copied to a provider's storage stay there.
+    Neither provider offers a way to remove them, so keep secrets out of build
     contexts.
 
-    Scope: `sandboxes`.
+    Scope: `machines`.
 
     Args:
         image_id (str):

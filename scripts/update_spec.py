@@ -135,7 +135,7 @@ def filter_spec(spec: dict[str, Any]) -> dict[str, Any]:
 
 # Made-up ids
 
-MEADOW_PREFIXES = "sbx|prj|key|img|exec|exe|bctx|ctx|evt|whevt|req|acct|bud|aud|msg|rs"
+MEADOW_PREFIXES = "mch|prj|key|img|exec|exe|bctx|ctx|evt|whevt|req|acct|bud|aud|msg|rs"
 
 
 @dataclass(frozen=True)
@@ -183,7 +183,7 @@ RULES = (
     Rule("modal id", re.compile(r"\b(?P<pre>(?:sb|im|ta)-)(?P<val>[A-Za-z0-9]{10,})\b"), True, looks_made_up),
     Rule(
         "time-sortable id",
-        re.compile(r"\b(?P<pre>(?:sbx|prj|key|img|req|msg|toolu)_)(?P<val>01[0-9A-Za-z]{4,})\b"),
+        re.compile(r"\b(?P<pre>(?:mch|prj|key|img|req|msg|toolu)_)(?P<val>01[0-9A-Za-z]{4,})\b"),
     ),
     Rule("vendor id", re.compile(r"\b(?P<pre>(?:chatcmpl|gen|resp)-)(?P<val>[0-9A-Za-z]{8,})\b"), True, looks_made_up),
     Rule(

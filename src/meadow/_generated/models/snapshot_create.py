@@ -13,12 +13,21 @@ T = TypeVar("T", bound="SnapshotCreate")
 
 @_attrs_define
 class SnapshotCreate:
-    """The body of `POST /v1/sandboxes/{sandbox_id}/snapshot`. Every field is optional. Unknown fields return 400.
+    """The body of `POST /v1/machines/{machine_id}/snapshot`. Every field is optional. Unknown fields return 400.
 
     Attributes:
         memory (bool | Unset): Also save memory and processes. Needs the `memory_snapshot` capability. Default: False.
-        end_sandbox (bool | Unset): Allow the snapshot to end the source sandbox. Modal ends the source when it
+        path (str | Unset): Save one folder of the machine in place of the whole machine: a directory
+            snapshot. An absolute path, not `/`, with no `.` or `..` part, and not under
+            `/proc`, `/sys`, `/dev`, `/boot`, `/etc`, `/bin`, `/sbin`, `/lib` or `/lib64`.
+            Only Modal takes one; other providers return 400 `unsupported`. Not with
+            `memory: true`. A directory snapshot cannot be a create's `snapshot_id`: mount it
+            into a new machine with `snapshot_mounts`. Behind the feature flag
+            `modal-directory-snapshots`, off by default: while it is off, a request that
+            sends `path` gets 403 `feature_disabled`.
+        end_machine (bool | Unset): Allow the snapshot to end the source machine. Modal ends the source when it
             takes a memory snapshot, so a memory snapshot on Modal needs this set to true.
+            Vercel stops the source on every snapshot, so a snapshot on Vercel needs it too.
             Without it the call returns 400 with code `unsupported`.
              Default: False.
         name (str | Unset): A label for people. It need not be unique.
@@ -29,7 +38,8 @@ class SnapshotCreate:
     """
 
     memory: bool | Unset = False
-    end_sandbox: bool | Unset = False
+    path: str | Unset = UNSET
+    end_machine: bool | Unset = False
     name: str | Unset = UNSET
     ttl_seconds: int | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -38,7 +48,9 @@ class SnapshotCreate:
     def to_dict(self) -> dict[str, Any]:
         memory = self.memory
 
-        end_sandbox = self.end_sandbox
+        path = self.path
+
+        end_machine = self.end_machine
 
         name = self.name
 
@@ -49,8 +61,10 @@ class SnapshotCreate:
         field_dict.update({})
         if memory is not UNSET:
             field_dict["memory"] = memory
-        if end_sandbox is not UNSET:
-            field_dict["end_sandbox"] = end_sandbox
+        if path is not UNSET:
+            field_dict["path"] = path
+        if end_machine is not UNSET:
+            field_dict["end_machine"] = end_machine
         if name is not UNSET:
             field_dict["name"] = name
         if ttl_seconds is not UNSET:
@@ -63,7 +77,9 @@ class SnapshotCreate:
         d = dict(src_dict)
         memory = d.pop("memory", UNSET)
 
-        end_sandbox = d.pop("end_sandbox", UNSET)
+        path = d.pop("path", UNSET)
+
+        end_machine = d.pop("end_machine", UNSET)
 
         name = d.pop("name", UNSET)
 
@@ -71,7 +87,8 @@ class SnapshotCreate:
 
         snapshot_create = cls(
             memory=memory,
-            end_sandbox=end_sandbox,
+            path=path,
+            end_machine=end_machine,
             name=name,
             ttl_seconds=ttl_seconds,
         )

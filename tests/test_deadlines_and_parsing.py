@@ -12,7 +12,7 @@ import pytest
 import meadow
 from tests.conftest import API_KEY, Recorder, client_for, fixture, reply
 
-SANDBOX = "sbx_0000000000000000000000a1"
+MACHINE = "mch_0000000000000000000000a1"
 UNAVAILABLE = {"error": {"type": "unavailable", "code": "server_restarting", "message": "restarting"}}
 
 
@@ -48,9 +48,9 @@ def test_an_error_body_is_read_within_the_deadline() -> None:
 
 
 def test_a_success_answer_that_does_not_parse_quotes_nothing() -> None:
-    body = {**fixture("sandbox_running.json"), "status": f"weird-{API_KEY}", "created_at": f"not a time {API_KEY}"}
+    body = {**fixture("machine_running.json"), "status": f"weird-{API_KEY}", "created_at": f"not a time {API_KEY}"}
     with pytest.raises(meadow.InvalidResponseError) as caught:
-        client_for(Recorder(reply(200, body))).sandboxes.get(SANDBOX)
+        client_for(Recorder(reply(200, body))).machines.get(MACHINE)
     err = caught.value
     assert API_KEY not in str(err) + repr(err) + "".join(traceback.format_exception(err))
     assert err.raw_error is not None
@@ -61,13 +61,13 @@ def test_a_client_prints_only_the_origin_of_its_base_url() -> None:
     assert repr(client) == "Meadow(base_url='https://gateway.example:8443', api_key='[redacted]')"
 
 
-def test_sandbox_wait_errors_do_not_echo_the_id() -> None:
-    """A ``SandboxFailedError`` names its sandbox on purpose; the other wait errors do not."""
-    gone = {**fixture("sandbox_running.json"), "status": "terminated"}
-    sandbox = client_for(Recorder(reply(200, gone))).sandboxes.get(SANDBOX)
+def test_machine_wait_errors_do_not_echo_the_id() -> None:
+    """A ``MachineFailedError`` names its machine on purpose; the other wait errors do not."""
+    gone = {**fixture("machine_running.json"), "status": "terminated"}
+    machine = client_for(Recorder(reply(200, gone))).machines.get(MACHINE)
     with pytest.raises(meadow.MeadowError) as caught:
-        sandbox.wait_running(timeout=1, interval=0.01)
-    assert SANDBOX not in str(caught.value)
+        machine.wait_running(timeout=1, interval=0.01)
+    assert MACHINE not in str(caught.value)
     assert "terminated" in str(caught.value)
 
 
@@ -96,19 +96,19 @@ class Stuck(io.RawIOBase):
 
 def test_a_short_write_is_retried_until_all_bytes_are_written() -> None:
     out = Trickle()
-    count = client_for(Recorder(reply(200, b"abcdefghij" * 10))).sandboxes.download_file_to(SANDBOX, "/f", out)
+    count = client_for(Recorder(reply(200, b"abcdefghij" * 10))).machines.download_file_to(MACHINE, "/f", out)
     assert count == 100
     assert bytes(out.data) == b"abcdefghij" * 10
 
 
 def test_a_writer_that_takes_nothing_fails_the_download() -> None:
     with pytest.raises(meadow.MeadowError, match="incomplete"):
-        client_for(Recorder(reply(200, b"abc"))).sandboxes.download_file_to(SANDBOX, "/f", Stuck())
+        client_for(Recorder(reply(200, b"abc"))).machines.download_file_to(MACHINE, "/f", Stuck())
 
 
-@pytest.mark.parametrize("bad", ["a\n", "sbx_0000a1\n", "\na"])
+@pytest.mark.parametrize("bad", ["a\n", "mch_0000a1\n", "\na"])
 def test_an_id_with_a_newline_is_refused(bad: str) -> None:
     recorder = Recorder()
     with pytest.raises(meadow.MeadowError, match="invalid id"):
-        client_for(recorder).sandboxes.get(bad)
+        client_for(recorder).machines.get(bad)
     assert recorder.requests == []

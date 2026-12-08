@@ -23,7 +23,7 @@ class AuditLogActor:
 
     Attributes:
         type_ (AuditLogActorType): `api_key` for a change made with an API key. `session` for one a signed-in person
-            made in the dashboard. `system` for one Meadow made by itself, such as stopping a sandbox at a spent limit.
+            made in the dashboard. `system` for one Meadow made by itself, such as stopping a machine at a spent limit.
         session (AuditLogSessionActor | Unset): The signed-in person who made the change. Present only when `type` is
             `session`.
         api_key (AuditLogActorApiKey | Unset): The key that made the request. Absent when `type` is `system`.

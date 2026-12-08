@@ -11,10 +11,10 @@ from typing import Any
 import pytest
 
 import meadow
-from meadow.types import Sandbox as SandboxObject
+from meadow.types import Machine as MachineObject
 from tests.conftest import API_KEY, Recorder, async_client_for, client_for, fixture, reply
 
-SANDBOX = "sbx_0000000000000000000000a1"
+MACHINE = "mch_0000000000000000000000a1"
 EXEC_ID = "exec_0000000000000000000000e1"
 SSE = {"content-type": "text/event-stream"}
 EXIT = b'event: exit\ndata: {"exit_code":0}\n\n'
@@ -55,7 +55,7 @@ def test_a_silent_stream_ends_with_a_timeout_error() -> None:
     try:
         started = time.monotonic()
         with pytest.raises(meadow.ExecStreamTimeoutError) as caught:
-            for event in client.sandboxes.exec_stream(SANDBOX, "sleep 600", idle_timeout=0.4):
+            for event in client.machines.exec_stream(MACHINE, "sleep 600", idle_timeout=0.4):
                 seen.append(event.event)
         assert time.monotonic() - started < 3
     finally:
@@ -71,9 +71,9 @@ def test_a_silent_stream_ends_with_a_timeout_error_async() -> None:
 
     async def run() -> None:
         async with meadow.AsyncMeadow(api_key=API_KEY, base_url=url) as client:
-            sandbox = meadow.AsyncSandbox(client, SandboxObject.from_dict(fixture("sandbox_running.json")))
+            machine = meadow.AsyncMachine(client, MachineObject.from_dict(fixture("machine_running.json")))
             with pytest.raises(meadow.ExecStreamTimeoutError):
-                async for _ in sandbox.exec_stream("sleep 600", idle_timeout=0.4):
+                async for _ in machine.exec_stream("sleep 600", idle_timeout=0.4):
                     pass
 
     try:
@@ -89,7 +89,7 @@ def test_a_blocking_exec_waits_its_command_timeout_plus_30(options: dict[str, An
     """With no timeout_seconds Meadow kills the command after 600 seconds."""
     ok = {"exit_code": 0, "stdout": "", "stderr": "", "timed_out": False}
     recorder = Recorder(reply(200, ok))
-    client_for(recorder).sandboxes.exec(SANDBOX, "make", **options)
+    client_for(recorder).machines.exec(MACHINE, "make", **options)
     assert recorder.requests[0].extensions["timeout"]["read"] == pytest.approx(read_timeout, abs=0.1)
 
 
@@ -105,18 +105,18 @@ def test_a_blocking_exec_waits_its_command_timeout_plus_30(options: dict[str, An
 )
 def test_exec_stream_sets_the_idle_timeout_as_the_read_timeout(options: dict[str, Any], read_timeout: Any) -> None:
     recorder = Recorder(reply(200, EXIT, SSE))
-    list(client_for(recorder).sandboxes.exec_stream(SANDBOX, "make", **options))
+    list(client_for(recorder).machines.exec_stream(MACHINE, "make", **options))
     assert recorder.requests[0].extensions["timeout"]["read"] == read_timeout
 
 
 def test_exec_stream_refuses_an_idle_timeout_that_is_not_above_0() -> None:
     with pytest.raises(meadow.MeadowError, match="idle_timeout"):
-        list(client_for(Recorder()).sandboxes.exec_stream(SANDBOX, "make", idle_timeout=0))
+        list(client_for(Recorder()).machines.exec_stream(MACHINE, "make", idle_timeout=0))
 
 
 def test_a_keepalive_comment_is_skipped() -> None:
     body = b'event: stdout\ndata: "a\\n"\n\n: keepalive\n\n' + EXIT
-    events = list(client_for(Recorder(reply(200, body, SSE))).sandboxes.exec_stream(SANDBOX, "make"))
+    events = list(client_for(Recorder(reply(200, body, SSE))).machines.exec_stream(MACHINE, "make"))
     assert [e.event for e in events] == ["stdout", "exit"]
 
 
@@ -139,13 +139,13 @@ def test_wait_exec_reads_on_from_each_offset_and_returns_all_output() -> None:
         reply(200, exec_state("exited", "tick 2\n", 14)),
         reply(200, exec_state("exited", "", 14)),
     )
-    done = client_for(recorder).sandboxes.wait_exec(SANDBOX, EXEC_ID)
+    done = client_for(recorder).machines.wait_exec(MACHINE, EXEC_ID)
     assert done.status == "exited" and done.exit_code == 0
     assert done.stdout == "tick 1\ntick 2\n" and done.stdout_offset == 14
     params = [dict(r.url.params) for r in recorder.requests]
     assert [p["stdout_offset"] for p in params] == ["0", "7", "14"]
     assert params[0]["wait_seconds"] == "60"
-    assert all(r.url.path == f"/v1/sandboxes/{SANDBOX}/execs/{EXEC_ID}" for r in recorder.requests)
+    assert all(r.url.path == f"/v1/machines/{MACHINE}/execs/{EXEC_ID}" for r in recorder.requests)
 
 
 def test_wait_exec_keeps_a_truncated_flag_from_any_read() -> None:
@@ -153,7 +153,7 @@ def test_wait_exec_keeps_a_truncated_flag_from_any_read() -> None:
         reply(200, exec_state("exited", "kept\n", 400000, stdout_truncated=True)),
         reply(200, exec_state("exited", "", 400000)),
     )
-    done = client_for(recorder).sandboxes.wait_exec(SANDBOX, EXEC_ID)
+    done = client_for(recorder).machines.wait_exec(MACHINE, EXEC_ID)
     assert done.stdout == "kept\n" and done.stdout_truncated is True
 
 
@@ -165,13 +165,13 @@ def test_wait_exec_raises_when_the_command_outlives_the_timeout() -> None:
 
     recorder = Recorder(*[running] * 20)
     with pytest.raises(meadow.MeadowError, match="still running"):
-        client_for(recorder).sandboxes.wait_exec(SANDBOX, EXEC_ID, timeout=0.5)
+        client_for(recorder).machines.wait_exec(MACHINE, EXEC_ID, timeout=0.5)
     # Under a second left still asks the server to hold the read, so the
     # end of the wait is not a busy loop.
     assert [dict(r.url.params)["wait_seconds"] for r in recorder.requests] == ["1", "1"]
 
 
-async def test_the_sandbox_handle_reads_waits_for_and_kills_a_command() -> None:
+async def test_the_machine_handle_reads_waits_for_and_kills_a_command() -> None:
     recorder = Recorder(
         reply(200, exec_state("running", "a", 1)),
         reply(200, exec_state("exited", "", 1)),
@@ -179,18 +179,18 @@ async def test_the_sandbox_handle_reads_waits_for_and_kills_a_command() -> None:
         reply(200, exec_state("exited", "a", 1)),
     )
     client = async_client_for(recorder)
-    sandbox = meadow.AsyncSandbox(client, SandboxObject.from_dict(fixture("sandbox_running.json")))
-    done = await sandbox.wait_exec(EXEC_ID)
-    killed = await sandbox.kill_exec(EXEC_ID)
-    read = await sandbox.get_exec(EXEC_ID, stdout_offset=0, wait_seconds=5)
+    machine = meadow.AsyncMachine(client, MachineObject.from_dict(fixture("machine_running.json")))
+    done = await machine.wait_exec(EXEC_ID)
+    killed = await machine.kill_exec(EXEC_ID)
+    read = await machine.get_exec(EXEC_ID, stdout_offset=0, wait_seconds=5)
     assert (done.stdout, killed.status, read.stdout) == ("a", "killed", "a")
-    sandbox_id = fixture("sandbox_running.json")["id"]
+    machine_id = fixture("machine_running.json")["id"]
     paths = [(r.method, r.url.path) for r in recorder.requests]
     assert paths == [
-        ("GET", f"/v1/sandboxes/{sandbox_id}/execs/{EXEC_ID}"),
-        ("GET", f"/v1/sandboxes/{sandbox_id}/execs/{EXEC_ID}"),
-        ("DELETE", f"/v1/sandboxes/{sandbox_id}/execs/{EXEC_ID}"),
-        ("GET", f"/v1/sandboxes/{sandbox_id}/execs/{EXEC_ID}"),
+        ("GET", f"/v1/machines/{machine_id}/execs/{EXEC_ID}"),
+        ("GET", f"/v1/machines/{machine_id}/execs/{EXEC_ID}"),
+        ("DELETE", f"/v1/machines/{machine_id}/execs/{EXEC_ID}"),
+        ("GET", f"/v1/machines/{machine_id}/execs/{EXEC_ID}"),
     ]
     assert dict(recorder.requests[3].url.params)["wait_seconds"] == "5"
 
@@ -203,23 +203,23 @@ def exec_deadlines(client_timeout: float | None, call: str, options: dict[str, A
     the handle, on the sync or the async client."""
     recorder = Recorder(reply(200, OK_RESULT))
     client_options: dict[str, Any] = {} if client_timeout is None else {"timeout": client_timeout}
-    data = SandboxObject.from_dict(fixture("sandbox_running.json"))
+    data = MachineObject.from_dict(fixture("machine_running.json"))
     if call.startswith("async"):
 
         async def run() -> None:
             async with async_client_for(recorder, **client_options) as client:
                 if call == "async handle":
-                    await meadow.AsyncSandbox(client, data).exec("make", **options)
+                    await meadow.AsyncMachine(client, data).exec("make", **options)
                 else:
-                    await client.sandboxes.exec(SANDBOX, "make", **options)
+                    await client.machines.exec(MACHINE, "make", **options)
 
         asyncio.run(run())
     else:
         client = client_for(recorder, **client_options)
         if call == "sync handle":
-            meadow.Sandbox(client, data).exec("make", **options)
+            meadow.Machine(client, data).exec("make", **options)
         else:
-            client.sandboxes.exec(SANDBOX, "make", **options)
+            client.machines.exec(MACHINE, "make", **options)
     timeout = recorder.requests[0].extensions["timeout"]
     assert timeout["read"] == timeout["write"] == timeout["pool"]
     return float(timeout["read"])
@@ -300,7 +300,7 @@ def test_a_quiet_stream_with_keepalives_outlives_the_client_timeout() -> None:
     client = meadow.Meadow(api_key=API_KEY, base_url=url, timeout=0.5)
     try:
         started = time.monotonic()
-        events = list(client.sandboxes.exec_stream(SANDBOX, "sleep 610; echo done", idle_timeout=0.8))
+        events = list(client.machines.exec_stream(MACHINE, "sleep 610; echo done", idle_timeout=0.8))
         assert time.monotonic() - started >= 2.4
     finally:
         done.set()
@@ -313,7 +313,7 @@ def test_a_quiet_stream_with_keepalives_outlives_the_client_timeout_async() -> N
 
     async def run() -> list[str]:
         async with meadow.AsyncMeadow(api_key=API_KEY, base_url=url, timeout=0.5) as client:
-            return [e.event async for e in client.sandboxes.exec_stream(SANDBOX, "x", idle_timeout=0.8)]
+            return [e.event async for e in client.machines.exec_stream(MACHINE, "x", idle_timeout=0.8)]
 
     try:
         assert asyncio.run(run()) == ["stdout", "exit"]
@@ -325,6 +325,6 @@ def test_a_quiet_stream_with_keepalives_outlives_the_client_timeout_async() -> N
 def test_exec_stream_has_no_total_deadline(client_timeout: float | None) -> None:
     recorder = Recorder(reply(200, EXIT, SSE))
     options: dict[str, Any] = {} if client_timeout is None else {"timeout": client_timeout}
-    list(client_for(recorder, **options).sandboxes.exec_stream(SANDBOX, "make"))
+    list(client_for(recorder, **options).machines.exec_stream(MACHINE, "make"))
     timeout = recorder.requests[0].extensions["timeout"]
     assert timeout["read"] == 120.0 and timeout["write"] is None and timeout["pool"] is None

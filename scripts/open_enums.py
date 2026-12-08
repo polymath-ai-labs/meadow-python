@@ -2,9 +2,9 @@
 """Make every generated enum accept a value it does not list.
 
 openapi-python-client writes each enum as a `StrEnum`, and reading an answer
-calls `SandboxStatus(value)`, which raises ValueError on a value the spec
+calls `MachineStatus(value)`, which raises ValueError on a value the spec
 did not list when the SDK was generated. Meadow adds enum values without
-notice (a sandbox `status` of `paused` broke 0.1.0), so an answer with a new
+notice (a machine `status` of `paused` broke 0.1.0), so an answer with a new
 value must still parse. This script, run by scripts/generate after the
 generator, writes `open_enum.py` with `OpenStrEnum`, a `StrEnum` whose
 `_missing_` turns any other string into a member that is not listed, and
@@ -30,7 +30,7 @@ from typing import Any
 class OpenStrEnum(StrEnum):
     """A ``StrEnum`` that also takes a string it does not list.
 
-    ``SandboxStatus("hibernating")`` gives a member whose ``value`` is
+    ``MachineStatus("hibernating")`` gives a member whose ``value`` is
     ``"hibernating"`` and that equals that string, so an answer from a newer
     Meadow still parses. It is not one of the listed members: compare
     ``status == "hibernating"`` or ``status.value``. A value that is not a

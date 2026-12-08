@@ -14,7 +14,7 @@ class CapabilityInfo:
     """
     Attributes:
         name (str):
-        meaning (str): What a sandbox with this capability can do.
+        meaning (str): What a machine with this capability can do.
     """
 
     name: str

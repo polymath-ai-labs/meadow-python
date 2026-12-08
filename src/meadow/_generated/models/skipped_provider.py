@@ -15,7 +15,7 @@ T = TypeVar("T", bound="SkippedProvider")
 
 @_attrs_define
 class SkippedProvider:
-    """One provider that Meadow moved to the end of a sandbox create's route, and why.
+    """One provider that Meadow moved to the end of a machine create's route, and why.
 
     Attributes:
         provider (SkippedProviderProvider):
@@ -24,13 +24,13 @@ class SkippedProvider:
             `timeout` or `vendor_error`. More values can be added.
 
             A route you set with `provider.order` or the project's
-            `routing.sandboxes.order` is tried as written unless the first provider is
-            open on a hard signal: the vendor answered `quota_exceeded` or
+            `routing.machines.order` is tried as written unless the first provider is
+            open on a hard signal: the provider answered `quota_exceeded` or
             `no_capacity` for this account, or 3 creates in a row failed with
             `timeout` or `vendor_error` within 10 minutes. A route with no order
             (Meadow's default, or `provider.only` alone) moves any open provider back,
             `rate_limited` included.
-        health_state (str): The breaker state when the provider was moved, as in `sandbox_health.state`: `open` or
+        health_state (str): The breaker state when the provider was moved, as in `machine_health.state`: `open` or
             `half_open`.
         consecutive_failures (int): Failed creates in the run that opened the breaker.
         skipped_at (datetime.datetime): When Meadow moved the provider.

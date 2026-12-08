@@ -13,8 +13,12 @@ unchanged.
 - SSH access: `username`, which the API says is the credential on Daytona.
 - Port access: `url`.
 - A live desktop link: `url` and `websocket_url`, which are bearer links.
-- Whole maps of unknown properties: stored vendor credentials, environment
-  maps and port access headers.
+- A signed file link: `url`, `ticket` and `header`, which work with no key.
+- An egress secret write: `value`.
+- What a machine holds: file contents read or written in bulk, code results,
+  log lines and a desktop screenshot.
+- Whole maps of unknown properties: stored provider credentials, environment
+  maps (at create and at update) and port access headers.
 
 Usage: redact_reprs.py <generated package dir>
 """
@@ -44,10 +48,18 @@ PER_FILE = {
     "ssh_access.py": ("username",),
     "port_access.py": ("url",),
     "desktop_stream.py": ("url", "websocket_url"),
+    "file_link.py": ("url", "ticket", "header"),
+    "egress_secret_put.py": ("value",),
+    "file_bulk_read_entry.py": ("content", "content_base64"),
+    "file_bulk_write_entry.py": ("content", "content_base64"),
+    "code_run_result.py": ("results",),
+    "machine_log_entry.py": ("message",),
+    "desktop_actions_result.py": ("screenshot_base64",),
 }
 WHOLE_CLASS = (
     "provider_key_write_credentials.py",
-    "sandbox_create_env.py",
+    "machine_create_env.py",
+    "machine_env_update_set.py",
     "exec_request_env.py",
     "port_access_headers.py",
 )
