@@ -1,5 +1,5 @@
 """The features of the API since spec 95e1227: account features on a key,
-the live desktop link, always-on sandboxes, network usage and egress caps,
+the live desktop link, always-on machines, network usage and egress caps,
 macOS reservations, spend codes and FeatureDisabledError."""
 
 from __future__ import annotations
@@ -14,14 +14,14 @@ import meadow
 from meadow import types
 from tests.conftest import API_KEY, Recorder, async_client_for, client_for, fixture, reply
 
-SANDBOX = "sbx_0000000000000000000000a1"
+MACHINE = "mch_0000000000000000000000a1"
 T0 = "2026-01-01T00:00:00Z"
 KEY = {
     "id": "key_0000000000000000000000k1",
     "project_id": "prj_0000000000000000000000p1",
     "created_at": T0,
     "account_id": "acc_0000000000000000000000a1",
-    "features": {"sandboxes-create": True, "provider-blaxel": False},
+    "features": {"machines-create": True, "provider-blaxel": False},
 }
 
 
@@ -33,7 +33,7 @@ def test_a_key_has_its_account_and_features() -> None:
     key = client_for(Recorder(reply(200, KEY))).keys.get_current()
     assert key.account_id == "acc_0000000000000000000000a1"
     assert isinstance(key.features, types.KeyFeatures)
-    assert key.features["sandboxes-create"] is True and key.features["provider-blaxel"] is False
+    assert key.features["machines-create"] is True and key.features["provider-blaxel"] is False
 
 
 def test_me_has_its_account_and_features() -> None:
@@ -50,7 +50,7 @@ def client_me() -> dict[str, Any]:
 
 STREAM = {
     "object": "desktop_stream",
-    "sandbox_id": SANDBOX,
+    "machine_id": MACHINE,
     "provider": "daytona",
     "kind": "vnc_websocket",
     "bearer": True,
@@ -64,13 +64,13 @@ STREAM = {
 def test_the_desktop_stream_link_on_the_resource_and_the_handle() -> None:
     recorder = Recorder(reply(200, STREAM), reply(200, {**STREAM, "kind": "brand_new_kind"}))
     client = client_for(recorder)
-    link = client.sandboxes.get_desktop_stream(SANDBOX, ttl_seconds=120, view_only=True)
+    link = client.machines.get_desktop_stream(MACHINE, ttl_seconds=120, view_only=True)
     assert link.kind == "vnc_websocket" and link.url is None and link.websocket_url.startswith("wss://")
     assert link.view_only is True and link.bearer is True
     assert "tok0000" not in repr(link)
     assert dict(recorder.requests[0].url.params) == {"ttl_seconds": "120", "view_only": "true"}
-    assert recorder.requests[0].url.path == f"/v1/sandboxes/{SANDBOX}/desktop/stream"
-    handle = meadow.Sandbox(client, types.Sandbox.from_dict(fixture("sandbox_running.json")))
+    assert recorder.requests[0].url.path == f"/v1/machines/{MACHINE}/desktop/stream"
+    handle = meadow.Machine(client, types.Machine.from_dict(fixture("machine_running.json")))
     assert handle.get_desktop_stream().kind == "brand_new_kind"
     assert dict(recorder.requests[1].url.params) == {}
 
@@ -78,7 +78,7 @@ def test_the_desktop_stream_link_on_the_resource_and_the_handle() -> None:
 def test_the_async_desktop_stream_link() -> None:
     async def run() -> str:
         async with async_client_for(Recorder(reply(200, {**STREAM, "kind": "novnc_page", "url": "https://x"}))) as c:
-            return str((await c.sandboxes.get_desktop_stream(SANDBOX)).kind)
+            return str((await c.machines.get_desktop_stream(MACHINE)).kind)
 
     assert asyncio.run(run()) == "novnc_page"
 
@@ -96,7 +96,7 @@ FEATURE_DISABLED = {
 
 def test_feature_disabled_is_a_typed_permission_error() -> None:
     with pytest.raises(meadow.FeatureDisabledError) as caught:
-        client_for(Recorder(reply(403, FEATURE_DISABLED))).sandboxes.create(provider={"only": ["blaxel"]})
+        client_for(Recorder(reply(403, FEATURE_DISABLED))).machines.create(provider={"only": ["blaxel"]})
     err = caught.value
     assert isinstance(err, meadow.PermissionDeniedError) and isinstance(err, meadow.APIStatusError)
     assert err.feature == "provider-blaxel" and err.code == "feature_disabled"
@@ -109,7 +109,7 @@ def test_feature_disabled_without_details_has_no_feature() -> None:
 
     async def run() -> None:
         async with async_client_for(Recorder(reply(403, body))) as client:
-            await client.sandboxes.get_desktop_stream(SANDBOX)
+            await client.machines.get_desktop_stream(MACHINE)
 
     with pytest.raises(meadow.FeatureDisabledError) as caught:
         asyncio.run(run())
@@ -124,7 +124,7 @@ def test_another_403_stays_a_permission_error() -> None:
 
 
 ALWAYS_ON = {
-    **fixture("sandbox_running.json"),
+    **fixture("machine_running.json"),
     "status": "paused",
     "always_on": True,
     "status_reason": "idle",
@@ -140,36 +140,36 @@ ALWAYS_ON = {
 }
 
 
-def test_always_on_network_usage_and_timeouts_on_a_sandbox() -> None:
+def test_always_on_network_usage_and_timeouts_on_a_machine() -> None:
     recorder = Recorder(reply(202, ALWAYS_ON))
-    sandbox = client_for(recorder).sandboxes.create(capabilities=["always_on"], idle_timeout_seconds=0)
+    machine = client_for(recorder).machines.create(capabilities=["always_on"], idle_timeout_seconds=0)
     assert sent(recorder.requests[0]) == {"capabilities": ["always_on"], "idle_timeout_seconds": 0}
-    assert sandbox.always_on is True and sandbox.status_reason == "idle"
-    assert sandbox.always_on_window.renewals == 3  # type: ignore[union-attr]
-    assert sandbox.idle_timeout_seconds == 3600
-    usage = sandbox.network_usage
+    assert machine.always_on is True and machine.status_reason == "idle"
+    assert machine.always_on_window.renewals == 3  # type: ignore[union-attr]
+    assert machine.idle_timeout_seconds == 3600
+    usage = machine.network_usage
     assert usage.egress_bytes == 2048 and usage.egress_cap.action == "network_blocked"  # type: ignore[union-attr]
-    assert sandbox.cost.egress_cost == 0.01  # type: ignore[union-attr]
-    running = client_for(Recorder(reply(200, {**fixture("sandbox_running.json"), "timeout_seconds": 900})))
-    assert running.sandboxes.get(SANDBOX).timeout_seconds == 900
+    assert machine.cost.egress_cost == 0.01  # type: ignore[union-attr]
+    running = client_for(Recorder(reply(200, {**fixture("machine_running.json"), "timeout_seconds": 900})))
+    assert running.machines.get(MACHINE).timeout_seconds == 900
 
 
-def test_new_sandbox_values_nobody_knows_parse() -> None:
+def test_new_machine_values_nobody_knows_parse() -> None:
     body = {
         **ALWAYS_ON,
         "status_reason": "solar_storm",
         "network_usage": {"status": "guessed", "egress_cap": {"limit_gb": 1, "reached_at": T0, "action": "teleported"}},
         "attempts": [{"provider": "newcloud", "outcome": "error", "spend_code": "new_spend_code"}],
     }
-    sandbox = client_for(Recorder(reply(200, body))).sandboxes.get(SANDBOX)
-    assert sandbox.status_reason == "solar_storm"
-    assert sandbox.network_usage.status == "guessed"  # type: ignore[union-attr]
-    assert sandbox.attempts[0].spend_code == "new_spend_code"  # type: ignore[index]
+    machine = client_for(Recorder(reply(200, body))).machines.get(MACHINE)
+    assert machine.status_reason == "solar_storm"
+    assert machine.network_usage.status == "guessed"  # type: ignore[union-attr]
+    assert machine.attempts[0].spend_code == "new_spend_code"  # type: ignore[index]
 
 
 def test_a_macos_create_sends_the_reservation() -> None:
-    recorder = Recorder(reply(202, fixture("sandbox_running.json")))
-    client_for(recorder).sandboxes.create(
+    recorder = Recorder(reply(202, fixture("machine_running.json")))
+    client_for(recorder).machines.create(
         os="macos",
         reservation={"accept_minimum_charge": True},
         provider={"only": ["daytona"], "options": {"daytona": {"mac_model": "m4"}}},
@@ -183,7 +183,7 @@ def test_a_macos_create_sends_the_reservation() -> None:
 
 def test_a_failed_create_carries_the_spend_code() -> None:
     failed = {
-        **fixture("sandbox_running.json"),
+        **fixture("machine_running.json"),
         "status": "failed",
         "failure_reason": "all_providers_failed",
         "attempts": [
@@ -195,8 +195,8 @@ def test_a_failed_create_carries_the_spend_code() -> None:
             }
         ],
     }
-    with pytest.raises(meadow.SandboxFailedError) as caught:
-        client_for(Recorder(reply(202, failed))).sandboxes.create(os="macos", wait=True)
+    with pytest.raises(meadow.MachineFailedError) as caught:
+        client_for(Recorder(reply(202, failed))).machines.create(os="macos", wait=True)
     err = caught.value
     assert err.spend_code == "key_spend_limit_exceeded"
     assert "all_providers_failed (key_spend_limit_exceeded)" in str(err)
@@ -204,9 +204,9 @@ def test_a_failed_create_carries_the_spend_code() -> None:
 
 
 def test_no_spend_code_is_none() -> None:
-    failed = {**fixture("sandbox_running.json"), "status": "failed", "failure_reason": "timeout"}
-    with pytest.raises(meadow.SandboxFailedError) as caught:
-        client_for(Recorder(reply(202, failed))).sandboxes.create()
+    failed = {**fixture("machine_running.json"), "status": "failed", "failure_reason": "timeout"}
+    with pytest.raises(meadow.MachineFailedError) as caught:
+        client_for(Recorder(reply(202, failed))).machines.create()
     assert caught.value.spend_code is None
 
 
@@ -216,16 +216,16 @@ def test_egress_and_always_on_caps_on_keys_and_projects(no_sleep: list[float]) -
     for call in (
         lambda: client.keys.create(project_id="prj_1", max_egress_gb=2.5),
         lambda: client.keys.update("key_1", max_egress_gb=None),
-        lambda: client.projects.create(name="p", max_egress_gb=10, max_always_on_sandboxes=2),
-        lambda: client.projects.update("prj_1", max_egress_gb=None, max_always_on_sandboxes=0),
+        lambda: client.projects.create(name="p", max_egress_gb=10, max_always_on_machines=2),
+        lambda: client.projects.update("prj_1", max_egress_gb=None, max_always_on_machines=0),
     ):
         with pytest.raises(meadow.InternalServerError):
             call()
     bodies = [sent(r) for r in recorder.requests]
     assert bodies[0]["max_egress_gb"] == 2.5
     assert bodies[1] == {"max_egress_gb": None}
-    assert (bodies[2]["max_egress_gb"], bodies[2]["max_always_on_sandboxes"]) == (10, 2)
-    assert bodies[3] == {"max_egress_gb": None, "max_always_on_sandboxes": 0}
+    assert (bodies[2]["max_egress_gb"], bodies[2]["max_always_on_machines"]) == (10, 2)
+    assert bodies[3] == {"max_egress_gb": None, "max_always_on_machines": 0}
 
 
 def test_providers_show_their_egress_price_and_new_slugs() -> None:
@@ -254,14 +254,14 @@ def test_providers_show_their_egress_price_and_new_slugs() -> None:
 
 
 @pytest.mark.parametrize("provider", ["blaxel", "vercel", "instabox", "primeintellect", "boat"])
-def test_every_sandbox_provider_slug_is_known(provider: str) -> None:
+def test_every_machine_provider_slug_is_known(provider: str) -> None:
     assert provider in {slug.value for slug in types.ProviderSlug}
     key = {"provider": provider, "id": "pk_1", "name": "default", "position": 1, "created_at": T0}
     client_for(Recorder(reply(200, key))).provider_keys.verify(provider)
 
 
 def test_usage_has_network_fields() -> None:
-    fields = attrs_names(types.UsageSandboxProvider)
+    fields = attrs_names(types.UsageMachineProvider)
     assert {"egress_bytes", "ingress_bytes", "egress_cost", "unknown_network_records"} <= fields
 
 

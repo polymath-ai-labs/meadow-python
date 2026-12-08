@@ -31,6 +31,13 @@ class AuditLog:
                 | --- | --- |
                 | `api_key.created` | A key was minted. |
                 | `api_key.updated` | A key's name, limits, `limit_action` or `disabled` changed. |
+                | `api_key.tool_hold_changed` | A key's `tool_hold` changed, between `strict` and `estimated`, or a key was
+                minted with `estimated`. On an update it is written beside `api_key.updated`, in the same transaction, and
+                `details.values` holds `tool_hold` and `previous_tool_hold`. On a mint it is written beside `api_key.created`,
+                in the same transaction, and `details.values` holds `tool_hold` (`estimated`) and `inherited`: true when the
+                request left `tool_hold` out and the key took its parent's value. A mint has no `previous_tool_hold`. A key
+                minted `strict` writes none. The resource is the key. `estimated` makes the key's dollar `limit` advisory for
+                server tools. |
                 | `api_key.deleted` | A key was revoked, with every key minted from it. When a person's removal, lower role or
                 lost project access revoked it, or its project or the project of a key above it was deleted, `details` holds
                 `reason` (`member.removed`, `member.updated`, `access.revoked`, `project_member.removed`, `project.updated` or
@@ -57,8 +64,28 @@ class AuditLog:
                 | `provider_key.copied` | A provider key was copied into the project in `project_id`. Written until 2026-12-01,
                 when copying keys between projects was removed; older entries keep it. |
                 | `provider_key.deleted` | A provider key was deleted. |
+                | `provider_key.zdr_attested` | A provider key's zero data retention attestation was made or replaced.
+                `details.values` holds `zdr_attestation` and `previous_zdr_attestation`: `basis`, `covers`, `terms_version`,
+                `state` and any `program`. |
+                | `provider_key.zdr_attestation_removed` | A provider key's attestation was removed, by an owner or, with
+                `details.values.reason` `credential_replaced`, by replacing the key's credential. |
+                | `provider_key.zdr_contradicted` | A Meadow check read a provider setting that contradicts the key's
+                attestation. `actor.type` is `system`, and `details.values.checks` holds each setting and its result. |
                 | `provider_key.updated` | A `PATCH` of a provider key that changed nothing, or only its projects. Before
                 2026-12-01, every provider key change but a check and a delete, with a null `project_id`. |
+                | `provider_template.cleaned_up` | A key with the `admin` scope, or an owner or admin, cleaned up Meadow-named
+                templates at a machine provider (`POST /v1/providers/{provider}/templates/cleanup`). `resource_id` is the
+                provider, and `details.values` holds the `deleted` template ids, `skipped_count` and the `failed` template ids.
+                |
+                | `starsling_disk.deleted` | A key with the `admin` scope, or an owner or admin, deleted a StarSling Disk
+                (`DELETE /v1/providers/starsling/disks`). `resource_id` is the disk name, and `details.values` holds `org`,
+                `repository`, `repository_id` and `platforms`. |
+                | `provider_template.tags_assigned` | A key with the `admin` scope, or an owner or admin, assigned tags to a
+                provider template build. `resource_id` is the `name:tag` or `name:build_id` Meadow sent to the provider, and
+                `details.values` holds `provider`, `build_id` and `tags`. |
+                | `provider_template.tags_deleted` | A key with the `admin` scope, or an owner or admin, removed tags from a
+                provider template. `resource_id` is the template name Meadow sent to the provider, and `details.values` holds
+                `provider` and `tags`. |
                 | `agent_credential.created` | An agent sign-in was stored in the project in `project_id`. `resource_id` is the
                 agent for `codex`, and agent:name for a named sign-in, such as `claude-code:experts`. Never the sign-in. |
                 | `agent_credential.replaced` | A project's agent sign-in was replaced. |
@@ -78,16 +105,72 @@ class AuditLog:
                 and `membership_removed`. |
                 | `member.joined` | A person accepted an invite. The resource is the invite id, the actor is the person's
                 session, and `details` holds `role`. |
-                | `sandbox.stopped_at_limit` | Meadow deleted a running sandbox because a key with `limit_action`
-                `stop_sandboxes` spent its `limit`. |
-                | `sandbox.stopped_at_egress_cap` | Meadow deleted a running sandbox that reached its `max_egress_gb`, because
+                | `machine.stopped_at_limit` | Meadow deleted a running machine because a key with `limit_action`
+                `stop_machines` (or `pause_machines` falling back to stop) spent its `limit`. |
+                | `machine.paused_at_limit` | Meadow paused a running machine with a bounded auto-delete deadline
+                (`paused_delete_at`) because a key with `limit_action` `pause_machines` spent its `limit`. |
+                | `model_call.hold_exceeded` | A model call under a dollar `limit` or a budget with `hard_limit` cost more than
+                Meadow held for it. The whole cost was charged, so the key or budget may now refuse calls. `actor.type` is
+                `system`, the resource is the key, and `details.values` holds `provider`, `model`, `route`, `server_tools`,
+                `tool_hold`, `held_usd`, `cost_usd` and `excess_usd`. With `tool_hold` `estimated` the hold was an estimate the
+                key's owner chose. |
+                | `machine.desktop_session` | A live desktop session Meadow carried (`meadow_proxy`) ended. `details.values`
+                holds the session id, provider, `view_only`, start and end, the bytes carried each way and the close reason. The
+                actor is the key or person that asked for the link. |
+                | `machine.desktop.recording_started` | A key or person started a screen recording of a machine. The resource is
+                the machine, and `details.values` holds `recording_id` and `provider`. Never a frame. |
+                | `machine.desktop.recording_stopped` | A key or person stopped a screen recording. The resource is the machine,
+                and `details.values` holds `recording_id`, `provider` and `duration_seconds`. |
+                | `machine.file_link_created` | A signed file link was made with `POST /v1/machines/{machine_id}/files/sign`.
+                `details.values` holds the ticket id, path, operation, `max_bytes`, mode and expiry, never the ticket or a
+                provider URL. Under zero data retention the path is left out. |
+                | `machine.file_transfer` | A signed file link was used and its transfer ended. `details.values` holds the
+                ticket id, path, operation, the bytes carried and the outcome. The actor is the key that asked for the link.
+                Under zero data retention the path is left out. |
+                | `machine.file_links_revoked` | Every Meadow file link of a machine was revoked. `details.values.revoked` is
+                how many. |
+                | `machine.exec.attached` | A socket attached to a `tty` exec. The resource is the machine, and `details.values`
+                holds the session id, `exec_id`, provider and `mode`. The actor is the key that asked for the ticket. |
+                | `machine.exec.detached` | A socket attached to a `tty` exec closed. `details.values` holds the session id,
+                `exec_id`, provider, `mode`, start and end, the bytes carried each way and the close reason. Never what was
+                typed or printed. |
+                | `machine.stopped_at_egress_cap` | Meadow deleted a running machine that reached its `max_egress_gb`, because
                 its provider refused to block its network. |
+                | `machine.port.published` | A machine port was made public. The resource is the machine, and `details.values`
+                holds `port`, `provider`, `ttl_seconds`, `expires_at` and `cors_origin_count`. No URL or token. |
+                | `machine.port.unpublished` | A machine port's public access was ended. The resource is the machine, and
+                `details.values` holds `port` and `provider`, and `reason` `public_ports_off` when Meadow closed it after public
+                ports were turned off. |
+                | `machine.ssh.issued` | SSH access to a machine was issued with `POST /v1/machines/{machine_id}/ssh`. The
+                resource is the machine, and `details.values` holds `ttl_seconds` (0 when none was set) and `expires_at`. Never
+                a key, token or password. |
+                | `machine.ssh.revoked` | Every SSH credential of a machine was revoked with `DELETE
+                /v1/machines/{machine_id}/ssh`. The resource is the machine. |
+                | `conversation.created` | A key made an OpenAI conversation with `POST /v1/conversations` (behind `model-
+                conversations`). The resource is the conversation id, and `details.values` holds `provider`. Never an item or
+                the metadata. |
+                | `conversation.deleted` | A key deleted a conversation with `DELETE /v1/conversations/{conversation_id}` and
+                the provider confirmed it. The resource is the conversation id. |
+                | `machine.forked` | A key forked a running machine. The resource is the source machine, and `details.values`
+                holds `fork_ids`, `count` and `provider`. |
+                | `machine.resized` | A key resized a machine, in place or on resume (behind `sandbox-resize`). `details.values`
+                holds `old_resources`, `new_resources` and `on_next_start`. |
+                | `machine.sidecar_created` | A sidecar was declared at create (`details.values.at_create` is true) or started
+                again. The resource is the machine, and `details.values` holds the `sidecar` name, `image`, `hold`, `network`
+                and `provider_secrets` names, never its command. |
+                | `machine.sidecar_exec` | A command ran in a sidecar. `details.values` holds the `sidecar` name and the
+                `exit_code`, never the command or its output. |
+                | `machine.sidecar_terminated` | A sidecar was terminated. `details.values` holds the `sidecar` name and whether
+                it was the `relay`. |
+                | `machine.agent_sign_in_attached` | A stored coding agent sign-in was attached to a running machine with `POST
+                /v1/machines/{machine_id}/agent-sign-ins`. The resource is the machine, and `details.values` holds `agent`,
+                `sign_in` and `replaced`. Never the sign-in. |
             effective_at (datetime.datetime): When the change was made.
             actor (AuditLogActor): Who made the change.
-            project_id (None | str): The project the change is about. Null for a change to the account, such as a provider
-                key or the account budget.
+            project_id (None | str): The project the change is about. A provider key change carries the key's project. Null
+                for a change to the account, such as the account budget or a person's role.
             resource_id (None | str): The id of what changed: a key id, a project id, a provider name, a budget id or a
-                sandbox id.
+                machine id.
             request_id (None | str): The `x-request-id` of the request that made the change. Null when `actor.type` is
                 `system`.
             details (AuditLogDetails): What the request set. It never holds a secret or an address.

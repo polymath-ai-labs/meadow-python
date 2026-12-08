@@ -80,11 +80,11 @@ def sync_detailed(
 ) -> Response[Any | Error]:
     """Delete the project's sign-in for an agent
 
-     Deletes the stored sign-in. For `claude-code` this acts on the sign-in named
-    `default`; use `DELETE /v1/agent-credentials/{agent}/{name}` for others. New
-    sandboxes with this `agent` are refused once the project stores none. A sandbox still starting fails
-    its attempt with a detail
-    that says the sign-in is gone. Sandboxes that already started keep their copy
+     Deletes the stored sign-in. For `claude-code` and `antigravity` this acts on
+    the sign-in named `default`; use `DELETE /v1/agent-credentials/{agent}/{name}`
+    for other names. New machines with this `agent` are refused once the project
+    stores none. A machine still starting fails its attempt with a detail
+    that says the sign-in is gone. Machines that already started keep their copy
     until they end. To end that login everywhere, sign out of it at the provider
     too.
 
@@ -94,7 +94,8 @@ def sync_detailed(
 
     Args:
         agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI.
+            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+            Antigravity CLI (`agy`).
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -122,11 +123,11 @@ def sync(
 ) -> Any | Error | None:
     """Delete the project's sign-in for an agent
 
-     Deletes the stored sign-in. For `claude-code` this acts on the sign-in named
-    `default`; use `DELETE /v1/agent-credentials/{agent}/{name}` for others. New
-    sandboxes with this `agent` are refused once the project stores none. A sandbox still starting fails
-    its attempt with a detail
-    that says the sign-in is gone. Sandboxes that already started keep their copy
+     Deletes the stored sign-in. For `claude-code` and `antigravity` this acts on
+    the sign-in named `default`; use `DELETE /v1/agent-credentials/{agent}/{name}`
+    for other names. New machines with this `agent` are refused once the project
+    stores none. A machine still starting fails its attempt with a detail
+    that says the sign-in is gone. Machines that already started keep their copy
     until they end. To end that login everywhere, sign out of it at the provider
     too.
 
@@ -136,7 +137,8 @@ def sync(
 
     Args:
         agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI.
+            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+            Antigravity CLI (`agy`).
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -159,11 +161,11 @@ async def asyncio_detailed(
 ) -> Response[Any | Error]:
     """Delete the project's sign-in for an agent
 
-     Deletes the stored sign-in. For `claude-code` this acts on the sign-in named
-    `default`; use `DELETE /v1/agent-credentials/{agent}/{name}` for others. New
-    sandboxes with this `agent` are refused once the project stores none. A sandbox still starting fails
-    its attempt with a detail
-    that says the sign-in is gone. Sandboxes that already started keep their copy
+     Deletes the stored sign-in. For `claude-code` and `antigravity` this acts on
+    the sign-in named `default`; use `DELETE /v1/agent-credentials/{agent}/{name}`
+    for other names. New machines with this `agent` are refused once the project
+    stores none. A machine still starting fails its attempt with a detail
+    that says the sign-in is gone. Machines that already started keep their copy
     until they end. To end that login everywhere, sign out of it at the provider
     too.
 
@@ -173,7 +175,8 @@ async def asyncio_detailed(
 
     Args:
         agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI.
+            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+            Antigravity CLI (`agy`).
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -199,11 +202,11 @@ async def asyncio(
 ) -> Any | Error | None:
     """Delete the project's sign-in for an agent
 
-     Deletes the stored sign-in. For `claude-code` this acts on the sign-in named
-    `default`; use `DELETE /v1/agent-credentials/{agent}/{name}` for others. New
-    sandboxes with this `agent` are refused once the project stores none. A sandbox still starting fails
-    its attempt with a detail
-    that says the sign-in is gone. Sandboxes that already started keep their copy
+     Deletes the stored sign-in. For `claude-code` and `antigravity` this acts on
+    the sign-in named `default`; use `DELETE /v1/agent-credentials/{agent}/{name}`
+    for other names. New machines with this `agent` are refused once the project
+    stores none. A machine still starting fails its attempt with a detail
+    that says the sign-in is gone. Machines that already started keep their copy
     until they end. To end that login everywhere, sign out of it at the provider
     too.
 
@@ -213,7 +216,8 @@ async def asyncio(
 
     Args:
         agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI.
+            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+            Antigravity CLI (`agy`).
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

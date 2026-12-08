@@ -99,23 +99,28 @@ def sync_detailed(
 
      Stores the sign-in under `name`, encrypted, in place of any earlier one with
     that name. Meadow never returns it. A project stores up to 20 `claude-code`
-    sign-ins; one more returns 400 `agent_sign_in_limit_reached`. A `claude-code`
-    sign-in belongs to the person who stores it: the signed-in person, or the
-    person who created the calling key. A key no person created, such as one
-    minted by another key, gets 403 `agent_sign_in_not_yours`, and so does a store
-    over a name another person's sign-in holds. A `codex`
-    sign-in takes only the name `default`, and this route then does the same as
-    `PUT /v1/agent-credentials/codex`.
+    sign-ins and up to 20 `antigravity` sign-ins (at most 1 `antigravity` sign-in
+    per person per project); one more returns 400 `agent_sign_in_limit_reached`.
+    A `claude-code` or `antigravity` sign-in belongs to the person who stores it:
+    the signed-in person, or the person who created the calling key. A key no
+    person created, such as one minted by another key, gets 403
+    `agent_sign_in_not_yours`, and so does a store over a name another person's
+    sign-in holds. A `codex` sign-in takes only the name `default`, and this route
+    then does the same as `PUT /v1/agent-credentials/codex`.
 
-    Run `claude setup-token` on your own machine, sign in with the Claude account
-    this sign-in is for, and send the token it prints as `credential`. Meadow
-    checks its shape only. It does not call Anthropic to check it.
+    For `claude-code`, run `claude setup-token` on your own machine, sign in with
+    the Claude account this sign-in is for, and send the token it prints as
+    `credential`. For `antigravity`, sign in with
+    `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 agy` in a fresh home and send the
+    resulting `antigravity-oauth-token` JSON file as `credential`. Meadow checks
+    shape only and does not call the provider to verify it.
 
     Scope: `admin`.
 
     Args:
         agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI.
+            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+            Antigravity CLI (`agy`).
         name (str):
         body (AgentCredentialPut): Unknown fields return 400.
 
@@ -151,23 +156,28 @@ def sync(
 
      Stores the sign-in under `name`, encrypted, in place of any earlier one with
     that name. Meadow never returns it. A project stores up to 20 `claude-code`
-    sign-ins; one more returns 400 `agent_sign_in_limit_reached`. A `claude-code`
-    sign-in belongs to the person who stores it: the signed-in person, or the
-    person who created the calling key. A key no person created, such as one
-    minted by another key, gets 403 `agent_sign_in_not_yours`, and so does a store
-    over a name another person's sign-in holds. A `codex`
-    sign-in takes only the name `default`, and this route then does the same as
-    `PUT /v1/agent-credentials/codex`.
+    sign-ins and up to 20 `antigravity` sign-ins (at most 1 `antigravity` sign-in
+    per person per project); one more returns 400 `agent_sign_in_limit_reached`.
+    A `claude-code` or `antigravity` sign-in belongs to the person who stores it:
+    the signed-in person, or the person who created the calling key. A key no
+    person created, such as one minted by another key, gets 403
+    `agent_sign_in_not_yours`, and so does a store over a name another person's
+    sign-in holds. A `codex` sign-in takes only the name `default`, and this route
+    then does the same as `PUT /v1/agent-credentials/codex`.
 
-    Run `claude setup-token` on your own machine, sign in with the Claude account
-    this sign-in is for, and send the token it prints as `credential`. Meadow
-    checks its shape only. It does not call Anthropic to check it.
+    For `claude-code`, run `claude setup-token` on your own machine, sign in with
+    the Claude account this sign-in is for, and send the token it prints as
+    `credential`. For `antigravity`, sign in with
+    `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 agy` in a fresh home and send the
+    resulting `antigravity-oauth-token` JSON file as `credential`. Meadow checks
+    shape only and does not call the provider to verify it.
 
     Scope: `admin`.
 
     Args:
         agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI.
+            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+            Antigravity CLI (`agy`).
         name (str):
         body (AgentCredentialPut): Unknown fields return 400.
 
@@ -198,23 +208,28 @@ async def asyncio_detailed(
 
      Stores the sign-in under `name`, encrypted, in place of any earlier one with
     that name. Meadow never returns it. A project stores up to 20 `claude-code`
-    sign-ins; one more returns 400 `agent_sign_in_limit_reached`. A `claude-code`
-    sign-in belongs to the person who stores it: the signed-in person, or the
-    person who created the calling key. A key no person created, such as one
-    minted by another key, gets 403 `agent_sign_in_not_yours`, and so does a store
-    over a name another person's sign-in holds. A `codex`
-    sign-in takes only the name `default`, and this route then does the same as
-    `PUT /v1/agent-credentials/codex`.
+    sign-ins and up to 20 `antigravity` sign-ins (at most 1 `antigravity` sign-in
+    per person per project); one more returns 400 `agent_sign_in_limit_reached`.
+    A `claude-code` or `antigravity` sign-in belongs to the person who stores it:
+    the signed-in person, or the person who created the calling key. A key no
+    person created, such as one minted by another key, gets 403
+    `agent_sign_in_not_yours`, and so does a store over a name another person's
+    sign-in holds. A `codex` sign-in takes only the name `default`, and this route
+    then does the same as `PUT /v1/agent-credentials/codex`.
 
-    Run `claude setup-token` on your own machine, sign in with the Claude account
-    this sign-in is for, and send the token it prints as `credential`. Meadow
-    checks its shape only. It does not call Anthropic to check it.
+    For `claude-code`, run `claude setup-token` on your own machine, sign in with
+    the Claude account this sign-in is for, and send the token it prints as
+    `credential`. For `antigravity`, sign in with
+    `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 agy` in a fresh home and send the
+    resulting `antigravity-oauth-token` JSON file as `credential`. Meadow checks
+    shape only and does not call the provider to verify it.
 
     Scope: `admin`.
 
     Args:
         agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI.
+            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+            Antigravity CLI (`agy`).
         name (str):
         body (AgentCredentialPut): Unknown fields return 400.
 
@@ -248,23 +263,28 @@ async def asyncio(
 
      Stores the sign-in under `name`, encrypted, in place of any earlier one with
     that name. Meadow never returns it. A project stores up to 20 `claude-code`
-    sign-ins; one more returns 400 `agent_sign_in_limit_reached`. A `claude-code`
-    sign-in belongs to the person who stores it: the signed-in person, or the
-    person who created the calling key. A key no person created, such as one
-    minted by another key, gets 403 `agent_sign_in_not_yours`, and so does a store
-    over a name another person's sign-in holds. A `codex`
-    sign-in takes only the name `default`, and this route then does the same as
-    `PUT /v1/agent-credentials/codex`.
+    sign-ins and up to 20 `antigravity` sign-ins (at most 1 `antigravity` sign-in
+    per person per project); one more returns 400 `agent_sign_in_limit_reached`.
+    A `claude-code` or `antigravity` sign-in belongs to the person who stores it:
+    the signed-in person, or the person who created the calling key. A key no
+    person created, such as one minted by another key, gets 403
+    `agent_sign_in_not_yours`, and so does a store over a name another person's
+    sign-in holds. A `codex` sign-in takes only the name `default`, and this route
+    then does the same as `PUT /v1/agent-credentials/codex`.
 
-    Run `claude setup-token` on your own machine, sign in with the Claude account
-    this sign-in is for, and send the token it prints as `credential`. Meadow
-    checks its shape only. It does not call Anthropic to check it.
+    For `claude-code`, run `claude setup-token` on your own machine, sign in with
+    the Claude account this sign-in is for, and send the token it prints as
+    `credential`. For `antigravity`, sign in with
+    `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 agy` in a fresh home and send the
+    resulting `antigravity-oauth-token` JSON file as `credential`. Meadow checks
+    shape only and does not call the provider to verify it.
 
     Scope: `admin`.
 
     Args:
         agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI.
+            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+            Antigravity CLI (`agy`).
         name (str):
         body (AgentCredentialPut): Unknown fields return 400.
 

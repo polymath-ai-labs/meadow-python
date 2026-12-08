@@ -77,7 +77,7 @@ def _build_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
 def sync_detailed(
     invite_id: str,
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
 ) -> Response[Error | Invite]:
     """Email an open invite again
 
@@ -127,7 +127,7 @@ def sync_detailed(
 def sync(
     invite_id: str,
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
 ) -> Error | Invite | None:
     """Email an open invite again
 
@@ -172,7 +172,7 @@ def sync(
 async def asyncio_detailed(
     invite_id: str,
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
 ) -> Response[Error | Invite]:
     """Email an open invite again
 
@@ -220,7 +220,7 @@ async def asyncio_detailed(
 async def asyncio(
     invite_id: str,
     *,
-    client: AuthenticatedClient | Client,
+    client: AuthenticatedClient,
 ) -> Error | Invite | None:
     """Email an open invite again
 

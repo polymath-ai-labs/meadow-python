@@ -15,7 +15,7 @@ import meadow
 from tests.conftest import Recorder, async_client_for, client_for, fixture, reply
 
 T0 = "2026-01-01T00:00:00Z"
-SANDBOX = "sbx_0000000000000000000000a1"
+MACHINE = "mch_0000000000000000000000a1"
 EXEC = "exe_0000000000000000000000e1"
 KEY = "key_0000000000000000000000k1"
 PROJECT = "prj_0000000000000000000000p1"
@@ -92,11 +92,11 @@ CASES: list[tuple[str, Callable[[Any], Any], Callable[[], Any], dict[str, Any]]]
         {"registry_auth": ABSENT},
     ),
     (
-        "sandbox empty maps and lists are read as left out, so they are not sent",
-        lambda c: c.sandboxes.create(
+        "machine empty maps and lists are read as left out, so they are not sent",
+        lambda c: c.machines.create(
             image="alpine", env={}, labels={}, ports=[], network={}, resources={}, provider={}, registry_auth={}
         ),
-        lambda: reply(202, fixture("sandbox_running.json")),
+        lambda: reply(202, fixture("machine_running.json")),
         {
             "env": ABSENT,
             "labels": ABSENT,
@@ -108,32 +108,32 @@ CASES: list[tuple[str, Callable[[Any], Any], Callable[[], Any], dict[str, Any]]]
         },
     ),
     (
-        "sandbox non-empty maps and lists are sent",
-        lambda c: c.sandboxes.create(image="alpine", env={"A": "1"}, ports=[8080], network={"block_all": True}),
-        lambda: reply(202, fixture("sandbox_running.json")),
+        "machine non-empty maps and lists are sent",
+        lambda c: c.machines.create(image="alpine", env={"A": "1"}, ports=[8080], network={"block_all": True}),
+        lambda: reply(202, fixture("machine_running.json")),
         {"env": {"A": "1"}, "ports": [8080], "network": {"block_all": True}},
     ),
     (
-        "sandbox network None on update sends the open rule set",
-        lambda c: c.sandboxes.update(SANDBOX, network=None),
-        lambda: reply(200, fixture("sandbox_running.json")),
+        "machine network None on update sends the open rule set",
+        lambda c: c.machines.update(MACHINE, network=None),
+        lambda: reply(200, fixture("machine_running.json")),
         {"network": {}},
     ),
     (
         "exec env {} is read as no extra variables, so it is not sent",
-        lambda c: c.sandboxes.exec(SANDBOX, "true", env={}),
+        lambda c: c.machines.exec(MACHINE, "true", env={}),
         lambda: reply(200, EXEC_RESULT),
         {"env": ABSENT},
     ),
     (
         "background exec env {} is not sent",
-        lambda c: c.sandboxes.exec_background(SANDBOX, "true", env={}),
+        lambda c: c.machines.exec_background(MACHINE, "true", env={}),
         lambda: reply(202, EXEC_BODY),
         {"env": ABSENT, "background": True},
     ),
     (
         "exec timeout 0 is sent, so the server can refuse it",
-        lambda c: c.sandboxes.exec(SANDBOX, "true", timeout_seconds=0),
+        lambda c: c.machines.exec(MACHINE, "true", timeout_seconds=0),
         lambda: reply(200, EXEC_RESULT),
         {"timeout_seconds": 0, "env": ABSENT},
     ),
@@ -157,9 +157,9 @@ CASES: list[tuple[str, Callable[[Any], Any], Callable[[], Any], dict[str, Any]]]
     ),
     (
         "key update zero limits are sent as 0",
-        lambda c: c.keys.update(KEY, max_requests=0, max_tokens=0, limit=0, max_sandboxes=0),
+        lambda c: c.keys.update(KEY, max_requests=0, max_tokens=0, limit=0, max_machines=0),
         lambda: reply(200, KEY_BODY),
-        {"max_requests": 0, "max_tokens": 0, "limit": 0, "max_sandboxes": 0},
+        {"max_requests": 0, "max_tokens": 0, "limit": 0, "max_machines": 0},
     ),
     (
         "key update None sends null, which removes the limit",
@@ -175,9 +175,9 @@ CASES: list[tuple[str, Callable[[Any], Any], Callable[[], Any], dict[str, Any]]]
     ),
     (
         "key create zero limits are sent as 0",
-        lambda c: c.keys.create(project_id=PROJECT, max_requests=0, max_tokens=0, limit=0, max_sandboxes=0),
+        lambda c: c.keys.create(project_id=PROJECT, max_requests=0, max_tokens=0, limit=0, max_machines=0),
         lambda: reply(201, {**KEY_BODY, "secret": "mdw_00000000"}),
-        {"max_requests": 0, "max_tokens": 0, "limit": 0, "max_sandboxes": 0, "scopes": ABSENT, "name": ABSENT},
+        {"max_requests": 0, "max_tokens": 0, "limit": 0, "max_machines": 0, "scopes": ABSENT, "name": ABSENT},
     ),
     (
         "key create empty scopes are sent",
@@ -193,21 +193,21 @@ CASES: list[tuple[str, Callable[[Any], Any], Callable[[], Any], dict[str, Any]]]
     ),
     (
         "project update zero cap is sent as 0",
-        lambda c: c.projects.update(PROJECT, max_sandboxes=0),
+        lambda c: c.projects.update(PROJECT, max_machines=0),
         lambda: reply(200, PROJECT_BODY),
-        {"max_sandboxes": 0, "webhook_url": ABSENT, "name": ABSENT},
+        {"max_machines": 0, "webhook_url": ABSENT, "name": ABSENT},
     ),
     (
         "project update None sends null, which removes the webhook",
-        lambda c: c.projects.update(PROJECT, webhook_url=None, max_sandboxes=None),
+        lambda c: c.projects.update(PROJECT, webhook_url=None, max_machines=None),
         lambda: reply(200, PROJECT_BODY),
-        {"webhook_url": None, "max_sandboxes": None},
+        {"webhook_url": None, "max_machines": None},
     ),
     (
         "project create zero cap is sent",
-        lambda c: c.projects.create(name="p", max_sandboxes=0),
+        lambda c: c.projects.create(name="p", max_machines=0),
         lambda: reply(201, PROJECT_BODY),
-        {"name": "p", "max_sandboxes": 0, "webhook_url": ABSENT},
+        {"name": "p", "max_machines": 0, "webhook_url": ABSENT},
     ),
 ]
 
@@ -276,11 +276,11 @@ EMPTY_LIST = {"object": "list", "data": [], "has_more": False, "next_cursor": No
     ("call", "answer", "params"),
     [
         (
-            lambda c: c.sandboxes.get_exec(SANDBOX, EXEC, stdout_offset=0, stderr_offset=0, wait_seconds=0),
+            lambda c: c.machines.get_exec(MACHINE, EXEC, stdout_offset=0, stderr_offset=0, wait_seconds=0),
             EXEC_BODY,
             {"stdout_offset": "0", "stderr_offset": "0", "wait_seconds": "0"},
         ),
-        (lambda c: c.sandboxes.list(limit=1, label=["team=a"]), EMPTY_LIST, {"limit": "1", "label": "team=a"}),
+        (lambda c: c.machines.list(limit=1, label=["team=a"]), EMPTY_LIST, {"limit": "1", "label": "team=a"}),
         (
             lambda c: c.usage.list_requests(status="served", fell_back=False),
             EMPTY_LIST,
@@ -288,7 +288,7 @@ EMPTY_LIST = {"object": "list", "data": [], "has_more": False, "next_cursor": No
         ),
         (lambda c: c.audit_logs.list(type="key.created"), EMPTY_LIST, {"type": "key.created"}),
     ],
-    ids=["zero offsets", "sandbox filters", "usage filters", "audit type"],
+    ids=["zero offsets", "machine filters", "usage filters", "audit type"],
 )
 async def test_query_values(call: Callable[[Any], Any], answer: Any, params: dict[str, str]) -> None:
     for make in (client_for, async_client_for):
@@ -302,14 +302,14 @@ async def test_query_values(call: Callable[[Any], Any], answer: Any, params: dic
 @pytest.mark.parametrize(
     "call",
     [
-        lambda c: c.sandboxes.create(image="alpine", idempotency_key=""),
+        lambda c: c.machines.create(image="alpine", idempotency_key=""),
         lambda c: c.images.create(dockerfile="FROM alpine", idempotency_key=""),
         lambda c: c.projects.create(name="p", idempotency_key=""),
         lambda c: c.keys.create(project_id=PROJECT, idempotency_key=""),
-        lambda c: c.sandboxes.exec_background(SANDBOX, "true", idempotency_key=""),
+        lambda c: c.machines.exec_background(MACHINE, "true", idempotency_key=""),
         lambda c: c.keys.rotate(KEY, idempotency_key=""),
     ],
-    ids=["sandbox", "image", "project", "key", "background exec", "key rotation"],
+    ids=["machine", "image", "project", "key", "background exec", "key rotation"],
 )
 async def test_an_empty_idempotency_key_is_refused(call: Callable[[Any], Any]) -> None:
     for make in (client_for, async_client_for):
@@ -320,8 +320,8 @@ async def test_an_empty_idempotency_key_is_refused(call: Callable[[Any], Any]) -
 
 
 def test_a_chosen_idempotency_key_is_sent() -> None:
-    recorder = Recorder(reply(202, fixture("sandbox_running.json")))
-    client_for(recorder).sandboxes.create(image="alpine", idempotency_key="mine-1")
+    recorder = Recorder(reply(202, fixture("machine_running.json")))
+    client_for(recorder).machines.create(image="alpine", idempotency_key="mine-1")
     assert recorder.requests[0].headers["idempotency-key"] == "mine-1"
 
 

@@ -9,40 +9,48 @@ from attrs import field as _attrs_field
 
 from ..models.desktop_stream_kind import DesktopStreamKind
 from ..models.desktop_stream_object import DesktopStreamObject
+from ..types import UNSET, Unset
 
 T = TypeVar("T", bound="DesktopStream")
 
 
 @_attrs_define
 class DesktopStream:
-    """A short-lived link to a sandbox's live desktop. It is a bearer link: treat it as
-    a credential. `kind` says how the link reaches the desktop; Meadow may add kinds
-    later, such as a WebSocket through Meadow, so read `kind` before using the other
-    fields.
+    """A short-lived link to a machine's live desktop. Treat it as a credential. `kind`
+    says how the link reaches the desktop; Meadow may add kinds later, so read
+    `kind` before using the other fields.
 
         Attributes:
             object_ (DesktopStreamObject):
-            sandbox_id (str):
-            provider (str): The provider that runs the sandbox and signed the link.
-            kind (DesktopStreamKind): How the link reaches the desktop. Both go straight to the provider, which checks
-                the token in them; Meadow is not in the path.
+            machine_id (str):
+            provider (str): The provider that runs the machine.
+            kind (DesktopStreamKind): How the link reaches the desktop.
 
-                - `novnc_page`: `url` opens the provider's noVNC page (Daytona Linux).
-                - `vnc_websocket`: there is no page and `url` is null; connect a VNC client
-                  such as noVNC to `websocket_url` (Daytona macOS).
-            bearer (bool): Always true. Anyone who holds `url` or `websocket_url` can watch and drive the desktop until
-                `expires_at`, with no Meadow key.
-            url (None | str): With `kind` `novnc_page`, open it in a browser: the provider's noVNC page connects at once and
-                scales the screen to the window. Null with `vnc_websocket`.
-            websocket_url (str): The VNC protocol (RFB) over a WebSocket, for a VNC client of your own, such as noVNC in
-                your page. The VNC server asks for no password.
-            expires_at (datetime.datetime): When the provider ends the link. A session opened with it closes then too.
-            view_only (bool): True when the link shows the desktop and sends no input. Meadow enforces it in the sandbox,
-                not in the page.
+                - `meadow_proxy`: Meadow carries the desktop (Daytona Linux and macOS, E2B,
+                  InstaBox, Blaxel and Boat). `url` opens Meadow's viewer page;
+                  `websocket_url` and `ticket` serve a client of your own.
+                - `novnc_page`: returned by no provider now; `url` would open a provider's
+                  noVNC page directly.
+                - `vnc_websocket`: returned by no provider now; `url` would be null and
+                  `websocket_url` a provider's VNC WebSocket.
+            bearer (bool): Always true. Anyone who holds `url`, or with `novnc_page` `websocket_url`, can watch and drive
+                the desktop until `expires_at`, with no Meadow key. A `meadow_proxy` link opens one session only.
+            url (None | str): Open it in a browser. With `novnc_page` the provider's noVNC page; with `meadow_proxy`
+                Meadow's viewer page, whose fragment holds the ticket. Both connect at once and scale the screen to the window.
+            websocket_url (str): The VNC protocol (RFB) over a WebSocket, for a VNC client of your own. With `novnc_page`
+                the provider asks for no password. With `meadow_proxy` it holds no secret: send `ticket` as the first message,
+                then speak RFB 3.8 with security type None.
+            expires_at (datetime.datetime): When the session ends. The provider (`novnc_page`) or Meadow (`meadow_proxy`)
+                closes an open session then.
+            view_only (bool): True when the link shows the desktop and sends no input. Enforced by the server, not by the
+                page.
+            ticket (None | str | Unset): With `meadow_proxy`, the single-use ticket (`mdw_dsk_...`) to send as the first
+                WebSocket message to `websocket_url`, within 5 seconds and 60 seconds of this
+                answer. Null with other kinds. Meadow stores only its hash.
     """
 
     object_: DesktopStreamObject
-    sandbox_id: str
+    machine_id: str
     provider: str
     kind: DesktopStreamKind
     bearer: bool
@@ -50,13 +58,14 @@ class DesktopStream:
     websocket_url: str = _attrs_field(repr=False)
     expires_at: datetime.datetime
     view_only: bool
+    ticket: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
         object_ = self.object_.value
 
-        sandbox_id = self.sandbox_id
+        machine_id = self.machine_id
 
         provider = self.provider
 
@@ -73,12 +82,18 @@ class DesktopStream:
 
         view_only = self.view_only
 
+        ticket: None | str | Unset
+        if isinstance(self.ticket, Unset):
+            ticket = UNSET
+        else:
+            ticket = self.ticket
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
                 "object": object_,
-                "sandbox_id": sandbox_id,
+                "machine_id": machine_id,
                 "provider": provider,
                 "kind": kind,
                 "bearer": bearer,
@@ -88,6 +103,8 @@ class DesktopStream:
                 "view_only": view_only,
             }
         )
+        if ticket is not UNSET:
+            field_dict["ticket"] = ticket
 
         return field_dict
 
@@ -96,7 +113,7 @@ class DesktopStream:
         d = dict(src_dict)
         object_ = DesktopStreamObject(d.pop("object"))
 
-        sandbox_id = d.pop("sandbox_id")
+        machine_id = d.pop("machine_id")
 
         provider = d.pop("provider")
 
@@ -117,9 +134,18 @@ class DesktopStream:
 
         view_only = d.pop("view_only")
 
+        def _parse_ticket(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        ticket = _parse_ticket(d.pop("ticket", UNSET))
+
         desktop_stream = cls(
             object_=object_,
-            sandbox_id=sandbox_id,
+            machine_id=machine_id,
             provider=provider,
             kind=kind,
             bearer=bearer,
@@ -127,6 +153,7 @@ class DesktopStream:
             websocket_url=websocket_url,
             expires_at=expires_at,
             view_only=view_only,
+            ticket=ticket,
         )
 
         desktop_stream.additional_properties = d

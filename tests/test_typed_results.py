@@ -1,4 +1,4 @@
-"""Typed results, the request id of a call that succeeded, the sandbox wait
+"""Typed results, the request id of a call that succeeded, the machine wait
 deadline, and one version number."""
 
 from __future__ import annotations
@@ -19,17 +19,23 @@ import yaml
 
 import meadow
 from meadow import types
-from meadow._async_api import AsyncSandbox
-from meadow._generated.models import Sandbox as SandboxObject
-from meadow._sync_api import Sandbox
+from meadow._async_api import AsyncMachine
+from meadow._generated.models import Machine as MachineObject
+from meadow._sync_api import Machine
 from tests.conftest import API_KEY, Recorder, async_client_for, client_for, fixture, reply
 
 ROOT = Path(__file__).resolve().parent.parent
-SANDBOX = "sbx_0000000000000000000000a1"
+MACHINE = "mch_0000000000000000000000a1"
 REQUEST_ID = "req_000000000000000000000001"
 T0 = "2026-01-01T00:00:00Z"
 KEY_BODY = {"id": "key_0000000000000000000000k1", "project_id": "prj_0000000000000000000000p1", "created_at": T0}
-SANDBOX_BODY = {"id": SANDBOX, "status": "failed", "project_id": "prj_0000000000000000000000p1", "created_at": T0}
+MACHINE_BODY = {
+    "object": "machine",
+    "id": MACHINE,
+    "status": "failed",
+    "project_id": "prj_0000000000000000000000p1",
+    "created_at": T0,
+}
 
 
 # Request id on success
@@ -52,15 +58,15 @@ async def test_async_models_and_pages_carry_the_request_id() -> None:
     assert listed.data[0]._request_id is None
 
 
-def test_a_sandbox_handle_carries_the_request_id_of_its_last_read() -> None:
+def test_a_machine_handle_carries_the_request_id_of_its_last_read() -> None:
     recorder = Recorder(
-        reply(202, fixture("sandbox_running.json"), {"x-request-id": "req_0000000000000000000000c1"}),
-        reply(200, fixture("sandbox_running.json"), {"x-request-id": "req_0000000000000000000000c2"}),
+        reply(202, fixture("machine_running.json"), {"x-request-id": "req_0000000000000000000000c1"}),
+        reply(200, fixture("machine_running.json"), {"x-request-id": "req_0000000000000000000000c2"}),
     )
-    sandbox = client_for(recorder).sandboxes.create(image="alpine")
-    assert sandbox._request_id == "req_0000000000000000000000c1"
-    sandbox.refresh()
-    assert sandbox._request_id == "req_0000000000000000000000c2"
+    machine = client_for(recorder).machines.create(image="alpine")
+    assert machine._request_id == "req_0000000000000000000000c1"
+    machine.refresh()
+    assert machine._request_id == "req_0000000000000000000000c2"
 
 
 def test_the_request_id_stays_out_of_repr_equality_and_to_dict() -> None:
@@ -91,17 +97,22 @@ def test_every_generated_model_has_the_request_id_field() -> None:
     """Except request bodies and nested objects that allow no unknown fields:
     no call returns one as its whole answer."""
     nested = {"ModelRoutingMaxPrice", "ModelRoutingSortOptions", "AgentCredentialPut", "ModalEnvironmentsRequest"}
-    nested |= {"SandboxCreateReservation"}
+    nested |= {"MachineCreateReservation", "MachineAgentSpec", "MachineProviderSecrets", "ResourcesChange"}
+    nested |= {"MachineResumeRequestReservation", "ModelRoutingOptions", "MorseRouting", "MorseRoutingMaxPrice"}
+    nested |= {"OpenRouterRouting", "OpenRouterRoutingMaxPrice", "VolumeFork", "DesktopRecordingStart"}
+    nested |= {"WorkloadIdentityAudienceGrant", "WorkloadIdentityGrants", "WorkloadIdentityRequest"}
+    nested |= {"WorkloadIdentityToken"}
     missing = [
         name
         for name in types.__all__
         if attrs.has(getattr(types, name)) and "_request_id" not in attrs.fields_dict(getattr(types, name))
     ]
-    assert [name for name in missing if not name.endswith(("Create", "Update", "Write")) and name not in nested] == []
+    bodies = ("Create", "Update", "Write", "Request", "Put")
+    assert [name for name in missing if not name.endswith(bodies) and name not in nested] == []
 
 
 def test_no_public_type_name_carries_a_status_code_or_a_branch_number() -> None:
-    """``CreateKeyResponse201`` or ``SandboxProviderType0`` is the generator's
+    """``CreateKeyResponse201`` or ``MachineProviderType0`` is the generator's
     name, not the API's. A new one gets a name in
     scripts/openapi-python-client.yaml (``class_overrides``)."""
     assert [name for name in types.__all__ if re.search(r"\d{3}|Type\d", name)] == []
@@ -116,10 +127,10 @@ def test_every_class_override_names_a_public_type() -> None:
 
 
 def test_a_nullable_enum_is_one_class() -> None:
-    sandbox = types.Sandbox.from_dict({**SANDBOX_BODY, "failure_reason": "timeout", "provider": "modal"})
-    assert sandbox.failure_reason is types.SandboxFailureReason.TIMEOUT
-    assert sandbox.provider is types.SandboxProvider.MODAL
-    unknown = types.Sandbox.from_dict({**SANDBOX_BODY, "failure_reason": "brand_new", "provider": None})
+    machine = types.Machine.from_dict({**MACHINE_BODY, "failure_reason": "timeout", "provider": "modal"})
+    assert machine.failure_reason is types.MachineFailureReason.TIMEOUT
+    assert machine.provider is types.MachineProvider.MODAL
+    unknown = types.Machine.from_dict({**MACHINE_BODY, "failure_reason": "brand_new", "provider": None})
     assert (unknown.failure_reason, unknown.provider) == ("brand_new", None)
     assert types.KeyUpdate.from_dict({"limit_reset": "daily"}).limit_reset is types.KeyLimitReset.DAILY
 
@@ -139,7 +150,7 @@ def test_public_methods_name_their_types() -> None:
     for client_class in (meadow.Meadow, meadow.AsyncMeadow):
         client = client_class(api_key=API_KEY)
         groups = [group for name, group in vars(client).items() if hasattr(group, "_client")]
-        assert len(groups) == 16
+        assert len(groups) == 18
         for resource in map(type, groups):
             for name, fn in inspect.getmembers(resource, inspect.isfunction):
                 if name.startswith("_"):
@@ -155,20 +166,21 @@ def test_a_list_answer_without_data_is_an_empty_page() -> None:
     assert page.data == [] and list(page) == []
 
 
-def test_the_sandbox_handle_has_a_property_for_every_model_field() -> None:
-    fields = {f.name for f in attrs.fields(SandboxObject)} - {"_request_id"}
-    for handle in (Sandbox, AsyncSandbox):
+def test_the_machine_handle_has_a_property_for_every_model_field() -> None:
+    # ``object`` is always "machine": the handle's type says it.
+    fields = {f.name for f in attrs.fields(MachineObject)} - {"_request_id", "object_"}
+    for handle in (Machine, AsyncMachine):
         missing = sorted(
             name for name in fields if not isinstance(inspect.getattr_static(handle, name, None), property)
         )
         assert missing == [], handle.__name__
 
 
-def test_the_sandbox_handle_still_reads_unknown_fields() -> None:
-    body = {**fixture("sandbox_running.json"), "sandbox_health": "ok"}
-    sandbox = client_for(Recorder(reply(200, body))).sandboxes.get(SANDBOX)
-    assert sandbox.additional_properties["sandbox_health"] == "ok"
-    assert sandbox.resources.cpu == 2
+def test_the_machine_handle_still_reads_unknown_fields() -> None:
+    body = {**fixture("machine_running.json"), "machine_health": "ok"}
+    machine = client_for(Recorder(reply(200, body))).machines.get(MACHINE)
+    assert machine.additional_properties["machine_health"] == "ok"
+    assert machine.resources.cpu == 2
 
 
 CONSUMER = textwrap.dedent(
@@ -179,8 +191,8 @@ CONSUMER = textwrap.dedent(
     key = client.keys.create(project_id="prj_1")
     secret: int = key.secret
     client.keys.update("key_1", max_tokenz=1)
-    sandbox = client.sandboxes.get("sbx_1")
-    sandbox.statuz
+    machine = client.machines.get("mch_1")
+    machine.statuz
     page = client.images.list()
     image_id: int = page.data[0].id
     """
@@ -199,7 +211,7 @@ def test_a_type_checker_catches_misspelt_fields_and_wrong_types(tmp_path: Path) 
     assert lines == {6, 7, 9, 11}, out
 
 
-# The sandbox wait deadline
+# The machine wait deadline
 
 
 class Clock:
@@ -230,7 +242,7 @@ def clock(monkeypatch: pytest.MonkeyPatch) -> Clock:
 
 
 def creating() -> httpx.Response:
-    return reply(200, {**fixture("sandbox_running.json"), "status": "creating"})
+    return reply(200, {**fixture("machine_running.json"), "status": "creating"})
 
 
 def read_timeouts(recorder: Recorder) -> list[float]:
@@ -239,11 +251,11 @@ def read_timeouts(recorder: Recorder) -> list[float]:
 
 async def _wait(make: Any, recorder: Recorder, **options: Any) -> Any:
     client = make(recorder)
-    sandbox = client.sandboxes.get(SANDBOX)
-    if inspect.isawaitable(sandbox):
-        sandbox = await sandbox
-        return await sandbox.wait_running(**options)
-    return sandbox.wait_running(**options)
+    machine = client.machines.get(MACHINE)
+    if inspect.isawaitable(machine):
+        machine = await machine
+        return await machine.wait_running(**options)
+    return machine.wait_running(**options)
 
 
 @pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
@@ -258,8 +270,8 @@ async def test_a_wait_never_sleeps_or_polls_past_its_timeout(clock: Clock, make:
 
 
 @pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
-async def test_a_sandbox_ready_after_the_deadline_is_not_a_success(clock: Clock, make: Any) -> None:
-    recorder = Recorder(creating(), reply(200, fixture("sandbox_running.json")))
+async def test_a_machine_ready_after_the_deadline_is_not_a_success(clock: Clock, make: Any) -> None:
+    recorder = Recorder(creating(), reply(200, fixture("machine_running.json")))
     with pytest.raises(meadow.MeadowError, match="after the wait ended"):
         await _wait(make, recorder, timeout=3, interval=10)
     assert clock.slept == [3]
@@ -278,23 +290,23 @@ async def test_a_stalled_poll_ends_the_wait(clock: Clock, make: Any) -> None:
 
 @pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
 async def test_a_long_wait_keeps_the_client_timeout_per_poll(clock: Clock, make: Any) -> None:
-    recorder = Recorder(creating(), reply(200, fixture("sandbox_running.json")))
-    sandbox = await _wait(make, recorder, timeout=600, interval=2)
-    assert sandbox.status == "running"
+    recorder = Recorder(creating(), reply(200, fixture("machine_running.json")))
+    machine = await _wait(make, recorder, timeout=600, interval=2)
+    assert machine.status == "running"
     assert read_timeouts(recorder)[1] == pytest.approx(60)
 
 
 @pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
-async def test_the_sandboxes_resource_waits_too(clock: Clock, make: Any) -> None:
-    recorder = Recorder(creating(), creating(), reply(200, fixture("sandbox_running.json")))
+async def test_the_machines_resource_waits_too(clock: Clock, make: Any) -> None:
+    recorder = Recorder(creating(), creating(), reply(200, fixture("machine_running.json")))
     client = make(recorder)
-    sandbox = client.sandboxes.wait_running(SANDBOX, timeout=10, interval=1)
-    if inspect.isawaitable(sandbox):
-        sandbox = await sandbox
-    assert isinstance(sandbox, Sandbox | AsyncSandbox)
-    assert sandbox.status == "running"
+    machine = client.machines.wait_running(MACHINE, timeout=10, interval=1)
+    if inspect.isawaitable(machine):
+        machine = await machine
+    assert isinstance(machine, Machine | AsyncMachine)
+    assert machine.status == "running"
     assert clock.slept == [1, 1]
-    assert [r.url.path for r in recorder.requests] == [f"/v1/sandboxes/{SANDBOX}"] * 3
+    assert [r.url.path for r in recorder.requests] == [f"/v1/machines/{MACHINE}"] * 3
 
 
 @pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
@@ -303,7 +315,7 @@ async def test_the_resource_wait_bounds_its_first_read(clock: Clock, make: Any) 
     recorder = Recorder(stall, stall, stall)
     client = make(recorder)
     with pytest.raises(meadow.MeadowError, match="still creating after the wait ended") as caught:
-        result = client.sandboxes.wait_running(SANDBOX, timeout=5)
+        result = client.machines.wait_running(MACHINE, timeout=5)
         if inspect.isawaitable(result):
             await result
     assert not isinstance(caught.value, meadow.APITimeoutError)
@@ -311,19 +323,19 @@ async def test_the_resource_wait_bounds_its_first_read(clock: Clock, make: Any) 
 
 
 @pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
-async def test_a_sandbox_handle_starts_a_background_command(make: Any) -> None:
+async def test_a_machine_handle_starts_a_background_command(make: Any) -> None:
     started = {"id": "exec_0000000000000000000000e1", "object": "exec", "status": "running", "command": "sleep 5"}
-    recorder = Recorder(reply(200, fixture("sandbox_running.json")), reply(202, started))
+    recorder = Recorder(reply(200, fixture("machine_running.json")), reply(202, started))
     client = make(recorder)
-    sandbox = client.sandboxes.get(SANDBOX)
-    if inspect.isawaitable(sandbox):
-        sandbox = await sandbox
-    exec_ = sandbox.exec_background("sleep 5", idempotency_key="bg-1")
+    machine = client.machines.get(MACHINE)
+    if inspect.isawaitable(machine):
+        machine = await machine
+    exec_ = machine.exec_background("sleep 5", idempotency_key="bg-1")
     if inspect.isawaitable(exec_):
         exec_ = await exec_
     assert exec_.id == "exec_0000000000000000000000e1"
     sent = recorder.requests[1]
-    assert (sent.method, sent.url.path) == ("POST", f"/v1/sandboxes/{SANDBOX}/exec")
+    assert (sent.method, sent.url.path) == ("POST", f"/v1/machines/{MACHINE}/exec")
     assert json.loads(sent.content) == {"command": "sleep 5", "background": True}
     assert sent.headers["idempotency-key"] == "bg-1"
 

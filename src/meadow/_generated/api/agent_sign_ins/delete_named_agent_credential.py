@@ -84,9 +84,9 @@ def sync_detailed(
     """Delete one named sign-in for an agent
 
      Deletes the stored sign-in with this name. The `admin` scope or role is
-    required, so the person who stored it or any admin can delete it. A sandbox
+    required, so the person who stored it or any admin can delete it. A machine
     still starting with it
-    fails its attempt with a detail that says the sign-in is gone. Sandboxes that
+    fails its attempt with a detail that says the sign-in is gone. Machines that
     already started keep their copy until they end. To end that login everywhere,
     sign out of it at the provider too.
 
@@ -96,7 +96,8 @@ def sync_detailed(
 
     Args:
         agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI.
+            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+            Antigravity CLI (`agy`).
         name (str):
 
     Raises:
@@ -128,9 +129,9 @@ def sync(
     """Delete one named sign-in for an agent
 
      Deletes the stored sign-in with this name. The `admin` scope or role is
-    required, so the person who stored it or any admin can delete it. A sandbox
+    required, so the person who stored it or any admin can delete it. A machine
     still starting with it
-    fails its attempt with a detail that says the sign-in is gone. Sandboxes that
+    fails its attempt with a detail that says the sign-in is gone. Machines that
     already started keep their copy until they end. To end that login everywhere,
     sign out of it at the provider too.
 
@@ -140,7 +141,8 @@ def sync(
 
     Args:
         agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI.
+            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+            Antigravity CLI (`agy`).
         name (str):
 
     Raises:
@@ -167,9 +169,9 @@ async def asyncio_detailed(
     """Delete one named sign-in for an agent
 
      Deletes the stored sign-in with this name. The `admin` scope or role is
-    required, so the person who stored it or any admin can delete it. A sandbox
+    required, so the person who stored it or any admin can delete it. A machine
     still starting with it
-    fails its attempt with a detail that says the sign-in is gone. Sandboxes that
+    fails its attempt with a detail that says the sign-in is gone. Machines that
     already started keep their copy until they end. To end that login everywhere,
     sign out of it at the provider too.
 
@@ -179,7 +181,8 @@ async def asyncio_detailed(
 
     Args:
         agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI.
+            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+            Antigravity CLI (`agy`).
         name (str):
 
     Raises:
@@ -209,9 +212,9 @@ async def asyncio(
     """Delete one named sign-in for an agent
 
      Deletes the stored sign-in with this name. The `admin` scope or role is
-    required, so the person who stored it or any admin can delete it. A sandbox
+    required, so the person who stored it or any admin can delete it. A machine
     still starting with it
-    fails its attempt with a detail that says the sign-in is gone. Sandboxes that
+    fails its attempt with a detail that says the sign-in is gone. Machines that
     already started keep their copy until they end. To end that login everywhere,
     sign out of it at the provider too.
 
@@ -221,7 +224,8 @@ async def asyncio(
 
     Args:
         agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI.
+            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+            Antigravity CLI (`agy`).
         name (str):
 
     Raises:

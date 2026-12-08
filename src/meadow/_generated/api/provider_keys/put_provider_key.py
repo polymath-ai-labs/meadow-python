@@ -102,36 +102,67 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     body: ProviderKeyWrite,
 ) -> Response[Error | ProviderKey]:
-    """ Store or replace a vendor credential
+    """ Store or replace a provider credential
 
      Stores the credential of the provider's first key in the project in context (the
     key at position 1), replacing the credential stored for it before. A provider with
     no key there gets one named `default`. A provider with several keys keeps the others: use
     `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one
-    cheap read call to the vendor to check the
-    credential. A credential the vendor rejects is not saved and the call returns
-    400. If the vendor cannot be reached the call returns 502, and you can retry.
+    cheap read call to the provider to check the
+    credential. A credential the provider rejects is not saved and the call returns
+    400. If the provider cannot be reached the call returns 502, and you can retry.
 
     `credentials` depends on the provider:
 
     | Provider | Fields |
     | --- | --- |
-    | `anthropic`, `openai`, `google`, `xai`, `openrouter`, `fireworks`, `deepseek` | `api_key` |
+    | `google`, `deepseek`, `fal`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`,
+    `experientiallabs`, `morse`, `tinfoil`, `replicate`, `morph` | `api_key` |
+    | `openai` | `api_key`, and optionally `organization`, `project` and `region` (`us` or `eu`) |
+    | `anthropic` | `api_key`, and optionally `workspace_id` |
+    | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
+    | `fireworks` | `api_key`, and optionally `region` (`us`) and `account_id` |
+    | `wafer` | `api_key`, and optionally `region` (`us`) |
+    | `mistral` | `api_key`, and optionally `region` (`us` or `eu`) |
+    | `openrouter` | `api_key`, and optionally `region` (`us` or `eu`) |
+    | `munito` | `api_key`, and optionally `region` (`eu` or `us`); one Munito API key (`munitoai_...`)
+    covers both model inference and machines |
+    | `truefoundry` | `api_key`, and optionally `base_url` (for a self-hosted TrueFoundry AI Gateway) |
     | `azure` | `api_key`, `endpoint`, `deployments`, and optionally `api_version` and
     `deployment_types` |
     | `bedrock` | `access_key_id`, `secret_access_key`, `region`, and optionally `session_token` and
     `inference_profile`; or `api_key`, `region`, and optionally `inference_profile` |
-    | `vertex` | `service_account_json`, `project`, `region` |
+    | `vertex` | `service_account_json`, `project`, `region`; or `auth` and the fields its mode takes;
+    and optionally `tuned_endpoints` |
     | `daytona` | `api_key`, and optionally `organization_id` |
     | `modal` | `token_id`, `token_secret`, and optionally `environment` |
     | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
     | `blaxel` | `api_key`, `workspace` (a Blaxel API key and the name of the workspace it reaches) |
     | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and
-    the project that holds the sandboxes) |
+    the project that holds the machines) |
     | `instabox` | `api_key` (an InstaBox API key, `ibk_...`; the key selects the workspace) |
-    | `boat` | `api_key` (a Boat API key, `boat_...`; the key acts as its account or organization) |
+    | `boat` | `api_key`, and optionally `org` (a Boat API key, `boat_...`; the key acts as its account
+    or organization. `org` pins the organization wallet Boat bills for every call with the key, by id
+    `team_...`, name or `personal`; a create cannot change it. Setting `org` needs the `sandbox-native-
+    extras-v2` feature, or the call returns 403 `feature_disabled`) |
     | `primeintellect` | `api_key`, and optionally `team_id` (a Prime Intellect API key with the
-    `sandbox` scope, and the team that holds and pays for the sandboxes) |
+    `machine` scope, and the team that holds and pays for the machines) |
+    | `blacksmith` | `api_key` (a Blacksmith organization API key for the Blacksmith Machines API) |
+    | `hyperbrowser` | `api_key` (a Hyperbrowser API key sent in `x-api-key`; the key selects the team)
+    |
+    | `boxesdev` | `api_key` (reserved for a future Boxes.dev public REST API key; verification returns
+    400 and machine routes exclude `boxesdev` as unsupported until Boxes.dev publishes a public REST
+    API) |
+    | `sail` | `api_key`, and optionally `app` (a Sail API key for inference and Sailboxes, and the Sail
+    app name for machines, defaulting to `meadow-sandboxes`) |
+    | `openrelay` | `api_key` (an OpenRelay API key, `or_...`; one key serves both inference and
+    machines) |
+    | `agent37` | `api_key` (an Agent 37 workspace API key, `sk_live_...`, used on both the control
+    plane and the machine direct plane) |
+    | `kernel` | `api_key` (a Kernel API key from https://dashboard.onkernel.com) |
+    | `offstage` | `api_key` (an Offstage team API key, `sk_offstage_...`; the key selects the team) |
+    | `starsling` | `api_key`, and optionally `org` (a StarSling bearer token or API key, and an
+    optional GitHub organization login that pins org-scoped control-plane calls) |
 
     Rules:
 
@@ -168,7 +199,92 @@ def sync_detailed(
     - `openrouter`: store an inference key. A management key returns 400.
     - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
       `deepseek`: the check is `GET https://api.deepseek.com/models`.
+      `wafer`: the check is `GET https://pass.wafer.ai/v1/models` (or
+    `https://us.pass.wafer.ai/v1/models` when `region` is `us`).
+      `fal`: the check is `GET https://api.fal.ai/v1/models/pricing?endpoint_id=fal-ai/flux/schnell`
+    with `Authorization: Key <api_key>`.
+      `mistral`: the check is `GET https://api.mistral.ai/v1/models` (or the regional host when `region`
+    is set).
+      `munito`: the check is `GET https://api.munito.ai/inference/v1/models` (or the pinned `eu`/`us`
+    regional host).
+      `luma`: the check is `GET https://agents.lumalabs.ai/v1/credits` (falling back to `GET
+    https://api.lumalabs.ai/dream-machine/v1/credits` for Dream Machine keys).
+
+      `runanywhere`: the check is `GET https://inference.runanywhere.ai/v1/cli/usage/requests`
+      with a one-minute window and `limit=1`.
+
+      `isoquant`: the check is `GET https://api.isoquant.ai/v1/models`.
+
+      `openlake`: the check is `GET https://api.theopenlake.com/v1/models`.
+
+      `meshapi`: store a router service key (`rsk_...`); an admin key (`mak_...`) returns 400. The check
+    is `GET https://api.meshapi.ai/v1/models`.
+
+      `truefoundry`: the check is `GET https://gateway.truefoundry.ai/models`, or `GET
+    <base_url>/models` when `base_url` is set. `base_url` must be an `https` URL on a public host with
+    no userinfo, query or fragment.
+
+      `experientiallabs`: the check is `GET https://api.experientiallabs.ai/v1/models`.
+
+      `morse`: the check is `GET https://inference.trymorse.ai/v1/key`. A `sealed_only` key returns 400.
+
+      `tinfoil`: the check reads `GET https://inference.tinfoil.sh/v1/models` and authenticates the key
+    with a zero-cost `POST https://inference.tinfoil.sh/v1/chat/completions` probe. Tinfoil admin keys
+    (`admin_...`) return 400.
+
+      `replicate`: the check is `GET https://api.replicate.com/v1/account`.
+
+      `morph`: the check is `GET https://api.morphllm.com/v1/models`.
+      `sail`: the check is `GET https://api.sailresearch.com/v1/models`.
+
+      `openrelay`: the check is `GET https://inference.openrelay.inc/v1/models`.
     - `anthropic`: a Claude Code login token is accepted as `api_key`.
+    - `organization`, `project`, `workspace_id` and `region` pin a model call to
+      one place at the provider, and only an admin sets them. Meadow sends
+      `organization` as `OpenAI-Organization`, `project` as `OpenAI-Project`, and
+      `workspace_id` as `anthropic-workspace-id` on every call the key serves,
+      and checks them with the provider when the key is stored. A caller can
+      never send or replace those headers, also on a key that sets none: with
+      the `model-headers-and-regions` flag on, a call that sends one returns 400.
+      `region` sends every call to the provider's regional host (OpenAI
+      `us.api.openai.com` or `eu.api.openai.com`, xAI `us.api.x.ai`,
+      Fireworks `us.api.fireworks.ai`, OpenRouter `us.openrouter.ai` or
+      `eu.openrouter.ai`, Wafer `us.pass.wafer.ai`, Mistral `api.us.mistral.ai`
+      or `api.eu.mistral.ai`). Calls to OpenAI, xAI, Fireworks, OpenRouter and
+      Mistral regional hosts are held and charged at 1.1 times the global
+      price; Wafer's US host uses the same list price with no 1.1x surcharge.
+      A value outside the list, or an identifier that is not 1 to
+      128 of `A-Z`, `a-z`, `0-9`, `_`, `.` and `-`, returns 400. The four fields
+      return 403 `feature_disabled` while the `model-headers-and-regions` flag is
+      off. A key stored with them keeps them when the flag is off.
+    - The enterprise fields need the `model-enterprise-auth-pt` flag, and
+      return 403 `feature_disabled` while it is off. A key stored with them
+      keeps them when the flag is off. `vertex` `auth` is `service_account`
+      (the default), `access_token` (`access_token`, `project`, `region`: a
+      short-lived Google OAuth token, sent as stored and never refreshed),
+      `workload_identity` (`workload_identity_provider`, optionally
+      `service_account_email`, `project`, `region`: Meadow exchanges its own
+      Google identity token, minted with the audience
+      `urn:meadow:account:<account_id>:project:<project_id>`, at Google STS
+      for your pool provider, then impersonates the service account. The
+      pool provider must allow that audience only. The key serves exactly
+      one project, and the write returns 400 when the pool refuses that
+      audience or also accepts another account or project), or `express_api_key` (`api_key` only: Vertex
+    AI
+      express mode, Gemini `generateContent` calls only). A mode refuses the
+      fields of the others. `tuned_endpoints` maps a numeric Vertex endpoint
+      id to the publisher model it was tuned from, such as
+      `gemini-2.5-flash`. A call to `vertex/endpoints/<id>` reaches only a
+      listed endpoint, in the Gemini format, and is priced as the base model:
+      at 1.5 times its global price outside the `global` region, an estimate
+      until a live bill confirms it. `xai` `client_cert_pem` and
+      `client_key_pem` are a PEM certificate chain and the PEM private key
+      of its first certificate, set together and checked as a pair. A key
+      with them calls `https://mtls.api.x.ai` and takes no `region`. They are
+      encrypted with the rest of the credential, never returned, and gone
+      when the credential is replaced without them. `fireworks`
+      `account_id` names the Fireworks account the key belongs to, and turns
+      on the daily cost comparison with Fireworks' `usageCosts:query`.
     - A key belongs to one project, and a new project starts with no provider key.
       A new key belongs to the calling API key's project, or to the project in
       `x-meadow-project` for a signed-in person. `project_id` may name that same
@@ -189,11 +305,15 @@ def sync_detailed(
     ```
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and machine providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`,
+            `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`,
+            `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
+            `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
+            `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
+            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`.
         body (ProviderKeyWrite):
 
     Raises:
@@ -222,36 +342,67 @@ def sync(
     client: AuthenticatedClient | Client,
     body: ProviderKeyWrite,
 ) -> Error | ProviderKey | None:
-    """ Store or replace a vendor credential
+    """ Store or replace a provider credential
 
      Stores the credential of the provider's first key in the project in context (the
     key at position 1), replacing the credential stored for it before. A provider with
     no key there gets one named `default`. A provider with several keys keeps the others: use
     `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one
-    cheap read call to the vendor to check the
-    credential. A credential the vendor rejects is not saved and the call returns
-    400. If the vendor cannot be reached the call returns 502, and you can retry.
+    cheap read call to the provider to check the
+    credential. A credential the provider rejects is not saved and the call returns
+    400. If the provider cannot be reached the call returns 502, and you can retry.
 
     `credentials` depends on the provider:
 
     | Provider | Fields |
     | --- | --- |
-    | `anthropic`, `openai`, `google`, `xai`, `openrouter`, `fireworks`, `deepseek` | `api_key` |
+    | `google`, `deepseek`, `fal`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`,
+    `experientiallabs`, `morse`, `tinfoil`, `replicate`, `morph` | `api_key` |
+    | `openai` | `api_key`, and optionally `organization`, `project` and `region` (`us` or `eu`) |
+    | `anthropic` | `api_key`, and optionally `workspace_id` |
+    | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
+    | `fireworks` | `api_key`, and optionally `region` (`us`) and `account_id` |
+    | `wafer` | `api_key`, and optionally `region` (`us`) |
+    | `mistral` | `api_key`, and optionally `region` (`us` or `eu`) |
+    | `openrouter` | `api_key`, and optionally `region` (`us` or `eu`) |
+    | `munito` | `api_key`, and optionally `region` (`eu` or `us`); one Munito API key (`munitoai_...`)
+    covers both model inference and machines |
+    | `truefoundry` | `api_key`, and optionally `base_url` (for a self-hosted TrueFoundry AI Gateway) |
     | `azure` | `api_key`, `endpoint`, `deployments`, and optionally `api_version` and
     `deployment_types` |
     | `bedrock` | `access_key_id`, `secret_access_key`, `region`, and optionally `session_token` and
     `inference_profile`; or `api_key`, `region`, and optionally `inference_profile` |
-    | `vertex` | `service_account_json`, `project`, `region` |
+    | `vertex` | `service_account_json`, `project`, `region`; or `auth` and the fields its mode takes;
+    and optionally `tuned_endpoints` |
     | `daytona` | `api_key`, and optionally `organization_id` |
     | `modal` | `token_id`, `token_secret`, and optionally `environment` |
     | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
     | `blaxel` | `api_key`, `workspace` (a Blaxel API key and the name of the workspace it reaches) |
     | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and
-    the project that holds the sandboxes) |
+    the project that holds the machines) |
     | `instabox` | `api_key` (an InstaBox API key, `ibk_...`; the key selects the workspace) |
-    | `boat` | `api_key` (a Boat API key, `boat_...`; the key acts as its account or organization) |
+    | `boat` | `api_key`, and optionally `org` (a Boat API key, `boat_...`; the key acts as its account
+    or organization. `org` pins the organization wallet Boat bills for every call with the key, by id
+    `team_...`, name or `personal`; a create cannot change it. Setting `org` needs the `sandbox-native-
+    extras-v2` feature, or the call returns 403 `feature_disabled`) |
     | `primeintellect` | `api_key`, and optionally `team_id` (a Prime Intellect API key with the
-    `sandbox` scope, and the team that holds and pays for the sandboxes) |
+    `machine` scope, and the team that holds and pays for the machines) |
+    | `blacksmith` | `api_key` (a Blacksmith organization API key for the Blacksmith Machines API) |
+    | `hyperbrowser` | `api_key` (a Hyperbrowser API key sent in `x-api-key`; the key selects the team)
+    |
+    | `boxesdev` | `api_key` (reserved for a future Boxes.dev public REST API key; verification returns
+    400 and machine routes exclude `boxesdev` as unsupported until Boxes.dev publishes a public REST
+    API) |
+    | `sail` | `api_key`, and optionally `app` (a Sail API key for inference and Sailboxes, and the Sail
+    app name for machines, defaulting to `meadow-sandboxes`) |
+    | `openrelay` | `api_key` (an OpenRelay API key, `or_...`; one key serves both inference and
+    machines) |
+    | `agent37` | `api_key` (an Agent 37 workspace API key, `sk_live_...`, used on both the control
+    plane and the machine direct plane) |
+    | `kernel` | `api_key` (a Kernel API key from https://dashboard.onkernel.com) |
+    | `offstage` | `api_key` (an Offstage team API key, `sk_offstage_...`; the key selects the team) |
+    | `starsling` | `api_key`, and optionally `org` (a StarSling bearer token or API key, and an
+    optional GitHub organization login that pins org-scoped control-plane calls) |
 
     Rules:
 
@@ -288,7 +439,92 @@ def sync(
     - `openrouter`: store an inference key. A management key returns 400.
     - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
       `deepseek`: the check is `GET https://api.deepseek.com/models`.
+      `wafer`: the check is `GET https://pass.wafer.ai/v1/models` (or
+    `https://us.pass.wafer.ai/v1/models` when `region` is `us`).
+      `fal`: the check is `GET https://api.fal.ai/v1/models/pricing?endpoint_id=fal-ai/flux/schnell`
+    with `Authorization: Key <api_key>`.
+      `mistral`: the check is `GET https://api.mistral.ai/v1/models` (or the regional host when `region`
+    is set).
+      `munito`: the check is `GET https://api.munito.ai/inference/v1/models` (or the pinned `eu`/`us`
+    regional host).
+      `luma`: the check is `GET https://agents.lumalabs.ai/v1/credits` (falling back to `GET
+    https://api.lumalabs.ai/dream-machine/v1/credits` for Dream Machine keys).
+
+      `runanywhere`: the check is `GET https://inference.runanywhere.ai/v1/cli/usage/requests`
+      with a one-minute window and `limit=1`.
+
+      `isoquant`: the check is `GET https://api.isoquant.ai/v1/models`.
+
+      `openlake`: the check is `GET https://api.theopenlake.com/v1/models`.
+
+      `meshapi`: store a router service key (`rsk_...`); an admin key (`mak_...`) returns 400. The check
+    is `GET https://api.meshapi.ai/v1/models`.
+
+      `truefoundry`: the check is `GET https://gateway.truefoundry.ai/models`, or `GET
+    <base_url>/models` when `base_url` is set. `base_url` must be an `https` URL on a public host with
+    no userinfo, query or fragment.
+
+      `experientiallabs`: the check is `GET https://api.experientiallabs.ai/v1/models`.
+
+      `morse`: the check is `GET https://inference.trymorse.ai/v1/key`. A `sealed_only` key returns 400.
+
+      `tinfoil`: the check reads `GET https://inference.tinfoil.sh/v1/models` and authenticates the key
+    with a zero-cost `POST https://inference.tinfoil.sh/v1/chat/completions` probe. Tinfoil admin keys
+    (`admin_...`) return 400.
+
+      `replicate`: the check is `GET https://api.replicate.com/v1/account`.
+
+      `morph`: the check is `GET https://api.morphllm.com/v1/models`.
+      `sail`: the check is `GET https://api.sailresearch.com/v1/models`.
+
+      `openrelay`: the check is `GET https://inference.openrelay.inc/v1/models`.
     - `anthropic`: a Claude Code login token is accepted as `api_key`.
+    - `organization`, `project`, `workspace_id` and `region` pin a model call to
+      one place at the provider, and only an admin sets them. Meadow sends
+      `organization` as `OpenAI-Organization`, `project` as `OpenAI-Project`, and
+      `workspace_id` as `anthropic-workspace-id` on every call the key serves,
+      and checks them with the provider when the key is stored. A caller can
+      never send or replace those headers, also on a key that sets none: with
+      the `model-headers-and-regions` flag on, a call that sends one returns 400.
+      `region` sends every call to the provider's regional host (OpenAI
+      `us.api.openai.com` or `eu.api.openai.com`, xAI `us.api.x.ai`,
+      Fireworks `us.api.fireworks.ai`, OpenRouter `us.openrouter.ai` or
+      `eu.openrouter.ai`, Wafer `us.pass.wafer.ai`, Mistral `api.us.mistral.ai`
+      or `api.eu.mistral.ai`). Calls to OpenAI, xAI, Fireworks, OpenRouter and
+      Mistral regional hosts are held and charged at 1.1 times the global
+      price; Wafer's US host uses the same list price with no 1.1x surcharge.
+      A value outside the list, or an identifier that is not 1 to
+      128 of `A-Z`, `a-z`, `0-9`, `_`, `.` and `-`, returns 400. The four fields
+      return 403 `feature_disabled` while the `model-headers-and-regions` flag is
+      off. A key stored with them keeps them when the flag is off.
+    - The enterprise fields need the `model-enterprise-auth-pt` flag, and
+      return 403 `feature_disabled` while it is off. A key stored with them
+      keeps them when the flag is off. `vertex` `auth` is `service_account`
+      (the default), `access_token` (`access_token`, `project`, `region`: a
+      short-lived Google OAuth token, sent as stored and never refreshed),
+      `workload_identity` (`workload_identity_provider`, optionally
+      `service_account_email`, `project`, `region`: Meadow exchanges its own
+      Google identity token, minted with the audience
+      `urn:meadow:account:<account_id>:project:<project_id>`, at Google STS
+      for your pool provider, then impersonates the service account. The
+      pool provider must allow that audience only. The key serves exactly
+      one project, and the write returns 400 when the pool refuses that
+      audience or also accepts another account or project), or `express_api_key` (`api_key` only: Vertex
+    AI
+      express mode, Gemini `generateContent` calls only). A mode refuses the
+      fields of the others. `tuned_endpoints` maps a numeric Vertex endpoint
+      id to the publisher model it was tuned from, such as
+      `gemini-2.5-flash`. A call to `vertex/endpoints/<id>` reaches only a
+      listed endpoint, in the Gemini format, and is priced as the base model:
+      at 1.5 times its global price outside the `global` region, an estimate
+      until a live bill confirms it. `xai` `client_cert_pem` and
+      `client_key_pem` are a PEM certificate chain and the PEM private key
+      of its first certificate, set together and checked as a pair. A key
+      with them calls `https://mtls.api.x.ai` and takes no `region`. They are
+      encrypted with the rest of the credential, never returned, and gone
+      when the credential is replaced without them. `fireworks`
+      `account_id` names the Fireworks account the key belongs to, and turns
+      on the daily cost comparison with Fireworks' `usageCosts:query`.
     - A key belongs to one project, and a new project starts with no provider key.
       A new key belongs to the calling API key's project, or to the project in
       `x-meadow-project` for a signed-in person. `project_id` may name that same
@@ -309,11 +545,15 @@ def sync(
     ```
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and machine providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`,
+            `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`,
+            `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
+            `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
+            `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
+            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`.
         body (ProviderKeyWrite):
 
     Raises:
@@ -337,36 +577,67 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     body: ProviderKeyWrite,
 ) -> Response[Error | ProviderKey]:
-    """ Store or replace a vendor credential
+    """ Store or replace a provider credential
 
      Stores the credential of the provider's first key in the project in context (the
     key at position 1), replacing the credential stored for it before. A provider with
     no key there gets one named `default`. A provider with several keys keeps the others: use
     `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one
-    cheap read call to the vendor to check the
-    credential. A credential the vendor rejects is not saved and the call returns
-    400. If the vendor cannot be reached the call returns 502, and you can retry.
+    cheap read call to the provider to check the
+    credential. A credential the provider rejects is not saved and the call returns
+    400. If the provider cannot be reached the call returns 502, and you can retry.
 
     `credentials` depends on the provider:
 
     | Provider | Fields |
     | --- | --- |
-    | `anthropic`, `openai`, `google`, `xai`, `openrouter`, `fireworks`, `deepseek` | `api_key` |
+    | `google`, `deepseek`, `fal`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`,
+    `experientiallabs`, `morse`, `tinfoil`, `replicate`, `morph` | `api_key` |
+    | `openai` | `api_key`, and optionally `organization`, `project` and `region` (`us` or `eu`) |
+    | `anthropic` | `api_key`, and optionally `workspace_id` |
+    | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
+    | `fireworks` | `api_key`, and optionally `region` (`us`) and `account_id` |
+    | `wafer` | `api_key`, and optionally `region` (`us`) |
+    | `mistral` | `api_key`, and optionally `region` (`us` or `eu`) |
+    | `openrouter` | `api_key`, and optionally `region` (`us` or `eu`) |
+    | `munito` | `api_key`, and optionally `region` (`eu` or `us`); one Munito API key (`munitoai_...`)
+    covers both model inference and machines |
+    | `truefoundry` | `api_key`, and optionally `base_url` (for a self-hosted TrueFoundry AI Gateway) |
     | `azure` | `api_key`, `endpoint`, `deployments`, and optionally `api_version` and
     `deployment_types` |
     | `bedrock` | `access_key_id`, `secret_access_key`, `region`, and optionally `session_token` and
     `inference_profile`; or `api_key`, `region`, and optionally `inference_profile` |
-    | `vertex` | `service_account_json`, `project`, `region` |
+    | `vertex` | `service_account_json`, `project`, `region`; or `auth` and the fields its mode takes;
+    and optionally `tuned_endpoints` |
     | `daytona` | `api_key`, and optionally `organization_id` |
     | `modal` | `token_id`, `token_secret`, and optionally `environment` |
     | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
     | `blaxel` | `api_key`, `workspace` (a Blaxel API key and the name of the workspace it reaches) |
     | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and
-    the project that holds the sandboxes) |
+    the project that holds the machines) |
     | `instabox` | `api_key` (an InstaBox API key, `ibk_...`; the key selects the workspace) |
-    | `boat` | `api_key` (a Boat API key, `boat_...`; the key acts as its account or organization) |
+    | `boat` | `api_key`, and optionally `org` (a Boat API key, `boat_...`; the key acts as its account
+    or organization. `org` pins the organization wallet Boat bills for every call with the key, by id
+    `team_...`, name or `personal`; a create cannot change it. Setting `org` needs the `sandbox-native-
+    extras-v2` feature, or the call returns 403 `feature_disabled`) |
     | `primeintellect` | `api_key`, and optionally `team_id` (a Prime Intellect API key with the
-    `sandbox` scope, and the team that holds and pays for the sandboxes) |
+    `machine` scope, and the team that holds and pays for the machines) |
+    | `blacksmith` | `api_key` (a Blacksmith organization API key for the Blacksmith Machines API) |
+    | `hyperbrowser` | `api_key` (a Hyperbrowser API key sent in `x-api-key`; the key selects the team)
+    |
+    | `boxesdev` | `api_key` (reserved for a future Boxes.dev public REST API key; verification returns
+    400 and machine routes exclude `boxesdev` as unsupported until Boxes.dev publishes a public REST
+    API) |
+    | `sail` | `api_key`, and optionally `app` (a Sail API key for inference and Sailboxes, and the Sail
+    app name for machines, defaulting to `meadow-sandboxes`) |
+    | `openrelay` | `api_key` (an OpenRelay API key, `or_...`; one key serves both inference and
+    machines) |
+    | `agent37` | `api_key` (an Agent 37 workspace API key, `sk_live_...`, used on both the control
+    plane and the machine direct plane) |
+    | `kernel` | `api_key` (a Kernel API key from https://dashboard.onkernel.com) |
+    | `offstage` | `api_key` (an Offstage team API key, `sk_offstage_...`; the key selects the team) |
+    | `starsling` | `api_key`, and optionally `org` (a StarSling bearer token or API key, and an
+    optional GitHub organization login that pins org-scoped control-plane calls) |
 
     Rules:
 
@@ -403,7 +674,92 @@ async def asyncio_detailed(
     - `openrouter`: store an inference key. A management key returns 400.
     - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
       `deepseek`: the check is `GET https://api.deepseek.com/models`.
+      `wafer`: the check is `GET https://pass.wafer.ai/v1/models` (or
+    `https://us.pass.wafer.ai/v1/models` when `region` is `us`).
+      `fal`: the check is `GET https://api.fal.ai/v1/models/pricing?endpoint_id=fal-ai/flux/schnell`
+    with `Authorization: Key <api_key>`.
+      `mistral`: the check is `GET https://api.mistral.ai/v1/models` (or the regional host when `region`
+    is set).
+      `munito`: the check is `GET https://api.munito.ai/inference/v1/models` (or the pinned `eu`/`us`
+    regional host).
+      `luma`: the check is `GET https://agents.lumalabs.ai/v1/credits` (falling back to `GET
+    https://api.lumalabs.ai/dream-machine/v1/credits` for Dream Machine keys).
+
+      `runanywhere`: the check is `GET https://inference.runanywhere.ai/v1/cli/usage/requests`
+      with a one-minute window and `limit=1`.
+
+      `isoquant`: the check is `GET https://api.isoquant.ai/v1/models`.
+
+      `openlake`: the check is `GET https://api.theopenlake.com/v1/models`.
+
+      `meshapi`: store a router service key (`rsk_...`); an admin key (`mak_...`) returns 400. The check
+    is `GET https://api.meshapi.ai/v1/models`.
+
+      `truefoundry`: the check is `GET https://gateway.truefoundry.ai/models`, or `GET
+    <base_url>/models` when `base_url` is set. `base_url` must be an `https` URL on a public host with
+    no userinfo, query or fragment.
+
+      `experientiallabs`: the check is `GET https://api.experientiallabs.ai/v1/models`.
+
+      `morse`: the check is `GET https://inference.trymorse.ai/v1/key`. A `sealed_only` key returns 400.
+
+      `tinfoil`: the check reads `GET https://inference.tinfoil.sh/v1/models` and authenticates the key
+    with a zero-cost `POST https://inference.tinfoil.sh/v1/chat/completions` probe. Tinfoil admin keys
+    (`admin_...`) return 400.
+
+      `replicate`: the check is `GET https://api.replicate.com/v1/account`.
+
+      `morph`: the check is `GET https://api.morphllm.com/v1/models`.
+      `sail`: the check is `GET https://api.sailresearch.com/v1/models`.
+
+      `openrelay`: the check is `GET https://inference.openrelay.inc/v1/models`.
     - `anthropic`: a Claude Code login token is accepted as `api_key`.
+    - `organization`, `project`, `workspace_id` and `region` pin a model call to
+      one place at the provider, and only an admin sets them. Meadow sends
+      `organization` as `OpenAI-Organization`, `project` as `OpenAI-Project`, and
+      `workspace_id` as `anthropic-workspace-id` on every call the key serves,
+      and checks them with the provider when the key is stored. A caller can
+      never send or replace those headers, also on a key that sets none: with
+      the `model-headers-and-regions` flag on, a call that sends one returns 400.
+      `region` sends every call to the provider's regional host (OpenAI
+      `us.api.openai.com` or `eu.api.openai.com`, xAI `us.api.x.ai`,
+      Fireworks `us.api.fireworks.ai`, OpenRouter `us.openrouter.ai` or
+      `eu.openrouter.ai`, Wafer `us.pass.wafer.ai`, Mistral `api.us.mistral.ai`
+      or `api.eu.mistral.ai`). Calls to OpenAI, xAI, Fireworks, OpenRouter and
+      Mistral regional hosts are held and charged at 1.1 times the global
+      price; Wafer's US host uses the same list price with no 1.1x surcharge.
+      A value outside the list, or an identifier that is not 1 to
+      128 of `A-Z`, `a-z`, `0-9`, `_`, `.` and `-`, returns 400. The four fields
+      return 403 `feature_disabled` while the `model-headers-and-regions` flag is
+      off. A key stored with them keeps them when the flag is off.
+    - The enterprise fields need the `model-enterprise-auth-pt` flag, and
+      return 403 `feature_disabled` while it is off. A key stored with them
+      keeps them when the flag is off. `vertex` `auth` is `service_account`
+      (the default), `access_token` (`access_token`, `project`, `region`: a
+      short-lived Google OAuth token, sent as stored and never refreshed),
+      `workload_identity` (`workload_identity_provider`, optionally
+      `service_account_email`, `project`, `region`: Meadow exchanges its own
+      Google identity token, minted with the audience
+      `urn:meadow:account:<account_id>:project:<project_id>`, at Google STS
+      for your pool provider, then impersonates the service account. The
+      pool provider must allow that audience only. The key serves exactly
+      one project, and the write returns 400 when the pool refuses that
+      audience or also accepts another account or project), or `express_api_key` (`api_key` only: Vertex
+    AI
+      express mode, Gemini `generateContent` calls only). A mode refuses the
+      fields of the others. `tuned_endpoints` maps a numeric Vertex endpoint
+      id to the publisher model it was tuned from, such as
+      `gemini-2.5-flash`. A call to `vertex/endpoints/<id>` reaches only a
+      listed endpoint, in the Gemini format, and is priced as the base model:
+      at 1.5 times its global price outside the `global` region, an estimate
+      until a live bill confirms it. `xai` `client_cert_pem` and
+      `client_key_pem` are a PEM certificate chain and the PEM private key
+      of its first certificate, set together and checked as a pair. A key
+      with them calls `https://mtls.api.x.ai` and takes no `region`. They are
+      encrypted with the rest of the credential, never returned, and gone
+      when the credential is replaced without them. `fireworks`
+      `account_id` names the Fireworks account the key belongs to, and turns
+      on the daily cost comparison with Fireworks' `usageCosts:query`.
     - A key belongs to one project, and a new project starts with no provider key.
       A new key belongs to the calling API key's project, or to the project in
       `x-meadow-project` for a signed-in person. `project_id` may name that same
@@ -424,11 +780,15 @@ async def asyncio_detailed(
     ```
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and machine providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`,
+            `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`,
+            `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
+            `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
+            `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
+            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`.
         body (ProviderKeyWrite):
 
     Raises:
@@ -455,36 +815,67 @@ async def asyncio(
     client: AuthenticatedClient | Client,
     body: ProviderKeyWrite,
 ) -> Error | ProviderKey | None:
-    """ Store or replace a vendor credential
+    """ Store or replace a provider credential
 
      Stores the credential of the provider's first key in the project in context (the
     key at position 1), replacing the credential stored for it before. A provider with
     no key there gets one named `default`. A provider with several keys keeps the others: use
     `PUT /v1/provider-keys/{provider}/keys/{name}` to add or replace one by name. Meadow first makes one
-    cheap read call to the vendor to check the
-    credential. A credential the vendor rejects is not saved and the call returns
-    400. If the vendor cannot be reached the call returns 502, and you can retry.
+    cheap read call to the provider to check the
+    credential. A credential the provider rejects is not saved and the call returns
+    400. If the provider cannot be reached the call returns 502, and you can retry.
 
     `credentials` depends on the provider:
 
     | Provider | Fields |
     | --- | --- |
-    | `anthropic`, `openai`, `google`, `xai`, `openrouter`, `fireworks`, `deepseek` | `api_key` |
+    | `google`, `deepseek`, `fal`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`,
+    `experientiallabs`, `morse`, `tinfoil`, `replicate`, `morph` | `api_key` |
+    | `openai` | `api_key`, and optionally `organization`, `project` and `region` (`us` or `eu`) |
+    | `anthropic` | `api_key`, and optionally `workspace_id` |
+    | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
+    | `fireworks` | `api_key`, and optionally `region` (`us`) and `account_id` |
+    | `wafer` | `api_key`, and optionally `region` (`us`) |
+    | `mistral` | `api_key`, and optionally `region` (`us` or `eu`) |
+    | `openrouter` | `api_key`, and optionally `region` (`us` or `eu`) |
+    | `munito` | `api_key`, and optionally `region` (`eu` or `us`); one Munito API key (`munitoai_...`)
+    covers both model inference and machines |
+    | `truefoundry` | `api_key`, and optionally `base_url` (for a self-hosted TrueFoundry AI Gateway) |
     | `azure` | `api_key`, `endpoint`, `deployments`, and optionally `api_version` and
     `deployment_types` |
     | `bedrock` | `access_key_id`, `secret_access_key`, `region`, and optionally `session_token` and
     `inference_profile`; or `api_key`, `region`, and optionally `inference_profile` |
-    | `vertex` | `service_account_json`, `project`, `region` |
+    | `vertex` | `service_account_json`, `project`, `region`; or `auth` and the fields its mode takes;
+    and optionally `tuned_endpoints` |
     | `daytona` | `api_key`, and optionally `organization_id` |
     | `modal` | `token_id`, `token_secret`, and optionally `environment` |
     | `e2b` | `api_key` (an E2B project API key; the key selects the project) |
     | `blaxel` | `api_key`, `workspace` (a Blaxel API key and the name of the workspace it reaches) |
     | `vercel` | `token`, `team_id`, `project_id` (a Vercel access token with access to the team, and
-    the project that holds the sandboxes) |
+    the project that holds the machines) |
     | `instabox` | `api_key` (an InstaBox API key, `ibk_...`; the key selects the workspace) |
-    | `boat` | `api_key` (a Boat API key, `boat_...`; the key acts as its account or organization) |
+    | `boat` | `api_key`, and optionally `org` (a Boat API key, `boat_...`; the key acts as its account
+    or organization. `org` pins the organization wallet Boat bills for every call with the key, by id
+    `team_...`, name or `personal`; a create cannot change it. Setting `org` needs the `sandbox-native-
+    extras-v2` feature, or the call returns 403 `feature_disabled`) |
     | `primeintellect` | `api_key`, and optionally `team_id` (a Prime Intellect API key with the
-    `sandbox` scope, and the team that holds and pays for the sandboxes) |
+    `machine` scope, and the team that holds and pays for the machines) |
+    | `blacksmith` | `api_key` (a Blacksmith organization API key for the Blacksmith Machines API) |
+    | `hyperbrowser` | `api_key` (a Hyperbrowser API key sent in `x-api-key`; the key selects the team)
+    |
+    | `boxesdev` | `api_key` (reserved for a future Boxes.dev public REST API key; verification returns
+    400 and machine routes exclude `boxesdev` as unsupported until Boxes.dev publishes a public REST
+    API) |
+    | `sail` | `api_key`, and optionally `app` (a Sail API key for inference and Sailboxes, and the Sail
+    app name for machines, defaulting to `meadow-sandboxes`) |
+    | `openrelay` | `api_key` (an OpenRelay API key, `or_...`; one key serves both inference and
+    machines) |
+    | `agent37` | `api_key` (an Agent 37 workspace API key, `sk_live_...`, used on both the control
+    plane and the machine direct plane) |
+    | `kernel` | `api_key` (a Kernel API key from https://dashboard.onkernel.com) |
+    | `offstage` | `api_key` (an Offstage team API key, `sk_offstage_...`; the key selects the team) |
+    | `starsling` | `api_key`, and optionally `org` (a StarSling bearer token or API key, and an
+    optional GitHub organization login that pins org-scoped control-plane calls) |
 
     Rules:
 
@@ -521,7 +912,92 @@ async def asyncio(
     - `openrouter`: store an inference key. A management key returns 400.
     - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
       `deepseek`: the check is `GET https://api.deepseek.com/models`.
+      `wafer`: the check is `GET https://pass.wafer.ai/v1/models` (or
+    `https://us.pass.wafer.ai/v1/models` when `region` is `us`).
+      `fal`: the check is `GET https://api.fal.ai/v1/models/pricing?endpoint_id=fal-ai/flux/schnell`
+    with `Authorization: Key <api_key>`.
+      `mistral`: the check is `GET https://api.mistral.ai/v1/models` (or the regional host when `region`
+    is set).
+      `munito`: the check is `GET https://api.munito.ai/inference/v1/models` (or the pinned `eu`/`us`
+    regional host).
+      `luma`: the check is `GET https://agents.lumalabs.ai/v1/credits` (falling back to `GET
+    https://api.lumalabs.ai/dream-machine/v1/credits` for Dream Machine keys).
+
+      `runanywhere`: the check is `GET https://inference.runanywhere.ai/v1/cli/usage/requests`
+      with a one-minute window and `limit=1`.
+
+      `isoquant`: the check is `GET https://api.isoquant.ai/v1/models`.
+
+      `openlake`: the check is `GET https://api.theopenlake.com/v1/models`.
+
+      `meshapi`: store a router service key (`rsk_...`); an admin key (`mak_...`) returns 400. The check
+    is `GET https://api.meshapi.ai/v1/models`.
+
+      `truefoundry`: the check is `GET https://gateway.truefoundry.ai/models`, or `GET
+    <base_url>/models` when `base_url` is set. `base_url` must be an `https` URL on a public host with
+    no userinfo, query or fragment.
+
+      `experientiallabs`: the check is `GET https://api.experientiallabs.ai/v1/models`.
+
+      `morse`: the check is `GET https://inference.trymorse.ai/v1/key`. A `sealed_only` key returns 400.
+
+      `tinfoil`: the check reads `GET https://inference.tinfoil.sh/v1/models` and authenticates the key
+    with a zero-cost `POST https://inference.tinfoil.sh/v1/chat/completions` probe. Tinfoil admin keys
+    (`admin_...`) return 400.
+
+      `replicate`: the check is `GET https://api.replicate.com/v1/account`.
+
+      `morph`: the check is `GET https://api.morphllm.com/v1/models`.
+      `sail`: the check is `GET https://api.sailresearch.com/v1/models`.
+
+      `openrelay`: the check is `GET https://inference.openrelay.inc/v1/models`.
     - `anthropic`: a Claude Code login token is accepted as `api_key`.
+    - `organization`, `project`, `workspace_id` and `region` pin a model call to
+      one place at the provider, and only an admin sets them. Meadow sends
+      `organization` as `OpenAI-Organization`, `project` as `OpenAI-Project`, and
+      `workspace_id` as `anthropic-workspace-id` on every call the key serves,
+      and checks them with the provider when the key is stored. A caller can
+      never send or replace those headers, also on a key that sets none: with
+      the `model-headers-and-regions` flag on, a call that sends one returns 400.
+      `region` sends every call to the provider's regional host (OpenAI
+      `us.api.openai.com` or `eu.api.openai.com`, xAI `us.api.x.ai`,
+      Fireworks `us.api.fireworks.ai`, OpenRouter `us.openrouter.ai` or
+      `eu.openrouter.ai`, Wafer `us.pass.wafer.ai`, Mistral `api.us.mistral.ai`
+      or `api.eu.mistral.ai`). Calls to OpenAI, xAI, Fireworks, OpenRouter and
+      Mistral regional hosts are held and charged at 1.1 times the global
+      price; Wafer's US host uses the same list price with no 1.1x surcharge.
+      A value outside the list, or an identifier that is not 1 to
+      128 of `A-Z`, `a-z`, `0-9`, `_`, `.` and `-`, returns 400. The four fields
+      return 403 `feature_disabled` while the `model-headers-and-regions` flag is
+      off. A key stored with them keeps them when the flag is off.
+    - The enterprise fields need the `model-enterprise-auth-pt` flag, and
+      return 403 `feature_disabled` while it is off. A key stored with them
+      keeps them when the flag is off. `vertex` `auth` is `service_account`
+      (the default), `access_token` (`access_token`, `project`, `region`: a
+      short-lived Google OAuth token, sent as stored and never refreshed),
+      `workload_identity` (`workload_identity_provider`, optionally
+      `service_account_email`, `project`, `region`: Meadow exchanges its own
+      Google identity token, minted with the audience
+      `urn:meadow:account:<account_id>:project:<project_id>`, at Google STS
+      for your pool provider, then impersonates the service account. The
+      pool provider must allow that audience only. The key serves exactly
+      one project, and the write returns 400 when the pool refuses that
+      audience or also accepts another account or project), or `express_api_key` (`api_key` only: Vertex
+    AI
+      express mode, Gemini `generateContent` calls only). A mode refuses the
+      fields of the others. `tuned_endpoints` maps a numeric Vertex endpoint
+      id to the publisher model it was tuned from, such as
+      `gemini-2.5-flash`. A call to `vertex/endpoints/<id>` reaches only a
+      listed endpoint, in the Gemini format, and is priced as the base model:
+      at 1.5 times its global price outside the `global` region, an estimate
+      until a live bill confirms it. `xai` `client_cert_pem` and
+      `client_key_pem` are a PEM certificate chain and the PEM private key
+      of its first certificate, set together and checked as a pair. A key
+      with them calls `https://mtls.api.x.ai` and takes no `region`. They are
+      encrypted with the rest of the credential, never returned, and gone
+      when the credential is replaced without them. `fireworks`
+      `account_id` names the Fireworks account the key belongs to, and turns
+      on the daily cost comparison with Fireworks' `usageCosts:query`.
     - A key belongs to one project, and a new project starts with no provider key.
       A new key belongs to the calling API key's project, or to the project in
       `x-meadow-project` for a signed-in person. `project_id` may name that same
@@ -542,11 +1018,15 @@ async def asyncio(
     ```
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and machine providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`,
+            `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`,
+            `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
+            `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
+            `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
+            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`.
         body (ProviderKeyWrite):
 
     Raises:

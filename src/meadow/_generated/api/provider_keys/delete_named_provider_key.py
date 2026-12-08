@@ -92,22 +92,28 @@ def sync_detailed(
     position. Model calls stop using it at once. Project routing that names it
     skips it.
 
-    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect` key that
-    still has sandboxes starting, running or
+    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`,
+    `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage` or
+    `starsling` key that still has machines starting, running or
     stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
     the message says how many and suggests disabling the key instead
-    (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
-    running ones reachable. Images built with the key do not block the delete,
-    and stop working once the key is deleted.
+    (`PATCH` with `{"disabled": true}`), which stops new machines and leaves the
+    running ones reachable. A key that holds a volume that is not deleted also
+    returns 409 `provider_key_in_use`: delete the volumes first. Images built with
+    the key do not block the delete, and stop working once the key is deleted.
 
     Scope: `admin`. People: `owner` and `admin`.
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and machine providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`,
+            `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`,
+            `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
+            `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
+            `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
+            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`.
         name (str):
 
     Raises:
@@ -142,22 +148,28 @@ def sync(
     position. Model calls stop using it at once. Project routing that names it
     skips it.
 
-    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect` key that
-    still has sandboxes starting, running or
+    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`,
+    `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage` or
+    `starsling` key that still has machines starting, running or
     stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
     the message says how many and suggests disabling the key instead
-    (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
-    running ones reachable. Images built with the key do not block the delete,
-    and stop working once the key is deleted.
+    (`PATCH` with `{"disabled": true}`), which stops new machines and leaves the
+    running ones reachable. A key that holds a volume that is not deleted also
+    returns 409 `provider_key_in_use`: delete the volumes first. Images built with
+    the key do not block the delete, and stop working once the key is deleted.
 
     Scope: `admin`. People: `owner` and `admin`.
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and machine providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`,
+            `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`,
+            `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
+            `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
+            `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
+            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`.
         name (str):
 
     Raises:
@@ -187,22 +199,28 @@ async def asyncio_detailed(
     position. Model calls stop using it at once. Project routing that names it
     skips it.
 
-    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect` key that
-    still has sandboxes starting, running or
+    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`,
+    `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage` or
+    `starsling` key that still has machines starting, running or
     stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
     the message says how many and suggests disabling the key instead
-    (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
-    running ones reachable. Images built with the key do not block the delete,
-    and stop working once the key is deleted.
+    (`PATCH` with `{"disabled": true}`), which stops new machines and leaves the
+    running ones reachable. A key that holds a volume that is not deleted also
+    returns 409 `provider_key_in_use`: delete the volumes first. Images built with
+    the key do not block the delete, and stop working once the key is deleted.
 
     Scope: `admin`. People: `owner` and `admin`.
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and machine providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`,
+            `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`,
+            `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
+            `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
+            `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
+            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`.
         name (str):
 
     Raises:
@@ -235,22 +253,28 @@ async def asyncio(
     position. Model calls stop using it at once. Project routing that names it
     skips it.
 
-    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat` or `primeintellect` key that
-    still has sandboxes starting, running or
+    A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`,
+    `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage` or
+    `starsling` key that still has machines starting, running or
     stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
     the message says how many and suggests disabling the key instead
-    (`PATCH` with `{"disabled": true}`), which stops new sandboxes and leaves the
-    running ones reachable. Images built with the key do not block the delete,
-    and stop working once the key is deleted.
+    (`PATCH` with `{"disabled": true}`), which stops new machines and leaves the
+    running ones reachable. A key that holds a volume that is not deleted also
+    returns 409 `provider_key_in_use`: delete the volumes first. Images built with
+    the key do not block the delete, and stop working once the key is deleted.
 
     Scope: `admin`. People: `owner` and `admin`.
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and machine providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`,
+            `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`,
+            `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
+            `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
+            `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
+            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`.
         name (str):
 
     Raises:

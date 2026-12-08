@@ -16,7 +16,9 @@ class AgentCredentialPut:
     Attributes:
         credential (str): The sign-in, as text. For `codex`, the whole content of the `auth.json` file
             that `codex login` wrote after Sign in with ChatGPT. For `claude-code`, the
-            token `claude setup-token` printed (`sk-ant-oat...`). Never returned.
+            token `claude setup-token` printed (`sk-ant-oat...`). For `antigravity`, the
+            whole content of the `antigravity-oauth-token` file `agy` wrote under
+            `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1`. Never returned.
     """
 
     credential: str = _attrs_field(repr=False)

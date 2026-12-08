@@ -6,6 +6,7 @@ import httpx2
 from ...client import AuthenticatedClient, Client
 from ...models.error import Error
 from ...models.key_list import KeyList
+from ...models.list_keys_source import ListKeysSource
 from ...types import UNSET, Response, Unset
 
 
@@ -15,6 +16,8 @@ def _get_kwargs(
     cursor: str | Unset = UNSET,
     include_revoked: bool | Unset = True,
     include_expired: bool | Unset = True,
+    source: ListKeysSource | Unset = UNSET,
+    project_id: str | Unset = UNSET,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
@@ -26,6 +29,14 @@ def _get_kwargs(
     params["include_revoked"] = include_revoked
 
     params["include_expired"] = include_expired
+
+    json_source: str | Unset = UNSET
+    if not isinstance(source, Unset):
+        json_source = source.value
+
+    params["source"] = json_source
+
+    params["project_id"] = project_id
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -59,6 +70,11 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
 
         return response_403
 
+    if response.status_code == 404:
+        response_404 = Error.from_dict(response.json())
+
+        return response_404
+
     if response.status_code == 429:
         response_429 = Error.from_dict(response.json())
 
@@ -90,12 +106,15 @@ def sync_detailed(
     cursor: str | Unset = UNSET,
     include_revoked: bool | Unset = True,
     include_expired: bool | Unset = True,
+    source: ListKeysSource | Unset = UNSET,
+    project_id: str | Unset = UNSET,
 ) -> Response[Error | KeyList]:
     """List API keys
 
-     Returns the keys of every project in the account, oldest first. Secrets are
-    never returned. Use `last4` and `name` to tell keys apart. Revoked and expired
-    keys are included unless you filter them out.
+     Returns the keys of every project in the account, or only `project_id` when
+    given, oldest first. Secrets are never returned. Use `last4` and `name` to
+    tell keys apart. Revoked and expired keys are included unless you filter
+    them out.
 
     Each key carries its usage in its current period (`requests_used`, `tokens_used`,
     `requests_remaining`, `tokens_remaining`, `last_used_at`) and the key that minted
@@ -109,6 +128,8 @@ def sync_detailed(
         cursor (str | Unset):
         include_revoked (bool | Unset):  Default: True.
         include_expired (bool | Unset):  Default: True.
+        source (ListKeysSource | Unset):
+        project_id (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -123,6 +144,8 @@ def sync_detailed(
         cursor=cursor,
         include_revoked=include_revoked,
         include_expired=include_expired,
+        source=source,
+        project_id=project_id,
     )
 
     response = client.get_httpx_client().request(
@@ -139,12 +162,15 @@ def sync(
     cursor: str | Unset = UNSET,
     include_revoked: bool | Unset = True,
     include_expired: bool | Unset = True,
+    source: ListKeysSource | Unset = UNSET,
+    project_id: str | Unset = UNSET,
 ) -> Error | KeyList | None:
     """List API keys
 
-     Returns the keys of every project in the account, oldest first. Secrets are
-    never returned. Use `last4` and `name` to tell keys apart. Revoked and expired
-    keys are included unless you filter them out.
+     Returns the keys of every project in the account, or only `project_id` when
+    given, oldest first. Secrets are never returned. Use `last4` and `name` to
+    tell keys apart. Revoked and expired keys are included unless you filter
+    them out.
 
     Each key carries its usage in its current period (`requests_used`, `tokens_used`,
     `requests_remaining`, `tokens_remaining`, `last_used_at`) and the key that minted
@@ -158,6 +184,8 @@ def sync(
         cursor (str | Unset):
         include_revoked (bool | Unset):  Default: True.
         include_expired (bool | Unset):  Default: True.
+        source (ListKeysSource | Unset):
+        project_id (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -173,6 +201,8 @@ def sync(
         cursor=cursor,
         include_revoked=include_revoked,
         include_expired=include_expired,
+        source=source,
+        project_id=project_id,
     ).parsed
 
 
@@ -183,12 +213,15 @@ async def asyncio_detailed(
     cursor: str | Unset = UNSET,
     include_revoked: bool | Unset = True,
     include_expired: bool | Unset = True,
+    source: ListKeysSource | Unset = UNSET,
+    project_id: str | Unset = UNSET,
 ) -> Response[Error | KeyList]:
     """List API keys
 
-     Returns the keys of every project in the account, oldest first. Secrets are
-    never returned. Use `last4` and `name` to tell keys apart. Revoked and expired
-    keys are included unless you filter them out.
+     Returns the keys of every project in the account, or only `project_id` when
+    given, oldest first. Secrets are never returned. Use `last4` and `name` to
+    tell keys apart. Revoked and expired keys are included unless you filter
+    them out.
 
     Each key carries its usage in its current period (`requests_used`, `tokens_used`,
     `requests_remaining`, `tokens_remaining`, `last_used_at`) and the key that minted
@@ -202,6 +235,8 @@ async def asyncio_detailed(
         cursor (str | Unset):
         include_revoked (bool | Unset):  Default: True.
         include_expired (bool | Unset):  Default: True.
+        source (ListKeysSource | Unset):
+        project_id (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -216,6 +251,8 @@ async def asyncio_detailed(
         cursor=cursor,
         include_revoked=include_revoked,
         include_expired=include_expired,
+        source=source,
+        project_id=project_id,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -230,12 +267,15 @@ async def asyncio(
     cursor: str | Unset = UNSET,
     include_revoked: bool | Unset = True,
     include_expired: bool | Unset = True,
+    source: ListKeysSource | Unset = UNSET,
+    project_id: str | Unset = UNSET,
 ) -> Error | KeyList | None:
     """List API keys
 
-     Returns the keys of every project in the account, oldest first. Secrets are
-    never returned. Use `last4` and `name` to tell keys apart. Revoked and expired
-    keys are included unless you filter them out.
+     Returns the keys of every project in the account, or only `project_id` when
+    given, oldest first. Secrets are never returned. Use `last4` and `name` to
+    tell keys apart. Revoked and expired keys are included unless you filter
+    them out.
 
     Each key carries its usage in its current period (`requests_used`, `tokens_used`,
     `requests_remaining`, `tokens_remaining`, `last_used_at`) and the key that minted
@@ -249,6 +289,8 @@ async def asyncio(
         cursor (str | Unset):
         include_revoked (bool | Unset):  Default: True.
         include_expired (bool | Unset):  Default: True.
+        source (ListKeysSource | Unset):
+        project_id (str | Unset):
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -265,5 +307,7 @@ async def asyncio(
             cursor=cursor,
             include_revoked=include_revoked,
             include_expired=include_expired,
+            source=source,
+            project_id=project_id,
         )
     ).parsed

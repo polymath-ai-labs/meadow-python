@@ -69,7 +69,7 @@ class ExecEvent:
 
     Example::
 
-        for event in sandbox.exec_stream("make test"):
+        for event in machine.exec_stream("make test"):
             if event.event == "stdout":
                 print(event.data, end="")
             elif event.event == "exit":

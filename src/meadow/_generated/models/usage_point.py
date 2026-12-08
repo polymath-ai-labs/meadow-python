@@ -16,20 +16,28 @@ class UsagePoint:
 
     Attributes:
         requests (int): Model calls that passed authentication. Example: 40.
-        requests_served (int): Model calls answered with status 200. Example: 40.
-        requests_failed (int): Model calls that ended with any other status, a caller that left included. Example: 2.
-        input_tokens (int): Input tokens of measured calls, as the vendors reported them. Includes tokens read from and
-            written to a prompt cache. Example: 80000.
+        requests_served (int): Model calls whose `outcome` is `succeeded`. A stream committed early answers status 200
+            and can still fail, so the status does not decide this. Example: 40.
+        requests_failed (int): Model calls whose `outcome` is `failed`: a provider or Meadow error, whatever status
+            Meadow answered. Example: 1.
+        requests_cut_by_limit (int): Model calls whose `outcome` is `cut_by_limit`: a key limit, a budget or an in-
+            flight limit refused them. Example: 1.
+        requests_cut_by_meadow (int): Model calls whose `outcome` is `cut_by_meadow`: Meadow ended them on a restart or
+            deploy, at the stream cap, or after the provider sent nothing for too long (a `stream_cut` event). Example: 0.
+        requests_cancelled_by_client (int): Model calls whose `outcome` is `cancelled_by_client`: the caller left or
+            stopped reading first. Example: 0.
+        input_tokens (int): Input tokens of measured calls, as the providers reported them. Includes tokens read from
+            and written to a prompt cache. Example: 80000.
         output_tokens (int): Output tokens of measured calls: every token billed at the output price, reasoning
-            included. When a vendor leaves reasoning out of its output count and shows it only in its total (Gemini does),
+            included. When a provider leaves reasoning out of its output count and shows it only in its total (Gemini does),
             Meadow adds the difference here. Example: 9000.
         cache_read_tokens (int): The part of `input_tokens` read from a prompt cache. Example: 50000.
         cache_write_tokens (int): The part of `input_tokens` written to a prompt cache. Example: 6000.
         reasoning_tokens (int): The part of `output_tokens` that was reasoning, as on OpenAI and OpenRouter
             (`completion_tokens_details.reasoning_tokens`). Never above `output_tokens`. Example: 1000.
-        estimated_requests (int): Served calls whose vendor reported no token counts, or whose stream was cut before the
-            counts arrived. Their cost is an estimate from the estimated tokens when the model has a list price, and unknown
-            otherwise. Example: 1.
+        estimated_requests (int): Served calls whose provider reported no token counts, or whose stream was cut before
+            the counts arrived. Their cost is an estimate from the estimated tokens when the model has a list price, and
+            unknown otherwise. Example: 1.
         estimated_input_tokens (int): Meadow's estimate of the input tokens of those calls, from the size of the
             request. Not in `input_tokens`. Example: 300.
         estimated_output_tokens (int): Meadow's estimate of their output tokens, from the size of the answer. Not in
@@ -38,19 +46,20 @@ class UsagePoint:
             did not answer the call: the caller left, the provider timed out, or Meadow moved to the next provider. Tokens
             and cost are unknown. Example: 1.
         model_cost (float): Cost of the model calls with a known cost, at list price: tokens times the price table, or
-            the cost the vendor reported (OpenRouter). Example: 0.1.
-        sandboxes (int): Sandboxes that were alive at a vendor at any time in the range. Example: 3.
-        sandbox_seconds (float): Seconds sandboxes were alive at a vendor inside the range by Meadow's own clock, from
-            the create call to the confirmed delete. A sandbox that fell back from one provider to another counts on both
-            while both held it. `sandbox_cost` can cover fewer seconds: see there. Example: 5000.
-        gpu_seconds (float): Seconds times GPUs, for sandboxes with a GPU. Example: 0.
-        sandbox_cost (float): What the vendors reported billing for the sandboxes that ended inside the range, each
-            counted whole in the range that holds its end. Daytona and Modal report dollars per sandbox. A sandbox still
-            running adds nothing here. A create attempt the vendor reports no usage for costs 0. Example: 0.2.
-        cost (float): `model_cost` plus `sandbox_cost`. Example: 0.4.
-        unknown_cost_records (int): Records with no cost: served model calls with no price or no measured tokens,
-            unmeasured attempts, and sandboxes that ended inside the range with no cost from the vendor (a sandbox whose
-            figure Meadow has not read yet). When this is above 0, `cost` is lower than what you were billed. Example: 2.
+            the cost the provider reported (OpenRouter). Example: 0.1.
+        machines (int): Machines that were alive at a provider at any time in the range. Example: 3.
+        machine_seconds (float): Seconds machines were alive at a provider inside the range by Meadow's own clock, from
+            the create call to the confirmed delete. A machine that fell back from one provider to another counts on both
+            while both held it. `machine_cost` can cover fewer seconds: see there. Example: 5000.
+        gpu_seconds (float): Seconds times GPUs, for machines with a GPU. Example: 0.
+        machine_cost (float): What the providers reported billing for the machines that ended inside the range, each
+            counted whole in the range that holds its end. Daytona and Modal report dollars per machine. A machine still
+            running adds nothing here. A create attempt the provider reports no usage for costs 0. Example: 0.2.
+        cost (float): `model_cost` plus `machine_cost`. Example: 0.4.
+        unknown_cost_records (int): Records with no cost: model calls that succeeded, or that a provider answered with
+            tokens before they ended, with no price or no measured tokens; unmeasured attempts; and machines that ended
+            inside the range with no cost from the provider (a machine whose figure Meadow has not read yet). When this is
+            above 0, `cost` is lower than what you were billed. Example: 2.
         start (datetime.datetime): Start of the bucket, UTC. Example: 2026-01-01T00:28:00Z.
         group (str): The value of the `group_by` field for this point: a project id, key id, provider or model. Empty
             when `group_by` is `none`. Example: anthropic.
@@ -59,6 +68,9 @@ class UsagePoint:
     requests: int
     requests_served: int
     requests_failed: int
+    requests_cut_by_limit: int
+    requests_cut_by_meadow: int
+    requests_cancelled_by_client: int
     input_tokens: int
     output_tokens: int
     cache_read_tokens: int
@@ -69,10 +81,10 @@ class UsagePoint:
     estimated_output_tokens: int
     unmeasured_attempts: int
     model_cost: float
-    sandboxes: int
-    sandbox_seconds: float
+    machines: int
+    machine_seconds: float
     gpu_seconds: float
-    sandbox_cost: float
+    machine_cost: float
     cost: float
     unknown_cost_records: int
     start: datetime.datetime
@@ -86,6 +98,12 @@ class UsagePoint:
         requests_served = self.requests_served
 
         requests_failed = self.requests_failed
+
+        requests_cut_by_limit = self.requests_cut_by_limit
+
+        requests_cut_by_meadow = self.requests_cut_by_meadow
+
+        requests_cancelled_by_client = self.requests_cancelled_by_client
 
         input_tokens = self.input_tokens
 
@@ -107,13 +125,13 @@ class UsagePoint:
 
         model_cost = self.model_cost
 
-        sandboxes = self.sandboxes
+        machines = self.machines
 
-        sandbox_seconds = self.sandbox_seconds
+        machine_seconds = self.machine_seconds
 
         gpu_seconds = self.gpu_seconds
 
-        sandbox_cost = self.sandbox_cost
+        machine_cost = self.machine_cost
 
         cost = self.cost
 
@@ -130,6 +148,9 @@ class UsagePoint:
                 "requests": requests,
                 "requests_served": requests_served,
                 "requests_failed": requests_failed,
+                "requests_cut_by_limit": requests_cut_by_limit,
+                "requests_cut_by_meadow": requests_cut_by_meadow,
+                "requests_cancelled_by_client": requests_cancelled_by_client,
                 "input_tokens": input_tokens,
                 "output_tokens": output_tokens,
                 "cache_read_tokens": cache_read_tokens,
@@ -140,10 +161,10 @@ class UsagePoint:
                 "estimated_output_tokens": estimated_output_tokens,
                 "unmeasured_attempts": unmeasured_attempts,
                 "model_cost": model_cost,
-                "sandboxes": sandboxes,
-                "sandbox_seconds": sandbox_seconds,
+                "machines": machines,
+                "machine_seconds": machine_seconds,
                 "gpu_seconds": gpu_seconds,
-                "sandbox_cost": sandbox_cost,
+                "machine_cost": machine_cost,
                 "cost": cost,
                 "unknown_cost_records": unknown_cost_records,
                 "start": start,
@@ -161,6 +182,12 @@ class UsagePoint:
         requests_served = d.pop("requests_served")
 
         requests_failed = d.pop("requests_failed")
+
+        requests_cut_by_limit = d.pop("requests_cut_by_limit")
+
+        requests_cut_by_meadow = d.pop("requests_cut_by_meadow")
+
+        requests_cancelled_by_client = d.pop("requests_cancelled_by_client")
 
         input_tokens = d.pop("input_tokens")
 
@@ -182,13 +209,13 @@ class UsagePoint:
 
         model_cost = d.pop("model_cost")
 
-        sandboxes = d.pop("sandboxes")
+        machines = d.pop("machines")
 
-        sandbox_seconds = d.pop("sandbox_seconds")
+        machine_seconds = d.pop("machine_seconds")
 
         gpu_seconds = d.pop("gpu_seconds")
 
-        sandbox_cost = d.pop("sandbox_cost")
+        machine_cost = d.pop("machine_cost")
 
         cost = d.pop("cost")
 
@@ -202,6 +229,9 @@ class UsagePoint:
             requests=requests,
             requests_served=requests_served,
             requests_failed=requests_failed,
+            requests_cut_by_limit=requests_cut_by_limit,
+            requests_cut_by_meadow=requests_cut_by_meadow,
+            requests_cancelled_by_client=requests_cancelled_by_client,
             input_tokens=input_tokens,
             output_tokens=output_tokens,
             cache_read_tokens=cache_read_tokens,
@@ -212,10 +242,10 @@ class UsagePoint:
             estimated_output_tokens=estimated_output_tokens,
             unmeasured_attempts=unmeasured_attempts,
             model_cost=model_cost,
-            sandboxes=sandboxes,
-            sandbox_seconds=sandbox_seconds,
+            machines=machines,
+            machine_seconds=machine_seconds,
             gpu_seconds=gpu_seconds,
-            sandbox_cost=sandbox_cost,
+            machine_cost=machine_cost,
             cost=cost,
             unknown_cost_records=unknown_cost_records,
             start=start,

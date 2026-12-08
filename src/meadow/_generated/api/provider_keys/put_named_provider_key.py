@@ -112,12 +112,12 @@ def sync_detailed(
     that project has no key of the provider by that name, it is a new key, last in the
     order unless `position` says otherwise. Otherwise it replaces that key's
     credential and the settings the body sends. Meadow checks the credential with the
-    vendor first, as `PUT /v1/provider-keys/{provider}` does.
+    provider first, as `PUT /v1/provider-keys/{provider}` does.
 
-    A project holds up to 10 keys of each provider, sandbox providers included:
+    A project holds up to 10 keys of each provider, machine providers included:
     an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
-    provider's keys in one project. A sandbox or image keeps the key that made it
-    for its whole life (see `SandboxRouting`).
+    provider's keys in one project. A machine or image keeps the key that made it
+    for its whole life (see `MachineRouting`).
 
     A signed-in person must send `x-meadow-project` on every provider key route
     but `GET /v1/provider-keys`: without it these routes return 400
@@ -134,11 +134,15 @@ def sync_detailed(
     ```
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and machine providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`,
+            `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`,
+            `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
+            `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
+            `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
+            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`.
         name (str):
         body (NamedProviderKeyWrite): A credential to store under a key name, with its settings.
             The fields are
@@ -180,12 +184,12 @@ def sync(
     that project has no key of the provider by that name, it is a new key, last in the
     order unless `position` says otherwise. Otherwise it replaces that key's
     credential and the settings the body sends. Meadow checks the credential with the
-    vendor first, as `PUT /v1/provider-keys/{provider}` does.
+    provider first, as `PUT /v1/provider-keys/{provider}` does.
 
-    A project holds up to 10 keys of each provider, sandbox providers included:
+    A project holds up to 10 keys of each provider, machine providers included:
     an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
-    provider's keys in one project. A sandbox or image keeps the key that made it
-    for its whole life (see `SandboxRouting`).
+    provider's keys in one project. A machine or image keeps the key that made it
+    for its whole life (see `MachineRouting`).
 
     A signed-in person must send `x-meadow-project` on every provider key route
     but `GET /v1/provider-keys`: without it these routes return 400
@@ -202,11 +206,15 @@ def sync(
     ```
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and machine providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`,
+            `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`,
+            `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
+            `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
+            `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
+            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`.
         name (str):
         body (NamedProviderKeyWrite): A credential to store under a key name, with its settings.
             The fields are
@@ -243,12 +251,12 @@ async def asyncio_detailed(
     that project has no key of the provider by that name, it is a new key, last in the
     order unless `position` says otherwise. Otherwise it replaces that key's
     credential and the settings the body sends. Meadow checks the credential with the
-    vendor first, as `PUT /v1/provider-keys/{provider}` does.
+    provider first, as `PUT /v1/provider-keys/{provider}` does.
 
-    A project holds up to 10 keys of each provider, sandbox providers included:
+    A project holds up to 10 keys of each provider, machine providers included:
     an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
-    provider's keys in one project. A sandbox or image keeps the key that made it
-    for its whole life (see `SandboxRouting`).
+    provider's keys in one project. A machine or image keeps the key that made it
+    for its whole life (see `MachineRouting`).
 
     A signed-in person must send `x-meadow-project` on every provider key route
     but `GET /v1/provider-keys`: without it these routes return 400
@@ -265,11 +273,15 @@ async def asyncio_detailed(
     ```
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and machine providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`,
+            `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`,
+            `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
+            `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
+            `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
+            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`.
         name (str):
         body (NamedProviderKeyWrite): A credential to store under a key name, with its settings.
             The fields are
@@ -309,12 +321,12 @@ async def asyncio(
     that project has no key of the provider by that name, it is a new key, last in the
     order unless `position` says otherwise. Otherwise it replaces that key's
     credential and the settings the body sends. Meadow checks the credential with the
-    vendor first, as `PUT /v1/provider-keys/{provider}` does.
+    provider first, as `PUT /v1/provider-keys/{provider}` does.
 
-    A project holds up to 10 keys of each provider, sandbox providers included:
+    A project holds up to 10 keys of each provider, machine providers included:
     an 11th returns 400 `provider_key_limit_reached`. Names are unique among a
-    provider's keys in one project. A sandbox or image keeps the key that made it
-    for its whole life (see `SandboxRouting`).
+    provider's keys in one project. A machine or image keeps the key that made it
+    for its whole life (see `MachineRouting`).
 
     A signed-in person must send `x-meadow-project` on every provider key route
     but `GET /v1/provider-keys`: without it these routes return 400
@@ -331,11 +343,15 @@ async def asyncio(
     ```
 
     Args:
-        provider (ProviderSlug): The name of a vendor. Model providers and sandbox providers share
-            one list.
+        provider (ProviderSlug): The name of a provider. Model providers and machine providers
+            share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`. Sandbox providers: `daytona`, `modal`,
-            `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`,
+            `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`,
+            `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
+            `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
+            `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
+            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`.
         name (str):
         body (NamedProviderKeyWrite): A credential to store under a key name, with its settings.
             The fields are

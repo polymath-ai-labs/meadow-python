@@ -95,12 +95,12 @@ def sync_detailed(
 
     - The project is the account's last one: `error.code` is `last_project`. An
       account keeps at least one project. Create another project first.
-    - The project has sandboxes that are not `terminated` or `failed`, or sandboxes
-      Meadow is still removing at the vendor. A sandbox whose create failed without
-      a clear answer from the vendor can block the delete until that sandbox's own
+    - The project has machines that are not `terminated` or `failed`, or machines
+      Meadow is still removing at the provider. A machine whose create failed without
+      a clear answer from the provider can block the delete until that machine's own
       lifetime would have ended.
     - The project has images, or image builds Meadow is still removing at the
-      vendor. Delete the images first.
+      provider. Delete the images first.
     - The project has build contexts that have not expired. They expire 24 hours
       after their last use and cannot be deleted by hand.
     - The project's keys and the keys minted from them hold every admin key of the
@@ -108,7 +108,8 @@ def sync_detailed(
       `last_admin_key`. An admin key that an API key mints is minted from that
       key, so create the new admin key in another project from the dashboard.
     - A key in the project has a limit, and a live key in another project counts
-      against it. Revoke those keys first.
+      against it: `error.code` is `project_has_dependent_keys`. Revoke those keys
+      first.
 
     Scope: `admin`.
 
@@ -157,12 +158,12 @@ def sync(
 
     - The project is the account's last one: `error.code` is `last_project`. An
       account keeps at least one project. Create another project first.
-    - The project has sandboxes that are not `terminated` or `failed`, or sandboxes
-      Meadow is still removing at the vendor. A sandbox whose create failed without
-      a clear answer from the vendor can block the delete until that sandbox's own
+    - The project has machines that are not `terminated` or `failed`, or machines
+      Meadow is still removing at the provider. A machine whose create failed without
+      a clear answer from the provider can block the delete until that machine's own
       lifetime would have ended.
     - The project has images, or image builds Meadow is still removing at the
-      vendor. Delete the images first.
+      provider. Delete the images first.
     - The project has build contexts that have not expired. They expire 24 hours
       after their last use and cannot be deleted by hand.
     - The project's keys and the keys minted from them hold every admin key of the
@@ -170,7 +171,8 @@ def sync(
       `last_admin_key`. An admin key that an API key mints is minted from that
       key, so create the new admin key in another project from the dashboard.
     - A key in the project has a limit, and a live key in another project counts
-      against it. Revoke those keys first.
+      against it: `error.code` is `project_has_dependent_keys`. Revoke those keys
+      first.
 
     Scope: `admin`.
 
@@ -214,12 +216,12 @@ async def asyncio_detailed(
 
     - The project is the account's last one: `error.code` is `last_project`. An
       account keeps at least one project. Create another project first.
-    - The project has sandboxes that are not `terminated` or `failed`, or sandboxes
-      Meadow is still removing at the vendor. A sandbox whose create failed without
-      a clear answer from the vendor can block the delete until that sandbox's own
+    - The project has machines that are not `terminated` or `failed`, or machines
+      Meadow is still removing at the provider. A machine whose create failed without
+      a clear answer from the provider can block the delete until that machine's own
       lifetime would have ended.
     - The project has images, or image builds Meadow is still removing at the
-      vendor. Delete the images first.
+      provider. Delete the images first.
     - The project has build contexts that have not expired. They expire 24 hours
       after their last use and cannot be deleted by hand.
     - The project's keys and the keys minted from them hold every admin key of the
@@ -227,7 +229,8 @@ async def asyncio_detailed(
       `last_admin_key`. An admin key that an API key mints is minted from that
       key, so create the new admin key in another project from the dashboard.
     - A key in the project has a limit, and a live key in another project counts
-      against it. Revoke those keys first.
+      against it: `error.code` is `project_has_dependent_keys`. Revoke those keys
+      first.
 
     Scope: `admin`.
 
@@ -274,12 +277,12 @@ async def asyncio(
 
     - The project is the account's last one: `error.code` is `last_project`. An
       account keeps at least one project. Create another project first.
-    - The project has sandboxes that are not `terminated` or `failed`, or sandboxes
-      Meadow is still removing at the vendor. A sandbox whose create failed without
-      a clear answer from the vendor can block the delete until that sandbox's own
+    - The project has machines that are not `terminated` or `failed`, or machines
+      Meadow is still removing at the provider. A machine whose create failed without
+      a clear answer from the provider can block the delete until that machine's own
       lifetime would have ended.
     - The project has images, or image builds Meadow is still removing at the
-      vendor. Delete the images first.
+      provider. Delete the images first.
     - The project has build contexts that have not expired. They expire 24 hours
       after their last use and cannot be deleted by hand.
     - The project's keys and the keys minted from them hold every admin key of the
@@ -287,7 +290,8 @@ async def asyncio(
       `last_admin_key`. An admin key that an API key mints is minted from that
       key, so create the new admin key in another project from the dashboard.
     - A key in the project has a limit, and a live key in another project counts
-      against it. Revoke those keys first.
+      against it: `error.code` is `project_has_dependent_keys`. Revoke those keys
+      first.
 
     Scope: `admin`.
 

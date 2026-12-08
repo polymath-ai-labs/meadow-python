@@ -22,12 +22,12 @@ import pytest
 import meadow
 from tests.conftest import API_KEY, Recorder, client_for, fixture, reply
 
-SANDBOX = "sbx_0000000000000000000000a1"
+MACHINE = "mch_0000000000000000000000a1"
 SSE = {"content-type": "text/event-stream"}
 ROOT = Path(__file__).resolve().parent.parent
 
 # The same matrix is in the Node and Go SDKs' tests.
-VALID_IDS = ["sbx_0000a1", "a:b", "a.b", "a-b", "a_b", "...", "a" * 256]
+VALID_IDS = ["mch_0000a1", "a:b", "a.b", "a-b", "a_b", "...", "a" * 256]
 INVALID_IDS = [
     ".",
     "..",
@@ -98,9 +98,9 @@ def test_a_compressed_answer_is_counted_after_decompression() -> None:
 
 
 def test_a_compressed_answer_under_the_limit_parses() -> None:
-    body = gzip.compress(json.dumps(fixture("sandbox_running.json")).encode())
+    body = gzip.compress(json.dumps(fixture("machine_running.json")).encode())
     client = client_for(Recorder(streamed([body], headers={"content-encoding": "gzip"})))
-    assert client.sandboxes.get(SANDBOX).id == SANDBOX
+    assert client.machines.get(MACHINE).id == MACHINE
 
 
 def test_a_slow_drip_ends_at_the_total_deadline() -> None:
@@ -113,20 +113,20 @@ def test_a_slow_drip_ends_at_the_total_deadline() -> None:
 
 def test_a_download_has_its_own_limit() -> None:
     client = client_for(Recorder(streamed([b"y" * 5000])), max_response_bytes=1000)
-    assert client.sandboxes.download_file(SANDBOX, "/tmp/f") == b"y" * 5000
+    assert client.machines.download_file(MACHINE, "/tmp/f") == b"y" * 5000
     client = client_for(Recorder(streamed([b"y" * 5000])), max_download_bytes=1000)
     with pytest.raises(meadow.ResponseTooLargeError):
-        client.sandboxes.download_file(SANDBOX, "/tmp/f")
+        client.machines.download_file(MACHINE, "/tmp/f")
 
 
 def test_download_file_to_streams_and_stops_at_the_limit() -> None:
     out = io.BytesIO()
     client = client_for(Recorder(streamed([b"a" * 100] * 30)), max_response_bytes=10)
-    assert client.sandboxes.download_file_to(SANDBOX, "/tmp/f", out) == 3000
+    assert client.machines.download_file_to(MACHINE, "/tmp/f", out) == 3000
     assert out.getvalue() == b"a" * 3000
     client = client_for(Recorder(streamed([b"a" * 100] * 30)), max_download_bytes=1000)
     with pytest.raises(meadow.ResponseTooLargeError):
-        client.sandboxes.download_file_to(SANDBOX, "/tmp/f", io.BytesIO())
+        client.machines.download_file_to(MACHINE, "/tmp/f", io.BytesIO())
 
 
 # Transport errors
@@ -254,12 +254,12 @@ def test_a_rejected_base_url_is_not_echoed(url: str) -> None:
 def test_an_exit_event_needs_an_integer_exit_code(data: str) -> None:
     body = f"event: exit\ndata: {data}\n\n".encode()
     with pytest.raises(meadow.ExecStreamError, match="exit_code"):
-        list(client_for(Recorder(reply(200, body, SSE))).sandboxes.exec_stream(SANDBOX, "x"))
+        list(client_for(Recorder(reply(200, body, SSE))).machines.exec_stream(MACHINE, "x"))
 
 
 def test_an_exit_event_with_a_code_ends_the_stream() -> None:
     body = b'event: exit\ndata: {"exit_code": 143, "timed_out": true}\n\n'
-    events = list(client_for(Recorder(reply(200, body, SSE))).sandboxes.exec_stream(SANDBOX, "x"))
+    events = list(client_for(Recorder(reply(200, body, SSE))).machines.exec_stream(MACHINE, "x"))
     assert events[-1].exit_code == 143 and events[-1].timed_out
 
 
@@ -268,28 +268,28 @@ def test_an_exit_event_with_a_code_ends_the_stream() -> None:
 
 def two_ids() -> list[tuple[str, Callable[[meadow.Meadow, str, str], Any]]]:
     return [
-        ("sandboxes.get_exec", lambda c, a, b: c.sandboxes.get_exec(a, b)),
-        ("sandboxes.kill_exec", lambda c, a, b: c.sandboxes.kill_exec(a, b)),
-        ("sandboxes.write_stdin", lambda c, a, b: c.sandboxes.write_stdin(a, b, "x")),
+        ("machines.get_exec", lambda c, a, b: c.machines.get_exec(a, b)),
+        ("machines.kill_exec", lambda c, a, b: c.machines.kill_exec(a, b)),
+        ("machines.write_stdin", lambda c, a, b: c.machines.write_stdin(a, b, "x")),
     ]
 
 
 def one_id() -> list[tuple[str, Callable[[meadow.Meadow, str], Any]]]:
     return [
-        ("sandboxes.get", lambda c, a: c.sandboxes.get(a)),
-        ("sandboxes.delete", lambda c, a: c.sandboxes.delete(a)),
-        ("sandboxes.update", lambda c, a: c.sandboxes.update(a, network={"block_all": True})),
-        ("sandboxes.wait_running", lambda c, a: c.sandboxes.wait_running(a)),
+        ("machines.get", lambda c, a: c.machines.get(a)),
+        ("machines.delete", lambda c, a: c.machines.delete(a)),
+        ("machines.update", lambda c, a: c.machines.update(a, network={"block_all": True})),
+        ("machines.wait_running", lambda c, a: c.machines.wait_running(a)),
         ("budgets.get_project", lambda c, a: c.budgets.get_project(a)),
         ("budgets.delete_project", lambda c, a: c.budgets.delete_project(a)),
-        ("sandboxes.exec", lambda c, a: c.sandboxes.exec(a, "true")),
-        ("sandboxes.exec_background", lambda c, a: c.sandboxes.exec_background(a, "true")),
-        ("sandboxes.exec_stream", lambda c, a: list(c.sandboxes.exec_stream(a, "true"))),
-        ("sandboxes.get_port_access", lambda c, a: c.sandboxes.get_port_access(a, 8000)),
-        ("sandboxes.create_ssh_access", lambda c, a: c.sandboxes.create_ssh_access(a)),
-        ("sandboxes.upload_file", lambda c, a: c.sandboxes.upload_file(a, "/tmp/f", b"x")),
-        ("sandboxes.download_file", lambda c, a: c.sandboxes.download_file(a, "/tmp/f")),
-        ("sandboxes.download_file_to", lambda c, a: c.sandboxes.download_file_to(a, "/tmp/f", io.BytesIO())),
+        ("machines.exec", lambda c, a: c.machines.exec(a, "true")),
+        ("machines.exec_background", lambda c, a: c.machines.exec_background(a, "true")),
+        ("machines.exec_stream", lambda c, a: list(c.machines.exec_stream(a, "true"))),
+        ("machines.get_port_access", lambda c, a: c.machines.get_port_access(a, 8000)),
+        ("machines.create_ssh_access", lambda c, a: c.machines.create_ssh_access(a)),
+        ("machines.upload_file", lambda c, a: c.machines.upload_file(a, "/tmp/f", b"x")),
+        ("machines.download_file", lambda c, a: c.machines.download_file(a, "/tmp/f")),
+        ("machines.download_file_to", lambda c, a: c.machines.download_file_to(a, "/tmp/f", io.BytesIO())),
         ("images.get", lambda c, a: c.images.get(a)),
         ("images.delete", lambda c, a: c.images.delete(a)),
         ("projects.get", lambda c, a: c.projects.get(a)),
@@ -324,7 +324,7 @@ def test_a_bad_id_never_reaches_the_network(name: str, call: Any, bad: str) -> N
 @pytest.mark.parametrize("bad", INVALID_IDS, ids=repr)
 @pytest.mark.parametrize(("name", "call"), two_ids(), ids=[n for n, _ in two_ids()])
 def test_each_of_two_ids_is_checked(name: str, call: Any, bad: str) -> None:
-    for first, second in ((bad, "exec_0000a1"), (SANDBOX, bad)):
+    for first, second in ((bad, "exec_0000a1"), (MACHINE, bad)):
         recorder = Recorder()
         with pytest.raises(meadow.MeadowError, match="invalid id"):
             call(client_for(recorder), first, second)

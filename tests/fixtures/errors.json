@@ -1,6 +1,6 @@
 {
   "not_running": {
-    "error": {"type": "conflict", "code": "sandbox_not_running", "message": "sandbox is not running"},
+    "error": {"type": "conflict", "code": "machine_not_running", "message": "machine is not running"},
     "request_id": "req_000000000000000000000409"
   },
   "rate_limited": {
@@ -23,7 +23,7 @@
     "error": {
       "type": "no_provider_key",
       "code": "no_provider_key",
-      "message": "no usable sandbox provider key stored for allowed providers",
+      "message": "no usable machine provider key stored for allowed providers",
       "attempts": [{"provider": "daytona", "outcome": "skipped"}]
     },
     "request_id": "req_000000000000000000000422"

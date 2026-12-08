@@ -14,7 +14,7 @@ T = TypeVar("T", bound="SshAccess")
 
 @_attrs_define
 class SshAccess:
-    """What an SSH client needs to log in to a sandbox. Treat it as a credential.
+    """What an SSH client needs to log in to a machine. Treat it as a credential.
 
     Attributes:
         host (str): The SSH host name.
@@ -24,6 +24,9 @@ class SshAccess:
             in `username` instead.
         host_key (None | str | Unset): The server's public host key, for `known_hosts`. Null when the provider gives
             none.
+        host_key_fingerprint (None | str | Unset): The SHA256 fingerprint of the server's host key, as `ssh` prints it
+            on first
+            connect. Set on InstaBox, which gives no host key. Null otherwise.
         expires_at (datetime.datetime | None | Unset): When the credential stops working.
     """
 
@@ -32,6 +35,7 @@ class SshAccess:
     username: str = _attrs_field(repr=False)
     private_key: None | str | Unset = _attrs_field(default=UNSET, repr=False)
     host_key: None | str | Unset = UNSET
+    host_key_fingerprint: None | str | Unset = UNSET
     expires_at: datetime.datetime | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
@@ -55,6 +59,12 @@ class SshAccess:
         else:
             host_key = self.host_key
 
+        host_key_fingerprint: None | str | Unset
+        if isinstance(self.host_key_fingerprint, Unset):
+            host_key_fingerprint = UNSET
+        else:
+            host_key_fingerprint = self.host_key_fingerprint
+
         expires_at: None | str | Unset
         if isinstance(self.expires_at, Unset):
             expires_at = UNSET
@@ -76,6 +86,8 @@ class SshAccess:
             field_dict["private_key"] = private_key
         if host_key is not UNSET:
             field_dict["host_key"] = host_key
+        if host_key_fingerprint is not UNSET:
+            field_dict["host_key_fingerprint"] = host_key_fingerprint
         if expires_at is not UNSET:
             field_dict["expires_at"] = expires_at
 
@@ -108,6 +120,15 @@ class SshAccess:
 
         host_key = _parse_host_key(d.pop("host_key", UNSET))
 
+        def _parse_host_key_fingerprint(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        host_key_fingerprint = _parse_host_key_fingerprint(d.pop("host_key_fingerprint", UNSET))
+
         def _parse_expires_at(data: object) -> datetime.datetime | None | Unset:
             if data is None:
                 return data
@@ -131,6 +152,7 @@ class SshAccess:
             username=username,
             private_key=private_key,
             host_key=host_key,
+            host_key_fingerprint=host_key_fingerprint,
             expires_at=expires_at,
         )
 

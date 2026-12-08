@@ -19,9 +19,27 @@ T = TypeVar("T", bound="ProviderKeyWrite")
 class ProviderKeyWrite:
     """
     Attributes:
-        credentials (ProviderKeyWriteCredentials): The vendor credential. Its fields depend on the provider.
+        credentials (ProviderKeyWriteCredentials): The provider credential. Its fields depend on the provider.
 
-            - `anthropic`, `openai`, `google`, `xai`, `openrouter`, `fireworks`, `deepseek`: `{api_key}`.
+            - `google`, `deepseek`, `fal`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`,
+            `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`: `{api_key}`.
+            - `openai`: `{api_key}`, and optionally `organization`, `project` and
+              `region` (`us` or `eu`).
+            - `anthropic`: `{api_key}`, and optionally `workspace_id`.
+            - `xai`: `{api_key}`, and optionally `region` (`us`), or
+              `client_cert_pem` and `client_key_pem` for xAI's mTLS host.
+            - `fireworks`: `{api_key}`, and optionally `region` (`us`) and
+              `account_id`.
+            - `wafer`: `{api_key}`, and optionally `region` (`us`).
+            - `mistral`: `{api_key}`, and optionally `region` (`us` or `eu`).
+            - `openrouter`: `{api_key}`, and optionally `region` (`us` or `eu`).
+            - `munito`: `{api_key}`, and optionally `region` (`eu` or `us`), a Munito API key (`munitoai_...`) used for both
+            model inference and machines.
+              The optional fields are admin settings sent on every call, as
+              `PUT /v1/provider-keys/{provider}` describes.
+            - `truefoundry`: `{api_key}`, and optionally `base_url` (an `https`
+              URL for a self-hosted TrueFoundry AI Gateway; defaults to
+              `https://gateway.truefoundry.ai`).
             - `azure`: `{api_key, endpoint, deployments}`, and optionally `api_version`
               and `deployment_types` (deployment name to Azure's deployment type code,
               such as `GlobalStandard`; only a `GlobalStandard` deployment is priced).
@@ -53,20 +71,37 @@ class ProviderKeyWrite:
               account's own project when the account has
               `aiplatform.endpoints.predict` there. `region` is `global`, the
               multi-regions `us` or `eu`, or a single region such as `us-east5`. The
-              `token_uri` inside `service_account_json` is ignored.
+              `token_uri` inside `service_account_json` is ignored. Or `auth`
+              `access_token`, `workload_identity` or `express_api_key` with the
+              fields of that mode, and optionally `tuned_endpoints`, as
+              `PUT /v1/provider-keys/{provider}` describes. The enterprise
+              fields need the `model-enterprise-auth-pt` flag.
             - `daytona`: `{api_key}`, and optionally `organization_id`.
             - `modal`: `{token_id, token_secret}`, and optionally `environment`.
             - `e2b`: `{api_key}`, an E2B project API key.
             - `blaxel`: `{api_key, workspace}`, a Blaxel API key and the workspace name.
             - `vercel`: `{token, team_id, project_id}`, a Vercel access token with access to the team, the team id and the
-            id or name of the project that holds the sandboxes.
+            id or name of the project that holds the machines.
             - `instabox`: `{api_key}`, an InstaBox API key.
-            - `boat`: `{api_key}`, a Boat API key (`boat_...`).
-            - `primeintellect`: `{api_key}`, and optionally `team_id`, a Prime Intellect API key and the team its sandboxes
+            - `boat`: `{api_key}`, and optionally `org`, a Boat API key (`boat_...`) and the Boat organization wallet that
+            pays for its machines (behind `sandbox-native-extras-v2`).
+            - `primeintellect`: `{api_key}`, and optionally `team_id`, a Prime Intellect API key and the team its machines
             go to.
+            - `blacksmith`: `{api_key}`, a Blacksmith organization API key.
+            - `hyperbrowser`: `{api_key}`, a Hyperbrowser API key.
+            - `boxesdev`: `{api_key}`, reserved for a future Boxes.dev public REST API key (verification returns 400 and
+            machine routes exclude `boxesdev` as unsupported until Boxes.dev publishes a public REST API).
+            - `sail`: `{api_key}`, and optionally `app`, a Sail API key for inference and Sailboxes, and the Sail app name
+            (default `meadow-sandboxes`).
+            - `openrelay`: `{api_key}`, an OpenRelay API key (`or_...`) used for both inference and machines.
+            - `agent37`: `{api_key}`, an Agent 37 workspace API key (`sk_live_...`).
+            - `kernel`: `{api_key}`, a Kernel API key.
+            - `offstage`: `{api_key}`, an Offstage team API key (`sk_offstage_...`).
+            - `starsling`: `{api_key}`, and optionally `org`, a StarSling bearer token and an optional GitHub organization
+            login that pins org-scoped control-plane calls.
 
             Any other field returns 400. A string field longer than 8192 bytes returns
-            400 `parameter_invalid` naming it, before any call to the vendor.
+            400 `parameter_invalid` naming it, before any call to the provider.
 
             Each credential is checked when it is stored: one read call for the API key
             providers and Azure (its model list), STS `GetCallerIdentity` for `bedrock`,

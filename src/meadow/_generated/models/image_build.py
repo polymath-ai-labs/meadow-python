@@ -20,7 +20,7 @@ class ImageBuild:
 
     Attributes:
         provider (ImageBuildProvider): The provider this build is for.
-        status (ImageBuildStatus): `building` until the provider finishes. `ready` means sandboxes can start from it on
+        status (ImageBuildStatus): `building` until the provider finishes. `ready` means machines can start from it on
             this provider. `failed` carries the reason in `error`.
         provider_image_ref (None | str | Unset): The provider's own id for the built image (a Daytona snapshot or a
             Modal image). Null until the provider assigns one.

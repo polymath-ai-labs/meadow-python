@@ -74,8 +74,8 @@ def sync_detailed(
 
      Returns one entry per stored sign-in in the project in context, sorted by agent
     and then name. The sign-in itself is never returned: `last4` shows the last
-    four characters of the Codex refresh token or of the Claude Code token, so you
-    can tell which login is stored.
+    four characters of the Codex or Antigravity refresh token or of the Claude
+    Code token, so you can tell which login is stored.
 
     Scope: `admin`.
 
@@ -104,8 +104,8 @@ def sync(
 
      Returns one entry per stored sign-in in the project in context, sorted by agent
     and then name. The sign-in itself is never returned: `last4` shows the last
-    four characters of the Codex refresh token or of the Claude Code token, so you
-    can tell which login is stored.
+    four characters of the Codex or Antigravity refresh token or of the Claude
+    Code token, so you can tell which login is stored.
 
     Scope: `admin`.
 
@@ -130,8 +130,8 @@ async def asyncio_detailed(
 
      Returns one entry per stored sign-in in the project in context, sorted by agent
     and then name. The sign-in itself is never returned: `last4` shows the last
-    four characters of the Codex refresh token or of the Claude Code token, so you
-    can tell which login is stored.
+    four characters of the Codex or Antigravity refresh token or of the Claude
+    Code token, so you can tell which login is stored.
 
     Scope: `admin`.
 
@@ -158,8 +158,8 @@ async def asyncio(
 
      Returns one entry per stored sign-in in the project in context, sorted by agent
     and then name. The sign-in itself is never returned: `last4` shows the last
-    four characters of the Codex refresh token or of the Claude Code token, so you
-    can tell which login is stored.
+    four characters of the Codex or Antigravity refresh token or of the Claude
+    Code token, so you can tell which login is stored.
 
     Scope: `admin`.
 

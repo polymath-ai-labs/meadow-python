@@ -42,10 +42,10 @@ SANITIZED_NAMES = {"_exceptions.py": {"message"}}
 REPR_INVENTORY = {
     ("_async_api.py", "_Secret", "__repr__"),
     ("_async_api.py", "AsyncMeadow", "__repr__"),
-    ("_async_api.py", "AsyncSandbox", "__repr__"),
+    ("_async_api.py", "AsyncMachine", "__repr__"),
     ("_sync_api.py", "_Secret", "__repr__"),
     ("_sync_api.py", "Meadow", "__repr__"),
-    ("_sync_api.py", "Sandbox", "__repr__"),
+    ("_sync_api.py", "Machine", "__repr__"),
     ("_exceptions.py", "APIConnectionError", "__repr__"),
     ("_exceptions.py", "InvalidResponseError", "__repr__"),
     ("_exceptions.py", "APIStatusError", "__repr__"),

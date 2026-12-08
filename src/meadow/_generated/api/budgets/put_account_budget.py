@@ -82,7 +82,10 @@ def sync_detailed(
     """Set the budget of the account
 
      Sets or replaces the budget of the account. A budget is an amount
-    to watch. It never refuses a call: use `limit` on a key for that. When spend
+    to watch. By default it only alerts and never refuses a call. With
+    `hard_limit: true`, model calls and machine creates in its scope get 402
+    `budget_exceeded` once its window reaches `limit_usd`. To limit one key, set
+    `limit` on the key. When spend
     in the window first reaches each of `alert_thresholds`, Meadow sends one
     `budget.threshold_crossed` webhook event and one email, once per threshold
     per window. See the `budgetEvent` webhook.
@@ -122,7 +125,10 @@ def sync(
     """Set the budget of the account
 
      Sets or replaces the budget of the account. A budget is an amount
-    to watch. It never refuses a call: use `limit` on a key for that. When spend
+    to watch. By default it only alerts and never refuses a call. With
+    `hard_limit: true`, model calls and machine creates in its scope get 402
+    `budget_exceeded` once its window reaches `limit_usd`. To limit one key, set
+    `limit` on the key. When spend
     in the window first reaches each of `alert_thresholds`, Meadow sends one
     `budget.threshold_crossed` webhook event and one email, once per threshold
     per window. See the `budgetEvent` webhook.
@@ -157,7 +163,10 @@ async def asyncio_detailed(
     """Set the budget of the account
 
      Sets or replaces the budget of the account. A budget is an amount
-    to watch. It never refuses a call: use `limit` on a key for that. When spend
+    to watch. By default it only alerts and never refuses a call. With
+    `hard_limit: true`, model calls and machine creates in its scope get 402
+    `budget_exceeded` once its window reaches `limit_usd`. To limit one key, set
+    `limit` on the key. When spend
     in the window first reaches each of `alert_thresholds`, Meadow sends one
     `budget.threshold_crossed` webhook event and one email, once per threshold
     per window. See the `budgetEvent` webhook.
@@ -195,7 +204,10 @@ async def asyncio(
     """Set the budget of the account
 
      Sets or replaces the budget of the account. A budget is an amount
-    to watch. It never refuses a call: use `limit` on a key for that. When spend
+    to watch. By default it only alerts and never refuses a call. With
+    `hard_limit: true`, model calls and machine creates in its scope get 402
+    `budget_exceeded` once its window reaches `limit_usd`. To limit one key, set
+    `limit` on the key. When spend
     in the window first reaches each of `alert_thresholds`, Meadow sends one
     `budget.threshold_crossed` webhook event and one email, once per threshold
     per window. See the `budgetEvent` webhook.

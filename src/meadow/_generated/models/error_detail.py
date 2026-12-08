@@ -34,12 +34,14 @@ class ErrorDetail:
               project's routing is locked (403).
             - `not_found`: no such resource or route (404).
             - `no_provider_key`: no stored credential can serve this request (422).
-            - `all_providers_failed`: every vendor in the route was tried (502).
-            - `provider_error`: a vendor failed and no fallback was possible (502).
+            - `all_providers_failed`: every provider in the route was tried (502).
+            - `provider_error`: a provider failed and no fallback was possible (502).
             - `rate_limited`: too many requests (429).
             - `insufficient_quota`: a dollar `limit` on the key, or on a key above
               it, is spent (402). The name is OpenAI's.
-            - `unavailable`: a dependency Meadow needs is not set up (503).
+            - `unavailable`: a dependency Meadow needs is not set up, or the
+              providers tried were rate limited or overloaded and the last was
+              overloaded (`provider_overloaded`) (503).
             - `internal`: Meadow failed (500), or the feature is not set up (501).
         message (str): A sentence for people. It can change, so do not match on it.
         code (str | Unset): A stable name for the specific failure. Every Meadow error carries one.
@@ -56,42 +58,55 @@ class ErrorDetail:
         param (str | Unset): The request field, query parameter or header the error is about, when
             there is one. A nested field is written with dots, such as
             `credentials.api_key`. Set on most validation errors (400).
-        attempts (list[Attempt] | Unset): The vendors Meadow tried for this request, in order. Present only when it
+        attempts (list[Attempt] | Unset): The providers Meadow tried for this request, in order. Present only when it
             tried at least one.
+        provider_status (int | Unset): On a machine route that called the machine provider (logs, files, commands,
+            fork): the HTTP status the provider answered with. Absent when the provider
+            did not answer with an HTTP error.
+        provider_code (str | Unset): With `provider_status`: the provider's own error code, or a fixed code
+            Meadow gives a provider answer that has none. It is never the provider's
+            message, and it follows the same rules as `provider_code` on an attempt.
         details (ErrorDetailDetails | Unset): Data for the code, when it has any. `no_eligible_provider` carries
             `excluded`: each provider left out, with `provider`, `reason`,
-            `requirement` and `detail`, as in `POST /v1/sandboxes/route`.
+            `requirement` and `detail`, as in `POST /v1/machines/route`.
             `unsupported` carries `capability`.
+        hint (str | Unset): What to do next about this `code`, as one or two sentences for people. The
+            text is fixed per code and listed in the Errors guide. It never repeats
+            anything from the request. Present on every error whose `code` is in the
+            Errors guide. It can change, so do not match on it.
+        docs_url (str | Unset): The link to this `code` in the Errors guide,
+            `https://docs.usemeadow.ai/reference/errors#` followed by the code. Present
+            whenever `hint` is.
         retry (ErrorRetry | Unset): Whether to send the same request again. Set on routes under
-            `/v1/sandboxes`, `/v1/snapshots` and `/v1/volumes` only. The values are BoxRouter's
+            `/v1/machines`, `/v1/snapshots` and `/v1/volumes` only. The values are BoxRouter's
             (https://boxrouter.ai/docs/error-codes).
 
             - `safe`: send the same request again, after `retry-after` seconds when the
-              response has that header. A 429, a 409 `exec_start_in_progress` or
-              `idempotency_request_in_progress`, a 502 `sandbox_unreachable`, and a 5xx
-              on a `GET`, `PUT` or `DELETE`, on `POST /v1/sandboxes/route`, or on a
-              sandbox create, background command start or key rotation sent with `Idempotency-Key`.
+              response has that header. A 429, a 409 `exec_start_in_progress`,
+              `fork_source_not_ready` or `idempotency_request_in_progress`, a 502 `machine_unreachable`, and a 5xx
+              on a `GET`, `PUT` or `DELETE`, on `POST /v1/machines/route`, or on a
+              machine create, background command start or key rotation sent with `Idempotency-Key`.
             - `after_fix`: change the request, the key or the account first. Any other
               4xx.
-            - `check_outcome`: read the sandbox or the command before you send it again,
+            - `check_outcome`: read the machine or the command before you send it again,
               because the work may have happened. A 5xx on any other `POST`, which
               includes a blocking command.
             - `never`: do not send it again. A 501.
 
             When the response has `x-should-retry`, `retry` is `safe` exactly when the
             header is `true`.
-        outcome (ErrorOutcome | Unset): What happened to the work. Set on routes under `/v1/sandboxes`,
+        outcome (ErrorOutcome | Unset): What happened to the work. Set on routes under `/v1/machines`,
             `/v1/snapshots` and `/v1/volumes` only. The
             values are BoxRouter's (https://boxrouter.ai/docs/error-codes).
 
             - `not_started`: nothing was changed. Every 4xx, a 501, and a 502
-              `sandbox_unreachable`.
+              `machine_unreachable`.
             - `unknown`: the work may have happened. Any other 5xx.
             - `completed` and `partial`: the work happened, in whole or in part. Meadow
               does not send them today. Handle them as `unknown`.
 
-            A sandbox create that fails after Meadow accepted it is not an error
-            response: the create returns 202, and the sandbox later has `status`
+            A machine create that fails after Meadow accepted it is not an error
+            response: the create returns 202, and the machine later has `status`
             `failed` and a `failure_reason`.
     """
 
@@ -100,7 +115,11 @@ class ErrorDetail:
     code: str | Unset = UNSET
     param: str | Unset = UNSET
     attempts: list[Attempt] | Unset = UNSET
+    provider_status: int | Unset = UNSET
+    provider_code: str | Unset = UNSET
     details: ErrorDetailDetails | Unset = UNSET
+    hint: str | Unset = UNSET
+    docs_url: str | Unset = UNSET
     retry: ErrorRetry | Unset = UNSET
     outcome: ErrorOutcome | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -122,9 +141,17 @@ class ErrorDetail:
                 attempts_item = attempts_item_data.to_dict()
                 attempts.append(attempts_item)
 
+        provider_status = self.provider_status
+
+        provider_code = self.provider_code
+
         details: dict[str, Any] | Unset = UNSET
         if not isinstance(self.details, Unset):
             details = self.details.to_dict()
+
+        hint = self.hint
+
+        docs_url = self.docs_url
 
         retry: str | Unset = UNSET
         if not isinstance(self.retry, Unset):
@@ -148,8 +175,16 @@ class ErrorDetail:
             field_dict["param"] = param
         if attempts is not UNSET:
             field_dict["attempts"] = attempts
+        if provider_status is not UNSET:
+            field_dict["provider_status"] = provider_status
+        if provider_code is not UNSET:
+            field_dict["provider_code"] = provider_code
         if details is not UNSET:
             field_dict["details"] = details
+        if hint is not UNSET:
+            field_dict["hint"] = hint
+        if docs_url is not UNSET:
+            field_dict["docs_url"] = docs_url
         if retry is not UNSET:
             field_dict["retry"] = retry
         if outcome is not UNSET:
@@ -180,12 +215,20 @@ class ErrorDetail:
 
                 attempts.append(attempts_item)
 
+        provider_status = d.pop("provider_status", UNSET)
+
+        provider_code = d.pop("provider_code", UNSET)
+
         _details = d.pop("details", UNSET)
         details: ErrorDetailDetails | Unset
         if isinstance(_details, Unset):
             details = UNSET
         else:
             details = ErrorDetailDetails.from_dict(_details)
+
+        hint = d.pop("hint", UNSET)
+
+        docs_url = d.pop("docs_url", UNSET)
 
         _retry = d.pop("retry", UNSET)
         retry: ErrorRetry | Unset
@@ -207,7 +250,11 @@ class ErrorDetail:
             code=code,
             param=param,
             attempts=attempts,
+            provider_status=provider_status,
+            provider_code=provider_code,
             details=details,
+            hint=hint,
+            docs_url=docs_url,
             retry=retry,
             outcome=outcome,
         )

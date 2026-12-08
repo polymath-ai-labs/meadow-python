@@ -18,10 +18,14 @@ class ImageRegistration:
     Attributes:
         provider (ImageRegistrationProvider): The provider that holds the image.
         provider_image_ref (str): The provider's name or id for the image: a Daytona snapshot name or id, or a
-            Modal image id (`im-...`). The provider must report it ready. The build
-            returns the provider's id, so a Daytona snapshot name comes back as its id.
+            Modal image id (`im-...`). Where the `modal-image-names` feature flag is on, a
+            Modal image may also be named as `name` or `name:tag` (tag `latest` when left
+            out), an image published in the environment of the key's Modal account;
+            elsewhere a name returns 403 `feature_disabled`. The provider must report it
+            ready. The build returns the provider's id, so a Daytona snapshot name or a
+            Modal image name comes back as the id it names at registration.
             A Daytona snapshot made without a Dockerfile serves only its own size: a
-            sandbox that asks for another size skips Daytona with an `unsupported`
+            machine that asks for another size skips Daytona with an `unsupported`
             attempt.
     """
 

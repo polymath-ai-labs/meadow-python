@@ -100,7 +100,7 @@ def sync_detailed(
     ```bash
     curl -sS -X POST "$MEADOW_BASE_URL/v1/access-requests" -H "Content-Type: application/json" \\
       -d '{"email": "ada@example.com", "name": "Ada", "company": "Analytical Engines", "use_case":
-    "Agents that run tests in sandboxes", "needs": "both"}'
+    "Agents that run tests in machines", "needs": "both"}'
     ```
 
     Args:
@@ -152,7 +152,7 @@ def sync(
     ```bash
     curl -sS -X POST "$MEADOW_BASE_URL/v1/access-requests" -H "Content-Type: application/json" \\
       -d '{"email": "ada@example.com", "name": "Ada", "company": "Analytical Engines", "use_case":
-    "Agents that run tests in sandboxes", "needs": "both"}'
+    "Agents that run tests in machines", "needs": "both"}'
     ```
 
     Args:
@@ -199,7 +199,7 @@ async def asyncio_detailed(
     ```bash
     curl -sS -X POST "$MEADOW_BASE_URL/v1/access-requests" -H "Content-Type: application/json" \\
       -d '{"email": "ada@example.com", "name": "Ada", "company": "Analytical Engines", "use_case":
-    "Agents that run tests in sandboxes", "needs": "both"}'
+    "Agents that run tests in machines", "needs": "both"}'
     ```
 
     Args:
@@ -249,7 +249,7 @@ async def asyncio(
     ```bash
     curl -sS -X POST "$MEADOW_BASE_URL/v1/access-requests" -H "Content-Type: application/json" \\
       -d '{"email": "ada@example.com", "name": "Ada", "company": "Analytical Engines", "use_case":
-    "Agents that run tests in sandboxes", "needs": "both"}'
+    "Agents that run tests in machines", "needs": "both"}'
     ```
 
     Args:

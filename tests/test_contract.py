@@ -2,7 +2,7 @@
 client, against a live Meadow.
 
 Skipped unless MEADOW_API_KEY is set and MEADOW_CONTRACT_TEST=1. Run it
-with scripts/contract. Each test makes at most one sandbox at a time, of
+with scripts/contract. Each test makes at most one machine at a time, of
 the smallest size, named meadow-test-sdk-python, and deletes it. The second
 test also makes and deletes a project and a key in it, and uploads a tiny
 build context to the key's own project: there is no call to delete one,
@@ -56,20 +56,20 @@ def quickstart() -> str:
 
 
 def sweep() -> None:
-    """Delete any sandbox this test made that is still live. Runs when the
+    """Delete any machine this test made that is still live. Runs when the
     Quickstart fails or times out before its own delete."""
     with meadow.Meadow() as client:
-        for sandbox in client.sandboxes.list():
-            if sandbox.name == NAME and sandbox.status not in ("terminating", "terminated"):
-                client.sandboxes.delete(sandbox.id)
+        for machine in client.machines.list():
+            if machine.name == NAME and machine.status not in ("terminating", "terminated"):
+                client.machines.delete(machine.id)
 
 
 def test_quickstart_runs() -> None:
     code = quickstart()
-    assert '"my-first-sandbox"' in code
+    assert '"my-first-machine"' in code
     try:
         result = subprocess.run(
-            [sys.executable, "-c", code.replace('"my-first-sandbox"', f'"{NAME}"')],
+            [sys.executable, "-c", code.replace('"my-first-machine"', f'"{NAME}"')],
             capture_output=True,
             text=True,
             timeout=900,
@@ -82,19 +82,19 @@ def test_quickstart_runs() -> None:
     print(result.stdout)
     print(result.stderr, file=sys.stderr)
     assert result.returncode == 0
-    for line in ("exit code 0", "hello from the sandbox", "hello from your machine", "line 3", "stream exit code 0"):
+    for line in ("exit code 0", "hello from the machine", "hello from your machine", "line 3", "stream exit code 0"):
         assert line in result.stdout
 
-    sandbox_id = re.search(r"sandbox (sbx_\w+) is running", result.stdout)
-    assert sandbox_id
+    machine_id = re.search(r"machine (mch_\w+) is running", result.stdout)
+    assert machine_id
     with meadow.Meadow() as client:
-        after = client.sandboxes.get(sandbox_id.group(1))
+        after = client.machines.get(machine_id.group(1))
     assert after.status in ("terminating", "terminated")
     assert after.name == NAME
 
 
 SMALLEST = {"cpu": 1, "memory_mb": 1024}
-MISSING_SANDBOX = "sbx_" + "0" * 24
+MISSING_MACHINE = "mch_" + "0" * 24
 MISSING_INVITE = "inv_" + "0" * 26
 MISSING_USER = "00000000-0000-0000-0000-000000000000"
 
@@ -132,7 +132,7 @@ def test_each_area_of_the_api() -> None:
 
         # Errors carry the same text in every SDK.
         with pytest.raises(meadow.NotFoundError) as caught:
-            client.sandboxes.get(MISSING_SANDBOX)
+            client.machines.get(MISSING_MACHINE)
         err = caught.value
         assert err.request_id, "a 404 has a request id"
         head = f"404 {err.code}" if err.code else "404"
@@ -170,7 +170,7 @@ def test_each_area_of_the_api() -> None:
             assert client.budgets.get_project(project.id).limit_usd == 1
             client.budgets.delete_project(project.id)
 
-            created = client.keys.create(project_id=project.id, name=NAME, scopes=["sandboxes"])
+            created = client.keys.create(project_id=project.id, name=NAME, scopes=["machines"])
             key_id = created.id
             note("key", key_id)
             assert client.keys.get(key_id).name == NAME
@@ -213,9 +213,9 @@ def test_each_area_of_the_api() -> None:
         assert no_generation.value.code == "generation_not_found"
         print("usage.get_generation 404:", str(no_generation.value))
 
-        route = client.sandboxes.preview_route(image="python:3.12-slim", resources=SMALLEST)
-        assert route.object_ == "sandbox_route" and isinstance(route.candidates, list)
-        print("sandboxes.preview_route", route._request_id, [str(c.provider) for c in route.candidates])
+        route = client.machines.preview_route(image="python:3.12-slim", resources=SMALLEST)
+        assert route.object_ == "machine_route" and isinstance(route.candidates, list)
+        print("machines.preview_route", route._request_id, [str(c.provider) for c in route.candidates])
 
         with pytest.raises(meadow.NotFoundError) as no_invite:
             client.invites.get_link(MISSING_INVITE)
@@ -259,21 +259,21 @@ def test_each_area_of_the_api() -> None:
         note("build context", context.id)
         assert context.id.startswith("ctx_") and context.size_bytes > 0
 
-        sandbox = client.sandboxes.create(
+        machine = client.machines.create(
             image="python:3.12-slim", name=NAME, resources=SMALLEST, timeout_seconds=600, ssh=True
         )
-        note("sandbox", sandbox.id)
+        note("machine", machine.id)
         try:
-            running = client.sandboxes.wait_running(sandbox.id, timeout=300)
+            running = client.machines.wait_running(machine.id, timeout=300)
             assert running.status == "running"
 
-            updated = client.sandboxes.update(sandbox.id, network={"allow_domains": ["example.com"]})
+            updated = client.machines.update(machine.id, network={"allow_domains": ["example.com"]})
             rules = updated.network
             assert rules and list(rules.allow_domains or []) == ["example.com"]
-            opened = client.sandboxes.update(sandbox.id, network=None)
+            opened = client.machines.update(machine.id, network=None)
             assert not (opened.network and (opened.network.allow_domains or opened.network.block_all))
 
-            access = client.sandboxes.create_ssh_access(sandbox.id)
+            access = client.machines.create_ssh_access(machine.id)
             assert access.host and access.port and access.username
 
             result = running.exec("echo hi")
@@ -285,12 +285,12 @@ def test_each_area_of_the_api() -> None:
             assert events[-1].event == "exit" and events[-1].exit_code == 3
 
             started = running.exec_background("echo background")
-            final = client.sandboxes.get_exec(sandbox.id, started.id, wait_seconds=20)
+            final = client.machines.get_exec(machine.id, started.id, wait_seconds=20)
             assert str(final.status) != "running"
             assert final.stdout == "background\n"
         finally:
-            client.sandboxes.delete(sandbox.id)
-        after = client.sandboxes.get(sandbox.id)
+            client.machines.delete(machine.id)
+        after = client.machines.get(machine.id)
         assert after.status in ("terminating", "terminated")
         print("made:", made)
 

@@ -7,7 +7,7 @@ from typing import Any
 class OpenStrEnum(StrEnum):
     """A ``StrEnum`` that also takes a string it does not list.
 
-    ``SandboxStatus("hibernating")`` gives a member whose ``value`` is
+    ``MachineStatus("hibernating")`` gives a member whose ``value`` is
     ``"hibernating"`` and that equals that string, so an answer from a newer
     Meadow still parses. It is not one of the listed members: compare
     ``status == "hibernating"`` or ``status.value``. A value that is not a

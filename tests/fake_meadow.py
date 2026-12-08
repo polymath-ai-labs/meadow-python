@@ -1,7 +1,7 @@
 """An in-process fake of the Meadow API, for running the README's snippets
 and the files in ``examples/`` without a network.
 
-It answers by route, keeps the sandboxes and files it was given, and
+It answers by route, keeps the machines and files it was given, and
 raises on a route it does not know, so a snippet that calls something new
 fails until the fake learns it. ``patched_clients`` makes ``meadow.Meadow``
 and ``meadow.AsyncMeadow`` talk to it whatever the code under test passes.
@@ -25,8 +25,8 @@ from tests.conftest import BASE_URL, fixture
 
 SPEC = yaml.safe_load((Path(__file__).resolve().parent.parent / "openapi.yaml").read_text(encoding="utf-8"))
 T0 = "2026-01-01T00:00:00Z"
-FIRST_SANDBOX = "sbx_0000000000000000000000a1"
-SECOND_SANDBOX = "sbx_0000000000000000000000a2"
+FIRST_MACHINE = "mch_0000000000000000000000a1"
+SECOND_MACHINE = "mch_0000000000000000000000a2"
 EXEC_ID = "exec_0000000000000000000000e1"
 NEXT_CURSOR = "cur_0000000000000000000000c1"
 SNAPSHOT = "snap_0000000000000000000000s1"
@@ -52,29 +52,29 @@ class FakeMeadow:
     """The fake server. Call it with a request to get the answer."""
 
     def __init__(self) -> None:
-        self.sandboxes: dict[str, dict[str, Any]] = {FIRST_SANDBOX: fixture("sandbox_running.json")}
+        self.machines: dict[str, dict[str, Any]] = {FIRST_MACHINE: fixture("machine_running.json")}
         self.files: dict[tuple[str, str], bytes] = {}
         self.volume: dict[str, Any] = {}
         self.agent_credentials: list[dict[str, Any]] = []
         self.requests: list[httpx.Request] = []
         Route = tuple[str, re.Pattern[str], Callable[..., httpx.Response]]
         self.routes: list[Route] = [
-            ("POST", re.compile(r"/v1/sandboxes"), self.create_sandbox),
-            ("GET", re.compile(r"/v1/sandboxes"), self.list_sandboxes),
-            ("GET", re.compile(r"/v1/sandboxes/([^/]+)"), self.get_sandbox),
-            ("DELETE", re.compile(r"/v1/sandboxes/([^/]+)"), self.delete_sandbox),
-            ("POST", re.compile(r"/v1/sandboxes/([^/]+)/exec"), self.exec),
-            ("POST", re.compile(r"/v1/sandboxes/([^/]+)/(pause|resume)"), self.pause_or_resume),
-            ("POST", re.compile(r"/v1/sandboxes/([^/]+)/snapshot"), self.create_snapshot),
+            ("POST", re.compile(r"/v1/machines"), self.create_machine),
+            ("GET", re.compile(r"/v1/machines"), self.list_machines),
+            ("GET", re.compile(r"/v1/machines/([^/]+)"), self.get_machine),
+            ("DELETE", re.compile(r"/v1/machines/([^/]+)"), self.delete_machine),
+            ("POST", re.compile(r"/v1/machines/([^/]+)/exec"), self.exec),
+            ("POST", re.compile(r"/v1/machines/([^/]+)/(pause|resume)"), self.pause_or_resume),
+            ("POST", re.compile(r"/v1/machines/([^/]+)/snapshot"), self.create_snapshot),
             ("GET", re.compile(r"/v1/snapshots/([^/]+)"), self.get_snapshot),
             ("DELETE", re.compile(r"/v1/snapshots/([^/]+)"), lambda request, snapshot_id: httpx.Response(204)),
             ("POST", re.compile(r"/v1/volumes"), self.create_volume),
             ("GET", re.compile(r"/v1/volumes/([^/]+)"), self.get_volume),
             ("GET", re.compile(r"/v1/agent-credentials"), self.list_agent_credentials),
             ("PUT", re.compile(r"/v1/agent-credentials/([^/]+)/([^/]+)"), self.put_agent_credential),
-            ("GET", re.compile(r"/v1/sandboxes/([^/]+)/execs/([^/]+)"), self.get_exec),
-            ("PUT", re.compile(r"/v1/sandboxes/([^/]+)/files"), self.upload_file),
-            ("GET", re.compile(r"/v1/sandboxes/([^/]+)/files"), self.download_file),
+            ("GET", re.compile(r"/v1/machines/([^/]+)/execs/([^/]+)"), self.get_exec),
+            ("PUT", re.compile(r"/v1/machines/([^/]+)/files"), self.upload_file),
+            ("GET", re.compile(r"/v1/machines/([^/]+)/files"), self.download_file),
             ("GET", re.compile(r"/v1/key"), lambda request: self.json(200, KEY)),
             ("GET", re.compile(r"/v1/me"), lambda request: self.json(200, spec_example("getMe"))),
             ("GET", re.compile(r"/v1/members"), lambda request: self.json(200, spec_example("listMembers"))),
@@ -139,46 +139,46 @@ class FakeMeadow:
         body = {"error": {"type": "not_found", "code": code, "message": f"no such {code.split('_')[0]}"}}
         return self.json(404, {**body, "request_id": "req_000000000000000000000404"})
 
-    def create_sandbox(self, request: httpx.Request) -> httpx.Response:
+    def create_machine(self, request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content)
         copies = []
         for index in range(body.get("count", 1)):
-            sandbox = {
-                **fixture("sandbox_running.json"),
-                "id": f"sbx_{len(self.sandboxes) + 0xA1:024x}" if index else FIRST_SANDBOX,
+            machine = {
+                **fixture("machine_running.json"),
+                "id": f"mch_{len(self.machines) + 0xA1:024x}" if index else FIRST_MACHINE,
                 "name": body.get("name"),
                 "snapshot_id": body.get("snapshot_id"),
                 "volumes": body.get("volumes", []),
                 "agent": body.get("agent"),
                 "agent_sign_in": body.get("agent_sign_in"),
             }
-            self.sandboxes[sandbox["id"]] = sandbox
-            copies.append({"index": index, "sandbox": sandbox, "error": None})
+            self.machines[machine["id"]] = machine
+            copies.append({"index": index, "machine": machine, "error": None})
         if "count" in body:
             return self.json(202, {"object": "list", "data": copies})
-        return self.json(202, copies[0]["sandbox"])
+        return self.json(202, copies[0]["machine"])
 
-    def pause_or_resume(self, request: httpx.Request, sandbox_id: str, action: str) -> httpx.Response:
-        sandbox = self.sandboxes[sandbox_id]
-        sandbox["status"] = "paused" if action == "pause" else "running"
-        sandbox["paused_at"] = T0 if action == "pause" else None
-        return self.json(200, sandbox)
+    def pause_or_resume(self, request: httpx.Request, machine_id: str, action: str) -> httpx.Response:
+        machine = self.machines[machine_id]
+        machine["status"] = "paused" if action == "pause" else "running"
+        machine["paused_at"] = T0 if action == "pause" else None
+        return self.json(200, machine)
 
-    def snapshot(self, sandbox_id: str, status: str) -> dict[str, Any]:
+    def snapshot(self, machine_id: str, status: str) -> dict[str, Any]:
         return {
             "id": SNAPSHOT,
-            "sandbox_id": sandbox_id,
+            "machine_id": machine_id,
             "provider": "daytona",
             "memory": False,
             "status": status,
             "created_at": T0,
         }
 
-    def create_snapshot(self, request: httpx.Request, sandbox_id: str) -> httpx.Response:
-        return self.json(202, self.snapshot(sandbox_id, "creating"))
+    def create_snapshot(self, request: httpx.Request, machine_id: str) -> httpx.Response:
+        return self.json(202, self.snapshot(machine_id, "creating"))
 
     def get_snapshot(self, request: httpx.Request, snapshot_id: str) -> httpx.Response:
-        return self.json(200, self.snapshot(FIRST_SANDBOX, "ready"))
+        return self.json(200, self.snapshot(FIRST_MACHINE, "ready"))
 
     def create_volume(self, request: httpx.Request) -> httpx.Response:
         self.volume = {"id": VOLUME, "name": json.loads(request.content)["name"], "status": "unbound", "created_at": T0}
@@ -206,24 +206,24 @@ class FakeMeadow:
     def list_agent_credentials(self, request: httpx.Request) -> httpx.Response:
         return self.json(200, {"object": "list", "has_more": False, "data": self.agent_credentials})
 
-    def list_sandboxes(self, request: httpx.Request) -> httpx.Response:
-        first = {**fixture("sandbox_running.json")}
-        second = {**fixture("sandbox_running.json"), "id": SECOND_SANDBOX}
+    def list_machines(self, request: httpx.Request) -> httpx.Response:
+        first = {**fixture("machine_running.json")}
+        second = {**fixture("machine_running.json"), "id": SECOND_MACHINE}
         if request.url.params.get("cursor") == NEXT_CURSOR:
             return self.json(200, {"object": "list", "data": [second], "has_more": False, "next_cursor": None})
         return self.json(200, {"object": "list", "data": [first], "has_more": True, "next_cursor": NEXT_CURSOR})
 
-    def get_sandbox(self, request: httpx.Request, sandbox_id: str) -> httpx.Response:
-        if sandbox_id not in self.sandboxes:
-            return self.not_found("sandbox_not_found")
-        return self.json(200, self.sandboxes[sandbox_id])
+    def get_machine(self, request: httpx.Request, machine_id: str) -> httpx.Response:
+        if machine_id not in self.machines:
+            return self.not_found("machine_not_found")
+        return self.json(200, self.machines[machine_id])
 
-    def delete_sandbox(self, request: httpx.Request, sandbox_id: str) -> httpx.Response:
-        if self.sandboxes.pop(sandbox_id, None) is None:
-            return self.not_found("sandbox_not_found")
+    def delete_machine(self, request: httpx.Request, machine_id: str) -> httpx.Response:
+        if self.machines.pop(machine_id, None) is None:
+            return self.not_found("machine_not_found")
         return httpx.Response(204)
 
-    def exec(self, request: httpx.Request, sandbox_id: str) -> httpx.Response:
+    def exec(self, request: httpx.Request, machine_id: str) -> httpx.Response:
         body = json.loads(request.content)
         if body.get("stream"):
             lines = [("stdout", f"line {i}\n") for i in (1, 2, 3)]
@@ -231,21 +231,21 @@ class FakeMeadow:
             return httpx.Response(200, content=content, headers={"content-type": "text/event-stream"})
         if body.get("background"):
             return self.json(202, {"id": EXEC_ID, "object": "exec", "status": "running", "stdout": "", "stderr": ""})
-        result = {"exit_code": 0, "stdout": "hello from the sandbox\n", "stderr": "", "timed_out": False}
+        result = {"exit_code": 0, "stdout": "hello from the machine\n", "stderr": "", "timed_out": False}
         return self.json(200, result)
 
-    def get_exec(self, request: httpx.Request, sandbox_id: str, exec_id: str) -> httpx.Response:
+    def get_exec(self, request: httpx.Request, machine_id: str, exec_id: str) -> httpx.Response:
         output = "step 1\nstep 2\n"
         offset = int(request.url.params.get("stdout_offset", "0"))
         state = {"id": exec_id, "object": "exec", "status": "exited", "exit_code": 0, "stderr": ""}
         return self.json(200, state | {"stdout": output[offset:], "stdout_offset": len(output), "stderr_offset": 0})
 
-    def upload_file(self, request: httpx.Request, sandbox_id: str) -> httpx.Response:
-        self.files[(sandbox_id, request.url.params["path"])] = request.content
+    def upload_file(self, request: httpx.Request, machine_id: str) -> httpx.Response:
+        self.files[(machine_id, request.url.params["path"])] = request.content
         return httpx.Response(204)
 
-    def download_file(self, request: httpx.Request, sandbox_id: str) -> httpx.Response:
-        content = self.files.get((sandbox_id, request.url.params["path"]))
+    def download_file(self, request: httpx.Request, machine_id: str) -> httpx.Response:
+        content = self.files.get((machine_id, request.url.params["path"]))
         if content is None:
             return self.not_found("file_not_found")
         return httpx.Response(200, content=content, headers={"content-type": "application/octet-stream"})

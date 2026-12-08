@@ -18,17 +18,17 @@ class AgentCredential:
 
     Attributes:
         agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI Codex CLI. `claude-code`
-            is Anthropic's Claude Code CLI.
+            is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
         name (str): The sign-in's name. A `codex` sign-in is always `default`.
         project_id (str): The project the sign-in belongs to.
-        last4 (str): The last four characters of the Codex refresh token or of the Claude Code token, so you can tell
-            which login is stored.
-        last_used_at (datetime.datetime | None): When a sandbox create last picked this sign-in. Null for `codex`, and
+        last4 (str): The last four characters of the Codex or Antigravity refresh token or of the Claude Code token, so
+            you can tell which login is stored.
+        last_used_at (datetime.datetime | None): When a machine create last picked this sign-in. Null for `codex`, and
             for a sign-in no create has picked.
-        created_by_user_id (None | str): The person a `claude-code` sign-in belongs to: the signed-in person who stored
-            it, or the person who created the key that stored it. Only that person, or a
-            key they created, can start a sandbox with it. Null for `codex`, which any key
-            of the project with the `sandboxes` scope can use.
+        created_by_user_id (None | str): The person a `claude-code` or `antigravity` sign-in belongs to: the signed-in
+            person who stored it, or the person who created the key that stored it. Only
+            that person, or a key they created, can start a machine with it. Null for
+            `codex`, which any key of the project with the `machines` scope can use.
         created_at (datetime.datetime): When a sign-in with this agent and name was first stored in the project.
         updated_at (datetime.datetime): When the sign-in was last stored or replaced.
     """

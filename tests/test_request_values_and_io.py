@@ -18,7 +18,7 @@ import pytest
 import meadow
 from tests.conftest import API_KEY, Recorder, client_for, reply
 
-SANDBOX = "sbx_0000000000000000000000a1"
+MACHINE = "mch_0000000000000000000000a1"
 OPAQUE = "Zq81opaqueVendorValue"
 
 
@@ -64,7 +64,7 @@ class Broken(io.RawIOBase):
 def test_a_failing_upload_source_gives_a_fixed_message() -> None:
     recorder = Recorder()
     with pytest.raises(meadow.MeadowError, match="could not read the upload source") as caught:
-        client_for(recorder).sandboxes.upload_file(SANDBOX, "/tmp/f", Broken())
+        client_for(recorder).machines.upload_file(MACHINE, "/tmp/f", Broken())
     assert OPAQUE not in str(caught.value) + "".join(traceback.format_exception(caught.value))
     assert isinstance(caught.value.raw_error, OSError)
     assert recorder.requests == []
@@ -90,13 +90,13 @@ class NoCount(io.RawIOBase):
 
 def test_a_failing_writer_gives_a_fixed_message() -> None:
     with pytest.raises(meadow.MeadowError, match="could not write") as caught:
-        client_for(Recorder(reply(200, b"abc"))).sandboxes.download_file_to(SANDBOX, "/f", FailingWriter())
+        client_for(Recorder(reply(200, b"abc"))).machines.download_file_to(MACHINE, "/f", FailingWriter())
     assert OPAQUE not in str(caught.value) + "".join(traceback.format_exception(caught.value))
 
 
 def test_a_writer_that_returns_no_count_is_no_progress() -> None:
     with pytest.raises(meadow.MeadowError, match="no progress"):
-        client_for(Recorder(reply(200, b"abc"))).sandboxes.download_file_to(SANDBOX, "/f", NoCount())
+        client_for(Recorder(reply(200, b"abc"))).machines.download_file_to(MACHINE, "/f", NoCount())
 
 
 class CloseFails(httpx.SyncByteStream):

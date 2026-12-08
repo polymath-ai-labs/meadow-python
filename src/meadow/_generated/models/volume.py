@@ -14,10 +14,10 @@ T = TypeVar("T", bound="Volume")
 
 @_attrs_define
 class Volume:
-    """Named storage that outlives a sandbox. It mounts on one provider and key, chosen by the first create that mounts it.
+    """Named storage that outlives a machine. It mounts on one provider and key, chosen by the first create that mounts it.
 
     Attributes:
-        id (str): Pass as `volumes[].id` on `POST /v1/sandboxes`.
+        id (str): Pass as `volumes[].id` on `POST /v1/machines`.
         name (str): The name given at create. Unique in the project among volumes that are not deleted.
         status (str): - `unbound`: no provider yet.
             - `bound`: a create chose its provider and key, and the provider volume is

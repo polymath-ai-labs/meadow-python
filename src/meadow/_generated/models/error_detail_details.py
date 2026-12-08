@@ -13,7 +13,7 @@ T = TypeVar("T", bound="ErrorDetailDetails")
 class ErrorDetailDetails:
     """Data for the code, when it has any. `no_eligible_provider` carries
     `excluded`: each provider left out, with `provider`, `reason`,
-    `requirement` and `detail`, as in `POST /v1/sandboxes/route`.
+    `requirement` and `detail`, as in `POST /v1/machines/route`.
     `unsupported` carries `capability`.
 
     """

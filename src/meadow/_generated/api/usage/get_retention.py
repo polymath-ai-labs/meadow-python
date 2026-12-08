@@ -61,7 +61,7 @@ def sync_detailed(
     """Read how long Meadow keeps records
 
      The server's retention settings: how many days usage records of model calls
-    and sandboxes are kept before only daily sums remain (`MEADOW_USAGE_RETENTION_DAYS`),
+    and machines are kept before only daily sums remain (`MEADOW_USAGE_RETENTION_DAYS`),
     and how many days audit log entries are kept (`MEADOW_AUDIT_LOG_RETENTION_DAYS`).
     `null` means kept with no limit. The settings are the same for every account.
 
@@ -95,7 +95,7 @@ def sync(
     """Read how long Meadow keeps records
 
      The server's retention settings: how many days usage records of model calls
-    and sandboxes are kept before only daily sums remain (`MEADOW_USAGE_RETENTION_DAYS`),
+    and machines are kept before only daily sums remain (`MEADOW_USAGE_RETENTION_DAYS`),
     and how many days audit log entries are kept (`MEADOW_AUDIT_LOG_RETENTION_DAYS`).
     `null` means kept with no limit. The settings are the same for every account.
 
@@ -125,7 +125,7 @@ async def asyncio_detailed(
     """Read how long Meadow keeps records
 
      The server's retention settings: how many days usage records of model calls
-    and sandboxes are kept before only daily sums remain (`MEADOW_USAGE_RETENTION_DAYS`),
+    and machines are kept before only daily sums remain (`MEADOW_USAGE_RETENTION_DAYS`),
     and how many days audit log entries are kept (`MEADOW_AUDIT_LOG_RETENTION_DAYS`).
     `null` means kept with no limit. The settings are the same for every account.
 
@@ -157,7 +157,7 @@ async def asyncio(
     """Read how long Meadow keeps records
 
      The server's retention settings: how many days usage records of model calls
-    and sandboxes are kept before only daily sums remain (`MEADOW_USAGE_RETENTION_DAYS`),
+    and machines are kept before only daily sums remain (`MEADOW_USAGE_RETENTION_DAYS`),
     and how many days audit log entries are kept (`MEADOW_AUDIT_LOG_RETENTION_DAYS`).
     `null` means kept with no limit. The settings are the same for every account.
 

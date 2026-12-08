@@ -104,9 +104,9 @@ def sync_detailed(
     changed, when, and the id of the request. An entry is written in the same
     transaction as its change: a change that stands always has its entry, and a
     change whose entry cannot be written is not made and returns 500. Reads and
-    model or sandbox calls are not recorded here.
+    model or machine calls are not recorded here.
 
-    An entry never holds a key secret, a vendor credential, a webhook secret or a
+    An entry never holds a key secret, a provider credential, a webhook secret or a
     webhook address. `details.fields` names what the request set, and
     `details.values` holds the new values of the fields that are safe to show.
 
@@ -160,9 +160,9 @@ def sync(
     changed, when, and the id of the request. An entry is written in the same
     transaction as its change: a change that stands always has its entry, and a
     change whose entry cannot be written is not made and returns 500. Reads and
-    model or sandbox calls are not recorded here.
+    model or machine calls are not recorded here.
 
-    An entry never holds a key secret, a vendor credential, a webhook secret or a
+    An entry never holds a key secret, a provider credential, a webhook secret or a
     webhook address. `details.fields` names what the request set, and
     `details.values` holds the new values of the fields that are safe to show.
 
@@ -211,9 +211,9 @@ async def asyncio_detailed(
     changed, when, and the id of the request. An entry is written in the same
     transaction as its change: a change that stands always has its entry, and a
     change whose entry cannot be written is not made and returns 500. Reads and
-    model or sandbox calls are not recorded here.
+    model or machine calls are not recorded here.
 
-    An entry never holds a key secret, a vendor credential, a webhook secret or a
+    An entry never holds a key secret, a provider credential, a webhook secret or a
     webhook address. `details.fields` names what the request set, and
     `details.values` holds the new values of the fields that are safe to show.
 
@@ -265,9 +265,9 @@ async def asyncio(
     changed, when, and the id of the request. An entry is written in the same
     transaction as its change: a change that stands always has its entry, and a
     change whose entry cannot be written is not made and returns 500. Reads and
-    model or sandbox calls are not recorded here.
+    model or machine calls are not recorded here.
 
-    An entry never holds a key secret, a vendor credential, a webhook secret or a
+    An entry never holds a key secret, a provider credential, a webhook secret or a
     webhook address. `details.fields` names what the request set, and
     `details.values` holds the new values of the fields that are safe to show.
 

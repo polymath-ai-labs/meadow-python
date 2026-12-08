@@ -22,24 +22,26 @@ T = TypeVar("T", bound="Image")
 class Image:
     """
     Attributes:
-        id (str): Pass as `image_id`, or as `image`, on `POST /v1/sandboxes`. It is `img_` followed by 24 lowercase hex
+        id (str): Pass as `image_id`, or as `image`, on `POST /v1/machines`. It is `img_` followed by 24 lowercase hex
             digits.
         builds (list[ImageBuild]): One entry per provider the image has been built on, or is building on.
         created_at (datetime.datetime): When the image was first created.
         project_id (str | Unset): The project the image belongs to.
         status (ImageStatus | Unset): - `active`: the image can be used.
-            - `deleting`: `DELETE /v1/images/{image_id}` was called and a vendor image is
-              still being removed. A `deleting` image cannot start a sandbox. Posting the
+            - `deleting`: `DELETE /v1/images/{image_id}` was called and a provider image is
+              still being removed. A `deleting` image cannot start a machine. Posting the
               same Dockerfile again builds a new image with a new `id`.
             - `deleted`: shown only on an image with `vendor_copies_may_remain`, which
               stays readable. Any other deleted image returns 404.
-        vendor_copies_may_remain (list[ImageVendorCopiesMayRemainItem] | Unset): Vendors where Meadow stopped trying to
-            delete its copy of this image, so a
+        vendor_copies_may_remain (list[ImageVendorCopiesMayRemainItem] | Unset): Providers where Meadow stopped trying
+            to delete its copy of this image, so a
             copy may still exist there. Absent when there are none. See
             `DELETE /v1/images/{image_id}`. An `active` image can carry it too: a rebuild
-            removes the previous build's vendor image under the same rule. Deleting such
+            removes the previous build's provider image under the same rule. Deleting such
             an image later returns 200, not 204, and it stays readable as `deleted`.
         name (None | str | Unset): The label given at create. Null when none was given.
+        has_desktop (bool | Unset): True when this image is tagged or detected as supporting a graphical desktop
+            (VNC/computer-use).
         sha256 (str | Unset): Hash of the Dockerfile text and build context, or of the registered references. Two images
             with the same hash in one project are the same image.
     """
@@ -51,6 +53,7 @@ class Image:
     status: ImageStatus | Unset = UNSET
     vendor_copies_may_remain: list[ImageVendorCopiesMayRemainItem] | Unset = UNSET
     name: None | str | Unset = UNSET
+    has_desktop: bool | Unset = UNSET
     sha256: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
@@ -84,6 +87,8 @@ class Image:
         else:
             name = self.name
 
+        has_desktop = self.has_desktop
+
         sha256 = self.sha256
 
         field_dict: dict[str, Any] = {}
@@ -103,6 +108,8 @@ class Image:
             field_dict["vendor_copies_may_remain"] = vendor_copies_may_remain
         if name is not UNSET:
             field_dict["name"] = name
+        if has_desktop is not UNSET:
+            field_dict["has_desktop"] = has_desktop
         if sha256 is not UNSET:
             field_dict["sha256"] = sha256
 
@@ -151,6 +158,8 @@ class Image:
 
         name = _parse_name(d.pop("name", UNSET))
 
+        has_desktop = d.pop("has_desktop", UNSET)
+
         sha256 = d.pop("sha256", UNSET)
 
         image = cls(
@@ -161,6 +170,7 @@ class Image:
             status=status,
             vendor_copies_may_remain=vendor_copies_may_remain,
             name=name,
+            has_desktop=has_desktop,
             sha256=sha256,
         )
 

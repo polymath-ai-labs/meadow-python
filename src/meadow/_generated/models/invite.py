@@ -21,7 +21,7 @@ class Invite:
         email (str): The invited address, lowercased.
         role (Role): A person's role in the account. `owner`: everything, and people. `admin`:
             everything except people. `member`: changing keys without the `admin` scope that
-            they minted, stopping sandboxes, deleting images, and every read, every key
+            they minted, stopping machines, deleting images, and every read, every key
             included. `viewer` (shown as
             Read-only): every read. The dashboard labels `viewer` "Read-only".
         invited_by (None | str): The user id of the owner who sent it. Null when the Meadow team created it.

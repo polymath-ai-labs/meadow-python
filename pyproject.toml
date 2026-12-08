@@ -1,7 +1,7 @@
 [project]
 name = "meadow-python"
-version = "0.2.0"
-description = "The Python SDK for Meadow's API: sandboxes, images, projects, keys, usage, budgets and the audit log"
+version = "0.3.0"
+description = "The Python SDK for Meadow's API: machines, images, projects, keys, usage, budgets and the audit log"
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]

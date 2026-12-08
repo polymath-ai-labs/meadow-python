@@ -18,16 +18,16 @@ T = TypeVar("T", bound="Snapshot")
 
 @_attrs_define
 class Snapshot:
-    """A saved copy of a sandbox's files, and its memory when `memory` is true. It stays
-    on its provider and key: a sandbox started from it runs there.
+    """A saved copy of a machine's files, and its memory when `memory` is true. It stays
+    on its provider and key: a machine started from it runs there.
 
         Attributes:
-            id (str): Pass as `snapshot_id` on `POST /v1/sandboxes`.
-            sandbox_id (str): The sandbox it was taken of.
+            id (str): Pass as `snapshot_id` on `POST /v1/machines`.
+            machine_id (str): The machine it was taken of.
             provider (str): The provider that holds the snapshot, `daytona` or `modal`.
             memory (bool): True when the snapshot holds memory and processes. False for files only.
             status (str): - `creating`: the provider is saving it.
-                - `ready`: sandboxes can start from it.
+                - `ready`: machines can start from it.
                 - `failed`: the provider could not save it. See `error`.
                 - `deleting`: `DELETE /v1/snapshots/{snapshot_id}` was called and the provider
                   copy is still being removed.
@@ -37,10 +37,11 @@ class Snapshot:
             project_id (str | Unset): The project the snapshot belongs to.
             name (None | str | Unset): The label given at create. Null when none was given.
             provider_key (None | str | Unset): The name of the stored provider key the snapshot lives under.
-            resources (Resources | Unset): The size of the sandbox. Unknown fields return 400.
-            image (None | str | Unset): The `image` or `image_id` of the source sandbox.
+            path (None | str | Unset): The folder a directory snapshot saved. Null for a snapshot of the whole machine.
+            resources (Resources | Unset): The size of the machine. Unknown fields return 400.
+            image (None | str | Unset): The `image` or `image_id` of the source machine.
             error (None | str | Unset): A message for people when `status` is `failed`. Null otherwise.
-            sandbox_ended (bool | Unset): True when taking the snapshot ended the source sandbox (a memory snapshot on
+            machine_ended (bool | Unset): True when taking the snapshot ended the source machine (a memory snapshot on
                 Modal).
             vendor_copies_may_remain (list[str] | Unset): Providers where a copy may still exist after a delete. See `DELETE
                 /v1/snapshots/{snapshot_id}`.
@@ -48,7 +49,7 @@ class Snapshot:
     """
 
     id: str
-    sandbox_id: str
+    machine_id: str
     provider: str
     memory: bool
     status: str
@@ -56,10 +57,11 @@ class Snapshot:
     project_id: str | Unset = UNSET
     name: None | str | Unset = UNSET
     provider_key: None | str | Unset = UNSET
+    path: None | str | Unset = UNSET
     resources: Resources | Unset = UNSET
     image: None | str | Unset = UNSET
     error: None | str | Unset = UNSET
-    sandbox_ended: bool | Unset = UNSET
+    machine_ended: bool | Unset = UNSET
     vendor_copies_may_remain: list[str] | Unset = UNSET
     expires_at: datetime.datetime | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -68,7 +70,7 @@ class Snapshot:
     def to_dict(self) -> dict[str, Any]:
         id = self.id
 
-        sandbox_id = self.sandbox_id
+        machine_id = self.machine_id
 
         provider = self.provider
 
@@ -92,6 +94,12 @@ class Snapshot:
         else:
             provider_key = self.provider_key
 
+        path: None | str | Unset
+        if isinstance(self.path, Unset):
+            path = UNSET
+        else:
+            path = self.path
+
         resources: dict[str, Any] | Unset = UNSET
         if not isinstance(self.resources, Unset):
             resources = self.resources.to_dict()
@@ -108,7 +116,7 @@ class Snapshot:
         else:
             error = self.error
 
-        sandbox_ended = self.sandbox_ended
+        machine_ended = self.machine_ended
 
         vendor_copies_may_remain: list[str] | Unset = UNSET
         if not isinstance(self.vendor_copies_may_remain, Unset):
@@ -127,7 +135,7 @@ class Snapshot:
         field_dict.update(
             {
                 "id": id,
-                "sandbox_id": sandbox_id,
+                "machine_id": machine_id,
                 "provider": provider,
                 "memory": memory,
                 "status": status,
@@ -140,14 +148,16 @@ class Snapshot:
             field_dict["name"] = name
         if provider_key is not UNSET:
             field_dict["provider_key"] = provider_key
+        if path is not UNSET:
+            field_dict["path"] = path
         if resources is not UNSET:
             field_dict["resources"] = resources
         if image is not UNSET:
             field_dict["image"] = image
         if error is not UNSET:
             field_dict["error"] = error
-        if sandbox_ended is not UNSET:
-            field_dict["sandbox_ended"] = sandbox_ended
+        if machine_ended is not UNSET:
+            field_dict["machine_ended"] = machine_ended
         if vendor_copies_may_remain is not UNSET:
             field_dict["vendor_copies_may_remain"] = vendor_copies_may_remain
         if expires_at is not UNSET:
@@ -162,7 +172,7 @@ class Snapshot:
         d = dict(src_dict)
         id = d.pop("id")
 
-        sandbox_id = d.pop("sandbox_id")
+        machine_id = d.pop("machine_id")
 
         provider = d.pop("provider")
 
@@ -192,6 +202,15 @@ class Snapshot:
 
         provider_key = _parse_provider_key(d.pop("provider_key", UNSET))
 
+        def _parse_path(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        path = _parse_path(d.pop("path", UNSET))
+
         _resources = d.pop("resources", UNSET)
         resources: Resources | Unset
         if isinstance(_resources, Unset):
@@ -217,7 +236,7 @@ class Snapshot:
 
         error = _parse_error(d.pop("error", UNSET))
 
-        sandbox_ended = d.pop("sandbox_ended", UNSET)
+        machine_ended = d.pop("machine_ended", UNSET)
 
         vendor_copies_may_remain = cast(list[str], d.pop("vendor_copies_may_remain", UNSET))
 
@@ -240,7 +259,7 @@ class Snapshot:
 
         snapshot = cls(
             id=id,
-            sandbox_id=sandbox_id,
+            machine_id=machine_id,
             provider=provider,
             memory=memory,
             status=status,
@@ -248,10 +267,11 @@ class Snapshot:
             project_id=project_id,
             name=name,
             provider_key=provider_key,
+            path=path,
             resources=resources,
             image=image,
             error=error,
-            sandbox_ended=sandbox_ended,
+            machine_ended=machine_ended,
             vendor_copies_may_remain=vendor_copies_may_remain,
             expires_at=expires_at,
         )

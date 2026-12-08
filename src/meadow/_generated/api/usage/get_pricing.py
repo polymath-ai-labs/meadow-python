@@ -55,21 +55,25 @@ def sync_detailed(
      Returns the list prices Meadow holds. They are list prices, not a bill. Meadow
     uses the model prices to put a cost at list price on a model call: the same
     table, at the same `version`, that `price_version` on `GET /v1/usage` names.
-    The sandbox prices are shown here and nowhere else: a sandbox's cost in
-    `GET /v1/usage` and on the sandbox is only what the vendor reports billing. It needs no key.
+    The machine prices are shown here and nowhere else: a machine's cost in
+    `GET /v1/usage` and on the machine is only what the provider reports billing.
+    It needs no key. When called with a valid API key or dashboard session whose
+    account or project has `deepseek-peak-pricing` enabled, `deepseek` is omitted
+    from `unpriced_providers` on that caller's response; unauthenticated requests
+    and accounts with the flag off still see `deepseek` in `unpriced_providers`.
     OpenRouter's model list is public in the same way and
     carries each model's prices as decimal strings
     (https://openrouter.ai/docs/api-reference/models/get-models).
 
-    Prices are decimal strings in US dollars, written as the vendor's page shows
-    them: per million tokens for a model, per hour for a sandbox. Each entry names
+    Prices are decimal strings in US dollars, written as the provider's page shows
+    them: per million tokens for a model, per hour for a machine. Each entry names
     the page it was read from (`source`) and the day (`checked`). `confirmed` is
-    false when no call has been compared with the vendor's bill.
+    false when no call has been compared with the provider's bill.
 
-    `prices_as_of` gives, for each vendor, the day every one of its entries was last
-    compared with the vendor's page. A vendor whose date is more than
+    `prices_as_of` gives, for each provider, the day every one of its entries was last
+    compared with the provider's page. A provider whose date is more than
     `stale_after_days` days old, or that has entries and no date, is listed in
-    `stale_vendors`. Its prices may be out of date: check them on the vendor's page
+    `stale_vendors`. Its prices may be out of date: check them on the provider's page
     before you rely on them. The same 30-day rule fails Meadow's own price check.
 
     Raises:
@@ -98,21 +102,25 @@ def sync(
      Returns the list prices Meadow holds. They are list prices, not a bill. Meadow
     uses the model prices to put a cost at list price on a model call: the same
     table, at the same `version`, that `price_version` on `GET /v1/usage` names.
-    The sandbox prices are shown here and nowhere else: a sandbox's cost in
-    `GET /v1/usage` and on the sandbox is only what the vendor reports billing. It needs no key.
+    The machine prices are shown here and nowhere else: a machine's cost in
+    `GET /v1/usage` and on the machine is only what the provider reports billing.
+    It needs no key. When called with a valid API key or dashboard session whose
+    account or project has `deepseek-peak-pricing` enabled, `deepseek` is omitted
+    from `unpriced_providers` on that caller's response; unauthenticated requests
+    and accounts with the flag off still see `deepseek` in `unpriced_providers`.
     OpenRouter's model list is public in the same way and
     carries each model's prices as decimal strings
     (https://openrouter.ai/docs/api-reference/models/get-models).
 
-    Prices are decimal strings in US dollars, written as the vendor's page shows
-    them: per million tokens for a model, per hour for a sandbox. Each entry names
+    Prices are decimal strings in US dollars, written as the provider's page shows
+    them: per million tokens for a model, per hour for a machine. Each entry names
     the page it was read from (`source`) and the day (`checked`). `confirmed` is
-    false when no call has been compared with the vendor's bill.
+    false when no call has been compared with the provider's bill.
 
-    `prices_as_of` gives, for each vendor, the day every one of its entries was last
-    compared with the vendor's page. A vendor whose date is more than
+    `prices_as_of` gives, for each provider, the day every one of its entries was last
+    compared with the provider's page. A provider whose date is more than
     `stale_after_days` days old, or that has entries and no date, is listed in
-    `stale_vendors`. Its prices may be out of date: check them on the vendor's page
+    `stale_vendors`. Its prices may be out of date: check them on the provider's page
     before you rely on them. The same 30-day rule fails Meadow's own price check.
 
     Raises:
@@ -137,21 +145,25 @@ async def asyncio_detailed(
      Returns the list prices Meadow holds. They are list prices, not a bill. Meadow
     uses the model prices to put a cost at list price on a model call: the same
     table, at the same `version`, that `price_version` on `GET /v1/usage` names.
-    The sandbox prices are shown here and nowhere else: a sandbox's cost in
-    `GET /v1/usage` and on the sandbox is only what the vendor reports billing. It needs no key.
+    The machine prices are shown here and nowhere else: a machine's cost in
+    `GET /v1/usage` and on the machine is only what the provider reports billing.
+    It needs no key. When called with a valid API key or dashboard session whose
+    account or project has `deepseek-peak-pricing` enabled, `deepseek` is omitted
+    from `unpriced_providers` on that caller's response; unauthenticated requests
+    and accounts with the flag off still see `deepseek` in `unpriced_providers`.
     OpenRouter's model list is public in the same way and
     carries each model's prices as decimal strings
     (https://openrouter.ai/docs/api-reference/models/get-models).
 
-    Prices are decimal strings in US dollars, written as the vendor's page shows
-    them: per million tokens for a model, per hour for a sandbox. Each entry names
+    Prices are decimal strings in US dollars, written as the provider's page shows
+    them: per million tokens for a model, per hour for a machine. Each entry names
     the page it was read from (`source`) and the day (`checked`). `confirmed` is
-    false when no call has been compared with the vendor's bill.
+    false when no call has been compared with the provider's bill.
 
-    `prices_as_of` gives, for each vendor, the day every one of its entries was last
-    compared with the vendor's page. A vendor whose date is more than
+    `prices_as_of` gives, for each provider, the day every one of its entries was last
+    compared with the provider's page. A provider whose date is more than
     `stale_after_days` days old, or that has entries and no date, is listed in
-    `stale_vendors`. Its prices may be out of date: check them on the vendor's page
+    `stale_vendors`. Its prices may be out of date: check them on the provider's page
     before you rely on them. The same 30-day rule fails Meadow's own price check.
 
     Raises:
@@ -178,21 +190,25 @@ async def asyncio(
      Returns the list prices Meadow holds. They are list prices, not a bill. Meadow
     uses the model prices to put a cost at list price on a model call: the same
     table, at the same `version`, that `price_version` on `GET /v1/usage` names.
-    The sandbox prices are shown here and nowhere else: a sandbox's cost in
-    `GET /v1/usage` and on the sandbox is only what the vendor reports billing. It needs no key.
+    The machine prices are shown here and nowhere else: a machine's cost in
+    `GET /v1/usage` and on the machine is only what the provider reports billing.
+    It needs no key. When called with a valid API key or dashboard session whose
+    account or project has `deepseek-peak-pricing` enabled, `deepseek` is omitted
+    from `unpriced_providers` on that caller's response; unauthenticated requests
+    and accounts with the flag off still see `deepseek` in `unpriced_providers`.
     OpenRouter's model list is public in the same way and
     carries each model's prices as decimal strings
     (https://openrouter.ai/docs/api-reference/models/get-models).
 
-    Prices are decimal strings in US dollars, written as the vendor's page shows
-    them: per million tokens for a model, per hour for a sandbox. Each entry names
+    Prices are decimal strings in US dollars, written as the provider's page shows
+    them: per million tokens for a model, per hour for a machine. Each entry names
     the page it was read from (`source`) and the day (`checked`). `confirmed` is
-    false when no call has been compared with the vendor's bill.
+    false when no call has been compared with the provider's bill.
 
-    `prices_as_of` gives, for each vendor, the day every one of its entries was last
-    compared with the vendor's page. A vendor whose date is more than
+    `prices_as_of` gives, for each provider, the day every one of its entries was last
+    compared with the provider's page. A provider whose date is more than
     `stale_after_days` days old, or that has entries and no date, is listed in
-    `stale_vendors`. Its prices may be out of date: check them on the vendor's page
+    `stale_vendors`. Its prices may be out of date: check them on the provider's page
     before you rely on them. The same 30-day rule fails Meadow's own price check.
 
     Raises:

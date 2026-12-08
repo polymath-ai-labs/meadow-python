@@ -22,8 +22,8 @@ class NamedProviderKeyWrite:
     left out keeps its value.
 
         Attributes:
-            credentials (NamedProviderKeyWriteCredentials): The vendor credential. Its fields depend on the provider, as on
-                `PUT /v1/provider-keys/{provider}`.
+            credentials (NamedProviderKeyWriteCredentials): The provider credential. Its fields depend on the provider, as
+                on `PUT /v1/provider-keys/{provider}`.
             project_id (str | Unset): The project the key belongs to, as on `PUT /v1/provider-keys/{provider}`.
             project_ids (list[str] | None | Unset): The older form of `project_id`, a list of one. Send one of the two.
             allowed_models (list[str] | None | Unset): The models the key may serve. Null means every model. Left out keeps

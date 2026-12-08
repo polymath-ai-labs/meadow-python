@@ -2,13 +2,23 @@ from ..open_enum import OpenStrEnum
 
 
 class ImageVendorCopiesMayRemainItem(OpenStrEnum):
+    AGENT37 = "agent37"
+    BLACKSMITH = "blacksmith"
     BLAXEL = "blaxel"
     BOAT = "boat"
+    BOXESDEV = "boxesdev"
     DAYTONA = "daytona"
     E2B = "e2b"
+    HYPERBROWSER = "hyperbrowser"
     INSTABOX = "instabox"
+    KERNEL = "kernel"
     MODAL = "modal"
+    MUNITO = "munito"
+    OFFSTAGE = "offstage"
+    OPENRELAY = "openrelay"
     PRIMEINTELLECT = "primeintellect"
+    SAIL = "sail"
+    STARSLING = "starsling"
     VERCEL = "vercel"
 
     def __str__(self) -> str:
