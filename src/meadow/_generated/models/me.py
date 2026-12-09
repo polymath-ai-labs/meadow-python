@@ -31,6 +31,10 @@ class Me:
             not joined an account.
         open_invites (list[OpenInvite]): The open invites to the person's email, oldest first. Empty when the person
             belongs to an account or the email is not verified.
+        setup_needed (bool): True when the person is an owner or admin, has not skipped dashboard setup,
+            and the account has no provider key or active Meadow API key across all projects.
+            An active key is enabled, unrevoked, and unexpired. False when key listing
+            or dashboard preferences are turned off.
         features (MeFeatures): Every feature flag and whether it is on for the person's account, and for the
             project `x-meadow-project` names when the request sends it. Keyed by flag key,
             such as `sandboxes-create` or `provider-e2b`. A route whose flag is off answers
@@ -43,6 +47,7 @@ class Me:
     user: MeUser
     memberships: list[Membership]
     open_invites: list[OpenInvite]
+    setup_needed: bool
     features: MeFeatures
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
@@ -65,6 +70,8 @@ class Me:
             open_invites_item = open_invites_item_data.to_dict()
             open_invites.append(open_invites_item)
 
+        setup_needed = self.setup_needed
+
         features = self.features.to_dict()
 
         field_dict: dict[str, Any] = {}
@@ -76,6 +83,7 @@ class Me:
                 "user": user,
                 "memberships": memberships,
                 "open_invites": open_invites,
+                "setup_needed": setup_needed,
                 "features": features,
             }
         )
@@ -115,6 +123,8 @@ class Me:
 
             open_invites.append(open_invites_item)
 
+        setup_needed = d.pop("setup_needed")
+
         features = MeFeatures.from_dict(d.pop("features"))
 
         me = cls(
@@ -123,6 +133,7 @@ class Me:
             user=user,
             memberships=memberships,
             open_invites=open_invites,
+            setup_needed=setup_needed,
             features=features,
         )
 

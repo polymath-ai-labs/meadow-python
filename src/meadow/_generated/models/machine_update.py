@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
@@ -21,41 +21,49 @@ T = TypeVar("T", bound="MachineUpdate")
 
 @_attrs_define
 class MachineUpdate:
-    """Send exactly one of `network`, `timeout_seconds`, `labels`, `env`, `resources`, or `provider_secrets`.
+    """Send exactly one of `network`, `timeout_seconds`, `idle_timeout_seconds`, `labels`, `env`, `resources`, or
+    `provider_secrets`.
 
-    Attributes:
-        network (NetworkRules | Unset): Outbound network rules. With `block_all` false and the allow and deny lists
-            empty, outbound traffic is open. `block_all` cannot be combined with the allow
-            or deny lists. A deny entry wins over an allow entry.
-        resources (ResourcesChange | Unset): A new size for a machine. Send at least one field; a field left out keeps
-            the
-            machine's value. The units are those of `Resources`. A GPU cannot change.
-        timeout_seconds (int | Unset): The machine's new total lifetime in seconds from `started_at`. It can
-            only grow. Needs the `extend_lifetime` capability.
-        labels (MachineUpdateLabels | Unset): Replaces the caller's labels on a running machine at both Meadow and
-            the provider. Send `{}` to clear caller labels. Guarded by the
-            `sandbox-labels` feature flag. The limits of a create's labels apply,
-            and a request over them is refused before the provider is called.
-        env (MachineEnvUpdate | Unset): Updates the default environment inherited by future commands in a running
-            machine. Send `set`, `unset`, or both. Names must be valid shell variable
-            names and cannot start with `MEADOW_`.
-        provider_secrets (MachineUpdateProviderSecrets | Unset): Daytona Linux only. Replaces the Daytona organization
-            secrets mounted in the
-            running machine: each environment variable name maps to a secret name, in the
-            shape of `provider.options.daytona.secrets`. `{}` detaches every secret. Every
-            name must be in the `allowed_provider_secrets` of the provider key the machine
-            runs on, or the call returns 403 `provider_secret_not_allowed` and nothing
-            changes. Meadow never creates, reads or lists the secrets themselves. A key
-            minted into a machine cannot send it (403). The names
-            appear in the machine's `provider_secrets`, and each change is in the audit
-            log as `machine.provider_secrets_named`. Daytona applies a change to new
-            outbound requests within seconds; a new environment variable reaches only
-            processes started after it, and a machine created with no secrets must be
-            restarted before new ones work. Another provider returns 400 `unsupported`.
-            While the `sandbox-native-extras-v2` feature is off for the account, sending it
-            returns 403 `feature_disabled`.
+        Attributes:
+            idle_timeout_seconds (int | None | Unset): The machine's new idle timeout in seconds. Send `null` to turn the
+                idle
+                timeout off. A running or paused machine can change it. It changes no
+                hold, charge or `expires_at`. Setting a timeout on a running machine
+                restarts its idle count from the change. A key minted into a machine
+                cannot send it (403).
+            network (NetworkRules | Unset): Outbound network rules. With `block_all` false and the allow and deny lists
+                empty, outbound traffic is open. `block_all` cannot be combined with the allow
+                or deny lists. A deny entry wins over an allow entry.
+            resources (ResourcesChange | Unset): A new size for a machine. Send at least one field; a field left out keeps
+                the
+                machine's value. The units are those of `Resources`. A GPU cannot change.
+            timeout_seconds (int | Unset): The machine's new total lifetime in seconds from `started_at`. It can
+                only grow. Needs the `extend_lifetime` capability.
+            labels (MachineUpdateLabels | Unset): Replaces the caller's labels on a running machine at both Meadow and
+                the provider. Send `{}` to clear caller labels. Guarded by the
+                `sandbox-labels` feature flag. The limits of a create's labels apply,
+                and a request over them is refused before the provider is called.
+            env (MachineEnvUpdate | Unset): Updates the default environment inherited by future commands in a running
+                machine. Send `set`, `unset`, or both. Names must be valid shell variable
+                names and cannot start with `MEADOW_`.
+            provider_secrets (MachineUpdateProviderSecrets | Unset): Daytona Linux only. Replaces the Daytona organization
+                secrets mounted in the
+                running machine: each environment variable name maps to a secret name, in the
+                shape of `provider.options.daytona.secrets`. `{}` detaches every secret. Every
+                name must be in the `allowed_provider_secrets` of the provider key the machine
+                runs on, or the call returns 403 `provider_secret_not_allowed` and nothing
+                changes. Meadow never creates, reads or lists the secrets themselves. A key
+                minted into a machine cannot send it (403). The names
+                appear in the machine's `provider_secrets`, and each change is in the audit
+                log as `machine.provider_secrets_named`. Daytona applies a change to new
+                outbound requests within seconds; a new environment variable reaches only
+                processes started after it, and a machine created with no secrets must be
+                restarted before new ones work. Another provider returns 400 `unsupported`.
+                While the `sandbox-native-extras-v2` feature is off for the account, sending it
+                returns 403 `feature_disabled`.
     """
 
+    idle_timeout_seconds: int | None | Unset = UNSET
     network: NetworkRules | Unset = UNSET
     resources: ResourcesChange | Unset = UNSET
     timeout_seconds: int | Unset = UNSET
@@ -66,6 +74,12 @@ class MachineUpdate:
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
+        idle_timeout_seconds: int | None | Unset
+        if isinstance(self.idle_timeout_seconds, Unset):
+            idle_timeout_seconds = UNSET
+        else:
+            idle_timeout_seconds = self.idle_timeout_seconds
+
         network: dict[str, Any] | Unset = UNSET
         if not isinstance(self.network, Unset):
             network = self.network.to_dict()
@@ -91,6 +105,8 @@ class MachineUpdate:
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
+        if idle_timeout_seconds is not UNSET:
+            field_dict["idle_timeout_seconds"] = idle_timeout_seconds
         if network is not UNSET:
             field_dict["network"] = network
         if resources is not UNSET:
@@ -115,6 +131,16 @@ class MachineUpdate:
         from ..models.resources_change import ResourcesChange  # noqa: PLC0415
 
         d = dict(src_dict)
+
+        def _parse_idle_timeout_seconds(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        idle_timeout_seconds = _parse_idle_timeout_seconds(d.pop("idle_timeout_seconds", UNSET))
+
         _network = d.pop("network", UNSET)
         network: NetworkRules | Unset
         if isinstance(_network, Unset):
@@ -153,6 +179,7 @@ class MachineUpdate:
             provider_secrets = MachineUpdateProviderSecrets.from_dict(_provider_secrets)
 
         machine_update = cls(
+            idle_timeout_seconds=idle_timeout_seconds,
             network=network,
             resources=resources,
             timeout_seconds=timeout_seconds,

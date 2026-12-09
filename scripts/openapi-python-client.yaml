@@ -277,6 +277,12 @@ class_overrides:
   EgressSecretListObject:
     class_name: ListObject
     module_name: list_object
+  ListMachineSecretsResponse200:
+    class_name: MachineSecretList
+    module_name: machine_secret_list
+  MachineSecretListObject:
+    class_name: ListObject
+    module_name: list_object
   ListMcpSecretsResponse200:
     class_name: MCPSecretList
     module_name: mcp_secret_list

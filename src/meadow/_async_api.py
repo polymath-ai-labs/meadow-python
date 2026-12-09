@@ -82,6 +82,7 @@ from ._generated.models import (
     MachineProvider,
     MachineProviderSecrets,
     MachineRoute,
+    MachineSecret,
     MachineSidecars,
     MachineStatusReason,
     MachineWorkloadIdentity,
@@ -385,6 +386,9 @@ class AsyncMeadow:
         keys: Meadow API keys.
         snapshots: Saved machines to start new ones from.
         volumes: Named storage that outlives a machine.
+        networks: Private networks shared by machines.
+        egress_secrets: Secrets added to outbound HTTPS requests outside a machine.
+        machine_secrets: Project secrets written into machines as env vars or files.
         providers: The machine providers and what each can run.
         provider_keys: Your stored provider keys.
         agent_credentials: Stored agent sign-ins (Codex, Claude Code).
@@ -434,6 +438,7 @@ class AsyncMeadow:
         self.volumes = AsyncVolumes(self)
         self.networks = AsyncNetworks(self)
         self.egress_secrets = AsyncEgressSecrets(self)
+        self.machine_secrets = AsyncMachineSecrets(self)
         self.providers = AsyncProviders(self)
         self.agent_credentials = AsyncAgentCredentials(self)
         self.images = AsyncImages(self)
@@ -903,8 +908,8 @@ class AsyncMachine:
 
     @property
     def idle_timeout_seconds(self) -> int | None | Unset:
-        """Seconds with no call before the machine ends (or pauses, when
-        always-on), or None when the create sent none."""
+        """Seconds with no activity before the machine ends (or pauses, when
+        always-on): from create or ``machines.update``, or None when off."""
         return self.data.idle_timeout_seconds
 
     @property
@@ -949,6 +954,12 @@ class AsyncMachine:
     def provider_secrets(self) -> MachineProviderSecrets | None | Unset:
         """The provider secret names the create named, by provider. Names only, never a value."""
         return self.data.provider_secrets
+
+    @property
+    def machine_secrets(self) -> list[str] | Unset:
+        """The names of the machine secrets written into this machine, at create
+        or attached later. Names only, never a value."""
+        return self.data.machine_secrets
 
     @property
     def bucket_mounts(self) -> list[BucketMount] | Unset:
@@ -1512,7 +1523,7 @@ class AsyncMachine:
                 name, and cannot set ``Authorization``.
 
         Returns:
-            The link. Its ``url`` and ``websocket_url`` are credentials.
+            The link. Its ``url``, ``websocket_url`` and ``ticket`` are credentials.
         """
         return await self._client.machines.get_desktop_stream(
             self.id,
@@ -1904,6 +1915,39 @@ class AsyncMachine:
                 agent=agent,
                 sign_in=sign_in,
                 replace=replace,
+                timeout=timeout,
+                max_retries=max_retries,
+                extra_headers=extra_headers,
+            )
+        ).data
+        return self
+
+    async def attach_machine_secret(
+        self,
+        name: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> AsyncMachine:
+        """Write one of the project's machine secrets into this machine and
+        update ``data``. See ``machines.attach_machine_secret``.
+
+        Args:
+            name: The name of the stored machine secret to attach.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            This handle.
+        """
+        self.data = (
+            await self._client.machines.attach_machine_secret(
+                self.id,
+                name,
                 timeout=timeout,
                 max_retries=max_retries,
                 extra_headers=extra_headers,
@@ -2653,6 +2697,7 @@ def _machine_body(
     agents: Sequence[Mapping[str, Any]] | None,
     private_network_id: str | None,
     egress_secrets: Sequence[str] | None,
+    machine_secrets: Sequence[str] | None,
     gpu: str | Mapping[str, Any] | None,
     isolation: str | None,
     os: str | None,
@@ -2685,6 +2730,7 @@ def _machine_body(
         "agents": [dict(a) for a in agents] if agents else None,
         "private_network_id": private_network_id,
         "egress_secrets": list(egress_secrets) if egress_secrets else None,
+        "machine_secrets": list(machine_secrets) if machine_secrets else None,
         "gpu": dict(gpu) if isinstance(gpu, Mapping) else gpu,
         "isolation": isolation,
         "os": os,
@@ -2813,6 +2859,7 @@ class AsyncMachines(_AsyncResource):
         agents: Sequence[Mapping[str, Any]] | None = None,
         private_network_id: str | None = None,
         egress_secrets: Sequence[str] | None = None,
+        machine_secrets: Sequence[str] | None = None,
         labels: Mapping[str, str] | None = None,
         registry_auth: Mapping[str, Any] | None = None,
         webhook_url: str | None = None,
@@ -2900,6 +2947,9 @@ class AsyncMachines(_AsyncResource):
                 ``egress_secrets.set``. The provider adds each secret's header to
                 outbound HTTPS requests to its hosts, so the value never enters
                 the machine.
+            machine_secrets: Names of project machine secrets stored with
+                ``machine_secrets.set`` to write into the machine as env vars or
+                mode 0600 files (at most 10). Needs the ``machine_secrets`` scope.
             labels: Your own key and value pairs. ``list(label=...)`` filters on them.
             registry_auth: ``{"username": ..., "password": ...}`` for a private ``image``.
             webhook_url: Where to send this machine's status events, in place of
@@ -2962,6 +3012,7 @@ class AsyncMachines(_AsyncResource):
             agents=agents,
             private_network_id=private_network_id,
             egress_secrets=egress_secrets,
+            machine_secrets=machine_secrets,
             gpu=gpu,
             isolation=isolation,
             os=os,
@@ -3009,6 +3060,7 @@ class AsyncMachines(_AsyncResource):
         agents: Sequence[Mapping[str, Any]] | None = None,
         private_network_id: str | None = None,
         egress_secrets: Sequence[str] | None = None,
+        machine_secrets: Sequence[str] | None = None,
         labels: Mapping[str, str] | None = None,
         registry_auth: Mapping[str, Any] | None = None,
         webhook_url: str | None = None,
@@ -3097,6 +3149,9 @@ class AsyncMachines(_AsyncResource):
                 ``egress_secrets.set``. The provider adds each secret's header to
                 outbound HTTPS requests to its hosts, so the value never enters
                 the machine.
+            machine_secrets: Names of project machine secrets stored with
+                ``machine_secrets.set`` to write into each copy (at most 10).
+                Needs the ``machine_secrets`` scope.
             labels: Your own key and value pairs. ``list(label=...)`` filters on them.
             registry_auth: ``{"username": ..., "password": ...}`` for a private ``image``.
             webhook_url: Where to send this machine's status events, in place of
@@ -3157,6 +3212,7 @@ class AsyncMachines(_AsyncResource):
             agents=agents,
             private_network_id=private_network_id,
             egress_secrets=egress_secrets,
+            machine_secrets=machine_secrets,
             gpu=gpu,
             isolation=isolation,
             os=os,
@@ -3201,6 +3257,7 @@ class AsyncMachines(_AsyncResource):
         agents: Sequence[Mapping[str, Any]] | None = None,
         private_network_id: str | None = None,
         egress_secrets: Sequence[str] | None = None,
+        machine_secrets: Sequence[str] | None = None,
         labels: Mapping[str, str] | None = None,
         registry_auth: Mapping[str, Any] | None = None,
         webhook_url: str | None = None,
@@ -3282,6 +3339,9 @@ class AsyncMachines(_AsyncResource):
                 ``egress_secrets.set``. The provider adds each secret's header to
                 outbound HTTPS requests to its hosts, so the value never enters
                 the machine.
+            machine_secrets: Names of project machine secrets stored with
+                ``machine_secrets.set`` to write into the machine (at most 10).
+                Needs the ``machine_secrets`` scope.
             labels: Your own key and value pairs. ``list(label=...)`` filters on them.
             registry_auth: ``{"username": ..., "password": ...}`` for a private ``image``.
             webhook_url: Where to send this machine's status events, in place of
@@ -3319,6 +3379,7 @@ class AsyncMachines(_AsyncResource):
             agents=agents,
             private_network_id=private_network_id,
             egress_secrets=egress_secrets,
+            machine_secrets=machine_secrets,
             gpu=gpu,
             isolation=isolation,
             os=os,
@@ -3421,13 +3482,14 @@ class AsyncMachines(_AsyncResource):
         network: Mapping[str, Any] | None | NotGiven = NOT_GIVEN,
         resources: Mapping[str, Any] | None = None,
         timeout_seconds: int | None = None,
+        idle_timeout_seconds: int | None | NotGiven = NOT_GIVEN,
         labels: Mapping[str, str] | None = None,
         extra_body: Mapping[str, Any] | None = None,
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> AsyncMachine:
-        """Change a running machine. Only the arguments you pass are sent, so a
+        """Change a machine. Only the arguments you pass are sent, so a
         field you leave out keeps its value. Sending the same value again
         changes nothing, so a retry is safe.
 
@@ -3440,6 +3502,9 @@ class AsyncMachines(_AsyncResource):
             timeout_seconds: The new total lifetime in seconds from
                 ``started_at``. It can only grow (behind the
                 ``sandbox-extend-lifetime`` feature).
+            idle_timeout_seconds: The new idle timeout in seconds. None sends
+                null, which turns the idle timeout off. Left out, it stays as it
+                is. Works on a running or paused machine.
             labels: Labels that replace yours as a whole. ``{}`` clears them
                 (behind the ``sandbox-labels`` feature).
             extra_body: Fields to add to the JSON body, for a field this version
@@ -3454,7 +3519,7 @@ class AsyncMachines(_AsyncResource):
             The machine after the change.
 
         Raises:
-            ConflictError: the machine is not running.
+            ConflictError: the machine is not in a state that accepts the change.
         """
         body = _not_none(
             resources=dict(resources) if resources is not None else None,
@@ -3465,6 +3530,8 @@ class AsyncMachines(_AsyncResource):
             # The API replaces the whole rule set and takes no null: ``{}`` is
             # the open network, which is what None asks for.
             body["network"] = dict(network) if network is not None else {}
+        if not isinstance(idle_timeout_seconds, NotGiven):
+            body["idle_timeout_seconds"] = idle_timeout_seconds
         call = ops.machines_update(machine_id, body=body, extra_body=extra_body, timeout=timeout)
         return AsyncMachine(
             self._client, await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
@@ -4141,9 +4208,11 @@ class AsyncMachines(_AsyncResource):
                 name, and cannot set ``Authorization``.
 
         Returns:
-            The link: ``kind`` is ``novnc_page`` (a page at ``url``) or
-            ``vnc_websocket`` (``url`` is None; connect to ``websocket_url``).
-            ``expires_at`` and ``view_only`` say what it allows.
+            The link: ``kind`` is ``meadow_proxy`` (``url`` opens Meadow's viewer
+            page, and ``websocket_url`` with ``ticket`` serves your own VNC
+            client), ``novnc_page`` or ``vnc_websocket``. ``expires_at`` and
+            ``view_only`` say what it allows. Its ``url``, ``websocket_url`` and
+            ``ticket`` are credentials.
 
         Raises:
             FeatureDisabledError: the ``desktop-stream`` feature is off for the account.
@@ -4617,6 +4686,43 @@ class AsyncMachines(_AsyncResource):
         call = ops.machines_attach_agent_sign_in(
             machine_id, body=_not_none(agent=agent, sign_in=sign_in, replace=replace), timeout=timeout
         )
+        return AsyncMachine(
+            self._client, await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+        )
+
+    async def attach_machine_secret(
+        self,
+        machine_id: str,
+        name: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> AsyncMachine:
+        """Write one of the project's machine secrets into a running machine
+        without recreating it.
+
+        A ``file`` secret is uploaded to its path under ``$HOME`` with mode
+        0600. An ``env`` secret updates the machine's default environment on
+        providers that support runtime env updates (Daytona). Once a secret is
+        attached, snapshots, forks and persistent Mac copies are refused.
+
+        Args:
+            machine_id: The machine id.
+            name: The name of the stored machine secret to attach.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The machine, with the secret name in ``machine_secrets``.
+
+        Raises:
+            ConflictError: the machine is not running or already holds the secret.
+        """
+        call = ops.machines_attach_secret(machine_id, name=name, timeout=timeout)
         return AsyncMachine(
             self._client, await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
         )
@@ -5682,6 +5788,127 @@ class AsyncEgressSecrets(_AsyncResource):
         await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
 
 
+class AsyncMachineSecrets(_AsyncResource):
+    """Project secrets written into machines as environment variables or mode
+    0600 files under ``$HOME``: ``client.machine_secrets``.
+
+    Name them in ``machine_secrets`` of ``machines.create`` or attach one to a
+    running machine with ``attach``. The API never returns a value.
+    """
+
+    async def list(
+        self,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> AsyncCursorPage[MachineSecret]:
+        """List the project's machine secrets, without their values.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            Every machine secret, on one page.
+        """
+        call = ops.machine_secrets_list(timeout=timeout)
+        return _page(
+            await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers), None, _unchanged
+        )
+
+    async def set(
+        self,
+        name: str,
+        *,
+        value: str,
+        kind: str,
+        target: str,
+        keys_may_use: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> MachineSecret:
+        """Store a machine secret, or replace the one of that name.
+
+        Args:
+            name: The secret's name: 1 to 64 of ``a-z``, ``0-9``, ``_`` and ``-``.
+            value: The secret value Meadow writes into the machine. Never returned.
+            kind: ``env`` for an environment variable, or ``file`` for a mode
+                0600 file under ``$HOME``.
+            target: For ``env``, the variable name such as ``GH_TOKEN``. For
+                ``file``, a path relative to ``$HOME`` such as ``.config/bk.yaml``.
+            keys_may_use: Let an API key with the ``machines`` and
+                ``machine_secrets`` scopes name or attach the secret. Default false.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The secret metadata, without its value.
+        """
+        body = _not_none(value=value, kind=kind, target=target, keys_may_use=keys_may_use)
+        call = ops.machine_secrets_set(name, body=body, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def delete(
+        self,
+        name: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Delete a machine secret.
+
+        Args:
+            name: The secret's name.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
+        call = ops.machine_secrets_delete(name, timeout=timeout)
+        await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def attach(
+        self,
+        machine_id: str,
+        name: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> AsyncMachine:
+        """Attach a stored machine secret to a running machine. See
+        ``machines.attach_machine_secret``.
+
+        Args:
+            machine_id: The machine id.
+            name: The name of the stored machine secret to attach.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The machine, with the secret name in ``machine_secrets``.
+
+        Raises:
+            ConflictError: the machine is not running or already holds the secret.
+        """
+        return await self._client.machines.attach_machine_secret(
+            machine_id, name, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+        )
+
+
 class AsyncSnapshots(_AsyncResource):
     """Snapshots: saved machine files to start new machines from: ``client.snapshots``.
 
@@ -6718,8 +6945,10 @@ class AsyncKeys(_AsyncResource):
         Args:
             project_id: The project the key belongs to.
             name: A label for people.
-            scopes: Any of ``models``, ``machines`` and ``admin``. Left out, the
-                key gets the minting key's ``models`` and ``machines`` scopes.
+            scopes: Any of ``models``, ``machines``, ``admin``,
+                ``egress_secrets``, ``machine_secrets`` and ``workload_identity``.
+                Left out, the key gets the minting key's ``models`` and
+                ``machines`` scopes.
             allowed_models: The model ids the key may call. Left out, any.
             allowed_providers: The model providers its calls may go to. Left out, any.
             allowed_machine_providers: The machine providers it may use. Left out, any.
@@ -6733,9 +6962,12 @@ class AsyncKeys(_AsyncResource):
                 period, on top of ``limit``. Machines never count against it.
             machine_limit: The most US dollars the key may spend on machines per
                 period, on top of ``limit``. Model calls never count against it.
-            limit_action: What happens to running machines when ``limit`` is
-                spent. ``stop_machines`` deletes them; left out, they keep running.
-                It never acts on ``model_limit`` or ``machine_limit``.
+                ``limit_action`` acts when it is spent, as for ``limit``.
+            limit_action: What happens to running machines when ``limit`` or
+                ``machine_limit`` is spent. ``stop_machines`` deletes them, and
+                ``pause_machines`` pauses them when the provider supports pause
+                (falling back to delete otherwise); left out, they keep running.
+                It never acts on ``model_limit``.
             max_machines: The most machines alive at once, counting those of
                 every key minted from this one.
             limit_reset: ``daily``, ``weekly`` or ``monthly``: when the counters go
@@ -6930,7 +7162,10 @@ class AsyncKeys(_AsyncResource):
                 which removes it. It cannot be higher than ``limit``.
             machine_limit: The new dollar cap on machines. None sends null,
                 which removes it. It cannot be higher than ``limit``.
-            limit_action: What happens to running machines when ``limit`` is spent.
+                ``limit_action`` acts when it is spent, as for ``limit``.
+            limit_action: What happens to running machines when ``limit`` or
+                ``machine_limit`` is spent (never ``model_limit``). None leaves
+                them running.
             max_machines: The new cap on machines alive at once.
             limit_reset: When the counters reset.
             default_output_cap: The new default output token limit. None sends

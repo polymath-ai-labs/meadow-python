@@ -41,6 +41,7 @@ _UNSAFE = (
     ("POST", re.compile(r"^/v1/machines/[^/]+/desktop/actions$")),
     ("POST", re.compile(r"^/v1/machines/[^/]+/code$")),
     ("POST", re.compile(r"^/v1/machines/[^/]+/files/(move|replace)$")),
+    ("POST", re.compile(r"^/v1/machines/[^/]+/machine-secrets$")),
     ("POST", re.compile(r"^/v1/networks$")),
     ("POST", re.compile(r"^/v1/invites$")),
     ("POST", re.compile(r"^/v1/invites/[^/]+/accept$")),
@@ -70,6 +71,8 @@ def replay_safe(method: str, path: str, body: Any = None, *, idempotency_key: bo
     - a desktop input or a batch of them (a second send would click or type again);
     - moving a file, or replacing text in files (a second replace could
       change the new text);
+    - attaching a machine secret (a retry after a lost answer would return 409
+      conflict);
     - creating a private network;
     - creating, accepting or emailing again an invite;
     - an access request;

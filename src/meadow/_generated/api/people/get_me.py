@@ -62,9 +62,10 @@ def sync_detailed(
 
      Returns the person the session token names, their memberships, each with the
     account name and the person's role, the invites they can accept, and which
-    features are on for them (`features`). Any
-    signed-in person gets 200, also one who belongs to no account yet: then
-    `memberships` is empty and `open_invites` lists the open invites to their email.
+    features are on for them (`features`). `setup_needed` tells the dashboard
+    whether to offer setup. A signed-in person who belongs to no account also
+    gets 200. Their `memberships` is empty and `open_invites` lists the open
+    invites to their email.
     Every other route except `POST /v1/me/sign-out` and
     `POST /v1/invites/{invite_id}/accept` answers a person in no account with
     403 `no_account_access` (`POST /v1/me/sign-out` also accepts a member of a
@@ -107,9 +108,10 @@ def sync(
 
      Returns the person the session token names, their memberships, each with the
     account name and the person's role, the invites they can accept, and which
-    features are on for them (`features`). Any
-    signed-in person gets 200, also one who belongs to no account yet: then
-    `memberships` is empty and `open_invites` lists the open invites to their email.
+    features are on for them (`features`). `setup_needed` tells the dashboard
+    whether to offer setup. A signed-in person who belongs to no account also
+    gets 200. Their `memberships` is empty and `open_invites` lists the open
+    invites to their email.
     Every other route except `POST /v1/me/sign-out` and
     `POST /v1/invites/{invite_id}/accept` answers a person in no account with
     403 `no_account_access` (`POST /v1/me/sign-out` also accepts a member of a
@@ -148,9 +150,10 @@ async def asyncio_detailed(
 
      Returns the person the session token names, their memberships, each with the
     account name and the person's role, the invites they can accept, and which
-    features are on for them (`features`). Any
-    signed-in person gets 200, also one who belongs to no account yet: then
-    `memberships` is empty and `open_invites` lists the open invites to their email.
+    features are on for them (`features`). `setup_needed` tells the dashboard
+    whether to offer setup. A signed-in person who belongs to no account also
+    gets 200. Their `memberships` is empty and `open_invites` lists the open
+    invites to their email.
     Every other route except `POST /v1/me/sign-out` and
     `POST /v1/invites/{invite_id}/accept` answers a person in no account with
     403 `no_account_access` (`POST /v1/me/sign-out` also accepts a member of a
@@ -191,9 +194,10 @@ async def asyncio(
 
      Returns the person the session token names, their memberships, each with the
     account name and the person's role, the invites they can accept, and which
-    features are on for them (`features`). Any
-    signed-in person gets 200, also one who belongs to no account yet: then
-    `memberships` is empty and `open_invites` lists the open invites to their email.
+    features are on for them (`features`). `setup_needed` tells the dashboard
+    whether to offer setup. A signed-in person who belongs to no account also
+    gets 200. Their `memberships` is empty and `open_invites` lists the open
+    invites to their email.
     Every other route except `POST /v1/me/sign-out` and
     `POST /v1/invites/{invite_id}/accept` answers a person in no account with
     403 `no_account_access` (`POST /v1/me/sign-out` also accepts a member of a

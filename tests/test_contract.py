@@ -12,9 +12,9 @@ runs with, a provider key or the account budget.
 The calls that need a session token are not run live, except one read
 that checks an API key gets 403 ``scope_missing``. An access request is
 never sent: it stores a row nobody can delete. ``provider_keys.verify``
-runs only on a vendor with no stored key, so it changes nothing. The named
+runs only on a provider with no stored key, so it changes nothing. The named
 key calls run only on a key name that does not exist, and ``reorder`` only
-on a vendor with no stored key, so each is refused and changes nothing. Set
+on a provider with no stored key, so each is refused and changes nothing. Set
 MEADOW_CONTRACT_USER_ID to a person of the account to add them to the test
 project and remove them; without it, adding an unknown user id must give
 404 ``member_not_found``.
@@ -222,7 +222,7 @@ def test_each_area_of_the_api() -> None:
         assert no_invite.value.code == "invite_not_found"
         print("invites.get_link 404:", str(no_invite.value))
 
-        # Verify only a vendor with no stored key: a check of a stored key
+        # Verify only a provider with no stored key: a check of a stored key
         # would write its verified_at.
         have = {str(k.provider) for k in stored.data}
         free = sorted(str(slug.value) for slug in meadow.types.ProviderSlug if str(slug.value) not in have)
@@ -231,15 +231,15 @@ def test_each_area_of_the_api() -> None:
                 client.provider_keys.verify(free[0])
             print("provider_keys.verify 404:", str(no_key.value))
         else:
-            print("provider_keys.verify skipped: every vendor has a stored key")
+            print("provider_keys.verify skipped: every provider has a stored key")
 
         # The named key calls, on a name no key has: each is refused, so
-        # nothing changes. reorder runs only on a vendor with no stored key.
-        vendor = str(stored.data[0].provider) if stored.data else "anthropic"
+        # nothing changes. reorder runs only on a provider with no stored key.
+        provider = str(stored.data[0].provider) if stored.data else "anthropic"
         for label, call in [
-            ("verify_key", lambda: client.provider_keys.verify_key(vendor, MISSING_KEY_NAME)),
-            ("update_key", lambda: client.provider_keys.update_key(vendor, MISSING_KEY_NAME, disabled=True)),
-            ("delete_key", lambda: client.provider_keys.delete_key(vendor, MISSING_KEY_NAME)),
+            ("verify_key", lambda: client.provider_keys.verify_key(provider, MISSING_KEY_NAME)),
+            ("update_key", lambda: client.provider_keys.update_key(provider, MISSING_KEY_NAME, disabled=True)),
+            ("delete_key", lambda: client.provider_keys.delete_key(provider, MISSING_KEY_NAME)),
         ]:
             with pytest.raises(meadow.NotFoundError) as no_named:
                 call()

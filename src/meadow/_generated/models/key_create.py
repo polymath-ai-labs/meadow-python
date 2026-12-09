@@ -30,11 +30,12 @@ class KeyCreate:
         scopes (list[KeyScope] | Unset): What the key may do. `models` covers model calls. `machines` covers
             machines, images, and build contexts. `admin` covers projects, keys, and
             provider keys. `egress_secrets` lets the key name the project's egress
-            secrets in a machine create. `workload_identity` lets the key ask for a
+            secrets in a machine create. `machine_secrets` lets the key name or attach
+            the project's machine secrets. `workload_identity` lets the key ask for a
             workload identity token in a machine create. When left out, the new key gets
             the minting key's scopes among `models` and `machines`. It gets `admin`,
-            `egress_secrets` or `workload_identity` only when this names it. Must not be
-            empty.
+            `egress_secrets`, `machine_secrets` or `workload_identity` only when this
+            names it. Must not be empty.
         allowed_models (list[str] | Unset): Model ids the key may call. Left out, the key may call any model. An empty
             list returns 400: leave the field out instead. Absent from responses when
             not set.

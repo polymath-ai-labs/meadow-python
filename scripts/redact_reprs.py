@@ -8,13 +8,17 @@ stay on the objects and in to_dict(), so requests and responses are
 unchanged.
 
 - Everywhere: `secret`, `webhook_secret`, `private_key`, `password`,
-  `credentials`, `token`, `headers`, `env`, `stdout`, `stderr`,
-  `credential` (an agent sign-in), `token_id` and `token_secret` (a Modal token).
+  `aws_secret_access_key`, `gcp_service_account_json`, `credentials`, `token`,
+  `ticket`, `headers`, `env`, `stdout`, `stderr`, `credential` (an agent
+  sign-in), `token_id` and `token_secret` (a Modal token).
 - SSH access: `username`, which the API says is the credential on Daytona.
 - Port access: `url`.
-- A live desktop link: `url` and `websocket_url`, which are bearer links.
-- A signed file link: `url`, `ticket` and `header`, which work with no key.
-- An egress secret write: `value`.
+- A live desktop link: `url` and `websocket_url` (plus `ticket` above), which
+  are bearer credentials.
+- An exec attach link: `websocket_url` (plus `ticket` above).
+- A signed file link: `url` and `header` (plus `ticket` above), which work with
+  no key.
+- An egress secret, machine secret or MCP secret write: `value`.
 - What a machine holds: file contents read or written in bulk, code results,
   log lines and a desktop screenshot.
 - Whole maps of unknown properties: stored provider credentials, environment
@@ -34,8 +38,11 @@ SENSITIVE = (
     "webhook_secret",
     "private_key",
     "password",
+    "aws_secret_access_key",
+    "gcp_service_account_json",
     "credentials",
     "token",
+    "ticket",
     "headers",
     "env",
     "stdout",
@@ -48,8 +55,11 @@ PER_FILE = {
     "ssh_access.py": ("username",),
     "port_access.py": ("url",),
     "desktop_stream.py": ("url", "websocket_url"),
-    "file_link.py": ("url", "ticket", "header"),
+    "exec_attach.py": ("websocket_url",),
+    "file_link.py": ("url", "header"),
     "egress_secret_put.py": ("value",),
+    "machine_secret_put.py": ("value",),
+    "mcp_secret_put.py": ("value",),
     "file_bulk_read_entry.py": ("content", "content_base64"),
     "file_bulk_write_entry.py": ("content", "content_base64"),
     "code_run_result.py": ("results",),
@@ -58,6 +68,7 @@ PER_FILE = {
 }
 WHOLE_CLASS = (
     "provider_key_write_credentials.py",
+    "named_provider_key_write_credentials.py",
     "machine_create_env.py",
     "machine_env_update_set.py",
     "exec_request_env.py",

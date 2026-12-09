@@ -12,7 +12,18 @@ import pytest
 
 import meadow
 from meadow._sync_api import check_base_url
-from meadow.types import CreatedKey, Project, ProviderKeyWrite, SshAccess
+from meadow.types import (
+    CreatedKey,
+    DesktopStream,
+    ExecAttach,
+    MachineSecretPut,
+    MCPSecretPut,
+    NamedProviderKeyWrite,
+    Project,
+    ProviderKeyWrite,
+    RegistryAuth,
+    SshAccess,
+)
 from tests.conftest import API_KEY, Recorder, client_for, reply
 
 MACHINE = "mch_0000000000000000000000a1"
@@ -119,6 +130,82 @@ def test_models_keep_secrets_out_of_repr_and_in_to_dict() -> None:
     write = ProviderKeyWrite.from_dict({"credentials": {"api_key": "dtn_0000secret"}})
     assert "dtn_0000secret" not in repr(write)
     assert write.to_dict()["credentials"] == {"api_key": "dtn_0000secret"}
+
+
+def test_desktop_stream_redacts_ticket_and_urls_in_repr_and_str() -> None:
+    fake_secret = "mdw_test_00000000000000000000000000000000"
+    viewer_url = f"https://desktop.example/view#{fake_secret}"
+    ws_url = f"wss://desktop.example/ws/{fake_secret}"
+    stream = DesktopStream.from_dict(
+        {
+            "object": "desktop_stream",
+            "machine_id": MACHINE,
+            "provider": "daytona",
+            "kind": "meadow_proxy",
+            "bearer": True,
+            "url": viewer_url,
+            "websocket_url": ws_url,
+            "ticket": fake_secret,
+            "expires_at": "2026-01-01T00:15:00Z",
+            "view_only": False,
+        }
+    )
+    assert fake_secret not in repr(stream)
+    assert fake_secret not in str(stream)
+    assert viewer_url not in repr(stream) and viewer_url not in str(stream)
+    assert ws_url not in repr(stream) and ws_url not in str(stream)
+    assert stream.ticket == fake_secret
+    assert stream.to_dict()["ticket"] == fake_secret
+
+
+def test_machine_secret_put_redacts_value_in_repr_and_str() -> None:
+    fake_secret = "mdw_test_00000000000000000000000000000000"
+    put = MachineSecretPut.from_dict({"value": fake_secret, "kind": "env", "target": "GH_TOKEN"})
+    assert fake_secret not in repr(put)
+    assert fake_secret not in str(put)
+    assert put.value == fake_secret
+    assert put.to_dict()["value"] == fake_secret
+
+
+def test_other_credential_models_redact_secrets_in_repr_and_str() -> None:
+    fake_secret = "mdw_test_00000000000000000000000000000000"
+    ws_url = f"wss://exec.example/ws/{fake_secret}"
+    exec_attach = ExecAttach.from_dict(
+        {
+            "object": "exec_attach",
+            "exec_id": "exec_0000000000000000000000e1",
+            "machine_id": MACHINE,
+            "mode": "write",
+            "websocket_url": ws_url,
+            "ticket": fake_secret,
+            "ticket_expires_at": "2026-01-01T00:01:00Z",
+            "expires_at": "2026-01-01T00:55:00Z",
+        }
+    )
+    assert fake_secret not in repr(exec_attach) and fake_secret not in str(exec_attach)
+    assert ws_url not in repr(exec_attach) and ws_url not in str(exec_attach)
+    assert exec_attach.ticket == fake_secret
+
+    mcp_put = MCPSecretPut.from_dict(
+        {"value": fake_secret, "provider_key": "default", "server": "exa", "field": "apiKey"}
+    )
+    assert fake_secret not in repr(mcp_put) and fake_secret not in str(mcp_put)
+    assert mcp_put.value == fake_secret
+
+    reg = RegistryAuth.from_dict(
+        {
+            "aws_secret_access_key": fake_secret,
+            "gcp_service_account_json": f'{{"private_key":"{fake_secret}"}}',
+        }
+    )
+    assert fake_secret not in repr(reg) and fake_secret not in str(reg)
+    assert reg.aws_secret_access_key == fake_secret
+    assert reg.gcp_service_account_json == f'{{"private_key":"{fake_secret}"}}'
+
+    named = NamedProviderKeyWrite.from_dict({"credentials": {"api_key": fake_secret}})
+    assert fake_secret not in repr(named) and fake_secret not in str(named)
+    assert fake_secret not in repr(named.credentials) and fake_secret not in str(named.credentials)
+    assert named.to_dict()["credentials"] == {"api_key": fake_secret}
 
 
 def test_error_text_is_bounded_and_redacted() -> None:

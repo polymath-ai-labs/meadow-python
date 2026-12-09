@@ -19,15 +19,15 @@ import meadow
 from tests.conftest import API_KEY, Recorder, client_for, reply
 
 MACHINE = "mch_0000000000000000000000a1"
-OPAQUE = "Zq81opaqueVendorValue"
+OPAQUE = "Zq81opaqueProviderValue"
 
 
 def echo(status: int, text: str) -> httpx.Response:
     return reply(status, {"error": {"type": "invalid_request", "code": "bad", "message": text, "param": text}})
 
 
-def test_a_vendor_credential_echoed_in_an_error_is_redacted() -> None:
-    recorder = Recorder(echo(400, f"the vendor refused token {OPAQUE}"))
+def test_a_provider_credential_echoed_in_an_error_is_redacted() -> None:
+    recorder = Recorder(echo(400, f"the provider refused token {OPAQUE}"))
     with pytest.raises(meadow.BadRequestError) as caught:
         client_for(recorder).provider_keys.set("modal", credentials={"token_id": "ak-short", "token_secret": OPAQUE})
     err = caught.value
