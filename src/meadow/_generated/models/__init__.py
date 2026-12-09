@@ -10,6 +10,7 @@ from .agent_credential_list import AgentCredentialList
 from .agent_credential_put import AgentCredentialPut
 from .attach_exec_mode import AttachExecMode
 from .attach_machine_agent_sign_in_request import AttachMachineAgentSignInRequest
+from .attach_machine_secret_request import AttachMachineSecretRequest
 from .attempt import Attempt
 from .attempt_outcome import AttemptOutcome
 from .attempt_reason import AttemptReason
@@ -291,6 +292,11 @@ from .machine_routing_ignore_item import MachineRoutingIgnoreItem
 from .machine_routing_options import MachineRoutingOptions
 from .machine_routing_options_additional_property import MachineRoutingOptionsAdditionalProperty
 from .machine_routing_sort import MachineRoutingSort
+from .machine_secret import MachineSecret
+from .machine_secret_kind import MachineSecretKind
+from .machine_secret_list import MachineSecretList
+from .machine_secret_object import MachineSecretObject
+from .machine_secret_put import MachineSecretPut
 from .machine_sidecar import MachineSidecar
 from .machine_sidecar_create import MachineSidecarCreate
 from .machine_sidecar_exec import MachineSidecarExec
@@ -524,6 +530,7 @@ __all__ = (
     "AgentCredentialPut",
     "AttachExecMode",
     "AttachMachineAgentSignInRequest",
+    "AttachMachineSecretRequest",
     "Attempt",
     "AttemptOutcome",
     "AttemptReason",
@@ -805,6 +812,11 @@ __all__ = (
     "MachineRoutingOptions",
     "MachineRoutingOptionsAdditionalProperty",
     "MachineRoutingSort",
+    "MachineSecret",
+    "MachineSecretKind",
+    "MachineSecretList",
+    "MachineSecretObject",
+    "MachineSecretPut",
     "MachineSidecar",
     "MachineSidecarCreate",
     "MachineSidecarExec",

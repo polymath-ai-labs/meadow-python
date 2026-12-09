@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from typing import Any, TypeVar
 
 from attrs import define as _attrs_define
+from attrs import field as _attrs_field
 
 from ..types import UNSET, Unset
 
@@ -23,7 +24,7 @@ class MCPSecretPut:
             false.
     """
 
-    value: str
+    value: str = _attrs_field(repr=False)
     provider_key: str
     server: str
     field: str

@@ -109,13 +109,14 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     body: MachineUpdate,
 ) -> Response[Error | Machine]:
-    """ Change a machine's network rules, lifetime, labels, default environment, or size
+    """ Change a machine's network rules, lifetime, idle timeout, labels, default environment, or size
 
      Changes one thing about a machine: its outbound network rules
-    (`network`), its lifetime (`timeout_seconds`), its labels (`labels`),
-    its default environment (`env`), or its size (`resources`). Send exactly
-    one of the five. Sending more than one in a single body returns 400 and
-    changes nothing.
+    (`network`), its lifetime (`timeout_seconds`), its idle timeout
+    (`idle_timeout_seconds`), its labels (`labels`), its default environment
+    (`env`), its size (`resources`), or its Daytona secrets
+    (`provider_secrets`). Send exactly one. Sending more than one in a single
+    body returns 400 `body_invalid` and changes nothing.
 
     ### Size
 
@@ -183,6 +184,39 @@ def sync_detailed(
     or both. Names must be valid shell variable names and cannot start with
     `MEADOW_`. Supported on Daytona Linux; other providers return 400
     `unsupported`. Behind the `sandbox-default-env-update` feature flag.
+
+    ### Idle timeout
+
+    `idle_timeout_seconds` sets the machine's idle timeout, and `null` turns
+    it off. Leaving it out changes nothing.
+
+    - Send `null` or an integer from 1 to 2147483647. 0, a negative number or
+      any other value returns 400 `parameter_invalid`.
+    - The machine must be `running` or `paused`. Any other status returns 409.
+      A running machine whose old idle deadline has passed but that Meadow
+      has not ended yet can still change it, so turning the timeout off can
+      keep the machine.
+    - It works for always-on and standard machines. It changes no hold,
+      charge, `timeout_seconds` or `expires_at`.
+    - Setting a timeout on a running machine restarts its idle count from
+      the change. A paused machine's count restarts when it resumes.
+    - A command, stream or file transfer that is running keeps the machine
+      active, and checks the new timeout within 15 seconds.
+    - Sending the value the machine already has changes nothing and returns
+      200.
+    - A key minted into a machine (`machine_access`, `model_access`, or an
+      `agent`'s key) returns 403: code in a machine cannot change any
+      machine's idle timeout, its own included.
+    - Each change writes the audit event `machine.idle_timeout_updated` with
+      `old_idle_timeout_seconds` and `new_idle_timeout_seconds`. No webhook
+      event is sent.
+
+    ```bash
+    curl -sS -X PATCH "$MEADOW_BASE_URL/v1/machines/$MACHINE_ID" \\
+      -H "Authorization: Bearer $MEADOW_API_KEY" \\
+      -H "Content-Type: application/json" \\
+      -d '{"idle_timeout_seconds": null}'
+    ```
 
     ### Lifetime
 
@@ -301,8 +335,8 @@ def sync_detailed(
 
     Args:
         machine_id (str):
-        body (MachineUpdate): Send exactly one of `network`, `timeout_seconds`, `labels`, `env`,
-            `resources`, or `provider_secrets`.
+        body (MachineUpdate): Send exactly one of `network`, `timeout_seconds`,
+            `idle_timeout_seconds`, `labels`, `env`, `resources`, or `provider_secrets`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -330,13 +364,14 @@ def sync(
     client: AuthenticatedClient | Client,
     body: MachineUpdate,
 ) -> Error | Machine | None:
-    """ Change a machine's network rules, lifetime, labels, default environment, or size
+    """ Change a machine's network rules, lifetime, idle timeout, labels, default environment, or size
 
      Changes one thing about a machine: its outbound network rules
-    (`network`), its lifetime (`timeout_seconds`), its labels (`labels`),
-    its default environment (`env`), or its size (`resources`). Send exactly
-    one of the five. Sending more than one in a single body returns 400 and
-    changes nothing.
+    (`network`), its lifetime (`timeout_seconds`), its idle timeout
+    (`idle_timeout_seconds`), its labels (`labels`), its default environment
+    (`env`), its size (`resources`), or its Daytona secrets
+    (`provider_secrets`). Send exactly one. Sending more than one in a single
+    body returns 400 `body_invalid` and changes nothing.
 
     ### Size
 
@@ -404,6 +439,39 @@ def sync(
     or both. Names must be valid shell variable names and cannot start with
     `MEADOW_`. Supported on Daytona Linux; other providers return 400
     `unsupported`. Behind the `sandbox-default-env-update` feature flag.
+
+    ### Idle timeout
+
+    `idle_timeout_seconds` sets the machine's idle timeout, and `null` turns
+    it off. Leaving it out changes nothing.
+
+    - Send `null` or an integer from 1 to 2147483647. 0, a negative number or
+      any other value returns 400 `parameter_invalid`.
+    - The machine must be `running` or `paused`. Any other status returns 409.
+      A running machine whose old idle deadline has passed but that Meadow
+      has not ended yet can still change it, so turning the timeout off can
+      keep the machine.
+    - It works for always-on and standard machines. It changes no hold,
+      charge, `timeout_seconds` or `expires_at`.
+    - Setting a timeout on a running machine restarts its idle count from
+      the change. A paused machine's count restarts when it resumes.
+    - A command, stream or file transfer that is running keeps the machine
+      active, and checks the new timeout within 15 seconds.
+    - Sending the value the machine already has changes nothing and returns
+      200.
+    - A key minted into a machine (`machine_access`, `model_access`, or an
+      `agent`'s key) returns 403: code in a machine cannot change any
+      machine's idle timeout, its own included.
+    - Each change writes the audit event `machine.idle_timeout_updated` with
+      `old_idle_timeout_seconds` and `new_idle_timeout_seconds`. No webhook
+      event is sent.
+
+    ```bash
+    curl -sS -X PATCH "$MEADOW_BASE_URL/v1/machines/$MACHINE_ID" \\
+      -H "Authorization: Bearer $MEADOW_API_KEY" \\
+      -H "Content-Type: application/json" \\
+      -d '{"idle_timeout_seconds": null}'
+    ```
 
     ### Lifetime
 
@@ -522,8 +590,8 @@ def sync(
 
     Args:
         machine_id (str):
-        body (MachineUpdate): Send exactly one of `network`, `timeout_seconds`, `labels`, `env`,
-            `resources`, or `provider_secrets`.
+        body (MachineUpdate): Send exactly one of `network`, `timeout_seconds`,
+            `idle_timeout_seconds`, `labels`, `env`, `resources`, or `provider_secrets`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -546,13 +614,14 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     body: MachineUpdate,
 ) -> Response[Error | Machine]:
-    """ Change a machine's network rules, lifetime, labels, default environment, or size
+    """ Change a machine's network rules, lifetime, idle timeout, labels, default environment, or size
 
      Changes one thing about a machine: its outbound network rules
-    (`network`), its lifetime (`timeout_seconds`), its labels (`labels`),
-    its default environment (`env`), or its size (`resources`). Send exactly
-    one of the five. Sending more than one in a single body returns 400 and
-    changes nothing.
+    (`network`), its lifetime (`timeout_seconds`), its idle timeout
+    (`idle_timeout_seconds`), its labels (`labels`), its default environment
+    (`env`), its size (`resources`), or its Daytona secrets
+    (`provider_secrets`). Send exactly one. Sending more than one in a single
+    body returns 400 `body_invalid` and changes nothing.
 
     ### Size
 
@@ -620,6 +689,39 @@ async def asyncio_detailed(
     or both. Names must be valid shell variable names and cannot start with
     `MEADOW_`. Supported on Daytona Linux; other providers return 400
     `unsupported`. Behind the `sandbox-default-env-update` feature flag.
+
+    ### Idle timeout
+
+    `idle_timeout_seconds` sets the machine's idle timeout, and `null` turns
+    it off. Leaving it out changes nothing.
+
+    - Send `null` or an integer from 1 to 2147483647. 0, a negative number or
+      any other value returns 400 `parameter_invalid`.
+    - The machine must be `running` or `paused`. Any other status returns 409.
+      A running machine whose old idle deadline has passed but that Meadow
+      has not ended yet can still change it, so turning the timeout off can
+      keep the machine.
+    - It works for always-on and standard machines. It changes no hold,
+      charge, `timeout_seconds` or `expires_at`.
+    - Setting a timeout on a running machine restarts its idle count from
+      the change. A paused machine's count restarts when it resumes.
+    - A command, stream or file transfer that is running keeps the machine
+      active, and checks the new timeout within 15 seconds.
+    - Sending the value the machine already has changes nothing and returns
+      200.
+    - A key minted into a machine (`machine_access`, `model_access`, or an
+      `agent`'s key) returns 403: code in a machine cannot change any
+      machine's idle timeout, its own included.
+    - Each change writes the audit event `machine.idle_timeout_updated` with
+      `old_idle_timeout_seconds` and `new_idle_timeout_seconds`. No webhook
+      event is sent.
+
+    ```bash
+    curl -sS -X PATCH "$MEADOW_BASE_URL/v1/machines/$MACHINE_ID" \\
+      -H "Authorization: Bearer $MEADOW_API_KEY" \\
+      -H "Content-Type: application/json" \\
+      -d '{"idle_timeout_seconds": null}'
+    ```
 
     ### Lifetime
 
@@ -738,8 +840,8 @@ async def asyncio_detailed(
 
     Args:
         machine_id (str):
-        body (MachineUpdate): Send exactly one of `network`, `timeout_seconds`, `labels`, `env`,
-            `resources`, or `provider_secrets`.
+        body (MachineUpdate): Send exactly one of `network`, `timeout_seconds`,
+            `idle_timeout_seconds`, `labels`, `env`, `resources`, or `provider_secrets`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -765,13 +867,14 @@ async def asyncio(
     client: AuthenticatedClient | Client,
     body: MachineUpdate,
 ) -> Error | Machine | None:
-    """ Change a machine's network rules, lifetime, labels, default environment, or size
+    """ Change a machine's network rules, lifetime, idle timeout, labels, default environment, or size
 
      Changes one thing about a machine: its outbound network rules
-    (`network`), its lifetime (`timeout_seconds`), its labels (`labels`),
-    its default environment (`env`), or its size (`resources`). Send exactly
-    one of the five. Sending more than one in a single body returns 400 and
-    changes nothing.
+    (`network`), its lifetime (`timeout_seconds`), its idle timeout
+    (`idle_timeout_seconds`), its labels (`labels`), its default environment
+    (`env`), its size (`resources`), or its Daytona secrets
+    (`provider_secrets`). Send exactly one. Sending more than one in a single
+    body returns 400 `body_invalid` and changes nothing.
 
     ### Size
 
@@ -839,6 +942,39 @@ async def asyncio(
     or both. Names must be valid shell variable names and cannot start with
     `MEADOW_`. Supported on Daytona Linux; other providers return 400
     `unsupported`. Behind the `sandbox-default-env-update` feature flag.
+
+    ### Idle timeout
+
+    `idle_timeout_seconds` sets the machine's idle timeout, and `null` turns
+    it off. Leaving it out changes nothing.
+
+    - Send `null` or an integer from 1 to 2147483647. 0, a negative number or
+      any other value returns 400 `parameter_invalid`.
+    - The machine must be `running` or `paused`. Any other status returns 409.
+      A running machine whose old idle deadline has passed but that Meadow
+      has not ended yet can still change it, so turning the timeout off can
+      keep the machine.
+    - It works for always-on and standard machines. It changes no hold,
+      charge, `timeout_seconds` or `expires_at`.
+    - Setting a timeout on a running machine restarts its idle count from
+      the change. A paused machine's count restarts when it resumes.
+    - A command, stream or file transfer that is running keeps the machine
+      active, and checks the new timeout within 15 seconds.
+    - Sending the value the machine already has changes nothing and returns
+      200.
+    - A key minted into a machine (`machine_access`, `model_access`, or an
+      `agent`'s key) returns 403: code in a machine cannot change any
+      machine's idle timeout, its own included.
+    - Each change writes the audit event `machine.idle_timeout_updated` with
+      `old_idle_timeout_seconds` and `new_idle_timeout_seconds`. No webhook
+      event is sent.
+
+    ```bash
+    curl -sS -X PATCH "$MEADOW_BASE_URL/v1/machines/$MACHINE_ID" \\
+      -H "Authorization: Bearer $MEADOW_API_KEY" \\
+      -H "Content-Type: application/json" \\
+      -d '{"idle_timeout_seconds": null}'
+    ```
 
     ### Lifetime
 
@@ -957,8 +1093,8 @@ async def asyncio(
 
     Args:
         machine_id (str):
-        body (MachineUpdate): Send exactly one of `network`, `timeout_seconds`, `labels`, `env`,
-            `resources`, or `provider_secrets`.
+        body (MachineUpdate): Send exactly one of `network`, `timeout_seconds`,
+            `idle_timeout_seconds`, `labels`, `env`, `resources`, or `provider_secrets`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

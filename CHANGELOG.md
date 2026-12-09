@@ -2,6 +2,29 @@
 
 All notable changes to this project are written here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Until 1.0.0 a minor version can break the API.
 
+## [Unreleased]
+
+Made from the Meadow API spec at commit 445ad5ad5510d81c4804839d185c441df3742f7f.
+
+### Breaking
+
+- `Me` requires `setup_needed`. An answer without it raises `InvalidResponseError`.
+
+### Added
+
+- `client.machine_secrets` (`list`, `set`, `delete`, `attach`), `machines.attach_machine_secret` (and `attach_machine_secret` on the `Machine` handle), `machine_secrets=` on `machines.create`, `create_batch` and `preview_route`, and the `machine_secrets` property on `Machine`.
+- `idle_timeout_seconds=` on `machines.update` (`None` sends `null` to turn the idle timeout off).
+- `KeyScope.MACHINE_SECRETS` (`"machine_secrets"`).
+
+### Changed
+
+- `attach_machine_secret` (`client.machine_secrets.attach`) is not sent again after a 5xx, a timeout or a lost connection.
+
+### Fixed
+
+- `repr()` and `str()` of `DesktopStream` now hide `ticket`, alongside `url` and `websocket_url`. `MachineSecretPut.value`, `MCPSecretPut.value`, `ExecAttach.ticket` and `ExecAttach.websocket_url`, `RegistryAuth.aws_secret_access_key` and `gcp_service_account_json`, and `NamedProviderKeyWriteCredentials` are also hidden from `repr()`.
+- Corrected the `keys.create` and `keys.update` docstrings for `machine_limit` and `limit_action` (`limit_action` acts on both `limit` and `machine_limit`, never `model_limit`).
+
 ## [0.3.0] - 2026-12-08
 
 Made from the Meadow API spec at commit 066adac9f9da180a14254d11c8923a0e2bb4aeb5.

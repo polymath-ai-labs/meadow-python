@@ -210,6 +210,18 @@ class MachineCreate:
                 `capabilities: ["memory_snapshot"]`: Meadow stores each value as a Modal Secret
                 named after the machine in the key's Modal environment, and deletes it when it
                 deletes the machine.
+            machine_secrets (list[str] | Unset): Names of the project's machine secrets (`PUT /v1/machine-secrets/{name}`)
+                to
+                write into the machine: `env` secrets in its environment at create, `file`
+                secrets under `$HOME` with mode 0600 before it is `running`. The values enter
+                the machine. Needs the `machine_secrets` scope, which a key gets only when its
+                mint names it; an API key may name only a secret stored with
+                `keys_may_use: true`. Returns 400 when a name is not stored or is repeated, with
+                `sidecars`, and when `env` or `model_access.env_aliases` sets a variable an
+                `env` secret sets. The machine is marked as holding Meadow credentials, so
+                snapshots, forks and persistent Mac copies are refused. Each provider attempt
+                reads the secrets again and fails when one was replaced or deleted since the
+                create.
             workload_identity (WorkloadIdentityRequest | Unset): Ask the provider for an identity token that code in the
                 machine can exchange for
                 cloud credentials, such as with AWS `AssumeRoleWithWebIdentity`. Send exactly one
@@ -484,6 +496,7 @@ class MachineCreate:
     agents: list[MachineAgentSpec] | Unset = UNSET
     private_network_id: str | Unset = UNSET
     egress_secrets: list[str] | Unset = UNSET
+    machine_secrets: list[str] | Unset = UNSET
     workload_identity: WorkloadIdentityRequest | Unset = UNSET
     network: MachineCreateNetwork | Unset = UNSET
     provider: MachineRouting | Unset = UNSET
@@ -561,6 +574,10 @@ class MachineCreate:
         egress_secrets: list[str] | Unset = UNSET
         if not isinstance(self.egress_secrets, Unset):
             egress_secrets = self.egress_secrets
+
+        machine_secrets: list[str] | Unset = UNSET
+        if not isinstance(self.machine_secrets, Unset):
+            machine_secrets = self.machine_secrets
 
         workload_identity: dict[str, Any] | Unset = UNSET
         if not isinstance(self.workload_identity, Unset):
@@ -693,6 +710,8 @@ class MachineCreate:
             field_dict["private_network_id"] = private_network_id
         if egress_secrets is not UNSET:
             field_dict["egress_secrets"] = egress_secrets
+        if machine_secrets is not UNSET:
+            field_dict["machine_secrets"] = machine_secrets
         if workload_identity is not UNSET:
             field_dict["workload_identity"] = workload_identity
         if network is not UNSET:
@@ -821,6 +840,8 @@ class MachineCreate:
         private_network_id = d.pop("private_network_id", UNSET)
 
         egress_secrets = cast(list[str], d.pop("egress_secrets", UNSET))
+
+        machine_secrets = cast(list[str], d.pop("machine_secrets", UNSET))
 
         _workload_identity = d.pop("workload_identity", UNSET)
         workload_identity: WorkloadIdentityRequest | Unset
@@ -974,6 +995,7 @@ class MachineCreate:
             agents=agents,
             private_network_id=private_network_id,
             egress_secrets=egress_secrets,
+            machine_secrets=machine_secrets,
             workload_identity=workload_identity,
             network=network,
             provider=provider,

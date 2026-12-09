@@ -105,9 +105,9 @@ class Machine:
         timeout_seconds (int | Unset): The longest the machine lives, in seconds: the `timeout_seconds` sent at create,
             or the 3600 second default when none was sent. `expires_at` is `started_at` plus this. Left out for an always-on
             machine, which has no end time.
-        idle_timeout_seconds (int | None | Unset): The `idle_timeout_seconds` sent at create. Null when none was sent:
-            the machine then ends at `timeout_seconds` or on delete. For an always-on machine, also null when it was sent as
-            0.
+        idle_timeout_seconds (int | None | Unset): The idle timeout in seconds: the `idle_timeout_seconds` sent at
+            create, or the last one set with `PATCH /v1/machines/{machine_id}`. Null when there is none: the machine then
+            ends at `timeout_seconds` or on delete. For an always-on machine, also null when it was sent as 0.
         terminated_at (datetime.datetime | None | Unset): When the machine became `terminated`. Null otherwise.
         cost (MachineCost | Unset): What the provider billed for this machine, as the provider reports it. Returned by
             `GET /v1/machines/{machine_id}` and `GET /v1/machines`, and left out of the
@@ -193,6 +193,8 @@ class Machine:
         sidecars (MachineSidecars | Unset): The sidecars a machine declared at create, without their commands.
         mcp_servers (list[str] | Unset): The names of the MCP servers the create configured with
             `provider.options.e2b.mcp`, sorted. Names only, never a key or the gateway token. Left out when none.
+        machine_secrets (list[str] | Unset): The names of the machine secrets written into the machine, at create or
+            attached later. Names only, never a value. Left out when none.
         volumes (list[VolumeMount] | Unset): The volumes mounted at create. Empty when none.
         billing (None | str | Unset): `direct`: the provider bills the account behind the project's provider key. Always
             `direct`.
@@ -265,6 +267,7 @@ class Machine:
     workload_identity: MachineWorkloadIdentity | Unset = UNSET
     sidecars: MachineSidecars | Unset = UNSET
     mcp_servers: list[str] | Unset = UNSET
+    machine_secrets: list[str] | Unset = UNSET
     volumes: list[VolumeMount] | Unset = UNSET
     billing: None | str | Unset = UNSET
     persistent_storage: MachinePersistentStorage | Unset = UNSET
@@ -500,6 +503,10 @@ class Machine:
         if not isinstance(self.mcp_servers, Unset):
             mcp_servers = self.mcp_servers
 
+        machine_secrets: list[str] | Unset = UNSET
+        if not isinstance(self.machine_secrets, Unset):
+            machine_secrets = self.machine_secrets
+
         volumes: list[dict[str, Any]] | Unset = UNSET
         if not isinstance(self.volumes, Unset):
             volumes = []
@@ -616,6 +623,8 @@ class Machine:
             field_dict["sidecars"] = sidecars
         if mcp_servers is not UNSET:
             field_dict["mcp_servers"] = mcp_servers
+        if machine_secrets is not UNSET:
+            field_dict["machine_secrets"] = machine_secrets
         if volumes is not UNSET:
             field_dict["volumes"] = volumes
         if billing is not UNSET:
@@ -1017,6 +1026,8 @@ class Machine:
 
         mcp_servers = cast(list[str], d.pop("mcp_servers", UNSET))
 
+        machine_secrets = cast(list[str], d.pop("machine_secrets", UNSET))
+
         _volumes = d.pop("volumes", UNSET)
         volumes: list[VolumeMount] | Unset = UNSET
         if _volumes is not UNSET:
@@ -1119,6 +1130,7 @@ class Machine:
             workload_identity=workload_identity,
             sidecars=sidecars,
             mcp_servers=mcp_servers,
+            machine_secrets=machine_secrets,
             volumes=volumes,
             billing=billing,
             persistent_storage=persistent_storage,

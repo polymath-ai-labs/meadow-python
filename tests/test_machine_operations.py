@@ -145,6 +145,19 @@ MACHINE_CASES: list[Case] = [
         "machine",
     ),
     (
+        "attach machine secret",
+        "attach_machine_secret",
+        ("github",),
+        {},
+        "POST",
+        f"/v1/machines/{MACHINE}/machine-secrets",
+        {},
+        {"name": "github"},
+        200,
+        {**MACHINE_BODY, "machine_secrets": ["github"]},
+        "machine",
+    ),
+    (
         "logs",
         "logs",
         (),
@@ -514,6 +527,15 @@ async def test_a_handle_that_attaches_an_agent_reads_the_new_agents() -> None:
 
 
 @pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
+async def test_a_handle_that_attaches_a_machine_secret_reads_machine_secrets(make: Callable[..., Any]) -> None:
+    attached = {**MACHINE_BODY, "machine_secrets": ["github"]}
+    recorder = Recorder(reply(200, MACHINE_BODY), reply(200, attached))
+    machine = await _run(make(recorder).machines.get(MACHINE))
+    assert await _run(machine.attach_machine_secret("github")) is machine
+    assert machine.machine_secrets == ["github"]
+
+
+@pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
 async def test_a_fork_with_a_failed_copy_raises_and_lists_the_started_one(make: Callable[..., Any]) -> None:
     failed = {**MACHINE_BODY, "id": "mch_00000000000000000000000c", "status": "failed", "failure_reason": "timeout"}
     batch = {**FORK, "data": [{"index": 0, "machine": MACHINE_BODY}, {"index": 1, "machine": failed}]}
@@ -551,38 +573,61 @@ def test_run_code_waits_for_its_own_timeout() -> None:
 
 @pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
 async def test_create_sends_agents_network_and_egress_secrets(make: Callable[..., Any]) -> None:
-    recorder = Recorder(reply(202, MACHINE_BODY))
-    await _run(
+    recorder = Recorder(reply(202, {**MACHINE_BODY, "machine_secrets": ["github"]}))
+    machine = await _run(
         make(recorder).machines.create(
             image="alpine",
             agents=[{"agent": "codex"}, {"agent": "claude-code", "sign_in": "work"}],
             private_network_id=NETWORK,
             egress_secrets=["github"],
+            machine_secrets=["github"],
         )
     )
     body = json.loads(recorder.requests[0].content)
     assert body["agents"] == [{"agent": "codex"}, {"agent": "claude-code", "sign_in": "work"}]
-    assert (body["private_network_id"], body["egress_secrets"]) == (NETWORK, ["github"])
+    assert (body["private_network_id"], body["egress_secrets"], body["machine_secrets"]) == (
+        NETWORK,
+        ["github"],
+        ["github"],
+    )
+    assert machine.machine_secrets == ["github"]
     assert "agent" not in body
 
 
 @pytest.mark.parametrize(
     ("kwargs", "want"),
     [
-        ({"timeout_seconds": 7200}, {"timeout_seconds": 7200, "network": ABSENT}),
-        ({"network": None}, {"network": {}}),
+        ({"timeout_seconds": 7200}, {"timeout_seconds": 7200, "network": ABSENT, "idle_timeout_seconds": ABSENT}),
+        ({"idle_timeout_seconds": 900}, {"idle_timeout_seconds": 900, "network": ABSENT, "timeout_seconds": ABSENT}),
+        ({"idle_timeout_seconds": 0}, {"idle_timeout_seconds": 0, "network": ABSENT}),
+        ({"idle_timeout_seconds": None}, {"idle_timeout_seconds": None, "network": ABSENT}),
+        ({"network": None}, {"network": {}, "idle_timeout_seconds": ABSENT}),
         ({"labels": {}, "resources": {"cpu": 4}}, {"labels": {}, "resources": {"cpu": 4}, "network": ABSENT}),
         ({"extra_body": {"env": {"set": {"A": "1"}}}}, {"env": {"set": {"A": "1"}}, "network": ABSENT}),
     ],
-    ids=["lifetime only", "open network", "labels cleared and resize", "extra body"],
+    ids=[
+        "lifetime only",
+        "idle timeout set",
+        "idle timeout zero",
+        "idle timeout cleared",
+        "open network",
+        "labels cleared and resize",
+        "extra body",
+    ],
 )
 @pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
 async def test_update_sends_only_what_was_passed(
     make: Callable[..., Any], kwargs: dict[str, Any], want: dict[str, Any]
 ) -> None:
-    recorder = Recorder(reply(200, MACHINE_BODY))
-    await _run(make(recorder).machines.update(MACHINE, **kwargs))
+    updated_body = {
+        **MACHINE_BODY,
+        "idle_timeout_seconds": kwargs["idle_timeout_seconds"] if "idle_timeout_seconds" in kwargs else 300,
+    }
+    recorder = Recorder(reply(200, updated_body))
+    machine = await _run(make(recorder).machines.update(MACHINE, **kwargs))
     _check_values(json.loads(recorder.requests[0].content), want, "body")
+    if "idle_timeout_seconds" in kwargs:
+        assert machine.idle_timeout_seconds == kwargs["idle_timeout_seconds"]
 
 
 # Networks and egress secrets
@@ -653,6 +698,98 @@ GROUP_CASES: list[GroupCase] = [
         None,
         None,
     ),
+    (
+        "list machine secrets",
+        lambda c: c.machine_secrets.list(),
+        "GET",
+        "/v1/machine-secrets",
+        None,
+        200,
+        example("/v1/machine-secrets", "get", "200"),
+        "page",
+    ),
+    (
+        "set machine secret env",
+        lambda c: c.machine_secrets.set(
+            "github",
+            value="mdw_test_00000000000000000000000000000000",
+            kind="env",
+            target="GH_TOKEN",
+            keys_may_use=True,
+        ),
+        "PUT",
+        "/v1/machine-secrets/github",
+        {
+            "value": "mdw_test_00000000000000000000000000000000",
+            "kind": "env",
+            "target": "GH_TOKEN",
+            "keys_may_use": True,
+        },
+        200,
+        example("/v1/machine-secrets/{name}", "put", "200"),
+        types.MachineSecret,
+    ),
+    (
+        "set machine secret file",
+        lambda c: c.machine_secrets.set(
+            "bk-config",
+            value="mdw_test_00000000000000000000000000000000",
+            kind="file",
+            target=".config/bk.yaml",
+        ),
+        "PUT",
+        "/v1/machine-secrets/bk-config",
+        {
+            "value": "mdw_test_00000000000000000000000000000000",
+            "kind": "file",
+            "target": ".config/bk.yaml",
+            "keys_may_use": ABSENT,
+        },
+        200,
+        example("/v1/machine-secrets/{name}", "put", "200"),
+        types.MachineSecret,
+    ),
+    (
+        "set machine secret keys_may_use false",
+        lambda c: c.machine_secrets.set(
+            "bk-config",
+            value="mdw_test_00000000000000000000000000000000",
+            kind="file",
+            target=".config/bk.yaml",
+            keys_may_use=False,
+        ),
+        "PUT",
+        "/v1/machine-secrets/bk-config",
+        {
+            "value": "mdw_test_00000000000000000000000000000000",
+            "kind": "file",
+            "target": ".config/bk.yaml",
+            "keys_may_use": False,
+        },
+        200,
+        example("/v1/machine-secrets/{name}", "put", "200"),
+        types.MachineSecret,
+    ),
+    (
+        "delete machine secret",
+        lambda c: c.machine_secrets.delete("github"),
+        "DELETE",
+        "/v1/machine-secrets/github",
+        None,
+        204,
+        None,
+        None,
+    ),
+    (
+        "attach machine secret via group",
+        lambda c: c.machine_secrets.attach(MACHINE, "github"),
+        "POST",
+        f"/v1/machines/{MACHINE}/machine-secrets",
+        {"name": "github"},
+        200,
+        {**MACHINE_BODY, "machine_secrets": ["github"]},
+        "machine",
+    ),
 ]
 
 
@@ -672,6 +809,9 @@ async def test_a_group_call_sends_what_the_spec_says(case: GroupCase, make: Call
         assert result is None
     elif result_type == "page":
         assert len(await _list_all(result)) == len(answer["data"])
+    elif result_type == "machine":
+        assert isinstance(result, meadow.Machine | meadow.AsyncMachine)
+        assert result.id == MACHINE
     else:
         assert isinstance(result, result_type)
 
@@ -683,6 +823,82 @@ def test_an_egress_secret_value_is_redacted_from_an_error() -> None:
     with pytest.raises(meadow.BadRequestError) as caught:
         client_for(recorder).egress_secrets.set("github", value=secret, hosts=["api.github.com"], header="x")
     assert secret not in str(caught.value)
+
+
+@pytest.mark.parametrize(
+    "secret",
+    ["mdw_test_00000000000000000000000000000000", "Zq81opaqueMachineSecret"],
+    ids=["mdw pattern", "opaque value"],
+)
+def test_a_machine_secret_value_is_redacted_from_an_error(secret: str) -> None:
+    echoed = {"error": {"type": "invalid_request", "code": "parameter_invalid", "message": f"bad value {secret}"}}
+    recorder = Recorder(reply(400, echoed))
+    with pytest.raises(meadow.BadRequestError) as caught:
+        client_for(recorder).machine_secrets.set("github", value=secret, kind="env", target="GH_TOKEN")
+    assert secret not in str(caught.value)
+
+
+def test_attach_machine_secret_is_not_retried_after_a_5xx(no_sleep: list[float]) -> None:
+    recorder = Recorder(reply(502, {"error": {"type": "internal", "code": "x", "message": "x"}}))
+    with pytest.raises(meadow.InternalServerError):
+        client_for(recorder).machine_secrets.attach(MACHINE, "github")
+    assert len(recorder.requests) == 1
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda c: c.machine_secrets.set(
+            "../bad", value="mdw_test_00000000000000000000000000000000", kind="env", target="GH_TOKEN"
+        ),
+        lambda c: c.machine_secrets.delete("a/b"),
+        lambda c: c.machine_secrets.attach("../bad", "github"),
+    ],
+    ids=["set bad name", "delete bad name", "attach bad machine id"],
+)
+def test_machine_secrets_refuses_bad_path_ids_before_network(call: Callable[[Any], Any]) -> None:
+    recorder = Recorder()
+    with pytest.raises(meadow.MeadowError, match="invalid id"):
+        call(client_for(recorder))
+    assert recorder.requests == []
+
+
+@pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
+async def test_create_batch_and_preview_route_send_machine_secrets(make: Callable[..., Any]) -> None:
+    batch_body = {"object": "list", "data": [{"index": 0, "machine": {**MACHINE_BODY, "machine_secrets": ["github"]}}]}
+    recorder = Recorder(
+        reply(202, batch_body),
+        reply(200, example("/v1/machines/route", "post", "200")),
+        reply(202, MACHINE_BODY),
+    )
+    client = make(recorder)
+    copies = await _run(client.machines.create_batch(count=1, image="alpine", machine_secrets=["github"]))
+    assert copies[0].machine_secrets == ["github"]
+    await _run(client.machines.preview_route(image="alpine", machine_secrets=["github"]))
+    await _run(client.machines.create(image="alpine", machine_secrets=[]))
+    assert json.loads(recorder.requests[0].content)["machine_secrets"] == ["github"]
+    assert json.loads(recorder.requests[1].content)["machine_secrets"] == ["github"]
+    assert "machine_secrets" not in json.loads(recorder.requests[2].content)
+
+
+@pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
+async def test_keys_support_machine_secrets_scope(make: Callable[..., Any]) -> None:
+    fake_secret = "mdw_test_00000000000000000000000000000000"
+    created_body = {
+        "id": "key_0000000000000000000000k1",
+        "project_id": PROJECT,
+        "created_at": T0,
+        "scopes": ["machines", "machine_secrets"],
+        "secret": fake_secret,
+    }
+    recorder = Recorder(reply(201, created_body))
+    created = await _run(
+        make(recorder).keys.create(project_id=PROJECT, name="worker", scopes=["machines", "machine_secrets"])
+    )
+    assert json.loads(recorder.requests[0].content)["scopes"] == ["machines", "machine_secrets"]
+    assert types.KeyScope.MACHINE_SECRETS == "machine_secrets"
+    assert types.KeyScope.MACHINE_SECRETS in created.scopes
+    assert fake_secret not in repr(created) and fake_secret not in str(created)
 
 
 # Split key limits

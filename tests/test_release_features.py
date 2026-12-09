@@ -37,9 +37,10 @@ def test_a_key_has_its_account_and_features() -> None:
 
 
 def test_me_has_its_account_and_features() -> None:
-    me = {**client_me(), "account_id": None, "features": {"session-replay": False}}
+    me = {**client_me(), "account_id": None, "features": {"session-replay": False}, "setup_needed": True}
     got = client_for(Recorder(reply(200, me))).me.get()
     assert got.account_id is None and got.features["session-replay"] is False  # type: ignore[union-attr]
+    assert got.setup_needed is True
 
 
 def client_me() -> dict[str, Any]:
@@ -81,6 +82,22 @@ def test_the_async_desktop_stream_link() -> None:
             return str((await c.machines.get_desktop_stream(MACHINE)).kind)
 
     assert asyncio.run(run()) == "novnc_page"
+
+
+def test_meadow_proxy_desktop_stream_redacts_ticket_in_repr_and_str() -> None:
+    ticket = "mdw_test_00000000000000000000000000000000"
+    proxy_stream = {
+        **STREAM,
+        "kind": "meadow_proxy",
+        "url": f"https://stream.example/view#{ticket}",
+        "websocket_url": "wss://stream.example/ws",
+        "ticket": ticket,
+    }
+    link = client_for(Recorder(reply(200, proxy_stream))).machines.get_desktop_stream(MACHINE)
+    assert link.kind == "meadow_proxy" and link.ticket == ticket
+    assert ticket not in repr(link)
+    assert ticket not in str(link)
+    assert link.to_dict()["ticket"] == ticket
 
 
 FEATURE_DISABLED = {

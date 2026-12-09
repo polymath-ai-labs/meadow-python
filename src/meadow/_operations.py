@@ -41,8 +41,10 @@ from ._generated.api.budgets import (
 from ._generated.api.egress_secrets import delete_egress_secret, list_egress_secrets, put_egress_secret
 from ._generated.api.images import create_image, delete_image, get_image, list_images
 from ._generated.api.keys import create_key, get_current_key, get_key, list_keys, revoke_key, rotate_key, update_key
+from ._generated.api.machine_secrets import delete_machine_secret, list_machine_secrets, put_machine_secret
 from ._generated.api.machines import (
     attach_machine_agent_sign_in,
+    attach_machine_secret,
     bulk_read_files,
     bulk_write_files,
     chmod_file,
@@ -150,6 +152,7 @@ from ._generated.models import (
     AgentCredentialList,
     AgentCredentialPut,
     AttachMachineAgentSignInRequest,
+    AttachMachineSecretRequest,
     AuditLogList,
     Budget,
     BudgetWrite,
@@ -218,6 +221,9 @@ from ._generated.models import (
     MachineNetworkCreate,
     MachineNetworkList,
     MachineRoute,
+    MachineSecret,
+    MachineSecretList,
+    MachineSecretPut,
     MachineStatus,
     MachineUpdate,
     Me,
@@ -300,9 +306,10 @@ class NotGiven:
     """The type of ``NOT_GIVEN``, the default of an argument where None has a
     meaning of its own.
 
-    In ``keys.update`` and ``projects.update``, None sends null, which
-    removes a limit, while leaving the argument out (``NOT_GIVEN``) sends
-    nothing. For ``timeout``, None means no limit and ``NOT_GIVEN`` means the
+    In ``keys.update``, ``projects.update`` and ``machines.update``, None sends
+    null, which removes a limit or turns off ``idle_timeout_seconds``, while
+    leaving the argument out (``NOT_GIVEN``) sends nothing. For ``timeout``,
+    None means no limit and ``NOT_GIVEN`` means the
     call's default: the client's ``timeout``, or a longer one for a call the
     server holds open (a command, a create with ``wait``, a file transfer).
     ``NOT_GIVEN`` is falsy.
@@ -1034,6 +1041,11 @@ def machines_attach_agent_sign_in(machine_id: str, *, body: Mapping[str, Any], t
     return _call(kwargs, _parser(attach_machine_agent_sign_in, Machine), timeout=timeout)
 
 
+def machines_attach_secret(machine_id: str, *, name: str, timeout: Timeout) -> Call[Machine]:
+    kwargs = attach_machine_secret._get_kwargs(machine_id, body=AttachMachineSecretRequest(name=name))
+    return _call(kwargs, _parser(attach_machine_secret, Machine), timeout=timeout)
+
+
 def machines_logs(
     machine_id: str,
     *,
@@ -1644,6 +1656,22 @@ def egress_secrets_set(name: str, *, body: Mapping[str, Any], timeout: Timeout) 
 
 def egress_secrets_delete(name: str, *, timeout: Timeout) -> Call[None]:
     return _call(delete_egress_secret._get_kwargs(name), _none, timeout=timeout)
+
+
+# Machine secrets
+
+
+def machine_secrets_list(*, timeout: Timeout) -> Call[MachineSecretList]:
+    return _call(list_machine_secrets._get_kwargs(), _parser(list_machine_secrets, MachineSecretList), timeout=timeout)
+
+
+def machine_secrets_set(name: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[MachineSecret]:
+    kwargs = put_machine_secret._get_kwargs(name, body=_body(MachineSecretPut, body))
+    return _call(kwargs, _parser(put_machine_secret, MachineSecret), timeout=timeout)
+
+
+def machine_secrets_delete(name: str, *, timeout: Timeout) -> Call[None]:
+    return _call(delete_machine_secret._get_kwargs(name), _none, timeout=timeout)
 
 
 __all__ = ["NOT_GIVEN", "NotGiven", "Call"]
