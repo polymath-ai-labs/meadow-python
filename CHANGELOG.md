@@ -4,30 +4,9 @@ All notable changes to this project are written here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-14
+
 Made from the Meadow API spec at commit 445ad5ad5510d81c4804839d185c441df3742f7f.
-
-### Breaking
-
-- `Me` requires `setup_needed`. An answer without it raises `InvalidResponseError`.
-
-### Added
-
-- `client.machine_secrets` (`list`, `set`, `delete`, `attach`), `machines.attach_machine_secret` (and `attach_machine_secret` on the `Machine` handle), `machine_secrets=` on `machines.create`, `create_batch` and `preview_route`, and the `machine_secrets` property on `Machine`.
-- `idle_timeout_seconds=` on `machines.update` (`None` sends `null` to turn the idle timeout off).
-- `KeyScope.MACHINE_SECRETS` (`"machine_secrets"`).
-
-### Changed
-
-- `attach_machine_secret` (`client.machine_secrets.attach`) is not sent again after a 5xx, a timeout or a lost connection.
-
-### Fixed
-
-- `repr()` and `str()` of `DesktopStream` now hide `ticket`, alongside `url` and `websocket_url`. `MachineSecretPut.value`, `MCPSecretPut.value`, `ExecAttach.ticket` and `ExecAttach.websocket_url`, `RegistryAuth.aws_secret_access_key` and `gcp_service_account_json`, and `NamedProviderKeyWriteCredentials` are also hidden from `repr()`.
-- Corrected the `keys.create` and `keys.update` docstrings for `machine_limit` and `limit_action` (`limit_action` acts on both `limit` and `machine_limit`, never `model_limit`).
-
-## [0.3.0] - 2026-12-08
-
-Made from the Meadow API spec at commit 066adac9f9da180a14254d11c8923a0e2bb4aeb5.
 
 ### Breaking
 
@@ -35,23 +14,31 @@ Made from the Meadow API spec at commit 066adac9f9da180a14254d11c8923a0e2bb4aeb5
 - The types follow: `MachineCreate`, `MachineStatus`, `MachineProvider` and the rest. A machine's `provider_sandbox_id` is `provider_machine_id`. A key's `allowed_sandbox_providers` and `max_sandboxes` are `allowed_machine_providers` and `max_machines`, and `snapshot(end_sandbox=)` is `end_machine=`.
 - A `Machine` answer must have `object: "machine"`. One without it raises `InvalidResponseError`.
 - `machines.update` sends only the arguments you pass. `network` is now optional; `network=None` still opens the network.
+- `Me` requires `setup_needed`. An answer without it raises `InvalidResponseError`.
 
 ### Added
 
 - `agents=[{"agent": ..., "sign_in": ...}]` on `machines.create`, `create_batch` and `preview_route` signs in up to three coding agents side by side. `antigravity` is a new agent. `machines.attach_agent_sign_in(machine_id, agent=, sign_in=, replace=)` adds one to a running machine.
 - `machines.fork`, `recover`, `logs`, `metrics`, `reload_volumes`, `publish_port`, `unpublish_port`, `revoke_ssh_access`, `run_code` and `desktop_actions` (up to 20 desktop inputs in one call). Each is on the `Machine` handle too.
 - File calls on machines: `delete_file`, `list_files`, `stat_file`, `move_file`, `copy_file`, `make_directory`, `chmod_file`, `set_file_permissions`, `create_symlink`, `search_file_contents`, `search_files`, `find_in_files`, `replace_in_files`, `write_files`, `read_files`, `sign_file_link` and `revoke_file_links`.
-- `machines.update` takes `resources`, `timeout_seconds`, `labels` and `extra_body`.
+- `machines.update` takes `resources`, `timeout_seconds`, `idle_timeout_seconds` (`None` sends `null` to turn the idle timeout off), `labels` and `extra_body`.
 - `client.networks` (`create`, `list`, `get`, `delete`) and `private_network_id=` on `machines.create`.
 - `client.egress_secrets` (`list`, `set`, `delete`) and `egress_secrets=` on `machines.create`.
+- `client.machine_secrets` (`list`, `set`, `delete`, `attach`), `machines.attach_machine_secret` (and `attach_machine_secret` on the `Machine` handle), `machine_secrets=` on `machines.create`, `create_batch` and `preview_route`, and the `machine_secrets` property on `Machine`.
 - `model_limit` and `machine_limit` on `keys.create` and `keys.update`: separate dollar caps on model calls and on machines, on top of `limit`.
+- `KeyScope.MACHINE_SECRETS` (`"machine_secrets"`).
 - The spec lists 44 providers in `ProviderSlug`.
 - New handle properties: `agents`, `paused_delete_at`, `provider_secrets`, `bucket_mounts`, `workload_identity`, `sidecars`, `mcp_servers` and `persistent_storage`.
 - `repr()` hides a signed file link's `url`, `ticket` and `header`, an egress secret's `value`, file contents read or written in bulk, code results, log lines and desktop screenshots.
 
 ### Changed
 
-- `run_code`, `desktop_actions`, `move_file`, `replace_in_files` and `networks.create` are not sent again after a 5xx, a timeout or a lost connection. `fork` sends an `Idempotency-Key`, so it is.
+- `run_code`, `desktop_actions`, `move_file`, `replace_in_files`, `networks.create` and `attach_machine_secret` (`client.machine_secrets.attach`) are not sent again after a 5xx, a timeout or a lost connection. `fork` sends an `Idempotency-Key`, so it is.
+
+### Fixed
+
+- `repr()` and `str()` of `DesktopStream` now hide `ticket`, alongside `url` and `websocket_url`. `MachineSecretPut.value`, `MCPSecretPut.value`, `ExecAttach.ticket` and `ExecAttach.websocket_url`, `RegistryAuth.aws_secret_access_key` and `gcp_service_account_json`, and `NamedProviderKeyWriteCredentials` are also hidden from `repr()`.
+- Corrected the `keys.create` and `keys.update` docstrings for `machine_limit` and `limit_action` (`limit_action` acts on both `limit` and `machine_limit`, never `model_limit`).
 
 ### Not wrapped yet
 
