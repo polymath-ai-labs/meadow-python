@@ -76,7 +76,7 @@ def sync_detailed(
 
      Disconnects a GitHub repository from Meadow CI.
 
-    Behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
+    Preview: behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
 
     Args:
         installation_id (str):
@@ -109,7 +109,7 @@ def sync(
 
      Disconnects a GitHub repository from Meadow CI.
 
-    Behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
+    Preview: behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
 
     Args:
         installation_id (str):
@@ -137,7 +137,7 @@ async def asyncio_detailed(
 
      Disconnects a GitHub repository from Meadow CI.
 
-    Behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
+    Preview: behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
 
     Args:
         installation_id (str):
@@ -168,7 +168,7 @@ async def asyncio(
 
      Disconnects a GitHub repository from Meadow CI.
 
-    Behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
+    Preview: behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
 
     Args:
         installation_id (str):

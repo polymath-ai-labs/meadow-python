@@ -3,6 +3,7 @@ from ..open_enum import OpenStrEnum
 
 class ImageRegistrationProvider(OpenStrEnum):
     AGENT37 = "agent37"
+    AWS = "aws"
     BLACKSMITH = "blacksmith"
     BLAXEL = "blaxel"
     BOAT = "boat"
@@ -12,6 +13,7 @@ class ImageRegistrationProvider(OpenStrEnum):
     DAYTONA = "daytona"
     DIGITALOCEAN = "digitalocean"
     E2B = "e2b"
+    GCP = "gcp"
     HYPERBROWSER = "hyperbrowser"
     INSTABOX = "instabox"
     KERNEL = "kernel"
@@ -20,6 +22,7 @@ class ImageRegistrationProvider(OpenStrEnum):
     OFFSTAGE = "offstage"
     OPENRELAY = "openrelay"
     PRIMEINTELLECT = "primeintellect"
+    RUNPOD = "runpod"
     SAIL = "sail"
     STARSLING = "starsling"
     VERCEL = "vercel"

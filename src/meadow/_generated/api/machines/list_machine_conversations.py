@@ -84,7 +84,8 @@ def sync_detailed(
     newest first, with non-secret metadata (`id`, `title`, `harness`, `model`,
     `status`, `active_turn_id`, `last_event_seq`).
 
-    Off by default, behind the `sandbox-agent-conversations` feature flag.
+    Preview: off by default, behind the `sandbox-agent-conversations` feature flag
+    (returns 403 `feature_disabled` while off).
 
     Scope: `machines`.
 
@@ -121,7 +122,8 @@ def sync(
     newest first, with non-secret metadata (`id`, `title`, `harness`, `model`,
     `status`, `active_turn_id`, `last_event_seq`).
 
-    Off by default, behind the `sandbox-agent-conversations` feature flag.
+    Preview: off by default, behind the `sandbox-agent-conversations` feature flag
+    (returns 403 `feature_disabled` while off).
 
     Scope: `machines`.
 
@@ -153,7 +155,8 @@ async def asyncio_detailed(
     newest first, with non-secret metadata (`id`, `title`, `harness`, `model`,
     `status`, `active_turn_id`, `last_event_seq`).
 
-    Off by default, behind the `sandbox-agent-conversations` feature flag.
+    Preview: off by default, behind the `sandbox-agent-conversations` feature flag
+    (returns 403 `feature_disabled` while off).
 
     Scope: `machines`.
 
@@ -188,7 +191,8 @@ async def asyncio(
     newest first, with non-secret metadata (`id`, `title`, `harness`, `model`,
     `status`, `active_turn_id`, `last_event_seq`).
 
-    Off by default, behind the `sandbox-agent-conversations` feature flag.
+    Preview: off by default, behind the `sandbox-agent-conversations` feature flag
+    (returns 403 `feature_disabled` while off).
 
     Scope: `machines`.
 

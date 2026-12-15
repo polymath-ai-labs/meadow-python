@@ -72,7 +72,9 @@ def sync_detailed(
 ) -> Response[CIWebhookAck | Error]:
     """Receive a GitHub Actions CI webhook
 
-     GitHub calls this route for `workflow_job` and `installation` events.
+     Preview: behind the `ci-github-app` feature flag, off by default.
+
+    GitHub calls this route for `workflow_job` and `installation` events.
     Meadow verifies `X-Hub-Signature-256` with constant-time HMAC-SHA256
     before decoding JSON, deduplicates `X-GitHub-Delivery`, persists the
     delivery and job state in Postgres, and returns `202 Accepted`.
@@ -100,7 +102,9 @@ def sync(
 ) -> CIWebhookAck | Error | None:
     """Receive a GitHub Actions CI webhook
 
-     GitHub calls this route for `workflow_job` and `installation` events.
+     Preview: behind the `ci-github-app` feature flag, off by default.
+
+    GitHub calls this route for `workflow_job` and `installation` events.
     Meadow verifies `X-Hub-Signature-256` with constant-time HMAC-SHA256
     before decoding JSON, deduplicates `X-GitHub-Delivery`, persists the
     delivery and job state in Postgres, and returns `202 Accepted`.
@@ -124,7 +128,9 @@ async def asyncio_detailed(
 ) -> Response[CIWebhookAck | Error]:
     """Receive a GitHub Actions CI webhook
 
-     GitHub calls this route for `workflow_job` and `installation` events.
+     Preview: behind the `ci-github-app` feature flag, off by default.
+
+    GitHub calls this route for `workflow_job` and `installation` events.
     Meadow verifies `X-Hub-Signature-256` with constant-time HMAC-SHA256
     before decoding JSON, deduplicates `X-GitHub-Delivery`, persists the
     delivery and job state in Postgres, and returns `202 Accepted`.
@@ -150,7 +156,9 @@ async def asyncio(
 ) -> CIWebhookAck | Error | None:
     """Receive a GitHub Actions CI webhook
 
-     GitHub calls this route for `workflow_job` and `installation` events.
+     Preview: behind the `ci-github-app` feature flag, off by default.
+
+    GitHub calls this route for `workflow_job` and `installation` events.
     Meadow verifies `X-Hub-Signature-256` with constant-time HMAC-SHA256
     before decoding JSON, deduplicates `X-GitHub-Delivery`, persists the
     delivery and job state in Postgres, and returns `202 Accepted`.

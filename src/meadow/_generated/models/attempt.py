@@ -27,7 +27,7 @@ class Attempt:
             `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`,
             `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`,
             `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`,
-            `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`.
+            `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`.
         outcome (AttemptOutcome): How the try ended.
 
             - `served`: this provider served the request.

@@ -104,19 +104,21 @@ def sync_detailed(
 ) -> Response[Error | MachineConnection]:
     """Create an authenticated machine connection grant
 
-     Creates a short-lived connection grant for a running machine. Off by default
-    behind the feature flag `machine-connections`. Without it, this returns 403
-    `feature_disabled`.
+     Preview: creates a short-lived connection grant for a running machine. Off by
+    default behind the feature flag `machine-connections`. Without it, this returns
+    403 `feature_disabled`.
 
     Meadow selects the best available transport for the machine's provider:
 
     - `native_ssh` (Tier 1): returns the pinned host key and native SSH target for
       providers with native SSH (`daytona`, `modal`, `instabox`, `munito`) when the
-      machine has SSH enabled and `prefer_relay` is not set.
-    - `websocket_relay` (Tier 2): issues distinct single-use 60-second grants for
-      the client and guest legs on the binary SSH WebSocket relay. Grants are stored
-      only as SHA-256 hashes, never logged, and must be sent inside TLS headers or
-      the first WebSocket frame, never in URLs.
+      machine has SSH enabled and `prefer_relay` is not set. Native SSH errors are
+      returned directly instead of falling through to the relay.
+    - `websocket_relay` (Tier 2, Preview): issues distinct single-use 60-second
+      grants for the client and guest legs on the binary SSH WebSocket relay. Grants
+      are stored only as SHA-256 hashes, never logged, and must be sent inside TLS
+      headers or the first WebSocket frame, never in URLs. Traffic requires an active
+      guest relay peer redeeming the guest grant on the same instance.
 
     Scope: `machines`.
 
@@ -152,19 +154,21 @@ def sync(
 ) -> Error | MachineConnection | None:
     """Create an authenticated machine connection grant
 
-     Creates a short-lived connection grant for a running machine. Off by default
-    behind the feature flag `machine-connections`. Without it, this returns 403
-    `feature_disabled`.
+     Preview: creates a short-lived connection grant for a running machine. Off by
+    default behind the feature flag `machine-connections`. Without it, this returns
+    403 `feature_disabled`.
 
     Meadow selects the best available transport for the machine's provider:
 
     - `native_ssh` (Tier 1): returns the pinned host key and native SSH target for
       providers with native SSH (`daytona`, `modal`, `instabox`, `munito`) when the
-      machine has SSH enabled and `prefer_relay` is not set.
-    - `websocket_relay` (Tier 2): issues distinct single-use 60-second grants for
-      the client and guest legs on the binary SSH WebSocket relay. Grants are stored
-      only as SHA-256 hashes, never logged, and must be sent inside TLS headers or
-      the first WebSocket frame, never in URLs.
+      machine has SSH enabled and `prefer_relay` is not set. Native SSH errors are
+      returned directly instead of falling through to the relay.
+    - `websocket_relay` (Tier 2, Preview): issues distinct single-use 60-second
+      grants for the client and guest legs on the binary SSH WebSocket relay. Grants
+      are stored only as SHA-256 hashes, never logged, and must be sent inside TLS
+      headers or the first WebSocket frame, never in URLs. Traffic requires an active
+      guest relay peer redeeming the guest grant on the same instance.
 
     Scope: `machines`.
 
@@ -195,19 +199,21 @@ async def asyncio_detailed(
 ) -> Response[Error | MachineConnection]:
     """Create an authenticated machine connection grant
 
-     Creates a short-lived connection grant for a running machine. Off by default
-    behind the feature flag `machine-connections`. Without it, this returns 403
-    `feature_disabled`.
+     Preview: creates a short-lived connection grant for a running machine. Off by
+    default behind the feature flag `machine-connections`. Without it, this returns
+    403 `feature_disabled`.
 
     Meadow selects the best available transport for the machine's provider:
 
     - `native_ssh` (Tier 1): returns the pinned host key and native SSH target for
       providers with native SSH (`daytona`, `modal`, `instabox`, `munito`) when the
-      machine has SSH enabled and `prefer_relay` is not set.
-    - `websocket_relay` (Tier 2): issues distinct single-use 60-second grants for
-      the client and guest legs on the binary SSH WebSocket relay. Grants are stored
-      only as SHA-256 hashes, never logged, and must be sent inside TLS headers or
-      the first WebSocket frame, never in URLs.
+      machine has SSH enabled and `prefer_relay` is not set. Native SSH errors are
+      returned directly instead of falling through to the relay.
+    - `websocket_relay` (Tier 2, Preview): issues distinct single-use 60-second
+      grants for the client and guest legs on the binary SSH WebSocket relay. Grants
+      are stored only as SHA-256 hashes, never logged, and must be sent inside TLS
+      headers or the first WebSocket frame, never in URLs. Traffic requires an active
+      guest relay peer redeeming the guest grant on the same instance.
 
     Scope: `machines`.
 
@@ -241,19 +247,21 @@ async def asyncio(
 ) -> Error | MachineConnection | None:
     """Create an authenticated machine connection grant
 
-     Creates a short-lived connection grant for a running machine. Off by default
-    behind the feature flag `machine-connections`. Without it, this returns 403
-    `feature_disabled`.
+     Preview: creates a short-lived connection grant for a running machine. Off by
+    default behind the feature flag `machine-connections`. Without it, this returns
+    403 `feature_disabled`.
 
     Meadow selects the best available transport for the machine's provider:
 
     - `native_ssh` (Tier 1): returns the pinned host key and native SSH target for
       providers with native SSH (`daytona`, `modal`, `instabox`, `munito`) when the
-      machine has SSH enabled and `prefer_relay` is not set.
-    - `websocket_relay` (Tier 2): issues distinct single-use 60-second grants for
-      the client and guest legs on the binary SSH WebSocket relay. Grants are stored
-      only as SHA-256 hashes, never logged, and must be sent inside TLS headers or
-      the first WebSocket frame, never in URLs.
+      machine has SSH enabled and `prefer_relay` is not set. Native SSH errors are
+      returned directly instead of falling through to the relay.
+    - `websocket_relay` (Tier 2, Preview): issues distinct single-use 60-second
+      grants for the client and guest legs on the binary SSH WebSocket relay. Grants
+      are stored only as SHA-256 hashes, never logged, and must be sent inside TLS
+      headers or the first WebSocket frame, never in URLs. Traffic requires an active
+      guest relay peer redeeming the guest grant on the same instance.
 
     Scope: `machines`.
 

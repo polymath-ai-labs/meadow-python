@@ -105,9 +105,13 @@ def sync_detailed(
 
      Delivers a follow-up guidance message to a running conversation on
     `meadow-agentd` without terminating its harness process. Emits
-    `steer_queued` and `steer_applied` events. Message text is never logged.
+    `steer_queued` and `steer_applied` events when the running turn
+    supports live stdin steering. Returns `400` with `error.code` set to
+    `unsupported` without queueing an event when the active turn runs in
+    non-interactive batch mode. Message text is never logged.
 
-    Off by default, behind the `sandbox-agent-conversations` feature flag.
+    Preview: off by default, behind the `sandbox-agent-conversations` feature flag
+    (returns 403 `feature_disabled` while off).
 
     Scope: `machines`.
 
@@ -145,9 +149,13 @@ def sync(
 
      Delivers a follow-up guidance message to a running conversation on
     `meadow-agentd` without terminating its harness process. Emits
-    `steer_queued` and `steer_applied` events. Message text is never logged.
+    `steer_queued` and `steer_applied` events when the running turn
+    supports live stdin steering. Returns `400` with `error.code` set to
+    `unsupported` without queueing an event when the active turn runs in
+    non-interactive batch mode. Message text is never logged.
 
-    Off by default, behind the `sandbox-agent-conversations` feature flag.
+    Preview: off by default, behind the `sandbox-agent-conversations` feature flag
+    (returns 403 `feature_disabled` while off).
 
     Scope: `machines`.
 
@@ -180,9 +188,13 @@ async def asyncio_detailed(
 
      Delivers a follow-up guidance message to a running conversation on
     `meadow-agentd` without terminating its harness process. Emits
-    `steer_queued` and `steer_applied` events. Message text is never logged.
+    `steer_queued` and `steer_applied` events when the running turn
+    supports live stdin steering. Returns `400` with `error.code` set to
+    `unsupported` without queueing an event when the active turn runs in
+    non-interactive batch mode. Message text is never logged.
 
-    Off by default, behind the `sandbox-agent-conversations` feature flag.
+    Preview: off by default, behind the `sandbox-agent-conversations` feature flag
+    (returns 403 `feature_disabled` while off).
 
     Scope: `machines`.
 
@@ -218,9 +230,13 @@ async def asyncio(
 
      Delivers a follow-up guidance message to a running conversation on
     `meadow-agentd` without terminating its harness process. Emits
-    `steer_queued` and `steer_applied` events. Message text is never logged.
+    `steer_queued` and `steer_applied` events when the running turn
+    supports live stdin steering. Returns `400` with `error.code` set to
+    `unsupported` without queueing an event when the active turn runs in
+    non-interactive batch mode. Message text is never logged.
 
-    Off by default, behind the `sandbox-agent-conversations` feature flag.
+    Preview: off by default, behind the `sandbox-agent-conversations` feature flag
+    (returns 403 `feature_disabled` while off).
 
     Scope: `machines`.
 

@@ -90,7 +90,8 @@ def sync_detailed(
     its single-use channel ticket, stops any in-flight login process inside the
     machine, and preserves any previously connected account.
 
-    Behind the `private-agent-logins` feature flag (403 `feature_disabled` while off).
+    Preview: behind the `private-agent-logins` feature flag, off by default (returns
+    403 `feature_disabled` while off; never accepts a machine key).
 
     Scope: `machines` (owned by a person), or a signed-in `member` or higher in
     the dashboard (with `x-meadow-project`).
@@ -131,7 +132,8 @@ def sync(
     its single-use channel ticket, stops any in-flight login process inside the
     machine, and preserves any previously connected account.
 
-    Behind the `private-agent-logins` feature flag (403 `feature_disabled` while off).
+    Preview: behind the `private-agent-logins` feature flag, off by default (returns
+    403 `feature_disabled` while off; never accepts a machine key).
 
     Scope: `machines` (owned by a person), or a signed-in `member` or higher in
     the dashboard (with `x-meadow-project`).
@@ -167,7 +169,8 @@ async def asyncio_detailed(
     its single-use channel ticket, stops any in-flight login process inside the
     machine, and preserves any previously connected account.
 
-    Behind the `private-agent-logins` feature flag (403 `feature_disabled` while off).
+    Preview: behind the `private-agent-logins` feature flag, off by default (returns
+    403 `feature_disabled` while off; never accepts a machine key).
 
     Scope: `machines` (owned by a person), or a signed-in `member` or higher in
     the dashboard (with `x-meadow-project`).
@@ -206,7 +209,8 @@ async def asyncio(
     its single-use channel ticket, stops any in-flight login process inside the
     machine, and preserves any previously connected account.
 
-    Behind the `private-agent-logins` feature flag (403 `feature_disabled` while off).
+    Preview: behind the `private-agent-logins` feature flag, off by default (returns
+    403 `feature_disabled` while off; never accepts a machine key).
 
     Scope: `machines` (owned by a person), or a signed-in `member` or higher in
     the dashboard (with `x-meadow-project`).

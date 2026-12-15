@@ -111,7 +111,8 @@ def sync_detailed(
     extend it by one step within spend limits and TTL caps while the turn runs.
     Prompt text is never logged or persisted in control-plane tables.
 
-    Off by default, behind the `sandbox-agent-conversations` feature flag.
+    Preview: off by default, behind the `sandbox-agent-conversations` feature flag
+    (returns 403 `feature_disabled` while off).
 
     Scope: `machines`.
 
@@ -153,7 +154,8 @@ def sync(
     extend it by one step within spend limits and TTL caps while the turn runs.
     Prompt text is never logged or persisted in control-plane tables.
 
-    Off by default, behind the `sandbox-agent-conversations` feature flag.
+    Preview: off by default, behind the `sandbox-agent-conversations` feature flag
+    (returns 403 `feature_disabled` while off).
 
     Scope: `machines`.
 
@@ -190,7 +192,8 @@ async def asyncio_detailed(
     extend it by one step within spend limits and TTL caps while the turn runs.
     Prompt text is never logged or persisted in control-plane tables.
 
-    Off by default, behind the `sandbox-agent-conversations` feature flag.
+    Preview: off by default, behind the `sandbox-agent-conversations` feature flag
+    (returns 403 `feature_disabled` while off).
 
     Scope: `machines`.
 
@@ -230,7 +233,8 @@ async def asyncio(
     extend it by one step within spend limits and TTL caps while the turn runs.
     Prompt text is never logged or persisted in control-plane tables.
 
-    Off by default, behind the `sandbox-agent-conversations` feature flag.
+    Preview: off by default, behind the `sandbox-agent-conversations` feature flag
+    (returns 403 `feature_disabled` while off).
 
     Scope: `machines`.
 

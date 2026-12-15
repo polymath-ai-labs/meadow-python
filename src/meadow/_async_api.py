@@ -85,6 +85,7 @@ from ._generated.models import (
     MachineSecret,
     MachineSidecars,
     MachineStatusReason,
+    MachineStatusSnapshot,
     MachineWorkloadIdentity,
     Member,
     Membership,
@@ -753,9 +754,9 @@ class AsyncMachine:
 
     @property
     def status(self) -> str:
-        """``creating``, ``running``, ``paused``, ``terminating``, ``terminated``
-        or ``failed``, as a plain string. A newer server may send a status this
-        version does not list; it comes through as written."""
+        """``queued``, ``creating``, ``running``, ``paused``, ``terminating``,
+        ``terminated`` or ``failed``, as a plain string. A newer server may send
+        a status this version does not list; it comes through as written."""
         return _status(self.data)
 
     @property
@@ -1064,6 +1065,30 @@ class AsyncMachine:
             ops.machines_get(self.id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
         return self
+
+    async def get_status(
+        self,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> MachineStatusSnapshot:
+        """Read this machine's stored status passively without touching idle
+        activity or calling the provider. See ``machines.status``.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The stored status snapshot.
+        """
+        return await self._client.machines.status(
+            self.id, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+        )
 
     async def wait_running(
         self,
@@ -3592,6 +3617,38 @@ class AsyncMachines(_AsyncResource):
             await self._client._run(
                 ops.machines_get(machine_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
             ),
+        )
+
+    async def status(
+        self,
+        machine_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> MachineStatusSnapshot:
+        """Read a machine's stored status passively.
+
+        This call never updates ``last_activity_at``, never acquires a lease,
+        and never calls the provider. Use it for passive polling when you want
+        ``idle_timeout_seconds`` to keep firing.
+
+        Args:
+            machine_id: The machine id (``mch_...``).
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The stored status snapshot.
+
+        Raises:
+            NotFoundError: no machine in this project has this id.
+        """
+        return await self._client._run(
+            ops.machines_status(machine_id, timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
 
     async def list(
@@ -7104,6 +7161,10 @@ class AsyncKeys(_AsyncResource):
         limit_reset: str | None = None,
         default_output_cap: int | None = None,
         max_egress_gb: float | None = None,
+        tool_hold: str | None = None,
+        machine_scope: str | None = None,
+        zdr: bool | None = None,
+        spend_headers: bool | None = None,
         idempotency_key: str | None = None,
         extra_body: Mapping[str, Any] | None = None,
         timeout: Timeout = NOT_GIVEN,
@@ -7152,6 +7213,14 @@ class AsyncKeys(_AsyncResource):
             max_egress_gb: The most GB a machine of this key may send out.
                 Meadow enforces it once the account's ``sandbox-egress-cap``
                 feature is on.
+            tool_hold: How a dollar limit holds for server tools: ``strict``
+                (the default) or ``estimated``.
+            machine_scope: ``own`` limits the key to machines it or its child
+                keys create.
+            zdr: True enforces zero data retention for model calls on this key
+                and its child keys.
+            spend_headers: True emits ``x-meadow-key-*`` spend headers on model
+                responses when spend tracking is active.
             idempotency_key: The ``Idempotency-Key`` to send. Left out, the client
                 makes one. With a session token none is made.
             extra_body: Fields to add to the JSON body.
@@ -7187,6 +7256,10 @@ class AsyncKeys(_AsyncResource):
             limit_reset=limit_reset,
             default_output_cap=default_output_cap,
             max_egress_gb=max_egress_gb,
+            tool_hold=tool_hold,
+            machine_scope=machine_scope,
+            zdr=zdr,
+            spend_headers=spend_headers,
         )
         call = ops.keys_create(body={**body, **(extra_body or {})}, idempotency_key=idempotency_key, timeout=timeout)
         return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
@@ -7309,6 +7382,9 @@ class AsyncKeys(_AsyncResource):
         limit_reset: str | None | NotGiven = NOT_GIVEN,
         default_output_cap: int | None | NotGiven = NOT_GIVEN,
         max_egress_gb: float | None | NotGiven = NOT_GIVEN,
+        tool_hold: str | None = None,
+        zdr: bool | None = None,
+        spend_headers: bool | None = None,
         allowed_models: Sequence[str] | None | NotGiven = NOT_GIVEN,
         allowed_providers: Sequence[str] | None | NotGiven = NOT_GIVEN,
         allowed_machine_providers: Sequence[str] | None | NotGiven = NOT_GIVEN,
@@ -7345,6 +7421,11 @@ class AsyncKeys(_AsyncResource):
             default_output_cap: The new default output token limit. None sends
                 null, which removes it.
             max_egress_gb: The new egress cap in GB. None sends null, which removes it.
+            tool_hold: The new ``tool_hold`` mode (``strict`` or ``estimated``).
+                None sends nothing.
+            zdr: Turn zero data retention on or off for this key. None sends nothing.
+            spend_headers: Turn ``x-meadow-key-*`` spend headers on or off. None
+                sends nothing.
             allowed_models: The new list of models.
             allowed_providers: The new list of model providers.
             allowed_machine_providers: The new list of machine providers.
@@ -7363,7 +7444,7 @@ class AsyncKeys(_AsyncResource):
             await client.keys.update(key_id, max_tokens=None)  # remove the token limit
         """
         body = {
-            **_not_none(disabled=disabled),
+            **_not_none(disabled=disabled, tool_hold=tool_hold, zdr=zdr, spend_headers=spend_headers),
             **_passed(
                 name=name,
                 max_requests=max_requests,

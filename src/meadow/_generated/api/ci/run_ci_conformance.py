@@ -93,7 +93,7 @@ def sync_detailed(
     persists the per-provider eligibility report, and returns the updated
     installation.
 
-    Behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
+    Preview: behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
 
     Args:
         body (CIConformanceRequest):
@@ -129,7 +129,7 @@ def sync(
     persists the per-provider eligibility report, and returns the updated
     installation.
 
-    Behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
+    Preview: behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
 
     Args:
         body (CIConformanceRequest):
@@ -160,7 +160,7 @@ async def asyncio_detailed(
     persists the per-provider eligibility report, and returns the updated
     installation.
 
-    Behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
+    Preview: behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
 
     Args:
         body (CIConformanceRequest):
@@ -194,7 +194,7 @@ async def asyncio(
     persists the per-provider eligibility report, and returns the updated
     installation.
 
-    Behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
+    Preview: behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
 
     Args:
         body (CIConformanceRequest):

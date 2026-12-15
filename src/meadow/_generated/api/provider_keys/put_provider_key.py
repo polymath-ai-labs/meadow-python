@@ -116,8 +116,8 @@ def sync_detailed(
 
     | Provider | Fields |
     | --- | --- |
-    | `google`, `deepseek`, `fal`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`,
-    `experientiallabs`, `morse`, `tinfoil`, `replicate`, `morph` | `api_key` |
+    | `google`, `deepseek`, `fal`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`,
+    `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph` | `api_key` |
     | `openai` | `api_key`, and optionally `organization`, `project` and `region` (`us` or `eu`) |
     | `anthropic` | `api_key`, and optionally `workspace_id` |
     | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
@@ -168,6 +168,20 @@ def sync_detailed(
     and bound to `account.team.uuid`, with optional isolated VPC, deny-inbound firewall, region, and
     connection scope pins) |
     | `boxd` | `api_key` (a boxd API key, `bxd_...`, fenced to one boxd organization) |
+    | `byoc` | Not stored via `/v1/provider-keys/byoc` (returns 400 `parameter_invalid`). Enroll
+    customer-owned machines with Ed25519 pairing via `POST /v1/byoc/pairings` or `meadow node join`. |
+    | `aws` | `role_arn`, `external_id`, `region`, `subnet_id`, `security_group_id`, and optionally
+    `ami_id`, `key_name`, `connection_id`, `broker_access_key_id`, `broker_secret_access_key`,
+    `broker_session_token` (scoped customer IAM role assumed via STS `AssumeRole` with `ExternalId`,
+    verified via `GetCallerIdentity`, and bound to the customer's AWS account, region, private subnet,
+    and deny-inbound security group; separate from `bedrock`) |
+    | `gcp` | `project_id`, `subnetwork`, `zone` (or `region`), plus one auth mode (`wif_audience` +
+    `service_account_email` with optional `sts_token_url` / `subject_token`, or `service_account_json`,
+    or short-lived `access_token`), and optionally `project_number`, `source_image`, `network_tag`,
+    `connection_id`, `allow_public_ip` (scoped Compute Engine provisioning credentials verified via
+    subnetwork read; separate from `vertex`) |
+    | `runpod` | `api_key` (a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET
+    /v1/pods`; launches Secure Cloud Pods only) |
 
     Rules:
 
@@ -225,11 +239,15 @@ def sync_detailed(
       `meshapi`: store a router service key (`rsk_...`); an admin key (`mak_...`) returns 400. The check
     is `GET https://api.meshapi.ai/v1/models`.
 
+      `arcee`: the check is `GET https://api.arcee.ai/api/v1/models`.
+
       `truefoundry`: the check is `GET https://gateway.truefoundry.ai/models`, or `GET
     <base_url>/models` when `base_url` is set. `base_url` must be an `https` URL on a public host with
     no userinfo, query or fragment.
 
       `experientiallabs`: the check is `GET https://api.experientiallabs.ai/v1/models`.
+
+      `dotwave`: the check is `GET https://api.dotwave.ai/v1/models`.
 
       `morse`: the check is `GET https://inference.trymorse.ai/v1/key`. A `sealed_only` key returns 400.
 
@@ -318,7 +336,8 @@ def sync_detailed(
             `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
             `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
             `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
-            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`.
+            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`,
+            `aws`, `gcp`, `runpod`.
         body (ProviderKeyWrite):
 
     Raises:
@@ -361,8 +380,8 @@ def sync(
 
     | Provider | Fields |
     | --- | --- |
-    | `google`, `deepseek`, `fal`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`,
-    `experientiallabs`, `morse`, `tinfoil`, `replicate`, `morph` | `api_key` |
+    | `google`, `deepseek`, `fal`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`,
+    `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph` | `api_key` |
     | `openai` | `api_key`, and optionally `organization`, `project` and `region` (`us` or `eu`) |
     | `anthropic` | `api_key`, and optionally `workspace_id` |
     | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
@@ -413,6 +432,20 @@ def sync(
     and bound to `account.team.uuid`, with optional isolated VPC, deny-inbound firewall, region, and
     connection scope pins) |
     | `boxd` | `api_key` (a boxd API key, `bxd_...`, fenced to one boxd organization) |
+    | `byoc` | Not stored via `/v1/provider-keys/byoc` (returns 400 `parameter_invalid`). Enroll
+    customer-owned machines with Ed25519 pairing via `POST /v1/byoc/pairings` or `meadow node join`. |
+    | `aws` | `role_arn`, `external_id`, `region`, `subnet_id`, `security_group_id`, and optionally
+    `ami_id`, `key_name`, `connection_id`, `broker_access_key_id`, `broker_secret_access_key`,
+    `broker_session_token` (scoped customer IAM role assumed via STS `AssumeRole` with `ExternalId`,
+    verified via `GetCallerIdentity`, and bound to the customer's AWS account, region, private subnet,
+    and deny-inbound security group; separate from `bedrock`) |
+    | `gcp` | `project_id`, `subnetwork`, `zone` (or `region`), plus one auth mode (`wif_audience` +
+    `service_account_email` with optional `sts_token_url` / `subject_token`, or `service_account_json`,
+    or short-lived `access_token`), and optionally `project_number`, `source_image`, `network_tag`,
+    `connection_id`, `allow_public_ip` (scoped Compute Engine provisioning credentials verified via
+    subnetwork read; separate from `vertex`) |
+    | `runpod` | `api_key` (a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET
+    /v1/pods`; launches Secure Cloud Pods only) |
 
     Rules:
 
@@ -470,11 +503,15 @@ def sync(
       `meshapi`: store a router service key (`rsk_...`); an admin key (`mak_...`) returns 400. The check
     is `GET https://api.meshapi.ai/v1/models`.
 
+      `arcee`: the check is `GET https://api.arcee.ai/api/v1/models`.
+
       `truefoundry`: the check is `GET https://gateway.truefoundry.ai/models`, or `GET
     <base_url>/models` when `base_url` is set. `base_url` must be an `https` URL on a public host with
     no userinfo, query or fragment.
 
       `experientiallabs`: the check is `GET https://api.experientiallabs.ai/v1/models`.
+
+      `dotwave`: the check is `GET https://api.dotwave.ai/v1/models`.
 
       `morse`: the check is `GET https://inference.trymorse.ai/v1/key`. A `sealed_only` key returns 400.
 
@@ -563,7 +600,8 @@ def sync(
             `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
             `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
             `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
-            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`.
+            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`,
+            `aws`, `gcp`, `runpod`.
         body (ProviderKeyWrite):
 
     Raises:
@@ -601,8 +639,8 @@ async def asyncio_detailed(
 
     | Provider | Fields |
     | --- | --- |
-    | `google`, `deepseek`, `fal`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`,
-    `experientiallabs`, `morse`, `tinfoil`, `replicate`, `morph` | `api_key` |
+    | `google`, `deepseek`, `fal`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`,
+    `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph` | `api_key` |
     | `openai` | `api_key`, and optionally `organization`, `project` and `region` (`us` or `eu`) |
     | `anthropic` | `api_key`, and optionally `workspace_id` |
     | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
@@ -653,6 +691,20 @@ async def asyncio_detailed(
     and bound to `account.team.uuid`, with optional isolated VPC, deny-inbound firewall, region, and
     connection scope pins) |
     | `boxd` | `api_key` (a boxd API key, `bxd_...`, fenced to one boxd organization) |
+    | `byoc` | Not stored via `/v1/provider-keys/byoc` (returns 400 `parameter_invalid`). Enroll
+    customer-owned machines with Ed25519 pairing via `POST /v1/byoc/pairings` or `meadow node join`. |
+    | `aws` | `role_arn`, `external_id`, `region`, `subnet_id`, `security_group_id`, and optionally
+    `ami_id`, `key_name`, `connection_id`, `broker_access_key_id`, `broker_secret_access_key`,
+    `broker_session_token` (scoped customer IAM role assumed via STS `AssumeRole` with `ExternalId`,
+    verified via `GetCallerIdentity`, and bound to the customer's AWS account, region, private subnet,
+    and deny-inbound security group; separate from `bedrock`) |
+    | `gcp` | `project_id`, `subnetwork`, `zone` (or `region`), plus one auth mode (`wif_audience` +
+    `service_account_email` with optional `sts_token_url` / `subject_token`, or `service_account_json`,
+    or short-lived `access_token`), and optionally `project_number`, `source_image`, `network_tag`,
+    `connection_id`, `allow_public_ip` (scoped Compute Engine provisioning credentials verified via
+    subnetwork read; separate from `vertex`) |
+    | `runpod` | `api_key` (a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET
+    /v1/pods`; launches Secure Cloud Pods only) |
 
     Rules:
 
@@ -710,11 +762,15 @@ async def asyncio_detailed(
       `meshapi`: store a router service key (`rsk_...`); an admin key (`mak_...`) returns 400. The check
     is `GET https://api.meshapi.ai/v1/models`.
 
+      `arcee`: the check is `GET https://api.arcee.ai/api/v1/models`.
+
       `truefoundry`: the check is `GET https://gateway.truefoundry.ai/models`, or `GET
     <base_url>/models` when `base_url` is set. `base_url` must be an `https` URL on a public host with
     no userinfo, query or fragment.
 
       `experientiallabs`: the check is `GET https://api.experientiallabs.ai/v1/models`.
+
+      `dotwave`: the check is `GET https://api.dotwave.ai/v1/models`.
 
       `morse`: the check is `GET https://inference.trymorse.ai/v1/key`. A `sealed_only` key returns 400.
 
@@ -803,7 +859,8 @@ async def asyncio_detailed(
             `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
             `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
             `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
-            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`.
+            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`,
+            `aws`, `gcp`, `runpod`.
         body (ProviderKeyWrite):
 
     Raises:
@@ -844,8 +901,8 @@ async def asyncio(
 
     | Provider | Fields |
     | --- | --- |
-    | `google`, `deepseek`, `fal`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`,
-    `experientiallabs`, `morse`, `tinfoil`, `replicate`, `morph` | `api_key` |
+    | `google`, `deepseek`, `fal`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`,
+    `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph` | `api_key` |
     | `openai` | `api_key`, and optionally `organization`, `project` and `region` (`us` or `eu`) |
     | `anthropic` | `api_key`, and optionally `workspace_id` |
     | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
@@ -896,6 +953,20 @@ async def asyncio(
     and bound to `account.team.uuid`, with optional isolated VPC, deny-inbound firewall, region, and
     connection scope pins) |
     | `boxd` | `api_key` (a boxd API key, `bxd_...`, fenced to one boxd organization) |
+    | `byoc` | Not stored via `/v1/provider-keys/byoc` (returns 400 `parameter_invalid`). Enroll
+    customer-owned machines with Ed25519 pairing via `POST /v1/byoc/pairings` or `meadow node join`. |
+    | `aws` | `role_arn`, `external_id`, `region`, `subnet_id`, `security_group_id`, and optionally
+    `ami_id`, `key_name`, `connection_id`, `broker_access_key_id`, `broker_secret_access_key`,
+    `broker_session_token` (scoped customer IAM role assumed via STS `AssumeRole` with `ExternalId`,
+    verified via `GetCallerIdentity`, and bound to the customer's AWS account, region, private subnet,
+    and deny-inbound security group; separate from `bedrock`) |
+    | `gcp` | `project_id`, `subnetwork`, `zone` (or `region`), plus one auth mode (`wif_audience` +
+    `service_account_email` with optional `sts_token_url` / `subject_token`, or `service_account_json`,
+    or short-lived `access_token`), and optionally `project_number`, `source_image`, `network_tag`,
+    `connection_id`, `allow_public_ip` (scoped Compute Engine provisioning credentials verified via
+    subnetwork read; separate from `vertex`) |
+    | `runpod` | `api_key` (a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET
+    /v1/pods`; launches Secure Cloud Pods only) |
 
     Rules:
 
@@ -953,11 +1024,15 @@ async def asyncio(
       `meshapi`: store a router service key (`rsk_...`); an admin key (`mak_...`) returns 400. The check
     is `GET https://api.meshapi.ai/v1/models`.
 
+      `arcee`: the check is `GET https://api.arcee.ai/api/v1/models`.
+
       `truefoundry`: the check is `GET https://gateway.truefoundry.ai/models`, or `GET
     <base_url>/models` when `base_url` is set. `base_url` must be an `https` URL on a public host with
     no userinfo, query or fragment.
 
       `experientiallabs`: the check is `GET https://api.experientiallabs.ai/v1/models`.
+
+      `dotwave`: the check is `GET https://api.dotwave.ai/v1/models`.
 
       `morse`: the check is `GET https://inference.trymorse.ai/v1/key`. A `sealed_only` key returns 400.
 
@@ -1046,7 +1121,8 @@ async def asyncio(
             `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
             `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
             `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
-            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`.
+            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`,
+            `aws`, `gcp`, `runpod`.
         body (ProviderKeyWrite):
 
     Raises:

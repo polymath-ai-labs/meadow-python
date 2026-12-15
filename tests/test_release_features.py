@@ -271,9 +271,11 @@ def test_providers_show_their_egress_price_and_new_slugs() -> None:
 
 
 @pytest.mark.parametrize(
-    "provider", ["blaxel", "vercel", "instabox", "primeintellect", "boat", "boxd", "byoc", "digitalocean"]
+    "provider",
+    ["blaxel", "vercel", "instabox", "primeintellect", "boat", "boxd", "byoc", "digitalocean", "aws", "gcp", "runpod"],
 )
 def test_every_machine_provider_slug_is_known(provider: str) -> None:
+    assert len(types.ProviderSlug) == 50
     assert provider in {slug.value for slug in types.ProviderSlug}
     key = {"provider": provider, "id": "pk_1", "name": "default", "position": 1, "created_at": T0}
     client_for(Recorder(reply(200, key))).provider_keys.verify(provider)
@@ -388,6 +390,102 @@ def test_v040_new_credential_models_redact_secrets_in_repr() -> None:
 def test_usage_has_network_fields() -> None:
     fields = attrs_names(types.UsageMachineProvider)
     assert {"egress_bytes", "ingress_bytes", "egress_cost", "unknown_network_records"} <= fields
+
+
+def test_passive_machine_status_on_resource_and_handle() -> None:
+    snapshot = {
+        "object": "machine_status",
+        "id": MACHINE,
+        "status": "running",
+        "provider": "runpod",
+        "created_at": T0,
+        "updated_at": T0,
+        "expires_at": T0,
+        "stale_reconcile_notice": "stored control-plane state without live provider reconciliation",
+    }
+    recorder = Recorder(reply(200, snapshot), reply(200, snapshot))
+    client = client_for(recorder)
+    got = client.machines.status(MACHINE)
+    assert isinstance(got, types.MachineStatusSnapshot)
+    assert got.id == MACHINE and got.status == types.MachineStatus.RUNNING
+    assert got.provider == "runpod" and "stored control-plane state" in got.stale_reconcile_notice
+    assert recorder.requests[0].url.path == f"/v1/machines/{MACHINE}/status"
+
+    handle = meadow.Machine(client, types.Machine.from_dict(fixture("machine_running.json")))
+    via_handle = handle.get_status()
+    assert via_handle.id == MACHINE and via_handle.provider == "runpod"
+    assert recorder.requests[1].url.path == f"/v1/machines/{MACHINE}/status"
+
+
+def test_async_passive_machine_status() -> None:
+    snapshot = {
+        "object": "machine_status",
+        "id": MACHINE,
+        "status": "queued",
+        "provider": None,
+        "created_at": T0,
+        "updated_at": T0,
+        "expires_at": None,
+        "stale_reconcile_notice": "stored control-plane state without live provider reconciliation",
+    }
+
+    async def run() -> types.MachineStatusSnapshot:
+        async with async_client_for(Recorder(reply(200, snapshot))) as client:
+            return await client.machines.status(MACHINE)
+
+    got = asyncio.run(run())
+    assert got.status == types.MachineStatus.QUEUED and got.provider is None
+
+
+def test_machine_metrics_includes_resource_pressure() -> None:
+    body = {
+        "object": "machine_metrics",
+        "machine_id": MACHINE,
+        "provider": "aws",
+        "source": "guest",
+        "sampled_at": T0,
+        "cpu": {"count": 2.0, "used_percent": 42.0},
+        "memory": {"used_bytes": 1825361100, "total_bytes": 2147483648},
+        "disk": {"used_bytes": 6442450944, "total_bytes": 10737418240},
+        "resource_pressure": {
+            "level": "warning",
+            "memory_pressure_pct": 85.0,
+            "disk_pressure_pct": 60.0,
+            "reasons": ["memory_high"],
+            "advisory_only": True,
+        },
+    }
+    metrics = client_for(Recorder(reply(200, body))).machines.metrics(MACHINE)
+    assert metrics.resource_pressure is not None
+    assert metrics.resource_pressure.level == types.MachineResourcePressureLevel.WARNING  # type: ignore[union-attr]
+    assert metrics.resource_pressure.advisory_only is True  # type: ignore[union-attr]
+
+
+def test_key_create_and_update_accept_tool_hold_spend_headers_and_zdr() -> None:
+    recorder = Recorder(
+        reply(201, {**KEY, "secret": "mdw_test_00000000000000000000000000000000"}),
+        reply(200, KEY),
+    )
+    client = client_for(recorder)
+    client.keys.create(
+        project_id="prj_1",
+        model_limit=10.0,
+        machine_limit=20.0,
+        limit_action="pause_machines",
+        tool_hold="estimated",
+        machine_scope="own",
+        zdr=True,
+        spend_headers=True,
+        allowed_machine_providers=["aws", "gcp", "runpod"],
+    )
+    client.keys.update("key_1", tool_hold="strict", zdr=False, spend_headers=False)
+    create_body = sent(recorder.requests[0])
+    assert create_body["tool_hold"] == "estimated"
+    assert create_body["machine_scope"] == "own"
+    assert create_body["zdr"] is True
+    assert create_body["spend_headers"] is True
+    assert create_body["allowed_machine_providers"] == ["aws", "gcp", "runpod"]
+    assert sent(recorder.requests[1]) == {"tool_hold": "strict", "zdr": False, "spend_headers": False}
 
 
 def attrs_names(cls: type) -> set[str]:

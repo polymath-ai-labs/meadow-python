@@ -2,7 +2,7 @@
 
 The official Python SDK for [Meadow](https://docs.usemeadow.ai)'s own API: machines, snapshots, volumes, private networks, egress secrets, machine secrets, images, projects, keys, provider keys, agent sign-ins, usage, budgets, the audit log, and the people of an account. It has a sync client, `Meadow`, and an async one, `AsyncMeadow`. Every method returns a typed model, and the client retries, times out and pages for you.
 
-Version 0.4.0, a preview. What changed in each release is in [`CHANGELOG.md`](CHANGELOG.md).
+Version 0.4.1, a preview. What changed in each release is in [`CHANGELOG.md`](CHANGELOG.md).
 
 For model calls, keep the official OpenAI or Anthropic SDK and point it at Meadow:
 
@@ -25,7 +25,7 @@ pip install meadow-python
 That installs the latest release. To pin this one:
 
 ```bash
-pip install meadow-python==0.4.0
+pip install meadow-python==0.4.1
 ```
 
 The distribution is [`meadow-python` on PyPI](https://pypi.org/project/meadow-python/), and the import name is `meadow`. It needs Python 3.11 or later.

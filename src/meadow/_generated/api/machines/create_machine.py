@@ -145,14 +145,21 @@ def sync_detailed(
     """ Create a machine
 
      Starts a machine from a registry image (`image`) or from an image you built
-    (`image_id`). The call returns 202 at once with `status: creating`. Then do one
-    of three things:
+    (`image_id`). The call returns 202 at once with `status: creating` (or
+    `status: queued` when `queue_timeout_seconds` is set and the request waits
+    for capacity). Then watch readiness in one of four ways:
 
-    - Poll `GET /v1/machines/{machine_id}` until `status` is `running` or `failed`.
-    - Add `?wait=true` to hold this request until then, for up to
+    - Set `webhook_url` (or configure project webhooks) and receive the
+      `machine.running` or `machine.failed` event. Webhooks are the preferred
+      path for production workloads.
+    - Stream lifecycle updates with SSE on `GET /v1/machines/{machine_id}/events`
+      (passive; does not reset `idle_timeout_seconds`).
+    - Add `?wait=true` to hold this request until `running` or `failed`, for up to
       `wait_timeout_seconds`. If the wait ends first you still get 202 with
-      `creating`, and the create continues.
-    - Set `webhook_url` and wait for the `machine.running` event.
+      `creating` or `queued`, and the create continues.
+    - Read passive status on `GET /v1/machines/{machine_id}/status` without
+      resetting `idle_timeout_seconds` (or call `GET /v1/machines/{machine_id}`
+      for the full record).
 
     The status code is 202 in every case, also when `wait=true` returns a machine
     that is `running` or `failed`. Read `status` in the body.
@@ -255,14 +262,21 @@ def sync(
     """ Create a machine
 
      Starts a machine from a registry image (`image`) or from an image you built
-    (`image_id`). The call returns 202 at once with `status: creating`. Then do one
-    of three things:
+    (`image_id`). The call returns 202 at once with `status: creating` (or
+    `status: queued` when `queue_timeout_seconds` is set and the request waits
+    for capacity). Then watch readiness in one of four ways:
 
-    - Poll `GET /v1/machines/{machine_id}` until `status` is `running` or `failed`.
-    - Add `?wait=true` to hold this request until then, for up to
+    - Set `webhook_url` (or configure project webhooks) and receive the
+      `machine.running` or `machine.failed` event. Webhooks are the preferred
+      path for production workloads.
+    - Stream lifecycle updates with SSE on `GET /v1/machines/{machine_id}/events`
+      (passive; does not reset `idle_timeout_seconds`).
+    - Add `?wait=true` to hold this request until `running` or `failed`, for up to
       `wait_timeout_seconds`. If the wait ends first you still get 202 with
-      `creating`, and the create continues.
-    - Set `webhook_url` and wait for the `machine.running` event.
+      `creating` or `queued`, and the create continues.
+    - Read passive status on `GET /v1/machines/{machine_id}/status` without
+      resetting `idle_timeout_seconds` (or call `GET /v1/machines/{machine_id}`
+      for the full record).
 
     The status code is 202 in every case, also when `wait=true` returns a machine
     that is `running` or `failed`. Read `status` in the body.
@@ -360,14 +374,21 @@ async def asyncio_detailed(
     """ Create a machine
 
      Starts a machine from a registry image (`image`) or from an image you built
-    (`image_id`). The call returns 202 at once with `status: creating`. Then do one
-    of three things:
+    (`image_id`). The call returns 202 at once with `status: creating` (or
+    `status: queued` when `queue_timeout_seconds` is set and the request waits
+    for capacity). Then watch readiness in one of four ways:
 
-    - Poll `GET /v1/machines/{machine_id}` until `status` is `running` or `failed`.
-    - Add `?wait=true` to hold this request until then, for up to
+    - Set `webhook_url` (or configure project webhooks) and receive the
+      `machine.running` or `machine.failed` event. Webhooks are the preferred
+      path for production workloads.
+    - Stream lifecycle updates with SSE on `GET /v1/machines/{machine_id}/events`
+      (passive; does not reset `idle_timeout_seconds`).
+    - Add `?wait=true` to hold this request until `running` or `failed`, for up to
       `wait_timeout_seconds`. If the wait ends first you still get 202 with
-      `creating`, and the create continues.
-    - Set `webhook_url` and wait for the `machine.running` event.
+      `creating` or `queued`, and the create continues.
+    - Read passive status on `GET /v1/machines/{machine_id}/status` without
+      resetting `idle_timeout_seconds` (or call `GET /v1/machines/{machine_id}`
+      for the full record).
 
     The status code is 202 in every case, also when `wait=true` returns a machine
     that is `running` or `failed`. Read `status` in the body.
@@ -468,14 +489,21 @@ async def asyncio(
     """ Create a machine
 
      Starts a machine from a registry image (`image`) or from an image you built
-    (`image_id`). The call returns 202 at once with `status: creating`. Then do one
-    of three things:
+    (`image_id`). The call returns 202 at once with `status: creating` (or
+    `status: queued` when `queue_timeout_seconds` is set and the request waits
+    for capacity). Then watch readiness in one of four ways:
 
-    - Poll `GET /v1/machines/{machine_id}` until `status` is `running` or `failed`.
-    - Add `?wait=true` to hold this request until then, for up to
+    - Set `webhook_url` (or configure project webhooks) and receive the
+      `machine.running` or `machine.failed` event. Webhooks are the preferred
+      path for production workloads.
+    - Stream lifecycle updates with SSE on `GET /v1/machines/{machine_id}/events`
+      (passive; does not reset `idle_timeout_seconds`).
+    - Add `?wait=true` to hold this request until `running` or `failed`, for up to
       `wait_timeout_seconds`. If the wait ends first you still get 202 with
-      `creating`, and the create continues.
-    - Set `webhook_url` and wait for the `machine.running` event.
+      `creating` or `queued`, and the create continues.
+    - Read passive status on `GET /v1/machines/{machine_id}/status` without
+      resetting `idle_timeout_seconds` (or call `GET /v1/machines/{machine_id}`
+      for the full record).
 
     The status code is 202 in every case, also when `wait=true` returns a machine
     that is `running` or `failed`. Read `status` in the body.

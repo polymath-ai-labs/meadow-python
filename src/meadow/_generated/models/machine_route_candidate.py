@@ -32,7 +32,7 @@ class MachineRouteCandidate:
         health (MachineProviderHealth): What Meadow remembers about recent machine creates on this provider with this
             account's key. Present for machine providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`,
             `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`,
-            `offstage`, `starsling`, `digitalocean`, `boxd`) only. It is a circuit breaker.
+            `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`) only. It is a circuit breaker.
             `closed`: the provider is tried in its usual place. `open`: it failed lately, so a
             create with another provider in its route tries the other one first, until
             `retry_at`. `half_open`: one create is trying it again, and that create's result

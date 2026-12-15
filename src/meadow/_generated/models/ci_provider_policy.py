@@ -22,6 +22,8 @@ class CIProviderPolicy:
         only (list[str] | Unset):
         ignore (list[str] | Unset):
         sort (CIProviderPolicySort | Unset):
+        allow_reserved_lease (bool | Unset): Explicitly allow 24-hour reserved macOS leases alongside per-second macOS
+            providers.
     """
 
     mode: CIProviderPolicyMode | Unset = UNSET
@@ -29,6 +31,7 @@ class CIProviderPolicy:
     only: list[str] | Unset = UNSET
     ignore: list[str] | Unset = UNSET
     sort: CIProviderPolicySort | Unset = UNSET
+    allow_reserved_lease: bool | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -53,6 +56,8 @@ class CIProviderPolicy:
         if not isinstance(self.sort, Unset):
             sort = self.sort.value
 
+        allow_reserved_lease = self.allow_reserved_lease
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
@@ -66,6 +71,8 @@ class CIProviderPolicy:
             field_dict["ignore"] = ignore
         if sort is not UNSET:
             field_dict["sort"] = sort
+        if allow_reserved_lease is not UNSET:
+            field_dict["allow_reserved_lease"] = allow_reserved_lease
 
         return field_dict
 
@@ -92,12 +99,15 @@ class CIProviderPolicy:
         else:
             sort = CIProviderPolicySort(_sort)
 
+        allow_reserved_lease = d.pop("allow_reserved_lease", UNSET)
+
         ci_provider_policy = cls(
             mode=mode,
             order=order,
             only=only,
             ignore=ignore,
             sort=sort,
+            allow_reserved_lease=allow_reserved_lease,
         )
 
         ci_provider_policy.additional_properties = d

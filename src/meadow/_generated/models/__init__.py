@@ -376,6 +376,8 @@ from .machine_provider import MachineProvider
 from .machine_provider_health import MachineProviderHealth
 from .machine_provider_health_state import MachineProviderHealthState
 from .machine_provider_secrets import MachineProviderSecrets
+from .machine_resource_pressure import MachineResourcePressure
+from .machine_resource_pressure_level import MachineResourcePressureLevel
 from .machine_resume_request import MachineResumeRequest
 from .machine_resume_request_reservation import MachineResumeRequestReservation
 from .machine_route import MachineRoute
@@ -413,6 +415,8 @@ from .machine_sidecar_state import MachineSidecarState
 from .machine_sidecars import MachineSidecars
 from .machine_status import MachineStatus
 from .machine_status_reason import MachineStatusReason
+from .machine_status_snapshot import MachineStatusSnapshot
+from .machine_status_snapshot_object import MachineStatusSnapshotObject
 from .machine_steer_request import MachineSteerRequest
 from .machine_steer_response import MachineSteerResponse
 from .machine_steer_response_object import MachineSteerResponseObject
@@ -570,6 +574,9 @@ from .retention import Retention
 from .retention_object import RetentionObject
 from .role import Role
 from .rotated_key import RotatedKey
+from .self_serve_workspace import SelfServeWorkspace
+from .self_serve_workspace_create import SelfServeWorkspaceCreate
+from .self_serve_workspace_object import SelfServeWorkspaceObject
 from .service_status import ServiceStatus
 from .service_status_status import ServiceStatusStatus
 from .skipped_provider import SkippedProvider
@@ -1006,6 +1013,8 @@ __all__ = (
     "MachineProviderHealth",
     "MachineProviderHealthState",
     "MachineProviderSecrets",
+    "MachineResourcePressure",
+    "MachineResourcePressureLevel",
     "MachineResumeRequest",
     "MachineResumeRequestReservation",
     "MachineRoute",
@@ -1043,6 +1052,8 @@ __all__ = (
     "MachineSidecarState",
     "MachineStatus",
     "MachineStatusReason",
+    "MachineStatusSnapshot",
+    "MachineStatusSnapshotObject",
     "MachineSteerRequest",
     "MachineSteerResponse",
     "MachineSteerResponseObject",
@@ -1200,6 +1211,9 @@ __all__ = (
     "RetentionObject",
     "Role",
     "RotatedKey",
+    "SelfServeWorkspace",
+    "SelfServeWorkspaceCreate",
+    "SelfServeWorkspaceObject",
     "ServiceStatus",
     "ServiceStatusStatus",
     "SkippedProvider",

@@ -109,7 +109,8 @@ def sync_detailed(
      Sends SIGINT only to the targeted conversation's process group inside
     `meadow-agentd`, leaving sibling conversations on the same machine running.
 
-    Off by default, behind the `sandbox-agent-conversations` feature flag.
+    Preview: off by default, behind the `sandbox-agent-conversations` feature flag
+    (returns 403 `feature_disabled` while off).
 
     Scope: `machines`.
 
@@ -149,7 +150,8 @@ def sync(
      Sends SIGINT only to the targeted conversation's process group inside
     `meadow-agentd`, leaving sibling conversations on the same machine running.
 
-    Off by default, behind the `sandbox-agent-conversations` feature flag.
+    Preview: off by default, behind the `sandbox-agent-conversations` feature flag
+    (returns 403 `feature_disabled` while off).
 
     Scope: `machines`.
 
@@ -184,7 +186,8 @@ async def asyncio_detailed(
      Sends SIGINT only to the targeted conversation's process group inside
     `meadow-agentd`, leaving sibling conversations on the same machine running.
 
-    Off by default, behind the `sandbox-agent-conversations` feature flag.
+    Preview: off by default, behind the `sandbox-agent-conversations` feature flag
+    (returns 403 `feature_disabled` while off).
 
     Scope: `machines`.
 
@@ -222,7 +225,8 @@ async def asyncio(
      Sends SIGINT only to the targeted conversation's process group inside
     `meadow-agentd`, leaving sibling conversations on the same machine running.
 
-    Off by default, behind the `sandbox-agent-conversations` feature flag.
+    Preview: off by default, behind the `sandbox-agent-conversations` feature flag
+    (returns 403 `feature_disabled` while off).
 
     Scope: `machines`.
 

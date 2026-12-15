@@ -21,6 +21,7 @@ WRAPPED = {
     "listMachines": "machines.list",
     "routeMachine": "machines.preview_route",
     "getMachine": "machines.get",
+    "getMachineStatus": "machines.status",
     "updateMachine": "machines.update",
     "deleteMachine": "machines.delete",
     "execInMachine": "machines.exec",
@@ -230,6 +231,7 @@ NOT_WRAPPED = {
     ),
     **dict.fromkeys(
         [
+            "createMyWorkspace",
             "dashboardRouteMachine",
             "dashboardRunMachine",
             "dashboardPauseMachine",
@@ -281,6 +283,7 @@ NOT_WRAPPED = {
     ),
     "startBoatOAuth": "a browser redirect, not an API call",
     "finishBoatOAuth": "a browser redirect, not an API call",
+    "receiveBoatWebhook": "called by Boat, not by a client",
     "receiveE2BWebhook": "called by E2B, not by a client",
     "signOut": "ends a browser session",
     "getHealth": "a service probe",

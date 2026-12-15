@@ -71,6 +71,7 @@ from ._generated.api.machines import (
     get_machine_logs,
     get_machine_metrics,
     get_machine_network,
+    get_machine_status,
     get_port,
     get_provider,
     get_snapshot,
@@ -225,6 +226,7 @@ from ._generated.models import (
     MachineSecretList,
     MachineSecretPut,
     MachineStatus,
+    MachineStatusSnapshot,
     MachineUpdate,
     Me,
     Member,
@@ -810,6 +812,12 @@ def machines_list(
 
 def machines_get(machine_id: str, *, timeout: Timeout) -> Call[Machine]:
     return _call(get_machine._get_kwargs(machine_id), _parser(get_machine, Machine), timeout=timeout)
+
+
+def machines_status(machine_id: str, *, timeout: Timeout) -> Call[MachineStatusSnapshot]:
+    return _call(
+        get_machine_status._get_kwargs(machine_id), _parser(get_machine_status, MachineStatusSnapshot), timeout=timeout
+    )
 
 
 def machines_update(
