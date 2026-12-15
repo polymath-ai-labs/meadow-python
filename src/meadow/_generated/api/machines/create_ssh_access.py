@@ -114,9 +114,11 @@ def sync_detailed(
       `expires_at` is the token's expiry, about one hour ahead.
     - Modal. `username` is `root`, `private_key` is a new OpenSSH key and `host_key`
       is the server's public key. `port` is not 22. `expires_at` is the machine's
-      own `expires_at`: the key works until the machine ends or the next call,
-      which replaces it. Keys already in the image's `/root/.ssh/authorized_keys`
-      are kept. Meadow starts `sshd` in the machine. An image without `sshd` needs
+      own `expires_at`. Meadow appends each new managed key to
+      `/root/.ssh/authorized_keys` and retains up to 16 recent managed keys
+      alongside keys already in the image, so concurrent and reused sessions keep
+      working until the machine ends or older managed keys age past the 16-key
+      cap. Meadow starts `sshd` in the machine. An image without `sshd` needs
       `apt-get` and network access to install it. Put `openssh-server` in the image
       when an allow list blocks the package mirror. Modal cannot serve SSH with
       `network.block_all`, and is skipped at create for that combination.
@@ -202,9 +204,11 @@ def sync(
       `expires_at` is the token's expiry, about one hour ahead.
     - Modal. `username` is `root`, `private_key` is a new OpenSSH key and `host_key`
       is the server's public key. `port` is not 22. `expires_at` is the machine's
-      own `expires_at`: the key works until the machine ends or the next call,
-      which replaces it. Keys already in the image's `/root/.ssh/authorized_keys`
-      are kept. Meadow starts `sshd` in the machine. An image without `sshd` needs
+      own `expires_at`. Meadow appends each new managed key to
+      `/root/.ssh/authorized_keys` and retains up to 16 recent managed keys
+      alongside keys already in the image, so concurrent and reused sessions keep
+      working until the machine ends or older managed keys age past the 16-key
+      cap. Meadow starts `sshd` in the machine. An image without `sshd` needs
       `apt-get` and network access to install it. Put `openssh-server` in the image
       when an allow list blocks the package mirror. Modal cannot serve SSH with
       `network.block_all`, and is skipped at create for that combination.
@@ -285,9 +289,11 @@ async def asyncio_detailed(
       `expires_at` is the token's expiry, about one hour ahead.
     - Modal. `username` is `root`, `private_key` is a new OpenSSH key and `host_key`
       is the server's public key. `port` is not 22. `expires_at` is the machine's
-      own `expires_at`: the key works until the machine ends or the next call,
-      which replaces it. Keys already in the image's `/root/.ssh/authorized_keys`
-      are kept. Meadow starts `sshd` in the machine. An image without `sshd` needs
+      own `expires_at`. Meadow appends each new managed key to
+      `/root/.ssh/authorized_keys` and retains up to 16 recent managed keys
+      alongside keys already in the image, so concurrent and reused sessions keep
+      working until the machine ends or older managed keys age past the 16-key
+      cap. Meadow starts `sshd` in the machine. An image without `sshd` needs
       `apt-get` and network access to install it. Put `openssh-server` in the image
       when an allow list blocks the package mirror. Modal cannot serve SSH with
       `network.block_all`, and is skipped at create for that combination.
@@ -371,9 +377,11 @@ async def asyncio(
       `expires_at` is the token's expiry, about one hour ahead.
     - Modal. `username` is `root`, `private_key` is a new OpenSSH key and `host_key`
       is the server's public key. `port` is not 22. `expires_at` is the machine's
-      own `expires_at`: the key works until the machine ends or the next call,
-      which replaces it. Keys already in the image's `/root/.ssh/authorized_keys`
-      are kept. Meadow starts `sshd` in the machine. An image without `sshd` needs
+      own `expires_at`. Meadow appends each new managed key to
+      `/root/.ssh/authorized_keys` and retains up to 16 recent managed keys
+      alongside keys already in the image, so concurrent and reused sessions keep
+      working until the machine ends or older managed keys age past the 16-key
+      cap. Meadow starts `sshd` in the machine. An image without `sshd` needs
       `apt-get` and network access to install it. Put `openssh-server` in the image
       when an allow list blocks the package mirror. Modal cannot serve SSH with
       `network.block_all`, and is skipped at create for that combination.

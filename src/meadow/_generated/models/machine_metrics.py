@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from ..models.machine_metrics_memory import MachineMetricsMemory
     from ..models.machine_metrics_sample import MachineMetricsSample
     from ..models.machine_oom_kill import MachineOOMKill
+    from ..models.machine_resource_pressure import MachineResourcePressure
 
 
 T = TypeVar("T", bound="MachineMetrics")
@@ -40,6 +41,9 @@ class MachineMetrics:
             `sandbox-metrics-extended`). Omitted when the provider does not report them.
         samples (list[MachineMetricsSample] | Unset): Historical samples in the requested `start` to `end` range (behind
             `sandbox-metrics-extended`). Omitted when no range was requested.
+        resource_pressure (MachineResourcePressure | Unset): Read-only advisory memory and disk pressure evaluation for
+            a running machine (behind `machine-resource-pressure-advisory`). Never triggers automatic shutdowns, resizes, or
+            outbound alerts.
     """
 
     object_: MachineMetricsObject
@@ -52,6 +56,7 @@ class MachineMetrics:
     disk: MachineMetricsDisk
     oom_kills: list[MachineOOMKill] | Unset = UNSET
     samples: list[MachineMetricsSample] | Unset = UNSET
+    resource_pressure: MachineResourcePressure | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -86,6 +91,10 @@ class MachineMetrics:
                 samples_item = samples_item_data.to_dict()
                 samples.append(samples_item)
 
+        resource_pressure: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.resource_pressure, Unset):
+            resource_pressure = self.resource_pressure.to_dict()
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -104,6 +113,8 @@ class MachineMetrics:
             field_dict["oom_kills"] = oom_kills
         if samples is not UNSET:
             field_dict["samples"] = samples
+        if resource_pressure is not UNSET:
+            field_dict["resource_pressure"] = resource_pressure
 
         return field_dict
 
@@ -114,6 +125,7 @@ class MachineMetrics:
         from ..models.machine_metrics_memory import MachineMetricsMemory  # noqa: PLC0415
         from ..models.machine_metrics_sample import MachineMetricsSample  # noqa: PLC0415
         from ..models.machine_oom_kill import MachineOOMKill  # noqa: PLC0415
+        from ..models.machine_resource_pressure import MachineResourcePressure  # noqa: PLC0415
 
         d = dict(src_dict)
         object_ = MachineMetricsObject(d.pop("object"))
@@ -150,6 +162,13 @@ class MachineMetrics:
 
                 samples.append(samples_item)
 
+        _resource_pressure = d.pop("resource_pressure", UNSET)
+        resource_pressure: MachineResourcePressure | Unset
+        if isinstance(_resource_pressure, Unset):
+            resource_pressure = UNSET
+        else:
+            resource_pressure = MachineResourcePressure.from_dict(_resource_pressure)
+
         machine_metrics = cls(
             object_=object_,
             machine_id=machine_id,
@@ -161,6 +180,7 @@ class MachineMetrics:
             disk=disk,
             oom_kills=oom_kills,
             samples=samples,
+            resource_pressure=resource_pressure,
         )
 
         machine_metrics.additional_properties = d

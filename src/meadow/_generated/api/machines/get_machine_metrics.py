@@ -141,6 +141,11 @@ def sync_detailed(
     and E2B `envd` live stats) sit behind `sandbox-metrics-extended` (default off).
     Sending `start` or `end` while that flag is off returns 403 `feature_disabled`.
 
+    Read-only advisory memory and disk pressure (`resource_pressure`) sits behind
+    `machine-resource-pressure-advisory` (default off). Phase 1 evaluates native
+    E2B metrics only and never triggers outbound alerts, resizes, or automatic
+    shutdowns.
+
     Scope: `machines`. A dashboard session needs the viewer role on the project, the
     same as `GET /v1/machines/{machine_id}`.
 
@@ -206,6 +211,11 @@ def sync(
     and E2B `envd` live stats) sit behind `sandbox-metrics-extended` (default off).
     Sending `start` or `end` while that flag is off returns 403 `feature_disabled`.
 
+    Read-only advisory memory and disk pressure (`resource_pressure`) sits behind
+    `machine-resource-pressure-advisory` (default off). Phase 1 evaluates native
+    E2B metrics only and never triggers outbound alerts, resizes, or automatic
+    shutdowns.
+
     Scope: `machines`. A dashboard session needs the viewer role on the project, the
     same as `GET /v1/machines/{machine_id}`.
 
@@ -265,6 +275,11 @@ async def asyncio_detailed(
     Extended metrics (`start`, `end`, `samples`, `memory.cache_bytes`, `oom_kills`
     and E2B `envd` live stats) sit behind `sandbox-metrics-extended` (default off).
     Sending `start` or `end` while that flag is off returns 403 `feature_disabled`.
+
+    Read-only advisory memory and disk pressure (`resource_pressure`) sits behind
+    `machine-resource-pressure-advisory` (default off). Phase 1 evaluates native
+    E2B metrics only and never triggers outbound alerts, resizes, or automatic
+    shutdowns.
 
     Scope: `machines`. A dashboard session needs the viewer role on the project, the
     same as `GET /v1/machines/{machine_id}`.
@@ -328,6 +343,11 @@ async def asyncio(
     Extended metrics (`start`, `end`, `samples`, `memory.cache_bytes`, `oom_kills`
     and E2B `envd` live stats) sit behind `sandbox-metrics-extended` (default off).
     Sending `start` or `end` while that flag is off returns 403 `feature_disabled`.
+
+    Read-only advisory memory and disk pressure (`resource_pressure`) sits behind
+    `machine-resource-pressure-advisory` (default off). Phase 1 evaluates native
+    E2B metrics only and never triggers outbound alerts, resizes, or automatic
+    shutdowns.
 
     Scope: `machines`. A dashboard session needs the viewer role on the project, the
     same as `GET /v1/machines/{machine_id}`.

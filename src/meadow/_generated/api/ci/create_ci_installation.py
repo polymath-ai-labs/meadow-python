@@ -92,7 +92,7 @@ def sync_detailed(
     with provider routing, isolation policy, concurrency cap, and optional
     spend-key reference.
 
-    Behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
+    Preview: behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
 
     Args:
         body (CreateCIInstallationRequest):
@@ -127,7 +127,7 @@ def sync(
     with provider routing, isolation policy, concurrency cap, and optional
     spend-key reference.
 
-    Behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
+    Preview: behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
 
     Args:
         body (CreateCIInstallationRequest):
@@ -157,7 +157,7 @@ async def asyncio_detailed(
     with provider routing, isolation policy, concurrency cap, and optional
     spend-key reference.
 
-    Behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
+    Preview: behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
 
     Args:
         body (CreateCIInstallationRequest):
@@ -190,7 +190,7 @@ async def asyncio(
     with provider routing, isolation policy, concurrency cap, and optional
     spend-key reference.
 
-    Behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
+    Preview: behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
 
     Args:
         body (CreateCIInstallationRequest):

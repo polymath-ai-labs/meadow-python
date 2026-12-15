@@ -78,7 +78,8 @@ def sync_detailed(
 
     A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`,
     `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`,
-    `starsling`, `digitalocean` or `boxd` entry also carries `machine_health`: whether recent
+    `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod` entry also carries
+    `machine_health`: whether recent
     machine creates on that provider failed, and whether Meadow is trying it last
     for now. It is read-only.
 
@@ -118,7 +119,8 @@ def sync(
 
     A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`,
     `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`,
-    `starsling`, `digitalocean` or `boxd` entry also carries `machine_health`: whether recent
+    `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod` entry also carries
+    `machine_health`: whether recent
     machine creates on that provider failed, and whether Meadow is trying it last
     for now. It is read-only.
 
@@ -154,7 +156,8 @@ async def asyncio_detailed(
 
     A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`,
     `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`,
-    `starsling`, `digitalocean` or `boxd` entry also carries `machine_health`: whether recent
+    `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod` entry also carries
+    `machine_health`: whether recent
     machine creates on that provider failed, and whether Meadow is trying it last
     for now. It is read-only.
 
@@ -192,7 +195,8 @@ async def asyncio(
 
     A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`,
     `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`,
-    `starsling`, `digitalocean` or `boxd` entry also carries `machine_health`: whether recent
+    `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp` or `runpod` entry also carries
+    `machine_health`: whether recent
     machine creates on that provider failed, and whether Meadow is trying it last
     for now. It is read-only.
 

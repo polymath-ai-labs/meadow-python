@@ -93,7 +93,7 @@ def sync_detailed(
     context, including provider, queue time, duration, cache hit, cost,
     fallback explanation, and machine cleanup state.
 
-    Behind the `ci-github-app` feature flag, off by default. Scope: `machines`.
+    Preview: behind the `ci-github-app` feature flag, off by default. Scope: `machines`.
 
     Args:
         installation_id (str | Unset):
@@ -134,7 +134,7 @@ def sync(
     context, including provider, queue time, duration, cache hit, cost,
     fallback explanation, and machine cleanup state.
 
-    Behind the `ci-github-app` feature flag, off by default. Scope: `machines`.
+    Preview: behind the `ci-github-app` feature flag, off by default. Scope: `machines`.
 
     Args:
         installation_id (str | Unset):
@@ -170,7 +170,7 @@ async def asyncio_detailed(
     context, including provider, queue time, duration, cache hit, cost,
     fallback explanation, and machine cleanup state.
 
-    Behind the `ci-github-app` feature flag, off by default. Scope: `machines`.
+    Preview: behind the `ci-github-app` feature flag, off by default. Scope: `machines`.
 
     Args:
         installation_id (str | Unset):
@@ -209,7 +209,7 @@ async def asyncio(
     context, including provider, queue time, duration, cache hit, cost,
     fallback explanation, and machine cleanup state.
 
-    Behind the `ci-github-app` feature flag, off by default. Scope: `machines`.
+    Preview: behind the `ci-github-app` feature flag, off by default. Scope: `machines`.
 
     Args:
         installation_id (str | Unset):

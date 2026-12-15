@@ -66,15 +66,18 @@ def sync_detailed(
     whether to offer setup. A signed-in person who belongs to no account also
     gets 200. Their `memberships` is empty and `open_invites` lists the open
     invites to their email.
-    Every other route except `POST /v1/me/sign-out` and
+    Every other route except `POST /v1/me/sign-out`,
+    `POST /v1/me/workspace`, and
     `POST /v1/invites/{invite_id}/accept` answers a person in no account with
     403 `no_account_access` (`POST /v1/me/sign-out` also accepts a member of a
     disabled account).
 
-    No request joins an account by itself: the person accepts one of `open_invites`
-    with `POST /v1/invites/{invite_id}/accept`. `open_invites` is empty when the
-    person already belongs to an account, and when `user.email_verified` is false:
-    an invite matches only an email the sign-in provider verified.
+    No request joins or creates an account by itself: the person accepts one of
+    `open_invites` with `POST /v1/invites/{invite_id}/accept`, or creates a
+    personal workspace with `POST /v1/me/workspace` when `self_serve_eligible`
+    is true. `open_invites` is empty when the person already belongs to an
+    account, and when `user.email_verified` is false: an invite matches only an
+    email the sign-in provider verified.
 
     People: any signed-in person, with or without an account. An API key gets 403
     `scope_missing`.
@@ -112,15 +115,18 @@ def sync(
     whether to offer setup. A signed-in person who belongs to no account also
     gets 200. Their `memberships` is empty and `open_invites` lists the open
     invites to their email.
-    Every other route except `POST /v1/me/sign-out` and
+    Every other route except `POST /v1/me/sign-out`,
+    `POST /v1/me/workspace`, and
     `POST /v1/invites/{invite_id}/accept` answers a person in no account with
     403 `no_account_access` (`POST /v1/me/sign-out` also accepts a member of a
     disabled account).
 
-    No request joins an account by itself: the person accepts one of `open_invites`
-    with `POST /v1/invites/{invite_id}/accept`. `open_invites` is empty when the
-    person already belongs to an account, and when `user.email_verified` is false:
-    an invite matches only an email the sign-in provider verified.
+    No request joins or creates an account by itself: the person accepts one of
+    `open_invites` with `POST /v1/invites/{invite_id}/accept`, or creates a
+    personal workspace with `POST /v1/me/workspace` when `self_serve_eligible`
+    is true. `open_invites` is empty when the person already belongs to an
+    account, and when `user.email_verified` is false: an invite matches only an
+    email the sign-in provider verified.
 
     People: any signed-in person, with or without an account. An API key gets 403
     `scope_missing`.
@@ -154,15 +160,18 @@ async def asyncio_detailed(
     whether to offer setup. A signed-in person who belongs to no account also
     gets 200. Their `memberships` is empty and `open_invites` lists the open
     invites to their email.
-    Every other route except `POST /v1/me/sign-out` and
+    Every other route except `POST /v1/me/sign-out`,
+    `POST /v1/me/workspace`, and
     `POST /v1/invites/{invite_id}/accept` answers a person in no account with
     403 `no_account_access` (`POST /v1/me/sign-out` also accepts a member of a
     disabled account).
 
-    No request joins an account by itself: the person accepts one of `open_invites`
-    with `POST /v1/invites/{invite_id}/accept`. `open_invites` is empty when the
-    person already belongs to an account, and when `user.email_verified` is false:
-    an invite matches only an email the sign-in provider verified.
+    No request joins or creates an account by itself: the person accepts one of
+    `open_invites` with `POST /v1/invites/{invite_id}/accept`, or creates a
+    personal workspace with `POST /v1/me/workspace` when `self_serve_eligible`
+    is true. `open_invites` is empty when the person already belongs to an
+    account, and when `user.email_verified` is false: an invite matches only an
+    email the sign-in provider verified.
 
     People: any signed-in person, with or without an account. An API key gets 403
     `scope_missing`.
@@ -198,15 +207,18 @@ async def asyncio(
     whether to offer setup. A signed-in person who belongs to no account also
     gets 200. Their `memberships` is empty and `open_invites` lists the open
     invites to their email.
-    Every other route except `POST /v1/me/sign-out` and
+    Every other route except `POST /v1/me/sign-out`,
+    `POST /v1/me/workspace`, and
     `POST /v1/invites/{invite_id}/accept` answers a person in no account with
     403 `no_account_access` (`POST /v1/me/sign-out` also accepts a member of a
     disabled account).
 
-    No request joins an account by itself: the person accepts one of `open_invites`
-    with `POST /v1/invites/{invite_id}/accept`. `open_invites` is empty when the
-    person already belongs to an account, and when `user.email_verified` is false:
-    an invite matches only an email the sign-in provider verified.
+    No request joins or creates an account by itself: the person accepts one of
+    `open_invites` with `POST /v1/invites/{invite_id}/accept`, or creates a
+    personal workspace with `POST /v1/me/workspace` when `self_serve_eligible`
+    is true. `open_invites` is empty when the person already belongs to an
+    account, and when `user.email_verified` is false: an invite matches only an
+    email the sign-in provider verified.
 
     People: any signed-in person, with or without an account. An API key gets 403
     `scope_missing`.

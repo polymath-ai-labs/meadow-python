@@ -35,6 +35,8 @@ class Me:
             and the account has no provider key or active Meadow API key across all projects.
             An active key is enabled, unrevoked, and unexpired. False when key listing
             or dashboard preferences are turned off.
+        self_serve_eligible (bool): True when self-serve signup is enabled on the server, the person belongs to no
+            account yet, and `user.email_verified` is true. False otherwise.
         features (MeFeatures): Every feature flag and whether it is on for the person's account, and for the
             project `x-meadow-project` names when the request sends it. Keyed by flag key,
             such as `sandboxes-create` or `provider-e2b`. A route whose flag is off answers
@@ -48,6 +50,7 @@ class Me:
     memberships: list[Membership]
     open_invites: list[OpenInvite]
     setup_needed: bool
+    self_serve_eligible: bool
     features: MeFeatures
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
@@ -72,6 +75,8 @@ class Me:
 
         setup_needed = self.setup_needed
 
+        self_serve_eligible = self.self_serve_eligible
+
         features = self.features.to_dict()
 
         field_dict: dict[str, Any] = {}
@@ -84,6 +89,7 @@ class Me:
                 "memberships": memberships,
                 "open_invites": open_invites,
                 "setup_needed": setup_needed,
+                "self_serve_eligible": self_serve_eligible,
                 "features": features,
             }
         )
@@ -125,6 +131,8 @@ class Me:
 
         setup_needed = d.pop("setup_needed")
 
+        self_serve_eligible = d.pop("self_serve_eligible")
+
         features = MeFeatures.from_dict(d.pop("features"))
 
         me = cls(
@@ -134,6 +142,7 @@ class Me:
             memberships=memberships,
             open_invites=open_invites,
             setup_needed=setup_needed,
+            self_serve_eligible=self_serve_eligible,
             features=features,
         )
 

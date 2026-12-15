@@ -96,7 +96,7 @@ def sync_detailed(
      Updates pause state, enabled flag, provider policy, isolation policy,
     concurrency cap, or spend-key reference for one CI repository binding.
 
-    Behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
+    Preview: behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
 
     Args:
         installation_id (str):
@@ -133,7 +133,7 @@ def sync(
      Updates pause state, enabled flag, provider policy, isolation policy,
     concurrency cap, or spend-key reference for one CI repository binding.
 
-    Behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
+    Preview: behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
 
     Args:
         installation_id (str):
@@ -165,7 +165,7 @@ async def asyncio_detailed(
      Updates pause state, enabled flag, provider policy, isolation policy,
     concurrency cap, or spend-key reference for one CI repository binding.
 
-    Behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
+    Preview: behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
 
     Args:
         installation_id (str):
@@ -200,7 +200,7 @@ async def asyncio(
      Updates pause state, enabled flag, provider policy, isolation policy,
     concurrency cap, or spend-key reference for one CI repository binding.
 
-    Behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
+    Preview: behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
 
     Args:
         installation_id (str):

@@ -78,8 +78,10 @@ def sync_detailed(
 ) -> Response[Error | MachineConnectionClosed]:
     """Revoke and close a machine connection
 
-     Revokes a connection grant and immediately closes both legs of an active
-    binary WebSocket relay session. Never behind a feature flag so active
+     Revokes a connection grant, marks the connection closed, and closes both
+    legs of an active local binary WebSocket relay session. For native SSH
+    connections, this does not revoke the provider SSH key or disconnect an
+    existing native TCP session. Never behind a feature flag so active
     connections can always be closed.
 
     Scope: `machines`.
@@ -116,8 +118,10 @@ def sync(
 ) -> Error | MachineConnectionClosed | None:
     """Revoke and close a machine connection
 
-     Revokes a connection grant and immediately closes both legs of an active
-    binary WebSocket relay session. Never behind a feature flag so active
+     Revokes a connection grant, marks the connection closed, and closes both
+    legs of an active local binary WebSocket relay session. For native SSH
+    connections, this does not revoke the provider SSH key or disconnect an
+    existing native TCP session. Never behind a feature flag so active
     connections can always be closed.
 
     Scope: `machines`.
@@ -149,8 +153,10 @@ async def asyncio_detailed(
 ) -> Response[Error | MachineConnectionClosed]:
     """Revoke and close a machine connection
 
-     Revokes a connection grant and immediately closes both legs of an active
-    binary WebSocket relay session. Never behind a feature flag so active
+     Revokes a connection grant, marks the connection closed, and closes both
+    legs of an active local binary WebSocket relay session. For native SSH
+    connections, this does not revoke the provider SSH key or disconnect an
+    existing native TCP session. Never behind a feature flag so active
     connections can always be closed.
 
     Scope: `machines`.
@@ -185,8 +191,10 @@ async def asyncio(
 ) -> Error | MachineConnectionClosed | None:
     """Revoke and close a machine connection
 
-     Revokes a connection grant and immediately closes both legs of an active
-    binary WebSocket relay session. Never behind a feature flag so active
+     Revokes a connection grant, marks the connection closed, and closes both
+    legs of an active local binary WebSocket relay session. For native SSH
+    connections, this does not revoke the provider SSH key or disconnect an
+    existing native TCP session. Never behind a feature flag so active
     connections can always be closed.
 
     Scope: `machines`.

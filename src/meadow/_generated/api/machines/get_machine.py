@@ -84,8 +84,9 @@ def sync_detailed(
 
     This call counts as activity and resets the idle timer of a running machine. A
     client that polls more often than `idle_timeout_seconds` keeps the machine alive
-    until `timeout_seconds`. To watch without keeping it alive, use
-    `GET /v1/machines` or a webhook.
+    until `timeout_seconds`. To watch without keeping it alive, use project webhooks,
+    `GET /v1/machines/{machine_id}/events` (SSE), `GET /v1/machines/{machine_id}/status`,
+    or `GET /v1/machines`.
 
     Scope: `machines`.
 
@@ -126,8 +127,9 @@ def sync(
 
     This call counts as activity and resets the idle timer of a running machine. A
     client that polls more often than `idle_timeout_seconds` keeps the machine alive
-    until `timeout_seconds`. To watch without keeping it alive, use
-    `GET /v1/machines` or a webhook.
+    until `timeout_seconds`. To watch without keeping it alive, use project webhooks,
+    `GET /v1/machines/{machine_id}/events` (SSE), `GET /v1/machines/{machine_id}/status`,
+    or `GET /v1/machines`.
 
     Scope: `machines`.
 
@@ -163,8 +165,9 @@ async def asyncio_detailed(
 
     This call counts as activity and resets the idle timer of a running machine. A
     client that polls more often than `idle_timeout_seconds` keeps the machine alive
-    until `timeout_seconds`. To watch without keeping it alive, use
-    `GET /v1/machines` or a webhook.
+    until `timeout_seconds`. To watch without keeping it alive, use project webhooks,
+    `GET /v1/machines/{machine_id}/events` (SSE), `GET /v1/machines/{machine_id}/status`,
+    or `GET /v1/machines`.
 
     Scope: `machines`.
 
@@ -203,8 +206,9 @@ async def asyncio(
 
     This call counts as activity and resets the idle timer of a running machine. A
     client that polls more often than `idle_timeout_seconds` keeps the machine alive
-    until `timeout_seconds`. To watch without keeping it alive, use
-    `GET /v1/machines` or a webhook.
+    until `timeout_seconds`. To watch without keeping it alive, use project webhooks,
+    `GET /v1/machines/{machine_id}/events` (SSE), `GET /v1/machines/{machine_id}/status`,
+    or `GET /v1/machines`.
 
     Scope: `machines`.
 

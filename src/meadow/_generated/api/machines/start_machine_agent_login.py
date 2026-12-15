@@ -122,7 +122,8 @@ def sync_detailed(
     and expiry. OAuth tokens, refresh tokens, setup tokens, and terminal output
     never enter Meadow storage, logs, recordings, or URLs.
 
-    Behind the `private-agent-logins` feature flag (403 `feature_disabled` while off).
+    Preview: behind the `private-agent-logins` feature flag, off by default (returns
+    403 `feature_disabled` while off; never accepts a machine key).
 
     Scope: `machines` (owned by a person), or a signed-in `member` or higher in
     the dashboard (with `x-meadow-project`).
@@ -174,7 +175,8 @@ def sync(
     and expiry. OAuth tokens, refresh tokens, setup tokens, and terminal output
     never enter Meadow storage, logs, recordings, or URLs.
 
-    Behind the `private-agent-logins` feature flag (403 `feature_disabled` while off).
+    Preview: behind the `private-agent-logins` feature flag, off by default (returns
+    403 `feature_disabled` while off; never accepts a machine key).
 
     Scope: `machines` (owned by a person), or a signed-in `member` or higher in
     the dashboard (with `x-meadow-project`).
@@ -221,7 +223,8 @@ async def asyncio_detailed(
     and expiry. OAuth tokens, refresh tokens, setup tokens, and terminal output
     never enter Meadow storage, logs, recordings, or URLs.
 
-    Behind the `private-agent-logins` feature flag (403 `feature_disabled` while off).
+    Preview: behind the `private-agent-logins` feature flag, off by default (returns
+    403 `feature_disabled` while off; never accepts a machine key).
 
     Scope: `machines` (owned by a person), or a signed-in `member` or higher in
     the dashboard (with `x-meadow-project`).
@@ -271,7 +274,8 @@ async def asyncio(
     and expiry. OAuth tokens, refresh tokens, setup tokens, and terminal output
     never enter Meadow storage, logs, recordings, or URLs.
 
-    Behind the `private-agent-logins` feature flag (403 `feature_disabled` while off).
+    Preview: behind the `private-agent-logins` feature flag, off by default (returns
+    403 `feature_disabled` while off; never accepts a machine key).
 
     Scope: `machines` (owned by a person), or a signed-in `member` or higher in
     the dashboard (with `x-meadow-project`).

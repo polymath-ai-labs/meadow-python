@@ -92,7 +92,8 @@ def sync_detailed(
     to `connected` once verified, or `expired` past `expires_at`. Never returns
     the single-use channel ticket, OAuth tokens, or terminal output.
 
-    Behind the `private-agent-logins` feature flag (403 `feature_disabled` while off).
+    Preview: behind the `private-agent-logins` feature flag, off by default (returns
+    403 `feature_disabled` while off; never accepts a machine key).
 
     Scope: `machines` (owned by a person), or a signed-in `member` or higher in
     the dashboard (with `x-meadow-project`).
@@ -135,7 +136,8 @@ def sync(
     to `connected` once verified, or `expired` past `expires_at`. Never returns
     the single-use channel ticket, OAuth tokens, or terminal output.
 
-    Behind the `private-agent-logins` feature flag (403 `feature_disabled` while off).
+    Preview: behind the `private-agent-logins` feature flag, off by default (returns
+    403 `feature_disabled` while off; never accepts a machine key).
 
     Scope: `machines` (owned by a person), or a signed-in `member` or higher in
     the dashboard (with `x-meadow-project`).
@@ -173,7 +175,8 @@ async def asyncio_detailed(
     to `connected` once verified, or `expired` past `expires_at`. Never returns
     the single-use channel ticket, OAuth tokens, or terminal output.
 
-    Behind the `private-agent-logins` feature flag (403 `feature_disabled` while off).
+    Preview: behind the `private-agent-logins` feature flag, off by default (returns
+    403 `feature_disabled` while off; never accepts a machine key).
 
     Scope: `machines` (owned by a person), or a signed-in `member` or higher in
     the dashboard (with `x-meadow-project`).
@@ -214,7 +217,8 @@ async def asyncio(
     to `connected` once verified, or `expired` past `expires_at`. Never returns
     the single-use channel ticket, OAuth tokens, or terminal output.
 
-    Behind the `private-agent-logins` feature flag (403 `feature_disabled` while off).
+    Preview: behind the `private-agent-logins` feature flag, off by default (returns
+    403 `feature_disabled` while off; never accepts a machine key).
 
     Scope: `machines` (owned by a person), or a signed-in `member` or higher in
     the dashboard (with `x-meadow-project`).

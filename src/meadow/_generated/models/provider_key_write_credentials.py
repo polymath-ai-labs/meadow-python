@@ -94,6 +94,16 @@ class ProviderKeyWriteCredentials:
     - `digitalocean`: `{api_key, team_uuid}`, and optionally `vpc_uuid`, `firewall_id`, `region`, `connection_id`, a
     scoped DigitalOcean team personal access token bound to `team_uuid` via `GET /v2/account`.
     - `boxd`: `{api_key}`, a boxd API key (`bxd_...`).
+    - `byoc`: not stored via `PUT /v1/provider-keys/byoc` (returns 400 `parameter_invalid`). Enroll customer-owned
+    machines via `POST /v1/byoc/pairings` or `meadow node join`.
+    - `aws`: `{role_arn, external_id, region, subnet_id, security_group_id}`, and optionally `ami_id`, `key_name`,
+    `connection_id`, `broker_access_key_id`, `broker_secret_access_key`, `broker_session_token`, a scoped AWS IAM role
+    assumed via STS `AssumeRole` with `ExternalId` and verified via `GetCallerIdentity`.
+    - `gcp`: `{project_id, subnetwork}` plus `zone` (or `region`) and one auth mode (`wif_audience` +
+    `service_account_email`, or `service_account_json`, or `access_token`), and optionally `sts_token_url`,
+    `subject_token`, `project_number`, `source_image`, `network_tag`, `connection_id`, `allow_public_ip`. Kept separate
+    from `vertex`.
+    - `runpod`: `{api_key}`, a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET /v1/pods`.
 
     Any other field returns 400. A string field longer than 8192 bytes returns
     400 `parameter_invalid` naming it, before any call to the provider.

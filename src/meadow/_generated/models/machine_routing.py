@@ -53,7 +53,7 @@ class MachineRouting:
                   price table `GET /v1/pricing` returns. A provider whose price is unknown
                   goes last.
                 - `latency`: shortest median create time first, over this account's last 20
-                  creates each provider served in the past 24 hours, as October does. A
+                  creates each provider served in the past 24 hours, as OpenRouter does. A
                   provider with none goes last. A tie is broken by price.
                 - `throughput`, OpenRouter's third value, has no meaning for a machine and returns 400.
 
@@ -212,6 +212,37 @@ class MachineRouting:
                   minimum GPU VRAM floor in GiB), and `mode` (`owned_only`, the default, or
                   `owned_first` for explicit pre-start overflow to later providers in
                   `provider.order`).
+                - `aws`: `instance_type` (optional explicit EC2 Linux CPU or GPU instance type
+                  such as `t3.small`, `t3.medium`, `c7i.large`, `c7i.xlarge`, `c7i.2xlarge`,
+                  `m7i.2xlarge`, `c7i.4xlarge`, `c7i.8xlarge`, `g6.xlarge`, `g6.12xlarge`,
+                  `g5.xlarge`, `g5.12xlarge`, `g6e.xlarge`, `p5.48xlarge`), `ami_id` (optional
+                  approved AMI ID `ami-...`; overrides credential default when credential does
+                  not pin one), `region` (must match the region pinned on the stored credential),
+                  `subnet_id` (must match the private subnet pinned on the stored credential),
+                  `security_group_id` (must match the deny-inbound security group pinned on the
+                  stored credential), and `key_name` (optional EC2 key pair name). Instances
+                  always launch private-only with IMDSv2 enforced (hop limit 1), encrypted gp3
+                  root EBS volumes deleted on termination, and shutdown behavior terminate.
+                - `gcp`: `machine_type` (optional explicit GCE Linux CPU or GPU machine type
+                  such as `e2-small`, `e2-medium`, `n2-standard-2`, `c3-standard-4`,
+                  `n2-standard-8`, `c3-standard-8`, `n2-standard-16`, `n2-standard-32`,
+                  `g2-standard-4`, `g2-standard-48`, `a2-highgpu-1g`, `a2-highgpu-4g`,
+                  `a3-highgpu-1g`, `a3-highgpu-8g`), `source_image` (optional approved GCE
+                  Linux image path `projects/<project>/global/images/...`), `zone` (must match
+                  the zone or region pinned on the stored credential), `region` (must match the
+                  region pinned on the stored credential), `subnetwork` (must match the
+                  subnetwork pinned on the stored credential), and `network_tag` (optional
+                  network tag). Instances launch with private NICs by default, encrypted
+                  auto-delete boot disks, `block-project-ssh-keys: "true"`, zero guest default
+                  service account, and a `maxRunDuration` delete backstop.
+                - `runpod`: `gpu_type_id` (optional explicit RunPod Secure Cloud GPU type ID
+                  such as `NVIDIA GeForce RTX 4090`, `NVIDIA L4`, `NVIDIA A40`, `NVIDIA L40S`,
+                  `NVIDIA A100 80GB PCIe`, or `NVIDIA H100 80GB HBM3`), `cpu_flavor_id`
+                  (optional explicit RunPod Secure Cloud CPU flavor ID such as `cpu3c` or
+                  `cpu3g`), `min_vram_gb` (optional minimum per-GPU VRAM in GiB), and
+                  `data_center_id` (optional Secure Cloud datacenter ID such as `us-tx-3` or
+                  `eu-ro-1`). Pods always launch on RunPod Secure Cloud (`cloudType: "SECURE"`)
+                  with ephemeral container and pod volume storage deleted on teardown.
 
                 These options are off for a new account. While one is off, a create whose
                 route holds the provider it is set for returns 403 `feature_disabled`, also

@@ -81,7 +81,7 @@ def sync_detailed(
      Marks matching portable dependency and Docker BuildKit cache entries
     purged in Postgres and deletes their immutable archives from GCS.
 
-    Behind the `ci-portable-caches` feature flag, off by default. Scope: `admin`.
+    Preview: behind the `ci-portable-caches` feature flag, off by default. Scope: `admin`.
 
     Args:
         github_repo_id (int | Unset):
@@ -115,7 +115,7 @@ def sync(
      Marks matching portable dependency and Docker BuildKit cache entries
     purged in Postgres and deletes their immutable archives from GCS.
 
-    Behind the `ci-portable-caches` feature flag, off by default. Scope: `admin`.
+    Preview: behind the `ci-portable-caches` feature flag, off by default. Scope: `admin`.
 
     Args:
         github_repo_id (int | Unset):
@@ -144,7 +144,7 @@ async def asyncio_detailed(
      Marks matching portable dependency and Docker BuildKit cache entries
     purged in Postgres and deletes their immutable archives from GCS.
 
-    Behind the `ci-portable-caches` feature flag, off by default. Scope: `admin`.
+    Preview: behind the `ci-portable-caches` feature flag, off by default. Scope: `admin`.
 
     Args:
         github_repo_id (int | Unset):
@@ -176,7 +176,7 @@ async def asyncio(
      Marks matching portable dependency and Docker BuildKit cache entries
     purged in Postgres and deletes their immutable archives from GCS.
 
-    Behind the `ci-portable-caches` feature flag, off by default. Scope: `admin`.
+    Preview: behind the `ci-portable-caches` feature flag, off by default. Scope: `admin`.
 
     Args:
         github_repo_id (int | Unset):

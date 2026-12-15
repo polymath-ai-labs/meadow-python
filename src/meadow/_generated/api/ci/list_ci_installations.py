@@ -69,7 +69,7 @@ def sync_detailed(
 
      Lists GitHub Actions CI repository bindings for the project in context.
 
-    Behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
+    Preview: behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -96,7 +96,7 @@ def sync(
 
      Lists GitHub Actions CI repository bindings for the project in context.
 
-    Behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
+    Preview: behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -119,7 +119,7 @@ async def asyncio_detailed(
 
      Lists GitHub Actions CI repository bindings for the project in context.
 
-    Behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
+    Preview: behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -144,7 +144,7 @@ async def asyncio(
 
      Lists GitHub Actions CI repository bindings for the project in context.
 
-    Behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
+    Preview: behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
