@@ -122,6 +122,8 @@ def sync_detailed(
     | `anthropic` | `api_key`, and optionally `workspace_id` |
     | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
     | `fireworks` | `api_key`, and optionally `region` (`us`) and `account_id` |
+    | `modalmodelapis` | `api_key` (Proxy Token `wk-<id>.ws-<secret>`), and optionally `region` (`us` or
+    `eu`) |
     | `wafer` | `api_key`, and optionally `region` (`us`) |
     | `mistral` | `api_key`, and optionally `region` (`us` or `eu`) |
     | `openrouter` | `api_key`, and optionally `region` (`us` or `eu`) |
@@ -182,6 +184,10 @@ def sync_detailed(
     subnetwork read; separate from `vertex`) |
     | `runpod` | `api_key` (a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET
     /v1/pods`; launches Secure Cloud Pods only) |
+    | `lambda` | `api_key`, `workspace_id`, `ssh_key_name` (an existing public key in that Lambda Cloud
+    workspace) |
+    | `beam` | `token` (a Beam API token from https://platform.beam.cloud/settings/api-keys; the token
+    selects the workspace) |
 
     Rules:
 
@@ -218,6 +224,9 @@ def sync_detailed(
     - `openrouter`: store an inference key. A management key returns 400.
     - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
       `deepseek`: the check is `GET https://api.deepseek.com/models`.
+      `modalmodelapis`: the check is `GET /v1/models` with Bearer authentication on
+      `https://inference.us-west.modal.direct` (default) or `https://inference.eu-west.modal.direct`
+    (region `eu`).
       `wafer`: the check is `GET https://pass.wafer.ai/v1/models` (or
     `https://us.pass.wafer.ai/v1/models` when `region` is `us`).
       `fal`: the check is `GET https://api.fal.ai/v1/models/pricing?endpoint_id=fal-ai/flux/schnell`
@@ -276,6 +285,8 @@ def sync_detailed(
       or `api.eu.mistral.ai`). Calls to OpenAI, xAI, Fireworks, OpenRouter and
       Mistral regional hosts are held and charged at 1.1 times the global
       price; Wafer's US host uses the same list price with no 1.1x surcharge.
+      Modal Model APIs uses the price of the base model, including EU variants,
+      with no regional surcharge.
       A value outside the list, or an identifier that is not 1 to
       128 of `A-Z`, `a-z`, `0-9`, `_`, `.` and `-`, returns 400. The four fields
       return 403 `feature_disabled` while the `model-headers-and-regions` flag is
@@ -331,13 +342,13 @@ def sync_detailed(
         provider (ProviderSlug): The name of a provider. Model providers and machine providers
             share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`,
-            `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`,
-            `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
-            `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
-            `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
-            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`,
-            `aws`, `gcp`, `runpod`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `modalmodelapis`, `fal`,
+            `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`,
+            `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`,
+            `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`,
+            `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`,
+            `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`,
+            `byoc`, `aws`, `gcp`, `runpod`, `lambda`, `beam`.
         body (ProviderKeyWrite):
 
     Raises:
@@ -386,6 +397,8 @@ def sync(
     | `anthropic` | `api_key`, and optionally `workspace_id` |
     | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
     | `fireworks` | `api_key`, and optionally `region` (`us`) and `account_id` |
+    | `modalmodelapis` | `api_key` (Proxy Token `wk-<id>.ws-<secret>`), and optionally `region` (`us` or
+    `eu`) |
     | `wafer` | `api_key`, and optionally `region` (`us`) |
     | `mistral` | `api_key`, and optionally `region` (`us` or `eu`) |
     | `openrouter` | `api_key`, and optionally `region` (`us` or `eu`) |
@@ -446,6 +459,10 @@ def sync(
     subnetwork read; separate from `vertex`) |
     | `runpod` | `api_key` (a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET
     /v1/pods`; launches Secure Cloud Pods only) |
+    | `lambda` | `api_key`, `workspace_id`, `ssh_key_name` (an existing public key in that Lambda Cloud
+    workspace) |
+    | `beam` | `token` (a Beam API token from https://platform.beam.cloud/settings/api-keys; the token
+    selects the workspace) |
 
     Rules:
 
@@ -482,6 +499,9 @@ def sync(
     - `openrouter`: store an inference key. A management key returns 400.
     - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
       `deepseek`: the check is `GET https://api.deepseek.com/models`.
+      `modalmodelapis`: the check is `GET /v1/models` with Bearer authentication on
+      `https://inference.us-west.modal.direct` (default) or `https://inference.eu-west.modal.direct`
+    (region `eu`).
       `wafer`: the check is `GET https://pass.wafer.ai/v1/models` (or
     `https://us.pass.wafer.ai/v1/models` when `region` is `us`).
       `fal`: the check is `GET https://api.fal.ai/v1/models/pricing?endpoint_id=fal-ai/flux/schnell`
@@ -540,6 +560,8 @@ def sync(
       or `api.eu.mistral.ai`). Calls to OpenAI, xAI, Fireworks, OpenRouter and
       Mistral regional hosts are held and charged at 1.1 times the global
       price; Wafer's US host uses the same list price with no 1.1x surcharge.
+      Modal Model APIs uses the price of the base model, including EU variants,
+      with no regional surcharge.
       A value outside the list, or an identifier that is not 1 to
       128 of `A-Z`, `a-z`, `0-9`, `_`, `.` and `-`, returns 400. The four fields
       return 403 `feature_disabled` while the `model-headers-and-regions` flag is
@@ -595,13 +617,13 @@ def sync(
         provider (ProviderSlug): The name of a provider. Model providers and machine providers
             share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`,
-            `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`,
-            `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
-            `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
-            `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
-            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`,
-            `aws`, `gcp`, `runpod`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `modalmodelapis`, `fal`,
+            `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`,
+            `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`,
+            `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`,
+            `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`,
+            `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`,
+            `byoc`, `aws`, `gcp`, `runpod`, `lambda`, `beam`.
         body (ProviderKeyWrite):
 
     Raises:
@@ -645,6 +667,8 @@ async def asyncio_detailed(
     | `anthropic` | `api_key`, and optionally `workspace_id` |
     | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
     | `fireworks` | `api_key`, and optionally `region` (`us`) and `account_id` |
+    | `modalmodelapis` | `api_key` (Proxy Token `wk-<id>.ws-<secret>`), and optionally `region` (`us` or
+    `eu`) |
     | `wafer` | `api_key`, and optionally `region` (`us`) |
     | `mistral` | `api_key`, and optionally `region` (`us` or `eu`) |
     | `openrouter` | `api_key`, and optionally `region` (`us` or `eu`) |
@@ -705,6 +729,10 @@ async def asyncio_detailed(
     subnetwork read; separate from `vertex`) |
     | `runpod` | `api_key` (a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET
     /v1/pods`; launches Secure Cloud Pods only) |
+    | `lambda` | `api_key`, `workspace_id`, `ssh_key_name` (an existing public key in that Lambda Cloud
+    workspace) |
+    | `beam` | `token` (a Beam API token from https://platform.beam.cloud/settings/api-keys; the token
+    selects the workspace) |
 
     Rules:
 
@@ -741,6 +769,9 @@ async def asyncio_detailed(
     - `openrouter`: store an inference key. A management key returns 400.
     - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
       `deepseek`: the check is `GET https://api.deepseek.com/models`.
+      `modalmodelapis`: the check is `GET /v1/models` with Bearer authentication on
+      `https://inference.us-west.modal.direct` (default) or `https://inference.eu-west.modal.direct`
+    (region `eu`).
       `wafer`: the check is `GET https://pass.wafer.ai/v1/models` (or
     `https://us.pass.wafer.ai/v1/models` when `region` is `us`).
       `fal`: the check is `GET https://api.fal.ai/v1/models/pricing?endpoint_id=fal-ai/flux/schnell`
@@ -799,6 +830,8 @@ async def asyncio_detailed(
       or `api.eu.mistral.ai`). Calls to OpenAI, xAI, Fireworks, OpenRouter and
       Mistral regional hosts are held and charged at 1.1 times the global
       price; Wafer's US host uses the same list price with no 1.1x surcharge.
+      Modal Model APIs uses the price of the base model, including EU variants,
+      with no regional surcharge.
       A value outside the list, or an identifier that is not 1 to
       128 of `A-Z`, `a-z`, `0-9`, `_`, `.` and `-`, returns 400. The four fields
       return 403 `feature_disabled` while the `model-headers-and-regions` flag is
@@ -854,13 +887,13 @@ async def asyncio_detailed(
         provider (ProviderSlug): The name of a provider. Model providers and machine providers
             share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`,
-            `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`,
-            `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
-            `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
-            `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
-            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`,
-            `aws`, `gcp`, `runpod`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `modalmodelapis`, `fal`,
+            `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`,
+            `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`,
+            `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`,
+            `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`,
+            `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`,
+            `byoc`, `aws`, `gcp`, `runpod`, `lambda`, `beam`.
         body (ProviderKeyWrite):
 
     Raises:
@@ -907,6 +940,8 @@ async def asyncio(
     | `anthropic` | `api_key`, and optionally `workspace_id` |
     | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
     | `fireworks` | `api_key`, and optionally `region` (`us`) and `account_id` |
+    | `modalmodelapis` | `api_key` (Proxy Token `wk-<id>.ws-<secret>`), and optionally `region` (`us` or
+    `eu`) |
     | `wafer` | `api_key`, and optionally `region` (`us`) |
     | `mistral` | `api_key`, and optionally `region` (`us` or `eu`) |
     | `openrouter` | `api_key`, and optionally `region` (`us` or `eu`) |
@@ -967,6 +1002,10 @@ async def asyncio(
     subnetwork read; separate from `vertex`) |
     | `runpod` | `api_key` (a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET
     /v1/pods`; launches Secure Cloud Pods only) |
+    | `lambda` | `api_key`, `workspace_id`, `ssh_key_name` (an existing public key in that Lambda Cloud
+    workspace) |
+    | `beam` | `token` (a Beam API token from https://platform.beam.cloud/settings/api-keys; the token
+    selects the workspace) |
 
     Rules:
 
@@ -1003,6 +1042,9 @@ async def asyncio(
     - `openrouter`: store an inference key. A management key returns 400.
     - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
       `deepseek`: the check is `GET https://api.deepseek.com/models`.
+      `modalmodelapis`: the check is `GET /v1/models` with Bearer authentication on
+      `https://inference.us-west.modal.direct` (default) or `https://inference.eu-west.modal.direct`
+    (region `eu`).
       `wafer`: the check is `GET https://pass.wafer.ai/v1/models` (or
     `https://us.pass.wafer.ai/v1/models` when `region` is `us`).
       `fal`: the check is `GET https://api.fal.ai/v1/models/pricing?endpoint_id=fal-ai/flux/schnell`
@@ -1061,6 +1103,8 @@ async def asyncio(
       or `api.eu.mistral.ai`). Calls to OpenAI, xAI, Fireworks, OpenRouter and
       Mistral regional hosts are held and charged at 1.1 times the global
       price; Wafer's US host uses the same list price with no 1.1x surcharge.
+      Modal Model APIs uses the price of the base model, including EU variants,
+      with no regional surcharge.
       A value outside the list, or an identifier that is not 1 to
       128 of `A-Z`, `a-z`, `0-9`, `_`, `.` and `-`, returns 400. The four fields
       return 403 `feature_disabled` while the `model-headers-and-regions` flag is
@@ -1116,13 +1160,13 @@ async def asyncio(
         provider (ProviderSlug): The name of a provider. Model providers and machine providers
             share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `fal`, `mistral`, `munito`,
-            `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`,
-            `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
-            `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
-            `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
-            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`,
-            `aws`, `gcp`, `runpod`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `modalmodelapis`, `fal`,
+            `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`,
+            `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`,
+            `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`,
+            `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`,
+            `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`,
+            `byoc`, `aws`, `gcp`, `runpod`, `lambda`, `beam`.
         body (ProviderKeyWrite):
 
     Raises:

@@ -16,6 +16,7 @@ def _get_kwargs(
     *,
     start: datetime.datetime | Unset = UNSET,
     end: datetime.datetime | Unset = UNSET,
+    cached_only: bool | Unset = False,
 ) -> dict[str, Any]:
 
     params: dict[str, Any] = {}
@@ -29,6 +30,8 @@ def _get_kwargs(
     if not isinstance(end, Unset):
         json_end = end.isoformat()
     params["end"] = json_end
+
+    params["cached_only"] = cached_only
 
     params = {k: v for k, v in params.items() if v is not UNSET and v is not None}
 
@@ -111,6 +114,7 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     start: datetime.datetime | Unset = UNSET,
     end: datetime.datetime | Unset = UNSET,
+    cached_only: bool | Unset = False,
 ) -> Response[Error | MachineMetrics]:
     """Read a running machine's CPU, memory and disk use
 
@@ -143,8 +147,10 @@ def sync_detailed(
 
     Read-only advisory memory and disk pressure (`resource_pressure`) sits behind
     `machine-resource-pressure-advisory` (default off). Phase 1 evaluates native
-    E2B metrics only and never triggers outbound alerts, resizes, or automatic
-    shutdowns.
+    E2B control-plane metrics only and never triggers outbound alerts, resizes,
+    guest script fallbacks, or automatic shutdowns. Pass `cached_only=true` to read
+    only cached control-plane state without calling the provider or executing any
+    script inside the machine.
 
     Scope: `machines`. A dashboard session needs the viewer role on the project, the
     same as `GET /v1/machines/{machine_id}`.
@@ -153,6 +159,7 @@ def sync_detailed(
         machine_id (str):
         start (datetime.datetime | Unset):
         end (datetime.datetime | Unset):
+        cached_only (bool | Unset):  Default: False.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -166,6 +173,7 @@ def sync_detailed(
         machine_id=machine_id,
         start=start,
         end=end,
+        cached_only=cached_only,
     )
 
     response = client.get_httpx_client().request(
@@ -181,6 +189,7 @@ def sync(
     client: AuthenticatedClient | Client,
     start: datetime.datetime | Unset = UNSET,
     end: datetime.datetime | Unset = UNSET,
+    cached_only: bool | Unset = False,
 ) -> Error | MachineMetrics | None:
     """Read a running machine's CPU, memory and disk use
 
@@ -213,8 +222,10 @@ def sync(
 
     Read-only advisory memory and disk pressure (`resource_pressure`) sits behind
     `machine-resource-pressure-advisory` (default off). Phase 1 evaluates native
-    E2B metrics only and never triggers outbound alerts, resizes, or automatic
-    shutdowns.
+    E2B control-plane metrics only and never triggers outbound alerts, resizes,
+    guest script fallbacks, or automatic shutdowns. Pass `cached_only=true` to read
+    only cached control-plane state without calling the provider or executing any
+    script inside the machine.
 
     Scope: `machines`. A dashboard session needs the viewer role on the project, the
     same as `GET /v1/machines/{machine_id}`.
@@ -223,6 +234,7 @@ def sync(
         machine_id (str):
         start (datetime.datetime | Unset):
         end (datetime.datetime | Unset):
+        cached_only (bool | Unset):  Default: False.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -237,6 +249,7 @@ def sync(
         client=client,
         start=start,
         end=end,
+        cached_only=cached_only,
     ).parsed
 
 
@@ -246,6 +259,7 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     start: datetime.datetime | Unset = UNSET,
     end: datetime.datetime | Unset = UNSET,
+    cached_only: bool | Unset = False,
 ) -> Response[Error | MachineMetrics]:
     """Read a running machine's CPU, memory and disk use
 
@@ -278,8 +292,10 @@ async def asyncio_detailed(
 
     Read-only advisory memory and disk pressure (`resource_pressure`) sits behind
     `machine-resource-pressure-advisory` (default off). Phase 1 evaluates native
-    E2B metrics only and never triggers outbound alerts, resizes, or automatic
-    shutdowns.
+    E2B control-plane metrics only and never triggers outbound alerts, resizes,
+    guest script fallbacks, or automatic shutdowns. Pass `cached_only=true` to read
+    only cached control-plane state without calling the provider or executing any
+    script inside the machine.
 
     Scope: `machines`. A dashboard session needs the viewer role on the project, the
     same as `GET /v1/machines/{machine_id}`.
@@ -288,6 +304,7 @@ async def asyncio_detailed(
         machine_id (str):
         start (datetime.datetime | Unset):
         end (datetime.datetime | Unset):
+        cached_only (bool | Unset):  Default: False.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -301,6 +318,7 @@ async def asyncio_detailed(
         machine_id=machine_id,
         start=start,
         end=end,
+        cached_only=cached_only,
     )
 
     response = await client.get_async_httpx_client().request(**kwargs)
@@ -314,6 +332,7 @@ async def asyncio(
     client: AuthenticatedClient | Client,
     start: datetime.datetime | Unset = UNSET,
     end: datetime.datetime | Unset = UNSET,
+    cached_only: bool | Unset = False,
 ) -> Error | MachineMetrics | None:
     """Read a running machine's CPU, memory and disk use
 
@@ -346,8 +365,10 @@ async def asyncio(
 
     Read-only advisory memory and disk pressure (`resource_pressure`) sits behind
     `machine-resource-pressure-advisory` (default off). Phase 1 evaluates native
-    E2B metrics only and never triggers outbound alerts, resizes, or automatic
-    shutdowns.
+    E2B control-plane metrics only and never triggers outbound alerts, resizes,
+    guest script fallbacks, or automatic shutdowns. Pass `cached_only=true` to read
+    only cached control-plane state without calling the provider or executing any
+    script inside the machine.
 
     Scope: `machines`. A dashboard session needs the viewer role on the project, the
     same as `GET /v1/machines/{machine_id}`.
@@ -356,6 +377,7 @@ async def asyncio(
         machine_id (str):
         start (datetime.datetime | Unset):
         end (datetime.datetime | Unset):
+        cached_only (bool | Unset):  Default: False.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -371,5 +393,6 @@ async def asyncio(
             client=client,
             start=start,
             end=end,
+            cached_only=cached_only,
         )
     ).parsed

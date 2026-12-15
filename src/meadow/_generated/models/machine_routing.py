@@ -26,19 +26,33 @@ class MachineRouting:
     rule, private registry) is skipped and recorded in `attempts` as `unsupported`.
 
         Attributes:
-            order (list[str] | Unset): Providers to try, in this order. Default is the project's order, else
-                `daytona` then `modal`. Providers not named are never tried, with or without
-                `allow_fallbacks`. A named provider with no usable key is skipped. When no
-                named provider has one, the create returns 422 `no_provider_key`.
-            only (list[str] | Unset): Use only these providers.
+            order (list[str] | Unset): Providers to try, in this order. When neither `order`, `only`, nor
+                `all_enabled: true` is set, Meadow uses the project's order; otherwise
+                plain Linux CPU creates use `daytona` then `modal`, GPU creates also
+                consider configured managed GPU providers (`instabox`, `munito`,
+                `primeintellect`, and owner-authorized `byoc` with `isolation: "host"`)
+                while excluding opt-in cloud VM providers (`aws`, `boxd`, `digitalocean`,
+                `gcp`, `runpod`), and `os: "macos"` prefers per-second macOS providers
+                (`hyperbrowser`, `offstage`, and owner-authorized `byoc` with
+                `isolation: "host"`) ahead of 24-hour lease providers (`daytona`,
+                `instabox`), which require `reservation.accept_minimum_charge: true` or
+                `allow_reserved_lease: true`. When `order` is set, providers not named
+                are never tried, with or without `allow_fallbacks`. A named provider
+                with no usable key is skipped. When no named provider has one, the
+                create returns 422 `no_provider_key`.
+            only (list[str] | Unset): Hard provider boundary: use only these providers. Newly saved keys and
+                `all_enabled: true` never widen an explicit `only` set.
             all_enabled (bool | Unset): When true and neither `order` nor `only` restricts the route, Meadow
                 considers every enabled, checked machine provider key in the project
-                that meets the request's capabilities, OS, isolation, GPU, region and
-                resource requirements. When no `order` or `sort` is set, candidates
-                sort by `price`. Leaving this out or setting it to `false` keeps the
-                default order (`daytona` then `modal`). An explicit `only` set is never
-                widened by newly saved keys, and a locked project rejects a request
-                override with 403.
+                (including opt-in cloud VM providers `aws`, `boxd`, `digitalocean`,
+                `gcp`, and `runpod`) that meets the request's capabilities, OS,
+                isolation, GPU, region and resource requirements. When no `order` or
+                `sort` is set, candidates sort by `price`. Leaving this out or setting
+                it to `false` keeps the automatic route (`daytona` then `modal` for
+                Linux CPU, plus configured managed GPU providers for GPU creates and
+                per-second macOS providers first for `os: "macos"`). An explicit `only`
+                set is never widened by newly saved keys, and a locked project rejects
+                a request override with 403.
                  Default: False.
             allow_fallbacks (bool | Unset): When false, only the first provider in the route that has a usable key is tried.
                 Default: True.
@@ -243,6 +257,13 @@ class MachineRouting:
                   `data_center_id` (optional Secure Cloud datacenter ID such as `us-tx-3` or
                   `eu-ro-1`). Pods always launch on RunPod Secure Cloud (`cloudType: "SECURE"`)
                   with ephemeral container and pod volume storage deleted on teardown.
+                - `lambda`: optional `region` and `instance_type` strings restrict selection to a Lambda Cloud region and
+                instance type. The type must match the requested GPU and count.
+                - `beam`: `pool`, the name of a Beam compute pool in the token's workspace
+                  (1 to 63 letters, digits, dots, hyphens or underscores, starting with a
+                  letter or digit). Omit it for serverless capacity. To restrict a machine
+                  to your hardware, use `"provider":{"only":["beam"],"options":{"beam":{"pool":"training"}}}`.
+                  Meadow does not reserve nodes or manage pool leases.
 
                 These options are off for a new account. While one is off, a create whose
                 route holds the provider it is set for returns 403 `feature_disabled`, also

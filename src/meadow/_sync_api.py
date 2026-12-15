@@ -93,6 +93,7 @@ from ._generated.models import (
     PortAccess,
     PricingTable,
     Project,
+    ProjectAlertPreferences,
     ProjectMember,
     Provider,
     ProviderKey,
@@ -2076,6 +2077,7 @@ class Machine:
         *,
         start: datetime.datetime | None = None,
         end: datetime.datetime | None = None,
+        cached_only: bool | None = None,
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
@@ -2085,6 +2087,9 @@ class Machine:
         Args:
             start: The start of a range of samples, where the provider keeps them.
             end: The end of that range.
+            cached_only: When True, return only cached control-plane pressure and
+                metrics state without calling the provider or running a guest script.
+                Cannot be combined with ``start`` or ``end``.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
             max_retries: Retries for this call, in place of the client's ``max_retries``.
@@ -2095,7 +2100,13 @@ class Machine:
             The latest reading, and samples when a range was asked for.
         """
         return self._client.machines.metrics(
-            self.id, start=start, end=end, timeout=timeout, max_retries=max_retries, extra_headers=extra_headers
+            self.id,
+            start=start,
+            end=end,
+            cached_only=cached_only,
+            timeout=timeout,
+            max_retries=max_retries,
+            extra_headers=extra_headers,
         )
 
     def reload_volumes(
@@ -5031,6 +5042,7 @@ class Machines(_Resource):
         *,
         start: datetime.datetime | None = None,
         end: datetime.datetime | None = None,
+        cached_only: bool | None = None,
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
@@ -5044,6 +5056,9 @@ class Machines(_Resource):
             machine_id: The machine id.
             start: The start of a range of samples, where the provider keeps them.
             end: The end of that range.
+            cached_only: When True, return only cached control-plane pressure and
+                metrics state without calling the provider or running a guest script.
+                Cannot be combined with ``start`` or ``end``.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
             max_retries: Retries for this call, in place of the client's ``max_retries``.
@@ -5053,7 +5068,7 @@ class Machines(_Resource):
         Returns:
             The latest reading, and samples when a range was asked for.
         """
-        call = ops.machines_metrics(machine_id, start=start, end=end, timeout=timeout)
+        call = ops.machines_metrics(machine_id, start=start, end=end, cached_only=cached_only, timeout=timeout)
         return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
 
     def reload_volumes(
@@ -7135,6 +7150,67 @@ class Projects(_Resource):
         """
         call = ops.projects_remove_member(project_id, user_id, timeout=timeout)
         self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def get_alert_preferences(
+        self,
+        project_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> ProjectAlertPreferences:
+        """Read the project's alert preferences catalog, channel masters,
+        destination readiness, and effective delivery states.
+
+        Needs the ``admin`` scope, or a dashboard session of ``viewer`` or above.
+
+        Args:
+            project_id: The project id.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The project's resolved alert preferences.
+        """
+        call = ops.projects_get_alert_preferences(project_id, timeout=timeout)
+        return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    def set_alert_preferences(
+        self,
+        project_id: str,
+        *,
+        revision: str,
+        channels: Mapping[str, Any],
+        overrides: Sequence[Mapping[str, Any]] = (),
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> ProjectAlertPreferences:
+        """Replace the project's email and webhook master switches and sparse
+        per-event alert overrides. Omitted events revert to catalog defaults.
+
+        Needs the ``admin`` scope, or a dashboard session of ``admin`` or ``owner``.
+
+        Args:
+            project_id: The project id.
+            revision: Opaque revision token from the latest read or write.
+            channels: Master switches (``{"email": bool, "webhook": bool}``).
+            overrides: Sparse list of per-event overrides.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The saved project alert preferences.
+        """
+        body = {"revision": revision, "channels": dict(channels), "overrides": [dict(o) for o in overrides]}
+        call = ops.projects_set_alert_preferences(project_id, body=body, timeout=timeout)
+        return self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
 
 
 class Keys(_Resource):

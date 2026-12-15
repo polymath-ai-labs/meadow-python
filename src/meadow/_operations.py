@@ -127,8 +127,10 @@ from ._generated.api.projects import (
     create_project,
     delete_project,
     get_project,
+    get_project_alert_preferences,
     list_project_members,
     list_projects,
+    put_project_alert_preferences,
     remove_project_member,
     update_project,
 )
@@ -240,6 +242,8 @@ from ._generated.models import (
     PortPublishRequest,
     PricingTable,
     Project,
+    ProjectAlertPreferences,
+    ProjectAlertPreferencesWrite,
     ProjectCreate,
     ProjectList,
     ProjectMember,
@@ -1082,9 +1086,14 @@ def machines_logs(
 
 
 def machines_metrics(
-    machine_id: str, *, start: datetime.datetime | None, end: datetime.datetime | None, timeout: Timeout
+    machine_id: str,
+    *,
+    start: datetime.datetime | None,
+    end: datetime.datetime | None,
+    cached_only: bool | None = None,
+    timeout: Timeout,
 ) -> Call[MachineMetrics]:
-    kwargs = get_machine_metrics._get_kwargs(machine_id, **_not_none(start=start, end=end))
+    kwargs = get_machine_metrics._get_kwargs(machine_id, **_not_none(start=start, end=end, cached_only=cached_only))
     return _call(kwargs, _parser(get_machine_metrics, MachineMetrics), timeout=timeout)
 
 
@@ -1356,6 +1365,18 @@ def projects_add_member(project_id: str, user_id: str, *, timeout: Timeout) -> C
 
 def projects_remove_member(project_id: str, user_id: str, *, timeout: Timeout) -> Call[None]:
     return _call(remove_project_member._get_kwargs(project_id, user_id), _none, timeout=timeout)
+
+
+def projects_get_alert_preferences(project_id: str, *, timeout: Timeout) -> Call[ProjectAlertPreferences]:
+    kwargs = get_project_alert_preferences._get_kwargs(project_id)
+    return _call(kwargs, _parser(get_project_alert_preferences, ProjectAlertPreferences), timeout=timeout)
+
+
+def projects_set_alert_preferences(
+    project_id: str, *, body: Mapping[str, Any], timeout: Timeout
+) -> Call[ProjectAlertPreferences]:
+    kwargs = put_project_alert_preferences._get_kwargs(project_id, body=_body(ProjectAlertPreferencesWrite, body))
+    return _call(kwargs, _parser(put_project_alert_preferences, ProjectAlertPreferences), timeout=timeout)
 
 
 # Keys

@@ -30,6 +30,8 @@ class ProviderKeyWrite:
               `client_cert_pem` and `client_key_pem` for xAI's mTLS host.
             - `fireworks`: `{api_key}`, and optionally `region` (`us`) and
               `account_id`.
+            - `modalmodelapis`: `{api_key}` with the Proxy Token in `wk-<id>.ws-<secret>` form, and optionally `region`
+            (`us` or `eu`).
             - `wafer`: `{api_key}`, and optionally `region` (`us`).
             - `mistral`: `{api_key}`, and optionally `region` (`us` or `eu`).
             - `openrouter`: `{api_key}`, and optionally `region` (`us` or `eu`).
@@ -112,6 +114,8 @@ class ProviderKeyWrite:
             `subject_token`, `project_number`, `source_image`, `network_tag`, `connection_id`, `allow_public_ip`. Kept
             separate from `vertex`.
             - `runpod`: `{api_key}`, a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET /v1/pods`.
+            - `lambda`: `{api_key, workspace_id, ssh_key_name}` for Lambda Cloud.
+            - `beam`: `{token}`, a Beam API token.
 
             Any other field returns 400. A string field longer than 8192 bytes returns
             400 `parameter_invalid` naming it, before any call to the provider.

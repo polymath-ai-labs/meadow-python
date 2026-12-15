@@ -16,6 +16,7 @@ class MachineModelAccessAllowedProvidersItem(OpenStrEnum):
     LUMA = "luma"
     MESHAPI = "meshapi"
     MISTRAL = "mistral"
+    MODALMODELAPIS = "modalmodelapis"
     MORPH = "morph"
     MORSE = "morse"
     MUNITO = "munito"

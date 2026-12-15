@@ -4,6 +4,21 @@ All notable changes to this project are written here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-15
+
+Made from the Meadow API spec at commit dff5ba81ad4c361a1d92233921e4acbc6779bed4.
+
+### Added
+
+- `ProviderSlug` now lists all 53 active providers (26 machine providers), adding `lambda`, `beam`, and `modalmodelapis` across machine routing, images, skipped providers, and key `allowed_machine_providers`.
+- Project alert preferences: `client.projects.get_alert_preferences(project_id)` and `client.projects.set_alert_preferences(project_id, revision=..., channels=..., overrides=...)` wrap `GET` and `PUT /v1/projects/{project_id}/alert-preferences` and return `ProjectAlertPreferences`.
+- `machines.metrics` and `machine.metrics` now accept `cached_only` to read cached control-plane pressure and metrics state without calling the provider or running a guest script.
+- Generated models and spec updates for `SubmitMachineAgentLoginCodeRequest` (with `code` redacted in `repr()`), `DesktopInputConflict` (`desktop_human_in_control` 409 responses), and updated desktop stream kinds (`meadow_proxy` and `novnc_page`).
+
+### Fixed
+
+- `scripts/update_spec.py` now parses OpenAPI 3.1 YAML with YAML 1.2 boolean rules so unquoted string enum values like `off` in `AlertDeliveryState` stay strings instead of becoming `false`.
+
 ## [0.4.1] - 2026-12-15
 
 Made from the Meadow API spec at commit 5259129209f735b716d460394ee4a9de1bb0e44a.

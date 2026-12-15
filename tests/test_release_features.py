@@ -272,11 +272,26 @@ def test_providers_show_their_egress_price_and_new_slugs() -> None:
 
 @pytest.mark.parametrize(
     "provider",
-    ["blaxel", "vercel", "instabox", "primeintellect", "boat", "boxd", "byoc", "digitalocean", "aws", "gcp", "runpod"],
+    [
+        "blaxel",
+        "vercel",
+        "instabox",
+        "primeintellect",
+        "boat",
+        "boxd",
+        "byoc",
+        "digitalocean",
+        "aws",
+        "gcp",
+        "runpod",
+        "lambda",
+        "beam",
+    ],
 )
 def test_every_machine_provider_slug_is_known(provider: str) -> None:
-    assert len(types.ProviderSlug) == 50
+    assert len(types.ProviderSlug) == 53
     assert provider in {slug.value for slug in types.ProviderSlug}
+    assert "modalmodelapis" in {slug.value for slug in types.ProviderSlug}
     key = {"provider": provider, "id": "pk_1", "name": "default", "position": 1, "created_at": T0}
     client_for(Recorder(reply(200, key))).provider_keys.verify(provider)
 
@@ -486,6 +501,80 @@ def test_key_create_and_update_accept_tool_hold_spend_headers_and_zdr() -> None:
     assert create_body["spend_headers"] is True
     assert create_body["allowed_machine_providers"] == ["aws", "gcp", "runpod"]
     assert sent(recorder.requests[1]) == {"tool_hold": "strict", "zdr": False, "spend_headers": False}
+
+
+def test_project_alert_preferences_and_cached_only_metrics() -> None:
+    prefs_body = {
+        "object": "project_alert_preferences",
+        "project_id": "prj_1",
+        "revision": "r1.c1",
+        "updated_at": T0,
+        "can_edit": True,
+        "channels": {"email": True, "webhook": True},
+        "destinations": {"email_ready": True, "webhook_configured": True, "budget_email_configured": False},
+        "events": [
+            {
+                "event_type": "budget.threshold_crossed",
+                "category": "budgets",
+                "stage": "live",
+                "label": "Budget threshold reached",
+                "description": "Triggers when project spend crosses a configured alert threshold.",
+                "defaults": {"email": True, "webhook": True},
+                "email": True,
+                "webhook": False,
+                "email_state": "active",
+                "webhook_state": "off",
+            }
+        ],
+    }
+    metrics_body = {
+        "object": "machine_metrics",
+        "machine_id": MACHINE,
+        "provider": "e2b",
+        "source": "control_plane",
+        "sampled_at": T0,
+        "cpu": {"count": 2.0, "used_percent": 15.0},
+        "memory": {"used_bytes": 512000000, "total_bytes": 2147483648},
+        "disk": {"used_bytes": 1073741824, "total_bytes": 10737418240},
+    }
+    recorder = Recorder(
+        reply(200, prefs_body),
+        reply(200, prefs_body),
+        reply(200, metrics_body),
+        reply(200, fixture("machine_running.json")),
+        reply(200, metrics_body),
+    )
+    client = client_for(recorder)
+    got = client.projects.get_alert_preferences("prj_1")
+    assert got.revision == "r1.c1"
+    assert got.events[0].webhook_state == types.AlertDeliveryState.ALERT_DELIVERY_STATE_OFF
+
+    saved = client.projects.set_alert_preferences(
+        "prj_1",
+        revision="r1.c1",
+        channels={"email": True, "webhook": True},
+        overrides=[{"event_type": "budget.threshold_crossed", "email": True, "webhook": False}],
+    )
+    assert saved.project_id == "prj_1"
+    assert recorder.requests[0].method == "GET"
+    assert recorder.requests[0].url.path == "/v1/projects/prj_1/alert-preferences"
+    assert recorder.requests[1].method == "PUT"
+    assert sent(recorder.requests[1]) == {
+        "revision": "r1.c1",
+        "channels": {"email": True, "webhook": True},
+        "overrides": [{"event_type": "budget.threshold_crossed", "email": True, "webhook": False}],
+    }
+
+    client.machines.metrics(MACHINE, cached_only=True)
+    assert recorder.requests[2].url.params["cached_only"] == "true"
+
+    machine = client.machines.get(MACHINE)
+    machine.metrics(cached_only=True)
+    assert recorder.requests[4].url.params["cached_only"] == "true"
+
+    login_code = types.SubmitMachineAgentLoginCodeRequest(code="secret-auth-code")
+    assert "secret-auth-code" not in repr(login_code)
+    assert repr(login_code) == "SubmitMachineAgentLoginCodeRequest()"
 
 
 def attrs_names(cls: type) -> set[str]:

@@ -41,9 +41,9 @@ class ProjectWriteRoutingModels:
             `provider:key` keeps the call on that key. When none can, the call returns
             422 `no_provider_key` with `param` `provider.order`, and the message names
             each provider and why it cannot serve. A model id with a host prefix
-            (`openrouter/`, `azure/`, `bedrock/`, `vertex/`, `fireworks/`, `wafer/`, `munito/`, `runanywhere/`, `isoquant/`,
-            `openlake/`, `meshapi/`, `arcee/`, `truefoundry/`, `experientiallabs/`, `dotwave/`, `morse/`, `tinfoil/`,
-            `morph/`, `sail/`, `openrelay/`) is not
+            (`openrouter/`, `azure/`, `bedrock/`, `vertex/`, `fireworks/`, `wafer/`, `modalmodelapis/`, `munito/`,
+            `runanywhere/`, `isoquant/`, `openlake/`, `meshapi/`, `arcee/`, `truefoundry/`, `experientiallabs/`, `dotwave/`,
+            `morse/`, `tinfoil/`, `morph/`, `sail/`, `openrelay/`) is not
             restricted.
         only (list[str] | Unset): Use only these providers. Others are never tried. When the list names keys of
             a provider (`provider:key`) and not the provider alone, only those keys of it

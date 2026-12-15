@@ -26,11 +26,13 @@ class DesktopStream:
             provider (str): The provider that runs the machine.
             kind (DesktopStreamKind): How the link reaches the desktop.
 
-                - `meadow_proxy`: Meadow carries the desktop (Daytona Linux and macOS, E2B,
-                  InstaBox, Blaxel and Boat). `url` opens Meadow's viewer page;
-                  `websocket_url` and `ticket` serve a client of your own.
-                - `novnc_page`: returned by no provider now; `url` would open a provider's
-                  noVNC page directly.
+                - `meadow_proxy`: Meadow carries the desktop (Daytona Linux v0 and macOS, E2B,
+                  InstaBox Firecracker, Blaxel, Boat, and Agent 37 KVM VM). `url` opens
+                  Meadow's viewer page; `websocket_url` and `ticket` serve a client of your own.
+                  Active control sessions (`view_only: false`) fence agent desktop mutations
+                  with 409 `desktop_human_in_control`.
+                - `novnc_page`: returned by Kernel and Munito. `url` opens the provider's
+                  signed viewer page directly and does not redeem a Meadow proxy takeover lease.
                 - `vnc_websocket`: returned by no provider now; `url` would be null and
                   `websocket_url` a provider's VNC WebSocket.
             bearer (bool): Always true. Anyone who holds `url`, or with `novnc_page` `websocket_url`, can watch and drive

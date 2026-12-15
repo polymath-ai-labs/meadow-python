@@ -185,6 +185,13 @@ class MachineRoutingOptions:
       `data_center_id` (optional Secure Cloud datacenter ID such as `us-tx-3` or
       `eu-ro-1`). Pods always launch on RunPod Secure Cloud (`cloudType: "SECURE"`)
       with ephemeral container and pod volume storage deleted on teardown.
+    - `lambda`: optional `region` and `instance_type` strings restrict selection to a Lambda Cloud region and instance
+    type. The type must match the requested GPU and count.
+    - `beam`: `pool`, the name of a Beam compute pool in the token's workspace
+      (1 to 63 letters, digits, dots, hyphens or underscores, starting with a
+      letter or digit). Omit it for serverless capacity. To restrict a machine
+      to your hardware, use `"provider":{"only":["beam"],"options":{"beam":{"pool":"training"}}}`.
+      Meadow does not reserve nodes or manage pool leases.
 
     These options are off for a new account. While one is off, a create whose
     route holds the provider it is set for returns 403 `feature_disabled`, also

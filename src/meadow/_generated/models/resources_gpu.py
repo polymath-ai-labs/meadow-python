@@ -24,6 +24,10 @@ class ResourcesGpu:
             - Daytona offers `H100`, `H200`, `B200`, `B300`, `L40S`, `RTX-PRO-6000`,
               `RTX-4090`, `RTX-5090` and `MI355X`. It takes the first name with free
               capacity.
+            - Lambda matches an on-demand instance by GPU type, count, architecture and resource minima. Clusters are
+            excluded.
+            - Beam accepts `H100` and `RTX-4090`. It sends the first supported
+              type and the requested count, including on a named compute pool.
             - Modal offers `T4`, `L4`, `A10`, `A100`, `A100-40GB`, `A100-80GB`,
               `L40S`, `RTX-PRO-6000`, `H100`, `H200`, `B200`, `B200+` and `B300`. It
               takes the first name it offers and does not try the next one when that
