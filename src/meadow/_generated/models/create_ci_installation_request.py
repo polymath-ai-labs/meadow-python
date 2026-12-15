@@ -23,6 +23,10 @@ class CreateCIInstallationRequest:
         github_installation_id (int):
         github_repo_id (int):
         repo_full_name (str):
+        github_user_token (str | Unset): GitHub user-to-server OAuth token proving the caller has installation access
+            and repository admin permission. Never logged or stored.
+        github_oauth_code (str | Unset): GitHub App OAuth authorization code exchanged once for a user-to-server token
+            to verify installation access and repository admin permission. Never logged or stored.
         provider_policy (CIProviderPolicy | Unset):
         isolation_policy (CreateCIInstallationRequestIsolationPolicy | Unset):
         concurrency_cap (int | Unset):
@@ -34,6 +38,8 @@ class CreateCIInstallationRequest:
     github_installation_id: int
     github_repo_id: int
     repo_full_name: str
+    github_user_token: str | Unset = _attrs_field(default=UNSET, repr=False)
+    github_oauth_code: str | Unset = _attrs_field(default=UNSET, repr=False)
     provider_policy: CIProviderPolicy | Unset = UNSET
     isolation_policy: CreateCIInstallationRequestIsolationPolicy | Unset = UNSET
     concurrency_cap: int | Unset = UNSET
@@ -49,6 +55,10 @@ class CreateCIInstallationRequest:
         github_repo_id = self.github_repo_id
 
         repo_full_name = self.repo_full_name
+
+        github_user_token = self.github_user_token
+
+        github_oauth_code = self.github_oauth_code
 
         provider_policy: dict[str, Any] | Unset = UNSET
         if not isinstance(self.provider_policy, Unset):
@@ -79,6 +89,10 @@ class CreateCIInstallationRequest:
                 "repo_full_name": repo_full_name,
             }
         )
+        if github_user_token is not UNSET:
+            field_dict["github_user_token"] = github_user_token
+        if github_oauth_code is not UNSET:
+            field_dict["github_oauth_code"] = github_oauth_code
         if provider_policy is not UNSET:
             field_dict["provider_policy"] = provider_policy
         if isolation_policy is not UNSET:
@@ -104,6 +118,10 @@ class CreateCIInstallationRequest:
         github_repo_id = d.pop("github_repo_id")
 
         repo_full_name = d.pop("repo_full_name")
+
+        github_user_token = d.pop("github_user_token", UNSET)
+
+        github_oauth_code = d.pop("github_oauth_code", UNSET)
 
         _provider_policy = d.pop("provider_policy", UNSET)
         provider_policy: CIProviderPolicy | Unset
@@ -138,6 +156,8 @@ class CreateCIInstallationRequest:
             github_installation_id=github_installation_id,
             github_repo_id=github_repo_id,
             repo_full_name=repo_full_name,
+            github_user_token=github_user_token,
+            github_oauth_code=github_oauth_code,
             provider_policy=provider_policy,
             isolation_policy=isolation_policy,
             concurrency_cap=concurrency_cap,

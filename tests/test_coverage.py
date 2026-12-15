@@ -104,6 +104,7 @@ WRAPPED = {
     "getProjectBudget": "budgets.get_project",
     "putProjectBudget": "budgets.set_project",
     "deleteProjectBudget": "budgets.delete_project",
+    "patchProjectBudgetNotificationChannel": "budgets.update_project_notification_channel",
     "getAccountBudget": "budgets.get",
     "putAccountBudget": "budgets.set",
     "deleteAccountBudget": "budgets.delete",

@@ -31,28 +31,32 @@ class MachineRouting:
                 plain Linux CPU creates use `daytona` then `modal`, GPU creates also
                 consider configured managed GPU providers (`instabox`, `munito`,
                 `primeintellect`, and owner-authorized `byoc` with `isolation: "host"`)
-                while excluding opt-in cloud VM providers (`aws`, `boxd`, `digitalocean`,
-                `gcp`, `runpod`), and `os: "macos"` prefers per-second macOS providers
-                (`hyperbrowser`, `offstage`, and owner-authorized `byoc` with
-                `isolation: "host"`) ahead of 24-hour lease providers (`daytona`,
-                `instabox`), which require `reservation.accept_minimum_charge: true` or
-                `allow_reserved_lease: true`. When `order` is set, providers not named
-                are never tried, with or without `allow_fallbacks`. A named provider
-                with no usable key is skipped. When no named provider has one, the
-                create returns 422 `no_provider_key`.
+                while excluding opt-in cloud VM and GPU providers (`aws`, `beam`, `boxd`,
+                `digitalocean`, `gcp`, `lambda`, `runpod`), and `os: "macos"` prefers
+                per-second macOS providers (`hyperbrowser`, `offstage`, and
+                owner-authorized `byoc` with `isolation: "host"`) ahead of 24-hour
+                lease providers (`daytona`, `instabox`), which require
+                `reservation.accept_minimum_charge: true` or
+                `allow_reserved_lease: true`. Setting `sort` alone does not opt into
+                explicit-only providers; use `only`, `order`, project
+                `routing.machines`, or `all_enabled: true`. When `order` is set,
+                providers not named are never tried, with or without `allow_fallbacks`.
+                A named provider with no usable key is skipped. When no named provider
+                has one, the create returns 422 `no_provider_key`.
             only (list[str] | Unset): Hard provider boundary: use only these providers. Newly saved keys and
                 `all_enabled: true` never widen an explicit `only` set.
             all_enabled (bool | Unset): When true and neither `order` nor `only` restricts the route, Meadow
                 considers every enabled, checked machine provider key in the project
-                (including opt-in cloud VM providers `aws`, `boxd`, `digitalocean`,
-                `gcp`, and `runpod`) that meets the request's capabilities, OS,
-                isolation, GPU, region and resource requirements. When no `order` or
-                `sort` is set, candidates sort by `price`. Leaving this out or setting
-                it to `false` keeps the automatic route (`daytona` then `modal` for
-                Linux CPU, plus configured managed GPU providers for GPU creates and
-                per-second macOS providers first for `os: "macos"`). An explicit `only`
-                set is never widened by newly saved keys, and a locked project rejects
-                a request override with 403.
+                (including opt-in cloud VM and GPU providers `aws`, `beam`, `boxd`,
+                `digitalocean`, `gcp`, `lambda`, and `runpod`) that meets the request's
+                capabilities, OS, isolation, GPU, region and resource requirements.
+                When no `order` or `sort` is set, candidates sort by `price`. Leaving
+                this out or setting it to `false` keeps the automatic route (`daytona`
+                then `modal` for Linux CPU, plus configured managed GPU providers for
+                GPU creates and per-second macOS providers first for `os: "macos"`),
+                even when `sort` is set. An explicit `only` set is never widened by
+                newly saved keys, and a locked project rejects a request override with
+                403.
                  Default: False.
             allow_fallbacks (bool | Unset): When false, only the first provider in the route that has a usable key is tried.
                 Default: True.

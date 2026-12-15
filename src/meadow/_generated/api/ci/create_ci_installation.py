@@ -65,6 +65,16 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
 
         return response_500
 
+    if response.status_code == 501:
+        response_501 = Error.from_dict(response.json())
+
+        return response_501
+
+    if response.status_code == 503:
+        response_503 = Error.from_dict(response.json())
+
+        return response_503
+
     response_default = Error.from_dict(response.json())
 
     return response_default
@@ -91,6 +101,12 @@ def sync_detailed(
      Binds a GitHub App installation and repository to the project in context
     with provider routing, isolation policy, concurrency cap, and optional
     spend-key reference.
+
+    The caller must prove GitHub installation and repository admin authority
+    with `github_user_token` or `github_oauth_code`. Meadow verifies both
+    the caller's GitHub authority and the GitHub App's access to the target
+    repository before storing the binding. Meadow never logs or stores the
+    GitHub user token or OAuth code.
 
     Preview: behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
 
@@ -127,6 +143,12 @@ def sync(
     with provider routing, isolation policy, concurrency cap, and optional
     spend-key reference.
 
+    The caller must prove GitHub installation and repository admin authority
+    with `github_user_token` or `github_oauth_code`. Meadow verifies both
+    the caller's GitHub authority and the GitHub App's access to the target
+    repository before storing the binding. Meadow never logs or stores the
+    GitHub user token or OAuth code.
+
     Preview: behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
 
     Args:
@@ -156,6 +178,12 @@ async def asyncio_detailed(
      Binds a GitHub App installation and repository to the project in context
     with provider routing, isolation policy, concurrency cap, and optional
     spend-key reference.
+
+    The caller must prove GitHub installation and repository admin authority
+    with `github_user_token` or `github_oauth_code`. Meadow verifies both
+    the caller's GitHub authority and the GitHub App's access to the target
+    repository before storing the binding. Meadow never logs or stores the
+    GitHub user token or OAuth code.
 
     Preview: behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
 
@@ -189,6 +217,12 @@ async def asyncio(
      Binds a GitHub App installation and repository to the project in context
     with provider routing, isolation policy, concurrency cap, and optional
     spend-key reference.
+
+    The caller must prove GitHub installation and repository admin authority
+    with `github_user_token` or `github_oauth_code`. Meadow verifies both
+    the caller's GitHub authority and the GitHub App's access to the target
+    repository before storing the binding. Meadow never logs or stores the
+    GitHub user token or OAuth code.
 
     Preview: behind the `ci-github-app` feature flag, off by default. Scope: `admin`.
 

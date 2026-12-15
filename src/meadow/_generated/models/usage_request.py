@@ -28,7 +28,7 @@ class UsageRequest:
 
     Attributes:
         id (str): The call's `x-request-id`. Example: req_000000000000000000000138.
-        occurred_at (datetime.datetime): When Meadow received the call. Example: 2026-01-01T00:31:00Z.
+        occurred_at (datetime.datetime): When Meadow received the call. Example: 2026-01-01T00:32:00Z.
         project_id (str):  Example: prj_0000223e.
         key_id (str):  Example: key_00009946.
         kind (UsageRequestKind): `call` is one model call. `abandoned_attempt` is an attempt that may have been billed

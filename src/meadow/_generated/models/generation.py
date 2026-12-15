@@ -38,7 +38,7 @@ class Generation:
             cache_discount (float | None): Always `null`. Meadow prices cache reads at their own rate in `total_cost`.
             upstream_inference_cost (float | None): US dollars the provider charges for the call, as Meadow measured or
                 estimated it: `cost_status` says which. `null` when unknown. Example: 0.002.
-            created_at (datetime.datetime): When Meadow received the call. Example: 2026-01-01T00:31:00Z.
+            created_at (datetime.datetime): When Meadow received the call. Example: 2026-01-01T00:32:00Z.
             model (str): The model the request named, as Meadow resolved it. `provider_model_id` is the id sent to the
                 provider. Example: claude-haiku-4-5-20251001.
             app_id (None): Always `null`. Meadow has no apps.

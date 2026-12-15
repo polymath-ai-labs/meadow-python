@@ -102,13 +102,13 @@ def test_every_generated_model_has_the_request_id_field() -> None:
     nested |= {"OpenRouterRouting", "OpenRouterRoutingMaxPrice", "VolumeFork", "DesktopRecordingStart"}
     nested |= {"WorkloadIdentityAudienceGrant", "WorkloadIdentityGrants", "WorkloadIdentityRequest"}
     nested |= {"WorkloadIdentityToken", "DashboardMachineExtend", "DashboardMachineRun", "MachineModelAccess"}
-    nested |= {"AlertChannels", "AlertOverride"}
+    nested |= {"AlertChannels", "AlertOverride", "BudgetNotificationChannelPatchChannel"}
     missing = [
         name
         for name in types.__all__
         if attrs.has(getattr(types, name)) and "_request_id" not in attrs.fields_dict(getattr(types, name))
     ]
-    bodies = ("Create", "Update", "Write", "Request", "Put")
+    bodies = ("Create", "Update", "Write", "Request", "Put", "Patch")
     assert [name for name in missing if not name.endswith(bodies) and name not in nested] == []
 
 

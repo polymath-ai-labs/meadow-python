@@ -8331,7 +8331,8 @@ class AsyncBudgets(_AsyncResource):
     """Spending budgets: ``client.budgets``.
 
     ``get``, ``set`` and ``delete`` act on the account's budget, and
-    ``get_project``, ``set_project`` and ``delete_project`` on a project's.
+    ``get_project``, ``set_project``, ``update_project_notification_channel``
+    and ``delete_project`` on a project's.
     """
 
     async def get(
@@ -8506,6 +8507,48 @@ class AsyncBudgets(_AsyncResource):
         """
         await self._client._run(
             ops.budgets_delete(_require_project_id(project_id), timeout=timeout),
+            max_retries=max_retries,
+            extra_headers=extra_headers,
+        )
+
+    async def update_project_notification_channel(
+        self,
+        project_id: str,
+        *,
+        expected_updated_at: datetime.datetime | str,
+        notification_channel: Mapping[str, Any] | None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> Budget:
+        """Replace only the email notification channel of a project's budget.
+
+        Args:
+            project_id: The project id.
+            expected_updated_at: The ``updated_at`` timestamp from the last budget
+                read. The server returns 409 if the budget changed concurrently.
+            notification_channel: Where alert emails go, or None to remove all
+                email recipients.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The updated project budget.
+
+        Raises:
+            NotFoundError: the project has no budget.
+            ConflictError: the budget changed since ``expected_updated_at``.
+        """
+        return await self._client._run(
+            ops.budgets_update_project_notification_channel(
+                _require_project_id(project_id),
+                expected_updated_at=expected_updated_at,
+                notification_channel=notification_channel,
+                timeout=timeout,
+            ),
             max_retries=max_retries,
             extra_headers=extra_headers,
         )

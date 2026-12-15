@@ -35,6 +35,7 @@ from ._generated.api.budgets import (
     delete_project_budget,
     get_account_budget,
     get_project_budget,
+    patch_project_budget_notification_channel,
     put_account_budget,
     put_project_budget,
 )
@@ -158,6 +159,7 @@ from ._generated.models import (
     AttachMachineSecretRequest,
     AuditLogList,
     Budget,
+    BudgetNotificationChannelPatch,
     BudgetWrite,
     BuildContext,
     CodeRunRequest,
@@ -1447,6 +1449,26 @@ def budgets_delete(project_id: str | None, *, timeout: Timeout) -> Call[None]:
     if project_id is None:
         return _call(delete_account_budget._get_kwargs(), _none, timeout=timeout)
     return _call(delete_project_budget._get_kwargs(project_id), _none, timeout=timeout)
+
+
+def budgets_update_project_notification_channel(
+    project_id: str,
+    *,
+    expected_updated_at: datetime.datetime | str,
+    notification_channel: Mapping[str, Any] | None,
+    timeout: Timeout,
+) -> Call[Budget]:
+    updated_at = (
+        expected_updated_at.isoformat() if isinstance(expected_updated_at, datetime.datetime) else expected_updated_at
+    )
+    body = BudgetNotificationChannelPatch.from_dict(
+        {
+            "expected_updated_at": updated_at,
+            "notification_channel": None if notification_channel is None else dict(notification_channel),
+        }
+    )
+    kwargs = patch_project_budget_notification_channel._get_kwargs(project_id, body=body)
+    return _call(kwargs, _parser(patch_project_budget_notification_channel, Budget), timeout=timeout)
 
 
 # Audit log

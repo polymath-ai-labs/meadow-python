@@ -4,6 +4,16 @@ All notable changes to this project are written here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-15
+
+Made from the Meadow API spec at commit ec5e510f190d660ddbbfa12ed918f31eee8c3a29.
+
+### Added
+
+- Project budget notification channel updates: `client.budgets.update_project_notification_channel(project_id, expected_updated_at=..., notification_channel=...)` wraps `PATCH /v1/projects/{project_id}/budget/notification-channel` and returns `Budget`.
+- `AlertEventPreference.unavailable_reason` alongside the `unavailable` `AlertDeliveryState` value to explain why an alert channel cannot deliver yet.
+- Generated models and spec updates for `CreateCIInstallationRequest` (`github_user_token` and `github_oauth_code`, both redacted in `repr()`), updated `DesktopStream` multi-replica takeover and `view_only` behavior, and `MachineRouting` explicit-only provider guidance.
+
 ## [0.4.2] - 2026-12-15
 
 Made from the Meadow API spec at commit dff5ba81ad4c361a1d92233921e4acbc6779bed4.
