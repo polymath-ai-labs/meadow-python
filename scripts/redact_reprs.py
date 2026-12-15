@@ -68,6 +68,7 @@ PER_FILE = {
     "machine_connection_native_ssh.py": ("username",),
     "machine_connection_relay.py": ("websocket_url", "client_grant", "guest_grant"),
     "machine_agent_login.py": ("channel_ticket", "device_user_code"),
+    "submit_machine_agent_login_code_request.py": ("code",),
     "byoc_pairing_created.py": ("device_code", "user_code"),
     "byoc_pairing_poll_request.py": ("device_code", "proof_signature"),
     "byoc_claim.py": ("start_auth_nonce",),

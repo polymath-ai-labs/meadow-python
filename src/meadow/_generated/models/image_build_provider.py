@@ -4,6 +4,7 @@ from ..open_enum import OpenStrEnum
 class ImageBuildProvider(OpenStrEnum):
     AGENT37 = "agent37"
     AWS = "aws"
+    BEAM = "beam"
     BLACKSMITH = "blacksmith"
     BLAXEL = "blaxel"
     BOAT = "boat"
@@ -17,6 +18,7 @@ class ImageBuildProvider(OpenStrEnum):
     HYPERBROWSER = "hyperbrowser"
     INSTABOX = "instabox"
     KERNEL = "kernel"
+    LAMBDA = "lambda"
     MODAL = "modal"
     MUNITO = "munito"
     OFFSTAGE = "offstage"

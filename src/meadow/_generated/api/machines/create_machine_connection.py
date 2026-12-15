@@ -110,10 +110,14 @@ def sync_detailed(
 
     Meadow selects the best available transport for the machine's provider:
 
-    - `native_ssh` (Tier 1): returns the pinned host key and native SSH target for
-      providers with native SSH (`daytona`, `modal`, `instabox`, `munito`) when the
-      machine has SSH enabled and `prefer_relay` is not set. Native SSH errors are
-      returned directly instead of falling through to the relay.
+    - `native_ssh` (Tier 1): returns the native SSH target for providers with native
+      SSH (`daytona`, `modal`, `instabox`, `munito`) when the machine has SSH enabled
+      and `prefer_relay` is not set. `host_key` is included only when the provider
+      returns a full SSH host public key (`modal`, and `munito` when returned);
+      `instabox` returns only `host_key_fingerprint`, and `daytona` omits both.
+      `meadow code open` requires a verified full `host_key` and refuses unpinned
+      targets. Native SSH errors are returned directly instead of falling through to
+      the relay.
     - `websocket_relay` (Tier 2, Preview): issues distinct single-use 60-second
       grants for the client and guest legs on the binary SSH WebSocket relay. Grants
       are stored only as SHA-256 hashes, never logged, and must be sent inside TLS
@@ -160,10 +164,14 @@ def sync(
 
     Meadow selects the best available transport for the machine's provider:
 
-    - `native_ssh` (Tier 1): returns the pinned host key and native SSH target for
-      providers with native SSH (`daytona`, `modal`, `instabox`, `munito`) when the
-      machine has SSH enabled and `prefer_relay` is not set. Native SSH errors are
-      returned directly instead of falling through to the relay.
+    - `native_ssh` (Tier 1): returns the native SSH target for providers with native
+      SSH (`daytona`, `modal`, `instabox`, `munito`) when the machine has SSH enabled
+      and `prefer_relay` is not set. `host_key` is included only when the provider
+      returns a full SSH host public key (`modal`, and `munito` when returned);
+      `instabox` returns only `host_key_fingerprint`, and `daytona` omits both.
+      `meadow code open` requires a verified full `host_key` and refuses unpinned
+      targets. Native SSH errors are returned directly instead of falling through to
+      the relay.
     - `websocket_relay` (Tier 2, Preview): issues distinct single-use 60-second
       grants for the client and guest legs on the binary SSH WebSocket relay. Grants
       are stored only as SHA-256 hashes, never logged, and must be sent inside TLS
@@ -205,10 +213,14 @@ async def asyncio_detailed(
 
     Meadow selects the best available transport for the machine's provider:
 
-    - `native_ssh` (Tier 1): returns the pinned host key and native SSH target for
-      providers with native SSH (`daytona`, `modal`, `instabox`, `munito`) when the
-      machine has SSH enabled and `prefer_relay` is not set. Native SSH errors are
-      returned directly instead of falling through to the relay.
+    - `native_ssh` (Tier 1): returns the native SSH target for providers with native
+      SSH (`daytona`, `modal`, `instabox`, `munito`) when the machine has SSH enabled
+      and `prefer_relay` is not set. `host_key` is included only when the provider
+      returns a full SSH host public key (`modal`, and `munito` when returned);
+      `instabox` returns only `host_key_fingerprint`, and `daytona` omits both.
+      `meadow code open` requires a verified full `host_key` and refuses unpinned
+      targets. Native SSH errors are returned directly instead of falling through to
+      the relay.
     - `websocket_relay` (Tier 2, Preview): issues distinct single-use 60-second
       grants for the client and guest legs on the binary SSH WebSocket relay. Grants
       are stored only as SHA-256 hashes, never logged, and must be sent inside TLS
@@ -253,10 +265,14 @@ async def asyncio(
 
     Meadow selects the best available transport for the machine's provider:
 
-    - `native_ssh` (Tier 1): returns the pinned host key and native SSH target for
-      providers with native SSH (`daytona`, `modal`, `instabox`, `munito`) when the
-      machine has SSH enabled and `prefer_relay` is not set. Native SSH errors are
-      returned directly instead of falling through to the relay.
+    - `native_ssh` (Tier 1): returns the native SSH target for providers with native
+      SSH (`daytona`, `modal`, `instabox`, `munito`) when the machine has SSH enabled
+      and `prefer_relay` is not set. `host_key` is included only when the provider
+      returns a full SSH host public key (`modal`, and `munito` when returned);
+      `instabox` returns only `host_key_fingerprint`, and `daytona` omits both.
+      `meadow code open` requires a verified full `host_key` and refuses unpinned
+      targets. Native SSH errors are returned directly instead of falling through to
+      the relay.
     - `websocket_relay` (Tier 2, Preview): issues distinct single-use 60-second
       grants for the client and guest legs on the binary SSH WebSocket relay. Grants
       are stored only as SHA-256 hashes, never logged, and must be sent inside TLS

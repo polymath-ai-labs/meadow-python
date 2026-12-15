@@ -25,7 +25,8 @@ class ProviderKeyZDR:
 
         Attributes:
             status (ProviderKeyZDRStatus): `provider_default`: no attestation, and the provider's own default covers some
-                calls (Fireworks library models and Wafer Serverless calls). `attested`: attested by you, not verified
+                calls (including Modal Model APIs, Fireworks library models and Wafer Serverless calls). `attested`: attested by
+                you, not verified
                 by Meadow. `verified`: verified by Meadow, shown only when Meadow read every
                 setting the attestation vouches for in the last 48 hours and each was `ok`
                 (xAI and Bedrock only). `contradicted`: a check read a setting that

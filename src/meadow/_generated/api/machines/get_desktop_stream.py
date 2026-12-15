@@ -111,17 +111,24 @@ def sync_detailed(
     agent harness can watch it and take over with the mouse and keyboard. Meadow
     starts the display first when it is not running. Read `kind` first:
 
-    - `meadow_proxy` (Daytona Linux and macOS, E2B, InstaBox, Blaxel and Boat):
-      Meadow carries the desktop itself on its desktop host (`desktop.usemeadow.ai`).
-      Open `url` in a browser: it is Meadow's viewer page, which connects at once.
-      Meadow refuses cross-origin browser WebSocket upgrades on `websocket_url`, so
-      third-party browser pages should open Meadow's `url` rather than dialing
-      `websocket_url` directly. Non-browser VNC clients (sending no `Origin` header)
-      can open a WebSocket to `websocket_url`, send `ticket` as the first message
-      (a text message, within 5 seconds), then speak RFB 3.8: Meadow offers security
-      type None. The provider's credential never leaves Meadow.
-    - `novnc_page` and `vnc_websocket`: no provider returns these now; both stay
-      in the enum for clients that read them.
+    - `meadow_proxy` (Daytona Linux v0 and macOS, E2B, InstaBox Firecracker, Blaxel,
+      Boat, and Agent 37 KVM VM): Meadow carries the desktop itself on its desktop host
+      (`desktop.usemeadow.ai`). Open `url` in a browser: it is Meadow's viewer page,
+      which connects at once. Meadow refuses cross-origin browser WebSocket upgrades on
+      `websocket_url`, so third-party browser pages should open Meadow's `url` rather
+      than dialing `websocket_url` directly. Non-browser VNC clients (sending no
+      `Origin` header) can open a WebSocket to `websocket_url`, send `ticket` as the
+      first message (a text message, within 5 seconds), then speak RFB 3.8: Meadow
+      offers security type None. The provider's credential never leaves Meadow. When a
+      human holds control (`view_only: false`), Meadow fences competing agent desktop
+      mutations with 409 `desktop_human_in_control` until the session ends and the agent
+      takes a fresh screenshot via `GET /v1/machines/{machine_id}/desktop/screen`.
+    - `novnc_page` (Kernel and Munito): the provider hosts a signed viewer URL
+      directly. Open `url` in a browser. These links do not redeem a Meadow proxy
+      takeover lease, so Meadow does not fence agent input with
+      `desktop_human_in_control` while they are open.
+    - `vnc_websocket`: no provider returns this now; it stays in the enum for clients
+      that read it.
 
     A `meadow_proxy` link holds a single-use `ticket`, also in the fragment of
     `url`, which no server receives. The first connection uses it up; a second use
@@ -209,17 +216,24 @@ def sync(
     agent harness can watch it and take over with the mouse and keyboard. Meadow
     starts the display first when it is not running. Read `kind` first:
 
-    - `meadow_proxy` (Daytona Linux and macOS, E2B, InstaBox, Blaxel and Boat):
-      Meadow carries the desktop itself on its desktop host (`desktop.usemeadow.ai`).
-      Open `url` in a browser: it is Meadow's viewer page, which connects at once.
-      Meadow refuses cross-origin browser WebSocket upgrades on `websocket_url`, so
-      third-party browser pages should open Meadow's `url` rather than dialing
-      `websocket_url` directly. Non-browser VNC clients (sending no `Origin` header)
-      can open a WebSocket to `websocket_url`, send `ticket` as the first message
-      (a text message, within 5 seconds), then speak RFB 3.8: Meadow offers security
-      type None. The provider's credential never leaves Meadow.
-    - `novnc_page` and `vnc_websocket`: no provider returns these now; both stay
-      in the enum for clients that read them.
+    - `meadow_proxy` (Daytona Linux v0 and macOS, E2B, InstaBox Firecracker, Blaxel,
+      Boat, and Agent 37 KVM VM): Meadow carries the desktop itself on its desktop host
+      (`desktop.usemeadow.ai`). Open `url` in a browser: it is Meadow's viewer page,
+      which connects at once. Meadow refuses cross-origin browser WebSocket upgrades on
+      `websocket_url`, so third-party browser pages should open Meadow's `url` rather
+      than dialing `websocket_url` directly. Non-browser VNC clients (sending no
+      `Origin` header) can open a WebSocket to `websocket_url`, send `ticket` as the
+      first message (a text message, within 5 seconds), then speak RFB 3.8: Meadow
+      offers security type None. The provider's credential never leaves Meadow. When a
+      human holds control (`view_only: false`), Meadow fences competing agent desktop
+      mutations with 409 `desktop_human_in_control` until the session ends and the agent
+      takes a fresh screenshot via `GET /v1/machines/{machine_id}/desktop/screen`.
+    - `novnc_page` (Kernel and Munito): the provider hosts a signed viewer URL
+      directly. Open `url` in a browser. These links do not redeem a Meadow proxy
+      takeover lease, so Meadow does not fence agent input with
+      `desktop_human_in_control` while they are open.
+    - `vnc_websocket`: no provider returns this now; it stays in the enum for clients
+      that read it.
 
     A `meadow_proxy` link holds a single-use `ticket`, also in the fragment of
     `url`, which no server receives. The first connection uses it up; a second use
@@ -302,17 +316,24 @@ async def asyncio_detailed(
     agent harness can watch it and take over with the mouse and keyboard. Meadow
     starts the display first when it is not running. Read `kind` first:
 
-    - `meadow_proxy` (Daytona Linux and macOS, E2B, InstaBox, Blaxel and Boat):
-      Meadow carries the desktop itself on its desktop host (`desktop.usemeadow.ai`).
-      Open `url` in a browser: it is Meadow's viewer page, which connects at once.
-      Meadow refuses cross-origin browser WebSocket upgrades on `websocket_url`, so
-      third-party browser pages should open Meadow's `url` rather than dialing
-      `websocket_url` directly. Non-browser VNC clients (sending no `Origin` header)
-      can open a WebSocket to `websocket_url`, send `ticket` as the first message
-      (a text message, within 5 seconds), then speak RFB 3.8: Meadow offers security
-      type None. The provider's credential never leaves Meadow.
-    - `novnc_page` and `vnc_websocket`: no provider returns these now; both stay
-      in the enum for clients that read them.
+    - `meadow_proxy` (Daytona Linux v0 and macOS, E2B, InstaBox Firecracker, Blaxel,
+      Boat, and Agent 37 KVM VM): Meadow carries the desktop itself on its desktop host
+      (`desktop.usemeadow.ai`). Open `url` in a browser: it is Meadow's viewer page,
+      which connects at once. Meadow refuses cross-origin browser WebSocket upgrades on
+      `websocket_url`, so third-party browser pages should open Meadow's `url` rather
+      than dialing `websocket_url` directly. Non-browser VNC clients (sending no
+      `Origin` header) can open a WebSocket to `websocket_url`, send `ticket` as the
+      first message (a text message, within 5 seconds), then speak RFB 3.8: Meadow
+      offers security type None. The provider's credential never leaves Meadow. When a
+      human holds control (`view_only: false`), Meadow fences competing agent desktop
+      mutations with 409 `desktop_human_in_control` until the session ends and the agent
+      takes a fresh screenshot via `GET /v1/machines/{machine_id}/desktop/screen`.
+    - `novnc_page` (Kernel and Munito): the provider hosts a signed viewer URL
+      directly. Open `url` in a browser. These links do not redeem a Meadow proxy
+      takeover lease, so Meadow does not fence agent input with
+      `desktop_human_in_control` while they are open.
+    - `vnc_websocket`: no provider returns this now; it stays in the enum for clients
+      that read it.
 
     A `meadow_proxy` link holds a single-use `ticket`, also in the fragment of
     `url`, which no server receives. The first connection uses it up; a second use
@@ -398,17 +419,24 @@ async def asyncio(
     agent harness can watch it and take over with the mouse and keyboard. Meadow
     starts the display first when it is not running. Read `kind` first:
 
-    - `meadow_proxy` (Daytona Linux and macOS, E2B, InstaBox, Blaxel and Boat):
-      Meadow carries the desktop itself on its desktop host (`desktop.usemeadow.ai`).
-      Open `url` in a browser: it is Meadow's viewer page, which connects at once.
-      Meadow refuses cross-origin browser WebSocket upgrades on `websocket_url`, so
-      third-party browser pages should open Meadow's `url` rather than dialing
-      `websocket_url` directly. Non-browser VNC clients (sending no `Origin` header)
-      can open a WebSocket to `websocket_url`, send `ticket` as the first message
-      (a text message, within 5 seconds), then speak RFB 3.8: Meadow offers security
-      type None. The provider's credential never leaves Meadow.
-    - `novnc_page` and `vnc_websocket`: no provider returns these now; both stay
-      in the enum for clients that read them.
+    - `meadow_proxy` (Daytona Linux v0 and macOS, E2B, InstaBox Firecracker, Blaxel,
+      Boat, and Agent 37 KVM VM): Meadow carries the desktop itself on its desktop host
+      (`desktop.usemeadow.ai`). Open `url` in a browser: it is Meadow's viewer page,
+      which connects at once. Meadow refuses cross-origin browser WebSocket upgrades on
+      `websocket_url`, so third-party browser pages should open Meadow's `url` rather
+      than dialing `websocket_url` directly. Non-browser VNC clients (sending no
+      `Origin` header) can open a WebSocket to `websocket_url`, send `ticket` as the
+      first message (a text message, within 5 seconds), then speak RFB 3.8: Meadow
+      offers security type None. The provider's credential never leaves Meadow. When a
+      human holds control (`view_only: false`), Meadow fences competing agent desktop
+      mutations with 409 `desktop_human_in_control` until the session ends and the agent
+      takes a fresh screenshot via `GET /v1/machines/{machine_id}/desktop/screen`.
+    - `novnc_page` (Kernel and Munito): the provider hosts a signed viewer URL
+      directly. Open `url` in a browser. These links do not redeem a Meadow proxy
+      takeover lease, so Meadow does not fence agent input with
+      `desktop_human_in_control` while they are open.
+    - `vnc_websocket`: no provider returns this now; it stays in the enum for clients
+      that read it.
 
     A `meadow_proxy` link holds a single-use `ticket`, also in the fragment of
     `url`, which no server receives. The first connection uses it up; a second use

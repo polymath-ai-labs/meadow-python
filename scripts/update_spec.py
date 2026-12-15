@@ -55,9 +55,24 @@ DROPPED_SECTIONS = ("About the examples",)
 
 
 def load_yaml(text: str) -> Any:
+    import re
+
     import yaml
 
-    return yaml.safe_load(text)
+    # OpenAPI 3.1 follows YAML 1.2 where only true/false are booleans, not
+    # YAML 1.1's on/off/yes/no (e.g. AlertDeliveryState includes "off").
+    class YAML12Loader(yaml.SafeLoader):
+        yaml_implicit_resolvers = {
+            ch: [(tag, regexp) for tag, regexp in resolvers if tag != "tag:yaml.org,2002:bool"]
+            for ch, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()
+        }
+
+    YAML12Loader.add_implicit_resolver(  # type: ignore[no-untyped-call]
+        "tag:yaml.org,2002:bool",
+        re.compile(r"^(?:true|True|TRUE|false|False|FALSE)$"),
+        list("tTfF"),
+    )
+    return yaml.load(text, Loader=YAML12Loader)
 
 
 def dump_yaml(doc: Any) -> str:

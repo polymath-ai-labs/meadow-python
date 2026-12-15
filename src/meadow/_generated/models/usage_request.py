@@ -133,8 +133,9 @@ class UsageRequest:
         held_usd (float | None | Unset): US dollars the call held against the key's dollar limit and the hard budgets.
             Set on an `abandoned_attempt` with `cost_reason` `interrupted`, whose cost is unknown: Meadow charges this
             amount to those limits when the hold ends, 10 minutes after the call started or 2 hours after a stream's first
-            byte. Since 2026-12-04 also set on a `call` record that held: its `cost`, not the hold, is what was charged.
-            `null` on every other record and when the call held nothing.
+            byte. Since 2026-12-04 also set on a `call` record that held. If the provider reports tokens but the price still
+            awaits confirmation against a bill, the usage record shows an estimated `cost` and the full hold counts against
+            dollar limits and hard budgets. `null` on every other record and when the call held nothing.
         excess_usd (float | None | Unset): On a `call` record, the US dollars by which `cost` passed `held_usd`. The
             limits were charged the whole `cost`, so a key or budget may be past its limit after such a call and refuse the
             next one. `null` when the cost did not pass the hold, when the call held nothing, and on records before

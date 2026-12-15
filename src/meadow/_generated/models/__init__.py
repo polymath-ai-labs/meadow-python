@@ -8,6 +8,14 @@ from .agent import Agent
 from .agent_credential import AgentCredential
 from .agent_credential_list import AgentCredentialList
 from .agent_credential_put import AgentCredentialPut
+from .alert_category import AlertCategory
+from .alert_channels import AlertChannels
+from .alert_delivery_state import AlertDeliveryState
+from .alert_destinations import AlertDestinations
+from .alert_event_preference import AlertEventPreference
+from .alert_event_type import AlertEventType
+from .alert_override import AlertOverride
+from .alert_stage import AlertStage
 from .attach_exec_mode import AttachExecMode
 from .attach_machine_agent_sign_in_request import AttachMachineAgentSignInRequest
 from .attach_machine_secret_request import AttachMachineSecretRequest
@@ -498,6 +506,9 @@ from .pricing_tool_tool import PricingToolTool
 from .pricing_transcription import PricingTranscription
 from .pricing_unpriced_provider import PricingUnpricedProvider
 from .project import Project
+from .project_alert_preferences import ProjectAlertPreferences
+from .project_alert_preferences_object import ProjectAlertPreferencesObject
+from .project_alert_preferences_write import ProjectAlertPreferencesWrite
 from .project_create import ProjectCreate
 from .project_list import ProjectList
 from .project_member import ProjectMember
@@ -595,6 +606,7 @@ from .star_sling_resolve_input_kind import StarSlingResolveInputKind
 from .star_sling_resolve_request import StarSlingResolveRequest
 from .star_sling_resolve_request_target import StarSlingResolveRequestTarget
 from .start_machine_agent_login_request import StartMachineAgentLoginRequest
+from .submit_machine_agent_login_code_request import SubmitMachineAgentLoginCodeRequest
 from .update_ci_installation_request import UpdateCIInstallationRequest
 from .update_ci_installation_request_isolation_policy import UpdateCIInstallationRequestIsolationPolicy
 from .upload_file_archive import UploadFileArchive
@@ -645,6 +657,14 @@ __all__ = (
     "AgentCredential",
     "AgentCredentialList",
     "AgentCredentialPut",
+    "AlertCategory",
+    "AlertChannels",
+    "AlertDeliveryState",
+    "AlertDestinations",
+    "AlertEventPreference",
+    "AlertEventType",
+    "AlertOverride",
+    "AlertStage",
     "AttachExecMode",
     "AttachMachineAgentSignInRequest",
     "AttachMachineSecretRequest",
@@ -1135,6 +1155,9 @@ __all__ = (
     "PricingTranscription",
     "PricingUnpricedProvider",
     "Project",
+    "ProjectAlertPreferences",
+    "ProjectAlertPreferencesObject",
+    "ProjectAlertPreferencesWrite",
     "ProjectCreate",
     "ProjectList",
     "ProjectMember",
@@ -1232,6 +1255,7 @@ __all__ = (
     "StarSlingResolveRequest",
     "StarSlingResolveRequestTarget",
     "StartMachineAgentLoginRequest",
+    "SubmitMachineAgentLoginCodeRequest",
     "UpdateCIInstallationRequest",
     "UpdateCIInstallationRequestIsolationPolicy",
     "UploadFileArchive",

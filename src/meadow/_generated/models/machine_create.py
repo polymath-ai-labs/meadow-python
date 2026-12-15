@@ -57,8 +57,8 @@ class MachineCreate:
                 `vcr.vercel.com/vercel/sandbox/universal:latest` on Vercel and
                 `blaxel/base-image:latest` on Blaxel, `instabox/agent-browser:latest`
                 (InstaBox's default template) on InstaBox, `offstage.cloud/base:macos-27`
-                on Offstage, `boxd.sh/default:latest` on boxd and `e2b/base` (E2B's base template) on E2B. The machine's `image`
-                says which image it got. An empty
+                on Offstage, `boxd.sh/default:latest` on boxd, `ubuntu:24.04` on Lambda and `e2b/base` (E2B's base template) on
+                E2B. The machine's `image` says which image it got. An empty
                 string returns 400.
             image_id (str | Unset): An image built with `POST /v1/images`. Providers where its build is `ready` start
                 at once. A provider with no build yet builds it first, which counts toward
@@ -499,11 +499,14 @@ class MachineCreate:
 
                 `ssh` also turns SSH on, as `ssh: true` does. `ports` only filters: list the
                 ports in `ports` as before. `volumes` filters providers now, and the routes that use it are not
-                available yet (see Known limits). `desktop` routes the create to Daytona, E2B,
-                Blaxel, InstaBox (Firecracker), or Boat (with a desktop snapshot; no-image
-                desktop creates skip Boat because its base image lacks desktop packages).
-                `desktop_stream` routes to the same providers where the `desktop-stream`
-                feature flag is on; where it is off, asking for it returns 403
+                available yet (see Known limits). `desktop` routes the create to Daytona (Linux
+                v0 and macOS), E2B, Blaxel, InstaBox (Firecracker), Boat (with a desktop
+                snapshot; no-image desktop creates skip Boat because its base image lacks
+                desktop packages), Agent 37 (KVM VM), Kernel, Munito, or Offstage (GUI).
+                `desktop_stream` routes to Daytona (Linux v0 and macOS), E2B, Blaxel, InstaBox
+                (Firecracker), Boat, Agent 37 (KVM VM), Kernel, or Munito where the
+                `desktop-stream` feature flag is on (Offstage has `desktop` without
+                `desktop_stream`); where the flag is off, asking for it returns 403
                 `feature_disabled`.
                 `metrics` and `logs` keep the configurations where `GET .../metrics` and
                 `GET .../logs` ran live; each needs its feature flag (`sandbox-metrics`,
