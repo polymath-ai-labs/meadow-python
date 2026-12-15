@@ -163,6 +163,11 @@ def sync_detailed(
     | `offstage` | `api_key` (an Offstage team API key, `sk_offstage_...`; the key selects the team) |
     | `starsling` | `api_key`, and optionally `org` (a StarSling bearer token or API key, and an
     optional GitHub organization login that pins org-scoped control-plane calls) |
+    | `digitalocean` | `api_key`, `team_uuid`, and optionally `vpc_uuid`, `firewall_id`, `region`,
+    `connection_id` (a scoped DigitalOcean team personal access token verified against `GET /v2/account`
+    and bound to `account.team.uuid`, with optional isolated VPC, deny-inbound firewall, region, and
+    connection scope pins) |
+    | `boxd` | `api_key` (a boxd API key, `bxd_...`, fenced to one boxd organization) |
 
     Rules:
 
@@ -313,7 +318,7 @@ def sync_detailed(
             `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
             `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
             `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
-            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`.
+            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`.
         body (ProviderKeyWrite):
 
     Raises:
@@ -403,6 +408,11 @@ def sync(
     | `offstage` | `api_key` (an Offstage team API key, `sk_offstage_...`; the key selects the team) |
     | `starsling` | `api_key`, and optionally `org` (a StarSling bearer token or API key, and an
     optional GitHub organization login that pins org-scoped control-plane calls) |
+    | `digitalocean` | `api_key`, `team_uuid`, and optionally `vpc_uuid`, `firewall_id`, `region`,
+    `connection_id` (a scoped DigitalOcean team personal access token verified against `GET /v2/account`
+    and bound to `account.team.uuid`, with optional isolated VPC, deny-inbound firewall, region, and
+    connection scope pins) |
+    | `boxd` | `api_key` (a boxd API key, `bxd_...`, fenced to one boxd organization) |
 
     Rules:
 
@@ -553,7 +563,7 @@ def sync(
             `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
             `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
             `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
-            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`.
+            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`.
         body (ProviderKeyWrite):
 
     Raises:
@@ -638,6 +648,11 @@ async def asyncio_detailed(
     | `offstage` | `api_key` (an Offstage team API key, `sk_offstage_...`; the key selects the team) |
     | `starsling` | `api_key`, and optionally `org` (a StarSling bearer token or API key, and an
     optional GitHub organization login that pins org-scoped control-plane calls) |
+    | `digitalocean` | `api_key`, `team_uuid`, and optionally `vpc_uuid`, `firewall_id`, `region`,
+    `connection_id` (a scoped DigitalOcean team personal access token verified against `GET /v2/account`
+    and bound to `account.team.uuid`, with optional isolated VPC, deny-inbound firewall, region, and
+    connection scope pins) |
+    | `boxd` | `api_key` (a boxd API key, `bxd_...`, fenced to one boxd organization) |
 
     Rules:
 
@@ -788,7 +803,7 @@ async def asyncio_detailed(
             `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
             `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
             `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
-            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`.
+            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`.
         body (ProviderKeyWrite):
 
     Raises:
@@ -876,6 +891,11 @@ async def asyncio(
     | `offstage` | `api_key` (an Offstage team API key, `sk_offstage_...`; the key selects the team) |
     | `starsling` | `api_key`, and optionally `org` (a StarSling bearer token or API key, and an
     optional GitHub organization login that pins org-scoped control-plane calls) |
+    | `digitalocean` | `api_key`, `team_uuid`, and optionally `vpc_uuid`, `firewall_id`, `region`,
+    `connection_id` (a scoped DigitalOcean team personal access token verified against `GET /v2/account`
+    and bound to `account.team.uuid`, with optional isolated VPC, deny-inbound firewall, region, and
+    connection scope pins) |
+    | `boxd` | `api_key` (a boxd API key, `bxd_...`, fenced to one boxd organization) |
 
     Rules:
 
@@ -1026,7 +1046,7 @@ async def asyncio(
             `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
             `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
             `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
-            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`.
+            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`.
         body (ProviderKeyWrite):
 
     Raises:

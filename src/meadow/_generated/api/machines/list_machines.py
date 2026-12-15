@@ -111,7 +111,10 @@ def sync_detailed(
     Scope: `machines`.
 
     Args:
-        status (MachineStatus | Unset): - `creating`: accepted. Meadow is trying providers.
+        status (MachineStatus | Unset): - `queued`: accepted into the opt-in capacity queue with
+            zero compute cost and zero
+              spend hold until dispatch admission.
+            - `creating`: accepted. Meadow is trying providers.
             - `running`: ready for exec, file, port, and SSH calls.
             - `paused`: stopped by `POST /v1/machines/{machine_id}/pause`, with its files
               kept. `POST /v1/machines/{machine_id}/resume` starts it again. Exec, file,
@@ -120,8 +123,8 @@ def sync_detailed(
             - `terminating`: delete was asked for and the provider has not confirmed yet.
             - `terminated`: ended by delete, by `timeout_seconds`, by the idle timeout, or by
               the provider at its own lifetime limit.
-            - `failed`: no provider could create it, or the provider lost it while it ran. See
-              `failure_reason`.
+            - `failed`: no provider could create it, the queue deadline expired, admission was
+              refused, or the provider lost it while it ran. See `failure_reason`.
         label (list[str] | Unset):
         limit (int | Unset):  Default: 50.
         cursor (str | Unset):
@@ -165,7 +168,10 @@ def sync(
     Scope: `machines`.
 
     Args:
-        status (MachineStatus | Unset): - `creating`: accepted. Meadow is trying providers.
+        status (MachineStatus | Unset): - `queued`: accepted into the opt-in capacity queue with
+            zero compute cost and zero
+              spend hold until dispatch admission.
+            - `creating`: accepted. Meadow is trying providers.
             - `running`: ready for exec, file, port, and SSH calls.
             - `paused`: stopped by `POST /v1/machines/{machine_id}/pause`, with its files
               kept. `POST /v1/machines/{machine_id}/resume` starts it again. Exec, file,
@@ -174,8 +180,8 @@ def sync(
             - `terminating`: delete was asked for and the provider has not confirmed yet.
             - `terminated`: ended by delete, by `timeout_seconds`, by the idle timeout, or by
               the provider at its own lifetime limit.
-            - `failed`: no provider could create it, or the provider lost it while it ran. See
-              `failure_reason`.
+            - `failed`: no provider could create it, the queue deadline expired, admission was
+              refused, or the provider lost it while it ran. See `failure_reason`.
         label (list[str] | Unset):
         limit (int | Unset):  Default: 50.
         cursor (str | Unset):
@@ -214,7 +220,10 @@ async def asyncio_detailed(
     Scope: `machines`.
 
     Args:
-        status (MachineStatus | Unset): - `creating`: accepted. Meadow is trying providers.
+        status (MachineStatus | Unset): - `queued`: accepted into the opt-in capacity queue with
+            zero compute cost and zero
+              spend hold until dispatch admission.
+            - `creating`: accepted. Meadow is trying providers.
             - `running`: ready for exec, file, port, and SSH calls.
             - `paused`: stopped by `POST /v1/machines/{machine_id}/pause`, with its files
               kept. `POST /v1/machines/{machine_id}/resume` starts it again. Exec, file,
@@ -223,8 +232,8 @@ async def asyncio_detailed(
             - `terminating`: delete was asked for and the provider has not confirmed yet.
             - `terminated`: ended by delete, by `timeout_seconds`, by the idle timeout, or by
               the provider at its own lifetime limit.
-            - `failed`: no provider could create it, or the provider lost it while it ran. See
-              `failure_reason`.
+            - `failed`: no provider could create it, the queue deadline expired, admission was
+              refused, or the provider lost it while it ran. See `failure_reason`.
         label (list[str] | Unset):
         limit (int | Unset):  Default: 50.
         cursor (str | Unset):
@@ -266,7 +275,10 @@ async def asyncio(
     Scope: `machines`.
 
     Args:
-        status (MachineStatus | Unset): - `creating`: accepted. Meadow is trying providers.
+        status (MachineStatus | Unset): - `queued`: accepted into the opt-in capacity queue with
+            zero compute cost and zero
+              spend hold until dispatch admission.
+            - `creating`: accepted. Meadow is trying providers.
             - `running`: ready for exec, file, port, and SSH calls.
             - `paused`: stopped by `POST /v1/machines/{machine_id}/pause`, with its files
               kept. `POST /v1/machines/{machine_id}/resume` starts it again. Exec, file,
@@ -275,8 +287,8 @@ async def asyncio(
             - `terminating`: delete was asked for and the provider has not confirmed yet.
             - `terminated`: ended by delete, by `timeout_seconds`, by the idle timeout, or by
               the provider at its own lifetime limit.
-            - `failed`: no provider could create it, or the provider lost it while it ran. See
-              `failure_reason`.
+            - `failed`: no provider could create it, the queue deadline expired, admission was
+              refused, or the provider lost it while it ran. See `failure_reason`.
         label (list[str] | Unset):
         limit (int | Unset):  Default: 50.
         cursor (str | Unset):

@@ -44,7 +44,9 @@ class Machine:
         object_ (MachineObject): Always `machine`.
         id (str): The machine id.
         project_id (str): The project the machine belongs to.
-        status (MachineStatus): - `creating`: accepted. Meadow is trying providers.
+        status (MachineStatus): - `queued`: accepted into the opt-in capacity queue with zero compute cost and zero
+              spend hold until dispatch admission.
+            - `creating`: accepted. Meadow is trying providers.
             - `running`: ready for exec, file, port, and SSH calls.
             - `paused`: stopped by `POST /v1/machines/{machine_id}/pause`, with its files
               kept. `POST /v1/machines/{machine_id}/resume` starts it again. Exec, file,
@@ -53,8 +55,8 @@ class Machine:
             - `terminating`: delete was asked for and the provider has not confirmed yet.
             - `terminated`: ended by delete, by `timeout_seconds`, by the idle timeout, or by
               the provider at its own lifetime limit.
-            - `failed`: no provider could create it, or the provider lost it while it ran. See
-              `failure_reason`.
+            - `failed`: no provider could create it, the queue deadline expired, admission was
+              refused, or the provider lost it while it ran. See `failure_reason`.
         created_at (datetime.datetime): When the create call was accepted.
         name (None | str | Unset): The label given at create. Null when none was given.
         failure_reason (MachineFailureReason | None | Unset): Why the machine is `failed`. Null otherwise.
@@ -66,6 +68,9 @@ class Machine:
             - `build_failed`: every attempt failed to build the image.
             - `provider_lost`: the machine was running and the provider lost it, for
               example because the image's main command exited on Modal.
+            - `queue_timeout`: the capacity queue deadline passed before a provider slot was admitted.
+            - `queue_admission_refused`: re-authorization, policy, budget, or key checks refused the queued request at
+            dispatch admission.
             - `internal`: Meadow failed.
         provider (MachineProvider | None | Unset): The provider hosting the machine. Null until one accepts it.
         provider_machine_id (None | str | Unset): The provider's own id, for finding the machine in their dashboard.
@@ -195,6 +200,19 @@ class Machine:
             `provider.options.e2b.mcp`, sorted. Names only, never a key or the gateway token. Left out when none.
         machine_secrets (list[str] | Unset): The names of the machine secrets written into the machine, at create or
             attached later. Names only, never a value. Left out when none.
+        model_access_key_id (str | Unset): The id of the Meadow API key minted for this machine when `model_access` was
+            requested and assigned to the winning attempt. Left out before assignment and when `model_access` was not
+            requested. Never contains the key secret.
+        environment_id (None | str | Unset): The project machine environment preset id applied at create, if any. Null
+            otherwise.
+        no_env (bool | Unset): True when the machine permanently withholds owner env vars, secret files, GitHub access,
+            agent sign-ins, and repo setup scripts.
+        auto_extend_on_prompt (bool | Unset): True when active prompt turns may automatically extend this machine's
+            finite lifetime within spend and TTL caps.
+        private_owner_only (bool | Unset): True when access to this machine is restricted exclusively to `owner_user_id`
+            and copies (snapshots and forks) are permanently blocked.
+        owner_user_id (None | str | Unset): The owning user ID for a private owner-only machine. Null when not owner-
+            bound.
         volumes (list[VolumeMount] | Unset): The volumes mounted at create. Empty when none.
         billing (None | str | Unset): `direct`: the provider bills the account behind the project's provider key. Always
             `direct`.
@@ -217,11 +235,19 @@ class Machine:
             - `always_on_key_expired`: that key has expired.
             - `always_on_key_disabled`: that key, or a key above it, is disabled.
             - `always_on_account_disabled`: the account is disabled.
+            - `cancelled_while_queued`: cancelled by `DELETE /v1/machines/{machine_id}` before dispatch admission, at zero
+            cost.
 
             For the `always_on_` reasons Meadow pauses the machine, or ends it on a
             provider that cannot pause. A paused one stays paused until it is resumed or
             deleted, and a resume renews the window first, so it is refused with the same
             reason until the limit, budget or key allows it.
+        queue_expires_at (datetime.datetime | None | Unset): Absolute UTC deadline when a `queued` machine expires if
+            not admitted. Never extended on requeue. Null when not queued.
+        queue_reason (None | str | Unset): Why the machine is waiting in the capacity queue, such as
+            `capacity_unavailable` or `queued_behind_older_waiters`. Null when not queued.
+        poll_after_seconds (int | None | Unset): Suggested polling interval in seconds while `status` is `queued`. Null
+            otherwise.
         always_on_window (MachineAlwaysOnWindow | None | Unset): The spend of an always-on machine. Returned by `GET
             /v1/machines/{machine_id}` and `GET /v1/machines`, and left out of the other machine responses. Null for every
             other machine.
@@ -268,11 +294,20 @@ class Machine:
     sidecars: MachineSidecars | Unset = UNSET
     mcp_servers: list[str] | Unset = UNSET
     machine_secrets: list[str] | Unset = UNSET
+    model_access_key_id: str | Unset = UNSET
+    environment_id: None | str | Unset = UNSET
+    no_env: bool | Unset = UNSET
+    auto_extend_on_prompt: bool | Unset = UNSET
+    private_owner_only: bool | Unset = UNSET
+    owner_user_id: None | str | Unset = UNSET
     volumes: list[VolumeMount] | Unset = UNSET
     billing: None | str | Unset = UNSET
     persistent_storage: MachinePersistentStorage | Unset = UNSET
     always_on: bool | Unset = UNSET
     status_reason: MachineStatusReason | None | Unset = UNSET
+    queue_expires_at: datetime.datetime | None | Unset = UNSET
+    queue_reason: None | str | Unset = UNSET
+    poll_after_seconds: int | None | Unset = UNSET
     always_on_window: MachineAlwaysOnWindow | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
@@ -507,6 +542,26 @@ class Machine:
         if not isinstance(self.machine_secrets, Unset):
             machine_secrets = self.machine_secrets
 
+        model_access_key_id = self.model_access_key_id
+
+        environment_id: None | str | Unset
+        if isinstance(self.environment_id, Unset):
+            environment_id = UNSET
+        else:
+            environment_id = self.environment_id
+
+        no_env = self.no_env
+
+        auto_extend_on_prompt = self.auto_extend_on_prompt
+
+        private_owner_only = self.private_owner_only
+
+        owner_user_id: None | str | Unset
+        if isinstance(self.owner_user_id, Unset):
+            owner_user_id = UNSET
+        else:
+            owner_user_id = self.owner_user_id
+
         volumes: list[dict[str, Any]] | Unset = UNSET
         if not isinstance(self.volumes, Unset):
             volumes = []
@@ -533,6 +588,26 @@ class Machine:
             status_reason = self.status_reason.value
         else:
             status_reason = self.status_reason
+
+        queue_expires_at: None | str | Unset
+        if isinstance(self.queue_expires_at, Unset):
+            queue_expires_at = UNSET
+        elif isinstance(self.queue_expires_at, datetime.datetime):
+            queue_expires_at = self.queue_expires_at.isoformat()
+        else:
+            queue_expires_at = self.queue_expires_at
+
+        queue_reason: None | str | Unset
+        if isinstance(self.queue_reason, Unset):
+            queue_reason = UNSET
+        else:
+            queue_reason = self.queue_reason
+
+        poll_after_seconds: int | None | Unset
+        if isinstance(self.poll_after_seconds, Unset):
+            poll_after_seconds = UNSET
+        else:
+            poll_after_seconds = self.poll_after_seconds
 
         always_on_window: dict[str, Any] | None | Unset
         if isinstance(self.always_on_window, Unset):
@@ -625,6 +700,18 @@ class Machine:
             field_dict["mcp_servers"] = mcp_servers
         if machine_secrets is not UNSET:
             field_dict["machine_secrets"] = machine_secrets
+        if model_access_key_id is not UNSET:
+            field_dict["model_access_key_id"] = model_access_key_id
+        if environment_id is not UNSET:
+            field_dict["environment_id"] = environment_id
+        if no_env is not UNSET:
+            field_dict["no_env"] = no_env
+        if auto_extend_on_prompt is not UNSET:
+            field_dict["auto_extend_on_prompt"] = auto_extend_on_prompt
+        if private_owner_only is not UNSET:
+            field_dict["private_owner_only"] = private_owner_only
+        if owner_user_id is not UNSET:
+            field_dict["owner_user_id"] = owner_user_id
         if volumes is not UNSET:
             field_dict["volumes"] = volumes
         if billing is not UNSET:
@@ -635,6 +722,12 @@ class Machine:
             field_dict["always_on"] = always_on
         if status_reason is not UNSET:
             field_dict["status_reason"] = status_reason
+        if queue_expires_at is not UNSET:
+            field_dict["queue_expires_at"] = queue_expires_at
+        if queue_reason is not UNSET:
+            field_dict["queue_reason"] = queue_reason
+        if poll_after_seconds is not UNSET:
+            field_dict["poll_after_seconds"] = poll_after_seconds
         if always_on_window is not UNSET:
             field_dict["always_on_window"] = always_on_window
 
@@ -1028,6 +1121,32 @@ class Machine:
 
         machine_secrets = cast(list[str], d.pop("machine_secrets", UNSET))
 
+        model_access_key_id = d.pop("model_access_key_id", UNSET)
+
+        def _parse_environment_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        environment_id = _parse_environment_id(d.pop("environment_id", UNSET))
+
+        no_env = d.pop("no_env", UNSET)
+
+        auto_extend_on_prompt = d.pop("auto_extend_on_prompt", UNSET)
+
+        private_owner_only = d.pop("private_owner_only", UNSET)
+
+        def _parse_owner_user_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        owner_user_id = _parse_owner_user_id(d.pop("owner_user_id", UNSET))
+
         _volumes = d.pop("volumes", UNSET)
         volumes: list[VolumeMount] | Unset = UNSET
         if _volumes is not UNSET:
@@ -1071,6 +1190,41 @@ class Machine:
             return cast(MachineStatusReason | None | Unset, data)
 
         status_reason = _parse_status_reason(d.pop("status_reason", UNSET))
+
+        def _parse_queue_expires_at(data: object) -> datetime.datetime | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                queue_expires_at_type_0 = datetime.datetime.fromisoformat(data)
+
+                return queue_expires_at_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None | Unset, data)
+
+        queue_expires_at = _parse_queue_expires_at(d.pop("queue_expires_at", UNSET))
+
+        def _parse_queue_reason(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        queue_reason = _parse_queue_reason(d.pop("queue_reason", UNSET))
+
+        def _parse_poll_after_seconds(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        poll_after_seconds = _parse_poll_after_seconds(d.pop("poll_after_seconds", UNSET))
 
         def _parse_always_on_window(data: object) -> MachineAlwaysOnWindow | None | Unset:
             if data is None:
@@ -1131,11 +1285,20 @@ class Machine:
             sidecars=sidecars,
             mcp_servers=mcp_servers,
             machine_secrets=machine_secrets,
+            model_access_key_id=model_access_key_id,
+            environment_id=environment_id,
+            no_env=no_env,
+            auto_extend_on_prompt=auto_extend_on_prompt,
+            private_owner_only=private_owner_only,
+            owner_user_id=owner_user_id,
             volumes=volumes,
             billing=billing,
             persistent_storage=persistent_storage,
             always_on=always_on,
             status_reason=status_reason,
+            queue_expires_at=queue_expires_at,
+            queue_reason=queue_reason,
+            poll_after_seconds=poll_after_seconds,
             always_on_window=always_on_window,
         )
 

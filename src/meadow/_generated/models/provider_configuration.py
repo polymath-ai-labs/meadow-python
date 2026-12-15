@@ -16,9 +16,10 @@ T = TypeVar("T", bound="ProviderConfiguration")
 class ProviderConfiguration:
     """
     Attributes:
-        isolation (str): How the machine is kept apart from others on the host: `container` (a
-            container on a shared kernel), `gvisor` (a container under gVisor's user-space
-            kernel) or `vm` (a virtual machine).
+        isolation (str): How the machine is kept apart from others on the host: `host` (owner-only
+            host execution on an enrolled BYOC node), `container` (a container on a
+            shared kernel), `gvisor` (a container under gVisor's user-space kernel) or
+            `vm` (a virtual machine).
         os (list[str]): The operating systems it starts.
         gpus (list[str]): The GPU types it offers.
         max_timeout_seconds (int | None): The longest `timeout_seconds` it takes. Null means no limit.

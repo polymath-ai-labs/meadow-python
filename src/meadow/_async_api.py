@@ -987,6 +987,51 @@ class AsyncMachine:
         return self.data.persistent_storage
 
     @property
+    def model_access_key_id(self) -> str | Unset:
+        """The machine-bound API key id minted for ``model_access``."""
+        return self.data.model_access_key_id
+
+    @property
+    def environment_id(self) -> None | str | Unset:
+        """The project machine environment preset applied at create, or None."""
+        return self.data.environment_id
+
+    @property
+    def no_env(self) -> bool | Unset:
+        """Whether the machine permanently withholds owner environment defaults."""
+        return self.data.no_env
+
+    @property
+    def auto_extend_on_prompt(self) -> bool | Unset:
+        """Whether active prompt turns extend the machine's finite TTL."""
+        return self.data.auto_extend_on_prompt
+
+    @property
+    def private_owner_only(self) -> bool | Unset:
+        """Whether the machine is restricted to its owning user."""
+        return self.data.private_owner_only
+
+    @property
+    def owner_user_id(self) -> None | str | Unset:
+        """The user who owns a private machine, or None."""
+        return self.data.owner_user_id
+
+    @property
+    def queue_expires_at(self) -> datetime.datetime | None | Unset:
+        """When a queued machine's capacity queue deadline passes, or None."""
+        return self.data.queue_expires_at
+
+    @property
+    def queue_reason(self) -> None | str | Unset:
+        """Why the machine is waiting in the capacity queue, or None."""
+        return self.data.queue_reason
+
+    @property
+    def poll_after_seconds(self) -> int | None | Unset:
+        """Suggested seconds to wait before polling a queued machine again, or None."""
+        return self.data.poll_after_seconds
+
+    @property
     def additional_properties(self) -> dict[str, Any]:
         """Fields the server sent that this version does not know."""
         return self.data.additional_properties
@@ -2698,6 +2743,15 @@ def _machine_body(
     private_network_id: str | None,
     egress_secrets: Sequence[str] | None,
     machine_secrets: Sequence[str] | None,
+    model_access: Mapping[str, Any] | None,
+    ttl_seconds: int | None,
+    no_auto_stop: bool | None,
+    environment: str | None,
+    no_env: bool | None,
+    auto_extend_on_prompt: bool | None,
+    queue_timeout_seconds: int | None,
+    private_owner_only: bool | None,
+    allow_reserved_lease: bool | None,
     gpu: str | Mapping[str, Any] | None,
     isolation: str | None,
     os: str | None,
@@ -2707,7 +2761,7 @@ def _machine_body(
     """The body of a machine create, and of a route preview, which takes the same."""
     # An empty map or list here is read by the server as left out, so it
     # is not sent. Fields where empty and left out differ (``build_on``,
-    # ``project_ids``) are sent as written.
+    # ``project_ids``, ``model_access``) are sent as written.
     return {
         "image": image,
         "image_id": image_id,
@@ -2715,7 +2769,13 @@ def _machine_body(
         "resources": dict(resources) if resources else None,
         "env": dict(env) if env else None,
         "timeout_seconds": timeout_seconds,
+        "ttl_seconds": ttl_seconds,
+        "no_auto_stop": no_auto_stop,
+        "environment": environment,
+        "no_env": no_env,
+        "auto_extend_on_prompt": auto_extend_on_prompt,
         "idle_timeout_seconds": idle_timeout_seconds,
+        "queue_timeout_seconds": queue_timeout_seconds,
         "ports": list(ports) if ports else None,
         "ssh": ssh,
         "network": dict(network) if network else None,
@@ -2731,6 +2791,9 @@ def _machine_body(
         "private_network_id": private_network_id,
         "egress_secrets": list(egress_secrets) if egress_secrets else None,
         "machine_secrets": list(machine_secrets) if machine_secrets else None,
+        "model_access": dict(model_access) if model_access is not None else None,
+        "private_owner_only": private_owner_only,
+        "allow_reserved_lease": allow_reserved_lease,
         "gpu": dict(gpu) if isinstance(gpu, Mapping) else gpu,
         "isolation": isolation,
         "os": os,
@@ -2860,6 +2923,15 @@ class AsyncMachines(_AsyncResource):
         private_network_id: str | None = None,
         egress_secrets: Sequence[str] | None = None,
         machine_secrets: Sequence[str] | None = None,
+        model_access: Mapping[str, Any] | None = None,
+        ttl_seconds: int | None = None,
+        no_auto_stop: bool | None = None,
+        environment: str | None = None,
+        no_env: bool | None = None,
+        auto_extend_on_prompt: bool | None = None,
+        queue_timeout_seconds: int | None = None,
+        private_owner_only: bool | None = None,
+        allow_reserved_lease: bool | None = None,
         labels: Mapping[str, str] | None = None,
         registry_auth: Mapping[str, Any] | None = None,
         webhook_url: str | None = None,
@@ -2950,6 +3022,25 @@ class AsyncMachines(_AsyncResource):
             machine_secrets: Names of project machine secrets stored with
                 ``machine_secrets.set`` to write into the machine as env vars or
                 mode 0600 files (at most 10). Needs the ``machine_secrets`` scope.
+            model_access: Mint a machine-bound API key scoped to ``models`` and
+                inject standard model SDK env vars. Pass ``{}`` to inherit the
+                calling key's bounds.
+            ttl_seconds: Longest lifetime in seconds, equivalent to
+                ``timeout_seconds``. Mutually exclusive with ``timeout_seconds``
+                and ``no_auto_stop``.
+            no_auto_stop: Request an always-on machine with no auto-stop where
+                allowed by spend limits and project policy.
+            environment: Name or id of a project machine environment preset to
+                apply at create.
+            no_env: Permanently isolate this machine from owner env vars, secret
+                files, GitHub access, agent sign-ins and repo setup scripts.
+            auto_extend_on_prompt: Allow active prompt turns to extend this
+                machine's finite TTL within spend limits and TTL caps.
+            queue_timeout_seconds: Opt-in capacity queue deadline in seconds
+                (1 to 86400). Requires an ``Idempotency-Key``.
+            private_owner_only: Restrict machine access to the owning user.
+            allow_reserved_lease: Allow acquiring a reserved macOS lease when
+                needed.
             labels: Your own key and value pairs. ``list(label=...)`` filters on them.
             registry_auth: ``{"username": ..., "password": ...}`` for a private ``image``.
             webhook_url: Where to send this machine's status events, in place of
@@ -3013,6 +3104,15 @@ class AsyncMachines(_AsyncResource):
             private_network_id=private_network_id,
             egress_secrets=egress_secrets,
             machine_secrets=machine_secrets,
+            model_access=model_access,
+            ttl_seconds=ttl_seconds,
+            no_auto_stop=no_auto_stop,
+            environment=environment,
+            no_env=no_env,
+            auto_extend_on_prompt=auto_extend_on_prompt,
+            queue_timeout_seconds=queue_timeout_seconds,
+            private_owner_only=private_owner_only,
+            allow_reserved_lease=allow_reserved_lease,
             gpu=gpu,
             isolation=isolation,
             os=os,
@@ -3061,6 +3161,15 @@ class AsyncMachines(_AsyncResource):
         private_network_id: str | None = None,
         egress_secrets: Sequence[str] | None = None,
         machine_secrets: Sequence[str] | None = None,
+        model_access: Mapping[str, Any] | None = None,
+        ttl_seconds: int | None = None,
+        no_auto_stop: bool | None = None,
+        environment: str | None = None,
+        no_env: bool | None = None,
+        auto_extend_on_prompt: bool | None = None,
+        queue_timeout_seconds: int | None = None,
+        private_owner_only: bool | None = None,
+        allow_reserved_lease: bool | None = None,
         labels: Mapping[str, str] | None = None,
         registry_auth: Mapping[str, Any] | None = None,
         webhook_url: str | None = None,
@@ -3152,6 +3261,25 @@ class AsyncMachines(_AsyncResource):
             machine_secrets: Names of project machine secrets stored with
                 ``machine_secrets.set`` to write into each copy (at most 10).
                 Needs the ``machine_secrets`` scope.
+            model_access: Mint a machine-bound API key scoped to ``models`` and
+                inject standard model SDK env vars. Pass ``{}`` to inherit the
+                calling key's bounds.
+            ttl_seconds: Longest lifetime in seconds, equivalent to
+                ``timeout_seconds``. Mutually exclusive with ``timeout_seconds``
+                and ``no_auto_stop``.
+            no_auto_stop: Request an always-on machine with no auto-stop where
+                allowed by spend limits and project policy.
+            environment: Name or id of a project machine environment preset to
+                apply at create.
+            no_env: Permanently isolate this machine from owner env vars, secret
+                files, GitHub access, agent sign-ins and repo setup scripts.
+            auto_extend_on_prompt: Allow active prompt turns to extend this
+                machine's finite TTL within spend limits and TTL caps.
+            queue_timeout_seconds: Opt-in capacity queue deadline in seconds
+                (1 to 86400). Requires an ``Idempotency-Key``.
+            private_owner_only: Restrict machine access to the owning user.
+            allow_reserved_lease: Allow acquiring a reserved macOS lease when
+                needed.
             labels: Your own key and value pairs. ``list(label=...)`` filters on them.
             registry_auth: ``{"username": ..., "password": ...}`` for a private ``image``.
             webhook_url: Where to send this machine's status events, in place of
@@ -3213,6 +3341,15 @@ class AsyncMachines(_AsyncResource):
             private_network_id=private_network_id,
             egress_secrets=egress_secrets,
             machine_secrets=machine_secrets,
+            model_access=model_access,
+            ttl_seconds=ttl_seconds,
+            no_auto_stop=no_auto_stop,
+            environment=environment,
+            no_env=no_env,
+            auto_extend_on_prompt=auto_extend_on_prompt,
+            queue_timeout_seconds=queue_timeout_seconds,
+            private_owner_only=private_owner_only,
+            allow_reserved_lease=allow_reserved_lease,
             gpu=gpu,
             isolation=isolation,
             os=os,
@@ -3258,6 +3395,15 @@ class AsyncMachines(_AsyncResource):
         private_network_id: str | None = None,
         egress_secrets: Sequence[str] | None = None,
         machine_secrets: Sequence[str] | None = None,
+        model_access: Mapping[str, Any] | None = None,
+        ttl_seconds: int | None = None,
+        no_auto_stop: bool | None = None,
+        environment: str | None = None,
+        no_env: bool | None = None,
+        auto_extend_on_prompt: bool | None = None,
+        queue_timeout_seconds: int | None = None,
+        private_owner_only: bool | None = None,
+        allow_reserved_lease: bool | None = None,
         labels: Mapping[str, str] | None = None,
         registry_auth: Mapping[str, Any] | None = None,
         webhook_url: str | None = None,
@@ -3342,6 +3488,25 @@ class AsyncMachines(_AsyncResource):
             machine_secrets: Names of project machine secrets stored with
                 ``machine_secrets.set`` to write into the machine (at most 10).
                 Needs the ``machine_secrets`` scope.
+            model_access: Mint a machine-bound API key scoped to ``models`` and
+                inject standard model SDK env vars. Pass ``{}`` to inherit the
+                calling key's bounds.
+            ttl_seconds: Longest lifetime in seconds, equivalent to
+                ``timeout_seconds``. Mutually exclusive with ``timeout_seconds``
+                and ``no_auto_stop``.
+            no_auto_stop: Request an always-on machine with no auto-stop where
+                allowed by spend limits and project policy.
+            environment: Name or id of a project machine environment preset to
+                apply at create.
+            no_env: Permanently isolate this machine from owner env vars, secret
+                files, GitHub access, agent sign-ins and repo setup scripts.
+            auto_extend_on_prompt: Allow active prompt turns to extend this
+                machine's finite TTL within spend limits and TTL caps.
+            queue_timeout_seconds: Opt-in capacity queue deadline in seconds
+                (1 to 86400). Requires an ``Idempotency-Key``.
+            private_owner_only: Restrict machine access to the owning user.
+            allow_reserved_lease: Allow acquiring a reserved macOS lease when
+                needed.
             labels: Your own key and value pairs. ``list(label=...)`` filters on them.
             registry_auth: ``{"username": ..., "password": ...}`` for a private ``image``.
             webhook_url: Where to send this machine's status events, in place of
@@ -3380,6 +3545,15 @@ class AsyncMachines(_AsyncResource):
             private_network_id=private_network_id,
             egress_secrets=egress_secrets,
             machine_secrets=machine_secrets,
+            model_access=model_access,
+            ttl_seconds=ttl_seconds,
+            no_auto_stop=no_auto_stop,
+            environment=environment,
+            no_env=no_env,
+            auto_extend_on_prompt=auto_extend_on_prompt,
+            queue_timeout_seconds=queue_timeout_seconds,
+            private_owner_only=private_owner_only,
+            allow_reserved_lease=allow_reserved_lease,
             gpu=gpu,
             isolation=isolation,
             os=os,

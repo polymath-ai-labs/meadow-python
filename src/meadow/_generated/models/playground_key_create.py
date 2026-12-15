@@ -23,7 +23,7 @@ class PlaygroundKeyCreate:
             `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`,
             `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`,
             `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`,
-            `agent37`, `kernel`, `offstage`, `starsling`.
+            `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`.
     """
 
     project_id: str

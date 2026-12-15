@@ -270,11 +270,119 @@ def test_providers_show_their_egress_price_and_new_slugs() -> None:
     assert providers[1].egress.status == "brand_new"  # type: ignore[union-attr]
 
 
-@pytest.mark.parametrize("provider", ["blaxel", "vercel", "instabox", "primeintellect", "boat"])
+@pytest.mark.parametrize(
+    "provider", ["blaxel", "vercel", "instabox", "primeintellect", "boat", "boxd", "byoc", "digitalocean"]
+)
 def test_every_machine_provider_slug_is_known(provider: str) -> None:
     assert provider in {slug.value for slug in types.ProviderSlug}
     key = {"provider": provider, "id": "pk_1", "name": "default", "position": 1, "created_at": T0}
     client_for(Recorder(reply(200, key))).provider_keys.verify(provider)
+
+
+def test_v040_machine_create_kwargs_and_handle_properties() -> None:
+    queued = {
+        **fixture("machine_running.json"),
+        "status": "queued",
+        "model_access_key_id": "key_0000000000000000000000m1",
+        "environment_id": "env_0000000000000000000000e1",
+        "no_env": False,
+        "auto_extend_on_prompt": True,
+        "private_owner_only": True,
+        "owner_user_id": "usr_0000000000000000000000u1",
+        "queue_expires_at": T0,
+        "queue_reason": "capacity",
+        "poll_after_seconds": 5,
+    }
+    running = fixture("machine_running.json")
+    recorder = Recorder(reply(202, queued), reply(200, running))
+    client = client_for(recorder)
+    machine = client.machines.create(
+        resources={"size": "s"},
+        provider={"only": ["digitalocean"], "all_enabled": True},
+        model_access={},
+        ttl_seconds=1800,
+        environment="default",
+        no_env=False,
+        auto_extend_on_prompt=True,
+        queue_timeout_seconds=120,
+        private_owner_only=True,
+        allow_reserved_lease=False,
+    )
+    body = sent(recorder.requests[0])
+    assert body["model_access"] == {}
+    assert body["resources"] == {"size": "s"}
+    assert body["provider"] == {"only": ["digitalocean"], "all_enabled": True}
+    assert body["queue_timeout_seconds"] == 120
+    assert body["ttl_seconds"] == 1800
+    assert body["environment"] == "default"
+    assert body["no_env"] is False
+    assert body["auto_extend_on_prompt"] is True
+    assert body["private_owner_only"] is True
+    assert body["allow_reserved_lease"] is False
+
+    assert machine.status == "queued"
+    assert machine.model_access_key_id == "key_0000000000000000000000m1"
+    assert machine.environment_id == "env_0000000000000000000000e1"
+    assert machine.no_env is False
+    assert machine.auto_extend_on_prompt is True
+    assert machine.private_owner_only is True
+    assert machine.owner_user_id == "usr_0000000000000000000000u1"
+    assert machine.queue_reason == "capacity"
+    assert machine.poll_after_seconds == 5
+
+    ready = machine.wait_running(timeout=5.0, interval=0.01)
+    assert ready.status == "running"
+
+
+def test_v040_new_credential_models_redact_secrets_in_repr() -> None:
+    secret = "mdw_test_00000000000000000000000000000000"
+    ssh = types.MachineConnectionNativeSSH.from_dict(
+        {"host": "ssh.example", "port": 22, "username": secret, "private_key": secret, "expires_at": T0}
+    )
+    relay = types.MachineConnectionRelay.from_dict(
+        {
+            "websocket_url": f"wss://relay.example/{secret}",
+            "client_grant": secret,
+            "guest_grant": secret,
+            "grant_expires_at": T0,
+        }
+    )
+    login = types.MachineAgentLogin.from_dict(
+        {
+            "object": "machine_agent_login",
+            "id": "mal_1",
+            "machine_id": MACHINE,
+            "owner_user_id": "usr_1",
+            "agent": "codex",
+            "alias": "default",
+            "mode": "device_code",
+            "generation": 1,
+            "state": "pending",
+            "next_action": "open_browser",
+            "channel_ticket": secret,
+            "device_user_code": secret,
+            "expires_at": T0,
+            "created_at": T0,
+            "updated_at": T0,
+        }
+    )
+    pairing = types.BYOCPairingCreated.from_dict(
+        {
+            "object": "byoc_pairing",
+            "id": "pair_1",
+            "project_id": "prj_1",
+            "node_name": "gpu-1",
+            "device_code": secret,
+            "user_code": secret,
+            "key_fingerprint": "fp",
+            "status": "pending",
+            "expires_at": T0,
+            "created_at": T0,
+        }
+    )
+    for model in (ssh, relay, login, pairing):
+        assert secret not in repr(model)
+        assert secret not in str(model)
 
 
 def test_usage_has_network_fields() -> None:

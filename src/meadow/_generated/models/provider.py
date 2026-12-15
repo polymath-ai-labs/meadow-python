@@ -23,8 +23,8 @@ class Provider:
 
     Attributes:
         id (str): The provider, `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`,
-            `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage` or
-            `starsling`.
+            `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`,
+            `starsling`, `digitalocean` or `boxd`.
         access (ProviderAccess): - `direct`: the key's project stores a usable key for this provider, and
               the provider bills that account.
             - `unavailable`: the project stores no usable key for it.

@@ -7,6 +7,8 @@ class MachineFailureReason(OpenStrEnum):
     IMAGE_PULL_FAILED = "image_pull_failed"
     INTERNAL = "internal"
     PROVIDER_LOST = "provider_lost"
+    QUEUE_ADMISSION_REFUSED = "queue_admission_refused"
+    QUEUE_TIMEOUT = "queue_timeout"
     TIMEOUT = "timeout"
 
     def __str__(self) -> str:

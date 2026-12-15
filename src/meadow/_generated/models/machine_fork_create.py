@@ -35,6 +35,17 @@ class MachineForkCreate:
         resources (ResourcesChange | Unset): A new size for a machine. Send at least one field; a field left out keeps
             the
             machine's value. The units are those of `Resources`. A GPU cannot change.
+        no_env (bool | Unset): When true, permanently isolate every fork from owner env vars, secret
+            files, GitHub access, agent sign-ins, and repo setup scripts. Once true,
+            this persists forever across later resumes and forks. Behind the
+            `sandbox-machine-environments` feature flag.
+        ttl_seconds (int | Unset): Explicit lifetime in seconds for every fork. When `sandbox-machine-environments`
+            is enabled and `ttl_seconds` is omitted, forks default to 3600 seconds
+            (1 hour) and never copy `always_on` from the source. Behind the
+            `sandbox-machine-environments` feature flag.
+        no_auto_stop (bool | Unset): When true, request an always-on fork where allowed by spend and project
+            policy. Mutually exclusive with `ttl_seconds`. Behind the
+            `sandbox-machine-environments` feature flag.
     """
 
     count: int | Unset = 1
@@ -42,6 +53,9 @@ class MachineForkCreate:
     labels: MachineForkCreateLabels | Unset = UNSET
     volumes: list[VolumeMount] | Unset = UNSET
     resources: ResourcesChange | Unset = UNSET
+    no_env: bool | Unset = UNSET
+    ttl_seconds: int | Unset = UNSET
+    no_auto_stop: bool | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -65,6 +79,12 @@ class MachineForkCreate:
         if not isinstance(self.resources, Unset):
             resources = self.resources.to_dict()
 
+        no_env = self.no_env
+
+        ttl_seconds = self.ttl_seconds
+
+        no_auto_stop = self.no_auto_stop
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
@@ -78,6 +98,12 @@ class MachineForkCreate:
             field_dict["volumes"] = volumes
         if resources is not UNSET:
             field_dict["resources"] = resources
+        if no_env is not UNSET:
+            field_dict["no_env"] = no_env
+        if ttl_seconds is not UNSET:
+            field_dict["ttl_seconds"] = ttl_seconds
+        if no_auto_stop is not UNSET:
+            field_dict["no_auto_stop"] = no_auto_stop
 
         return field_dict
 
@@ -115,12 +141,21 @@ class MachineForkCreate:
         else:
             resources = ResourcesChange.from_dict(_resources)
 
+        no_env = d.pop("no_env", UNSET)
+
+        ttl_seconds = d.pop("ttl_seconds", UNSET)
+
+        no_auto_stop = d.pop("no_auto_stop", UNSET)
+
         machine_fork_create = cls(
             count=count,
             name=name,
             labels=labels,
             volumes=volumes,
             resources=resources,
+            no_env=no_env,
+            ttl_seconds=ttl_seconds,
+            no_auto_stop=no_auto_stop,
         )
 
         machine_fork_create.additional_properties = d

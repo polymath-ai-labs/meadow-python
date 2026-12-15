@@ -93,8 +93,8 @@ def sync_detailed(
     skips it.
 
     A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`,
-    `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage` or
-    `starsling` key that still has machines starting, running or
+    `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`,
+    `starsling`, `digitalocean` or `boxd` key that still has machines starting, running or
     stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
     the message says how many and suggests disabling the key instead
     (`PATCH` with `{"disabled": true}`), which stops new machines and leaves the
@@ -113,7 +113,7 @@ def sync_detailed(
             `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
             `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
             `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
-            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`.
+            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`.
         name (str):
 
     Raises:
@@ -149,8 +149,8 @@ def sync(
     skips it.
 
     A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`,
-    `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage` or
-    `starsling` key that still has machines starting, running or
+    `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`,
+    `starsling`, `digitalocean` or `boxd` key that still has machines starting, running or
     stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
     the message says how many and suggests disabling the key instead
     (`PATCH` with `{"disabled": true}`), which stops new machines and leaves the
@@ -169,7 +169,7 @@ def sync(
             `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
             `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
             `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
-            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`.
+            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`.
         name (str):
 
     Raises:
@@ -200,8 +200,8 @@ async def asyncio_detailed(
     skips it.
 
     A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`,
-    `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage` or
-    `starsling` key that still has machines starting, running or
+    `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`,
+    `starsling`, `digitalocean` or `boxd` key that still has machines starting, running or
     stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
     the message says how many and suggests disabling the key instead
     (`PATCH` with `{"disabled": true}`), which stops new machines and leaves the
@@ -220,7 +220,7 @@ async def asyncio_detailed(
             `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
             `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
             `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
-            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`.
+            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`.
         name (str):
 
     Raises:
@@ -254,8 +254,8 @@ async def asyncio(
     skips it.
 
     A `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`,
-    `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage` or
-    `starsling` key that still has machines starting, running or
+    `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`,
+    `starsling`, `digitalocean` or `boxd` key that still has machines starting, running or
     stopping on it is not deleted: the call returns 409 `provider_key_in_use`, and
     the message says how many and suggests disabling the key instead
     (`PATCH` with `{"disabled": true}`), which stops new machines and leaves the
@@ -274,7 +274,7 @@ async def asyncio(
             `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`,
             `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`,
             `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`,
-            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`.
+            `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`.
         name (str):
 
     Raises:
