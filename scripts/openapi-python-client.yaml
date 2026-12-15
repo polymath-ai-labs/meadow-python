@@ -95,6 +95,12 @@ class_overrides:
   BudgetWriteNotificationChannelType0Type:
     class_name: BudgetNotificationChannelType
     module_name: budget_notification_channel_type
+  BudgetNotificationChannelPatchNotificationChannelType0:
+    class_name: BudgetNotificationChannelPatchChannel
+    module_name: budget_notification_channel_patch_channel
+  BudgetNotificationChannelPatchChannelType:
+    class_name: BudgetNotificationChannelType
+    module_name: budget_notification_channel_type
   MachineProviderType0:
     class_name: MachineProvider
     module_name: machine_provider

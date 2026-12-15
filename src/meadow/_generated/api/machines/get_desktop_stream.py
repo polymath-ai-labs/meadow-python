@@ -149,8 +149,10 @@ def sync_detailed(
     link never outlives its machine, and a `meadow_proxy` session to 3300 seconds (55
     minutes); `expires_at` says when it ends.
 
-    `view_only: true` returns a link that shows the desktop and sends no input,
-    enforced by Meadow's proxy. Editing the page cannot turn input on.
+    `view_only: true` returns a link that shows the desktop and sends no input:
+    enforced by Meadow's proxy for `meadow_proxy` sessions (editing the page cannot
+    turn input on) and by Kernel for `novnc_page` sessions. Munito rejects
+    `view_only: true` with 400 `unsupported`.
     To let a teammate watch, send them the machine's dashboard page instead of the
     link: they sign in, and the dashboard asks for its own link.
 
@@ -254,8 +256,10 @@ def sync(
     link never outlives its machine, and a `meadow_proxy` session to 3300 seconds (55
     minutes); `expires_at` says when it ends.
 
-    `view_only: true` returns a link that shows the desktop and sends no input,
-    enforced by Meadow's proxy. Editing the page cannot turn input on.
+    `view_only: true` returns a link that shows the desktop and sends no input:
+    enforced by Meadow's proxy for `meadow_proxy` sessions (editing the page cannot
+    turn input on) and by Kernel for `novnc_page` sessions. Munito rejects
+    `view_only: true` with 400 `unsupported`.
     To let a teammate watch, send them the machine's dashboard page instead of the
     link: they sign in, and the dashboard asks for its own link.
 
@@ -354,8 +358,10 @@ async def asyncio_detailed(
     link never outlives its machine, and a `meadow_proxy` session to 3300 seconds (55
     minutes); `expires_at` says when it ends.
 
-    `view_only: true` returns a link that shows the desktop and sends no input,
-    enforced by Meadow's proxy. Editing the page cannot turn input on.
+    `view_only: true` returns a link that shows the desktop and sends no input:
+    enforced by Meadow's proxy for `meadow_proxy` sessions (editing the page cannot
+    turn input on) and by Kernel for `novnc_page` sessions. Munito rejects
+    `view_only: true` with 400 `unsupported`.
     To let a teammate watch, send them the machine's dashboard page instead of the
     link: they sign in, and the dashboard asks for its own link.
 
@@ -457,8 +463,10 @@ async def asyncio(
     link never outlives its machine, and a `meadow_proxy` session to 3300 seconds (55
     minutes); `expires_at` says when it ends.
 
-    `view_only: true` returns a link that shows the desktop and sends no input,
-    enforced by Meadow's proxy. Editing the page cannot turn input on.
+    `view_only: true` returns a link that shows the desktop and sends no input:
+    enforced by Meadow's proxy for `meadow_proxy` sessions (editing the page cannot
+    turn input on) and by Kernel for `novnc_page` sessions. Munito rejects
+    `view_only: true` with 400 `unsupported`.
     To let a teammate watch, send them the machine's dashboard page instead of the
     link: they sign in, and the dashboard asks for its own link.
 

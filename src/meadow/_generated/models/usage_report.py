@@ -29,7 +29,7 @@ class UsageReport:
     Attributes:
         object_ (UsageReportObject): Always `usage`.
         from_ (datetime.datetime): Start of the range that was read. Example: 2026-01-01T00:01:00Z.
-        to (datetime.datetime): End of the range, excluded. Example: 2026-01-01T00:34:00Z.
+        to (datetime.datetime): End of the range, excluded. Example: 2026-01-01T00:35:00Z.
         bucket (UsageReportBucket):  Example: day.
         group_by (UsageReportGroupBy):  Example: model.
         currency (str): The currency of every cost field. Always `USD`. Example: USD.

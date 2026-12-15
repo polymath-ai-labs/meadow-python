@@ -577,6 +577,95 @@ def test_project_alert_preferences_and_cached_only_metrics() -> None:
     assert repr(login_code) == "SubmitMachineAgentLoginCodeRequest()"
 
 
+def test_v0_4_3_budget_notification_channel_alert_unavailable_and_ci_redaction() -> None:
+    budget_body = {
+        "id": "bud_1",
+        "object": "budget",
+        "scope": "project",
+        "project_id": "prj_1",
+        "limit_usd": 100.0,
+        "reset_interval": "monthly",
+        "hard_limit": False,
+        "alert_thresholds": [50, 75, 100],
+        "notification_channel": {"type": "email", "recipients": ["ops@example.com"]},
+        "spend_usd": 12.5,
+        "remaining_usd": 87.5,
+        "resets_at": T0,
+        "unknown_cost_records": 0,
+        "created_at": T0,
+        "updated_at": T0,
+    }
+    cleared_budget = {**budget_body, "notification_channel": None}
+    prefs_body = {
+        "object": "project_alert_preferences",
+        "project_id": "prj_1",
+        "revision": "r1.c1",
+        "updated_at": T0,
+        "can_edit": True,
+        "channels": {"email": True, "webhook": True},
+        "destinations": {"email_ready": True, "webhook_configured": False, "budget_email_configured": True},
+        "events": [
+            {
+                "event_type": "budget.threshold_crossed",
+                "category": "budgets",
+                "stage": "live",
+                "label": "Budget threshold reached",
+                "description": "Triggers when spend crosses a threshold.",
+                "defaults": {"email": True, "webhook": True},
+                "email": True,
+                "webhook": True,
+                "email_state": "unavailable",
+                "webhook_state": "missing_destination",
+                "unavailable_reason": "Email delivery is not configured on this deployment.",
+            }
+        ],
+    }
+    recorder = Recorder(
+        reply(200, budget_body),
+        reply(200, cleared_budget),
+        reply(200, prefs_body),
+    )
+    client = client_for(recorder)
+
+    updated = client.budgets.update_project_notification_channel(
+        "prj_1",
+        expected_updated_at=T0,
+        notification_channel={"type": "email", "recipients": ["ops@example.com"]},
+    )
+    assert updated.id == "bud_1"
+    assert recorder.requests[0].method == "PATCH"
+    assert recorder.requests[0].url.path == "/v1/projects/prj_1/budget/notification-channel"
+    assert sent(recorder.requests[0]) == {
+        "expected_updated_at": "2026-01-01T00:00:00+00:00",
+        "notification_channel": {"type": "email", "recipients": ["ops@example.com"]},
+    }
+
+    cleared = client.budgets.update_project_notification_channel(
+        "prj_1",
+        expected_updated_at=updated.updated_at,
+        notification_channel=None,
+    )
+    assert cleared.notification_channel is None
+    assert sent(recorder.requests[1]) == {
+        "expected_updated_at": "2026-01-01T00:00:00+00:00",
+        "notification_channel": None,
+    }
+
+    prefs = client.projects.get_alert_preferences("prj_1")
+    assert prefs.events[0].email_state == types.AlertDeliveryState.ALERT_DELIVERY_STATE_UNAVAILABLE
+    assert prefs.events[0].unavailable_reason == "Email delivery is not configured on this deployment."
+
+    ci_req = types.CreateCIInstallationRequest(
+        github_installation_id=100,
+        github_repo_id=200,
+        repo_full_name="acme/backend",
+        github_user_token="ghu_secret_token",
+        github_oauth_code="gho_secret_code",
+    )
+    assert "ghu_secret_token" not in repr(ci_req)
+    assert "gho_secret_code" not in repr(ci_req)
+
+
 def attrs_names(cls: type) -> set[str]:
     import attrs
 

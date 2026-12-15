@@ -30,18 +30,21 @@ class DesktopStream:
                   InstaBox Firecracker, Blaxel, Boat, and Agent 37 KVM VM). `url` opens
                   Meadow's viewer page; `websocket_url` and `ticket` serve a client of your own.
                   Active control sessions (`view_only: false`) fence agent desktop mutations
-                  with 409 `desktop_human_in_control`.
+                  with 409 `desktop_human_in_control` across all API replicas until the
+                  control session ends and the caller takes a fresh screenshot.
                 - `novnc_page`: returned by Kernel and Munito. `url` opens the provider's
                   signed viewer page directly and does not redeem a Meadow proxy takeover lease.
                 - `vnc_websocket`: returned by no provider now; `url` would be null and
                   `websocket_url` a provider's VNC WebSocket.
-            bearer (bool): Always true. Anyone who holds `url`, or with `novnc_page` `websocket_url`, can watch and drive
-                the desktop until `expires_at`, with no Meadow key. A `meadow_proxy` link opens one session only.
-            url (None | str): Open it in a browser. With `novnc_page` the provider's noVNC page; with `meadow_proxy`
-                Meadow's viewer page, whose fragment holds the ticket. Both connect at once and scale the screen to the window.
-            websocket_url (str): The VNC protocol (RFB) over a WebSocket, for a VNC client of your own. With `novnc_page`
-                the provider asks for no password. With `meadow_proxy` it holds no secret: send `ticket` as the first message,
-                then speak RFB 3.8 with security type None.
+            bearer (bool): Always true. Anyone who holds `url`, or with `meadow_proxy` `ticket`, can watch and drive the
+                desktop until `expires_at`, with no Meadow key. A `meadow_proxy` link opens one session only.
+            url (None | str): Open it in a browser. With `novnc_page` the provider's hosted viewer page; with `meadow_proxy`
+                Meadow's viewer page, whose fragment holds the ticket and expiry. Both connect at once and scale the screen to
+                the window.
+            websocket_url (str): The VNC protocol (RFB) over a WebSocket, for a custom RFB client. With `meadow_proxy` it
+                holds no secret: send `ticket` as the first message, then speak RFB 3.8 with security type None. With
+                `novnc_page` (Kernel and Munito), this field may be empty because the provider serves a hosted viewer page at
+                `url`.
             expires_at (datetime.datetime): When the session ends. The provider (`novnc_page`) or Meadow (`meadow_proxy`)
                 closes an open session then.
             view_only (bool): True when the link shows the desktop and sends no input. Enforced by the server, not by the

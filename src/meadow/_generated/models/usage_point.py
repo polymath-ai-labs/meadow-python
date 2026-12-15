@@ -60,7 +60,7 @@ class UsagePoint:
             tokens before they ended, with no price or no measured tokens; unmeasured attempts; and machines that ended
             inside the range with no cost from the provider (a machine whose figure Meadow has not read yet). When this is
             above 0, `cost` is lower than what you were billed. Example: 2.
-        start (datetime.datetime): Start of the bucket, UTC. Example: 2026-01-01T00:28:00Z.
+        start (datetime.datetime): Start of the bucket, UTC. Example: 2026-01-01T00:29:00Z.
         group (str): The value of the `group_by` field for this point: a project id, key id, provider or model. Empty
             when `group_by` is `none`. Example: anthropic.
     """

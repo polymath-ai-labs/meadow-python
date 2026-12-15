@@ -41,6 +41,8 @@ from .budget import Budget
 from .budget_event import BudgetEvent
 from .budget_event_type import BudgetEventType
 from .budget_notification_channel import BudgetNotificationChannel
+from .budget_notification_channel_patch import BudgetNotificationChannelPatch
+from .budget_notification_channel_patch_channel import BudgetNotificationChannelPatchChannel
 from .budget_notification_channel_type import BudgetNotificationChannelType
 from .budget_object import BudgetObject
 from .budget_scope import BudgetScope
@@ -690,6 +692,8 @@ __all__ = (
     "BudgetEvent",
     "BudgetEventType",
     "BudgetNotificationChannel",
+    "BudgetNotificationChannelPatch",
+    "BudgetNotificationChannelPatchChannel",
     "BudgetNotificationChannelType",
     "BudgetObject",
     "BudgetScope",
