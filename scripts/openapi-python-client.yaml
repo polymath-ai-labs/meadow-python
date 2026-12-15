@@ -332,3 +332,27 @@ class_overrides:
   UsageRequestZdrSourcesType0Item:
     class_name: ZdrSource
     module_name: zdr_source
+  ListCiInstallationsResponse200:
+    class_name: CIInstallationList
+    module_name: ci_installation_list
+  CIInstallationListObject:
+    class_name: ListObject
+    module_name: list_object
+  ListCiJobsResponse200:
+    class_name: CIJobList
+    module_name: ci_job_list
+  CIJobListObject:
+    class_name: ListObject
+    module_name: list_object
+  ListMachineConversationsResponse200:
+    class_name: MachineConversationList
+    module_name: machine_conversation_list
+  MachineConversationListObject:
+    class_name: ListObject
+    module_name: list_object
+  ListMachineEnvironmentsResponse200:
+    class_name: MachineEnvironmentList
+    module_name: machine_environment_list
+  MachineEnvironmentListObject:
+    class_name: ListObject
+    module_name: list_object

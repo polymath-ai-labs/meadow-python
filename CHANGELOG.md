@@ -4,6 +4,24 @@ All notable changes to this project are written here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-15
+
+Made from the Meadow API spec at commit 414073c707520b24abf98fe0413afa35bf884f87.
+
+### Added
+
+- `ProviderSlug` now lists 47 providers, adding `boxd`, `byoc`, and `digitalocean`.
+- New arguments on `machines.create`, `machines.create_batch`, and `machines.preview_route`: `model_access` (pass `{}` to inherit calling key bounds), `ttl_seconds`, `no_auto_stop`, `environment`, `no_env`, `auto_extend_on_prompt`, `queue_timeout_seconds`, `private_owner_only`, and `allow_reserved_lease`.
+- `resources` now accepts a `size` preset, and `provider` routing accepts `all_enabled`. `MachineRouteCandidate` includes `gpu` (`MachineRouteGPU`) and `reserved_period_seconds` for GPU and macOS routing.
+- New properties on `Machine` and `AsyncMachine`: `model_access_key_id`, `environment_id`, `no_env`, `auto_extend_on_prompt`, `private_owner_only`, `owner_user_id`, `queue_expires_at`, `queue_reason`, and `poll_after_seconds`.
+- `MachineStatus.QUEUED` and failure reasons `queue_timeout` and `queue_admission_refused` for the opt-in capacity queue. `wait_running` keeps polling while a machine is `queued`.
+- Generated models in `meadow.types` for machine connections, machine environments, agent conversations and steer/interrupt calls, private agent logins, CI installations/jobs/caches, and BYOC nodes and pairings.
+- `repr()` hides credentials and bearer tokens on the new generated models (`MachineConnectionNativeSSH.username` and `private_key`, `MachineConnectionRelay` grants and `websocket_url`, `MachineAgentLogin.channel_ticket` and `device_user_code`, `BYOCPairingCreated` and `BYOCPairingPollRequest` codes and signatures, and `BYOCClaim` and `BYOCAgentStartAckRequest` nonces).
+
+### Not wrapped yet
+
+- Machine connections, machine environments, agent conversations/steer/interrupt/events, private agent logins, CI installations/jobs/caches, BYOC pairings/nodes/agent routes, and dashboard-only machine routes, in addition to the operations already listed in `tests/test_coverage.py`.
+
 ## [0.3.0] - 2026-12-14
 
 Made from the Meadow API spec at commit 445ad5ad5510d81c4804839d185c441df3742f7f.

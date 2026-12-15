@@ -101,8 +101,10 @@ def sync_detailed(
     changes between this call and the create.
 
     `candidates` lists the providers the create would try, in the order it would try
-    them. A provider the circuit breaker moved to the end has `skipped: true` and the
-    reason, as `skipped_providers` would show on the machine. `excluded` lists the
+    them, together with each candidate's selected `provider_key`, `isolation`,
+    hourly cost, and `max_hold_usd` spend-hold quote. A provider the circuit
+    breaker moved to the end has `skipped: true` and the reason, as
+    `skipped_providers` would show on the machine. `excluded` lists the
     providers of the route that a create would not try at all: no usable stored key
     (`no_provider_key`), or the provider cannot meet the request (`unsupported`, with
     `detail`).
@@ -152,8 +154,10 @@ def sync(
     changes between this call and the create.
 
     `candidates` lists the providers the create would try, in the order it would try
-    them. A provider the circuit breaker moved to the end has `skipped: true` and the
-    reason, as `skipped_providers` would show on the machine. `excluded` lists the
+    them, together with each candidate's selected `provider_key`, `isolation`,
+    hourly cost, and `max_hold_usd` spend-hold quote. A provider the circuit
+    breaker moved to the end has `skipped: true` and the reason, as
+    `skipped_providers` would show on the machine. `excluded` lists the
     providers of the route that a create would not try at all: no usable stored key
     (`no_provider_key`), or the provider cannot meet the request (`unsupported`, with
     `detail`).
@@ -198,8 +202,10 @@ async def asyncio_detailed(
     changes between this call and the create.
 
     `candidates` lists the providers the create would try, in the order it would try
-    them. A provider the circuit breaker moved to the end has `skipped: true` and the
-    reason, as `skipped_providers` would show on the machine. `excluded` lists the
+    them, together with each candidate's selected `provider_key`, `isolation`,
+    hourly cost, and `max_hold_usd` spend-hold quote. A provider the circuit
+    breaker moved to the end has `skipped: true` and the reason, as
+    `skipped_providers` would show on the machine. `excluded` lists the
     providers of the route that a create would not try at all: no usable stored key
     (`no_provider_key`), or the provider cannot meet the request (`unsupported`, with
     `detail`).
@@ -247,8 +253,10 @@ async def asyncio(
     changes between this call and the create.
 
     `candidates` lists the providers the create would try, in the order it would try
-    them. A provider the circuit breaker moved to the end has `skipped: true` and the
-    reason, as `skipped_providers` would show on the machine. `excluded` lists the
+    them, together with each candidate's selected `provider_key`, `isolation`,
+    hourly cost, and `max_hold_usd` spend-hold quote. A provider the circuit
+    breaker moved to the end has `skipped: true` and the reason, as
+    `skipped_providers` would show on the machine. `excluded` lists the
     providers of the route that a create would not try at all: no usable stored key
     (`no_provider_key`), or the provider cannot meet the request (`unsupported`, with
     `detail`).

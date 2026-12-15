@@ -31,6 +31,15 @@ class MachineRouting:
                 `allow_fallbacks`. A named provider with no usable key is skipped. When no
                 named provider has one, the create returns 422 `no_provider_key`.
             only (list[str] | Unset): Use only these providers.
+            all_enabled (bool | Unset): When true and neither `order` nor `only` restricts the route, Meadow
+                considers every enabled, checked machine provider key in the project
+                that meets the request's capabilities, OS, isolation, GPU, region and
+                resource requirements. When no `order` or `sort` is set, candidates
+                sort by `price`. Leaving this out or setting it to `false` keeps the
+                default order (`daytona` then `modal`). An explicit `only` set is never
+                widened by newly saved keys, and a locked project rejects a request
+                override with 403.
+                 Default: False.
             allow_fallbacks (bool | Unset): When false, only the first provider in the route that has a usable key is tried.
                 Default: True.
             ignore (list[MachineRoutingIgnoreItem] | Unset): Providers never to try, even when `order` or `only` names them.
@@ -186,6 +195,23 @@ class MachineRouting:
                   screenshots for session review. `true` under zero data retention returns 400
                   `zdr_feature_refused`.
                 - `starsling` takes no machine create options.
+                - `digitalocean`: `vpc_uuid` (UUID of the dedicated isolated VPC; required unless pinned on the stored
+                credential), `firewall_id` (optional UUID of a prebound deny-inbound firewall verified at preflight), `region`
+                (DigitalOcean region slug such as `nyc3`, `sfo3`, `tor1`, `ams3`, `sgp1`, `lon1`, `fra1`, `blr1`, `syd1`,
+                `atl1`), `size` (optional explicit Droplet size slug such as `s-2vcpu-4gb`, `s-4vcpu-8gb`, `s-8vcpu-16gb`,
+                `gpu-h100x1-80gb`, `gpu-l40sx1-48gb`), and `image_id` (optional approved immutable DigitalOcean image ID or
+                slug). Droplets always launch with `public_networking: false` and never fall back to public networking.
+                - `boxd`: `region`, `fra` (Frankfurt, the default) or `nyc` (New York).
+                  `auto_suspend_timeout_seconds` (integer >= 0, default 0 for off) sets
+                  standby timeout in seconds. `auto_hibernate_timeout_seconds` (integer >= 0)
+                  sets idle hibernation timeout in seconds (0 disables auto-hibernate).
+                  `idle_ignore_outbound` (boolean) counts only inbound connections as activity
+                  for idle timers.
+                - `byoc`: `node_id` (pin one enrolled node owned by the caller), `tags`
+                  (array of owner-pinned node tags required), `min_gpu_vram_gb` (integer
+                  minimum GPU VRAM floor in GiB), and `mode` (`owned_only`, the default, or
+                  `owned_first` for explicit pre-start overflow to later providers in
+                  `provider.order`).
 
                 These options are off for a new account. While one is off, a create whose
                 route holds the provider it is set for returns 403 `feature_disabled`, also
@@ -332,6 +358,7 @@ class MachineRouting:
 
     order: list[str] | Unset = UNSET
     only: list[str] | Unset = UNSET
+    all_enabled: bool | Unset = False
     allow_fallbacks: bool | Unset = True
     ignore: list[MachineRoutingIgnoreItem] | Unset = UNSET
     sort: MachineRoutingSort | Unset = UNSET
@@ -348,6 +375,8 @@ class MachineRouting:
         only: list[str] | Unset = UNSET
         if not isinstance(self.only, Unset):
             only = self.only
+
+        all_enabled = self.all_enabled
 
         allow_fallbacks = self.allow_fallbacks
 
@@ -375,6 +404,8 @@ class MachineRouting:
             field_dict["order"] = order
         if only is not UNSET:
             field_dict["only"] = only
+        if all_enabled is not UNSET:
+            field_dict["all_enabled"] = all_enabled
         if allow_fallbacks is not UNSET:
             field_dict["allow_fallbacks"] = allow_fallbacks
         if ignore is not UNSET:
@@ -396,6 +427,8 @@ class MachineRouting:
         order = cast(list[str], d.pop("order", UNSET))
 
         only = cast(list[str], d.pop("only", UNSET))
+
+        all_enabled = d.pop("all_enabled", UNSET)
 
         allow_fallbacks = d.pop("allow_fallbacks", UNSET)
 
@@ -427,6 +460,7 @@ class MachineRouting:
         machine_routing = cls(
             order=order,
             only=only,
+            all_enabled=all_enabled,
             allow_fallbacks=allow_fallbacks,
             ignore=ignore,
             sort=sort,

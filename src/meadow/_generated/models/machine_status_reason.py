@@ -8,6 +8,7 @@ class MachineStatusReason(OpenStrEnum):
     ALWAYS_ON_KEY_EXPIRED = "always_on_key_expired"
     ALWAYS_ON_KEY_REVOKED = "always_on_key_revoked"
     ALWAYS_ON_SPEND_LIMIT = "always_on_spend_limit"
+    CANCELLED_WHILE_QUEUED = "cancelled_while_queued"
     IDLE = "idle"
     SPEND_LIMIT = "spend_limit"
 

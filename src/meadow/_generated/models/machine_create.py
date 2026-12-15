@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from ..models.machine_create_labels import MachineCreateLabels
     from ..models.machine_create_network import MachineCreateNetwork
     from ..models.machine_create_reservation import MachineCreateReservation
+    from ..models.machine_model_access import MachineModelAccess
     from ..models.machine_routing import MachineRouting
     from ..models.machine_sidecar_create import MachineSidecarCreate
     from ..models.machine_sidecar_proxy import MachineSidecarProxy
@@ -56,7 +57,8 @@ class MachineCreate:
                 `vcr.vercel.com/vercel/sandbox/universal:latest` on Vercel and
                 `blaxel/base-image:latest` on Blaxel, `instabox/agent-browser:latest`
                 (InstaBox's default template) on InstaBox, `offstage.cloud/base:macos-27`
-                on Offstage and `e2b/base` (E2B's base template) on E2B. The machine's `image` says which image it got. An empty
+                on Offstage, `boxd.sh/default:latest` on boxd and `e2b/base` (E2B's base template) on E2B. The machine's `image`
+                says which image it got. An empty
                 string returns 400.
             image_id (str | Unset): An image built with `POST /v1/images`. Providers where its build is `ready` start
                 at once. A provider with no build yet builds it first, which counts toward
@@ -96,8 +98,23 @@ class MachineCreate:
             resources (Resources | Unset): The size of the machine. Unknown fields return 400.
             env (MachineCreateEnv | Unset): Environment variables for every command in the machine. Keys must not be empty.
                 Values are never returned by the API.
-                Meadow does not set `MEADOW_BASE_URL` or `MEADOW_API_KEY` in a machine: to let code in it call Meadow, mint a
-                narrow key with `POST /v1/keys` and pass both here.
+                Unless `model_access` is sent, Meadow does not set `MEADOW_BASE_URL` or `MEADOW_API_KEY` in a machine. When
+                `model_access` is sent, setting any of its eight injected SDK variables in `env` returns 400.
+            model_access (MachineModelAccess | Unset): Mint a machine-bound Meadow API key scoped strictly to `models` and
+                inject standard
+                SDK environment variables into the machine (`MEADOW_API_KEY`, `MEADOW_BASE_URL`,
+                `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL`,
+                `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL`). Pass `{}` to inherit the calling
+                key's bounds without extra limits. The caller needs both `machines` and `models`
+                scopes. Raw provider keys never enter the machine, the minted key is revoked when
+                the machine ends, and snapshots, forks and persistent copies of the machine are
+                refused.
+
+                Returns 400 if any of the eight injected variables is also set in `env` or
+                `machine_secrets`, if `agent` or `agents` is set, if `proxy_traffic_via_sidecar`
+                is set, or if `network` blocks Meadow's configured public host. Off by default
+                behind the feature `machine-model-access` (`features` on `GET /v1/key`): sending
+                it while the feature is off returns 403 `feature_disabled`.
             timeout_seconds (int | Unset): Longest lifetime, in seconds, from 1 to 86400 (24 hours), or at most the
                 selected provider configuration's `max_timeout_seconds` from
                 `GET /v1/providers` (for example 82800 on Daytona macOS and 86100 on
@@ -119,6 +136,27 @@ class MachineCreate:
                 time, and sending `timeout_seconds` with it returns 400. `null` still returns
                 400.
                  Default: 3600.
+            ttl_seconds (int | Unset): Longest lifetime in seconds, equivalent to `timeout_seconds`. Mutually
+                exclusive with `timeout_seconds` and `no_auto_stop`. Behind the
+                `sandbox-machine-environments` feature flag.
+            no_auto_stop (bool | Unset): When true, request an always-on machine with no auto-stop where allowed
+                by spend limits and project policy. Mutually exclusive with
+                `timeout_seconds` and `ttl_seconds`. Behind the `sandbox-machine-environments`
+                feature flag.
+            environment (str | Unset): Name or id of a project machine environment preset to apply at create.
+                When the environment has `safe_for_third_parties` enabled, the machine
+                permanently withholds owner env vars, secret files, GitHub access,
+                agent sign-ins, and repo setup scripts. Behind the
+                `sandbox-machine-environments` feature flag.
+            no_env (bool | Unset): When true, permanently isolate this machine from owner env vars, secret
+                files, GitHub access, agent sign-ins, and repo setup scripts. Explicit
+                per-machine `env` values passed in this request still apply. Persists
+                forever across resumes and forks. Behind the `sandbox-machine-environments`
+                feature flag.
+            auto_extend_on_prompt (bool | Unset): When true, allow active prompt turns to extend this machine's finite TTL
+                by one step within spend limits and TTL caps. Overrides the environment
+                preset's default when sent. Behind the `sandbox-machine-environments` feature
+                flag.
             idle_timeout_seconds (int | Unset): Terminate after this many seconds with no API call for the machine and no
                 background command running. At least 1. Left out, the machine never ends for
                 being idle. A foreground or streamed `exec` call, a file upload, and a file
@@ -129,6 +167,14 @@ class MachineCreate:
                 turns it on. An idle always-on machine is paused, not ended, on a provider
                 that can pause, and its `status_reason` reads `idle`. `0` is accepted only
                 with `always_on`.
+            queue_timeout_seconds (int | Unset): Opt-in capacity queue deadline, in seconds, from 1 to 86400 (24 hours).
+                Left out
+                or sent as `0` keeps immediate fail-fast behavior. Requires an `Idempotency-Key`
+                header on `POST /v1/machines`, cannot be combined with `count` above 1 or with
+                provider-specific wait options such as `provider.options.daytona.queue_timeout_minutes`.
+                While queued, the machine holds zero spend and zero active machine slots.
+                Behind the feature flag `sandbox-capacity-queue`, off by default: while it is off,
+                sending a positive value returns 403 `feature_disabled`.
             ports (list[int] | Unset): Ports inside the machine to make reachable from outside. They must be listed here:
                 a port cannot be opened after create. Get the address with
                 `GET /v1/machines/{machine_id}/ports/{port}`.
@@ -222,6 +268,11 @@ class MachineCreate:
                 snapshots, forks and persistent Mac copies are refused. Each provider attempt
                 reads the secrets again and fails when one was replaced or deleted since the
                 create.
+            private_owner_only (bool | Unset): Restrict this machine exclusively to the owning person and their own non-
+                machine
+                API keys. Other project members, unrelated API keys, machine keys, snapshots,
+                and forks are blocked permanently. Requires a caller backed by a person.
+                 Default: False.
             workload_identity (WorkloadIdentityRequest | Unset): Ask the provider for an identity token that code in the
                 machine can exchange for
                 cloud credentials, such as with AWS `AssumeRoleWithWebIdentity`. Send exactly one
@@ -265,14 +316,24 @@ class MachineCreate:
                 same count, or the call returns 400 `parameter_invalid`. The machine returns
                 the GPUs in both `gpu` and `resources.gpu`.
             os (MachineCreateOs | Unset): The guest operating system. `linux` is the default of every Linux provider.
-                `macos` runs on Daytona where the `sandbox-macos` feature flag is on, on
-                InstaBox where the `sandbox-macos-instabox` feature flag is on, and on
-                Offstage where `provider-offstage` is on; with none of those it returns 403
-                `feature_disabled`. Daytona and InstaBox require
-                `reservation.accept_minimum_charge: true`, because each such create buys a
-                Mac for at least 24 hours (see `reservation`). Offstage bills per second with
-                no 24-hour reservation minimum. `windows` leaves no provider and returns 400
-                `no_eligible_provider`.
+                `macos` runs on per-second macOS providers (Offstage where `provider-offstage`
+                is on, Hyperbrowser where `provider-hyperbrowser` and
+                `sandbox-macos-hyperbrowser` are on) and on 24-hour dedicated-host lease
+                providers (Daytona where `sandbox-macos` is on, InstaBox where
+                `sandbox-macos-instabox` is on); with none of those enabled it returns 403
+                `feature_disabled`. Daytona and InstaBox require `allow_reserved_lease: true`
+                (or `reservation.accept_minimum_charge: true`), because each such create buys
+                a Mac for at least 24 hours (see `reservation`). Offstage and Hyperbrowser
+                bill per second with no 24-hour reservation minimum. `windows` leaves no
+                provider and returns 400 `no_eligible_provider`.
+            allow_reserved_lease (bool | Unset): Only with `os: "macos"` when `true`; sending `true` with any other `os`
+                returns 400 `parameter_invalid`. `true` accepts buying a fixed-period
+                reserved host lease (such as a 24-hour Mac lease on Daytona or InstaBox),
+                equivalent to `reservation.accept_minimum_charge: true`. When omitted or
+                `false`, Meadow routes `os: "macos"` only to per-second macOS providers
+                (`reserved_period_seconds` null) and excludes reserved-lease providers with
+                reason `reservation`.
+                 Default: False.
             reservation (MachineCreateReservation | Unset): Only with `os: "macos"`; with any other `os` the call returns
                 400
                 `parameter_invalid`. A macOS create buys one Mac for one period of at least 24
@@ -326,8 +387,8 @@ class MachineCreate:
                 from the route with reason `missing_capability`. On Vercel, `arm64` is in
                 beta and runs only in `iad1` (billed at `amd64` rates). Behind the
                 `sandbox-architecture` feature flag.
-            isolation (MachineCreateIsolation | Unset): The weakest isolation the machine may get, ordered `container`,
-                `gvisor`, `vm`.
+            isolation (MachineCreateIsolation | Unset): The weakest isolation the machine may get, ordered `host`,
+                `container`, `gvisor`, `vm`.
                 A provider configuration below it is left out, with reason `isolation`.
                 Meadow's Daytona machines are `container`. Modal runs `gvisor` by default and
                 `vm` with `provider.options.modal.runtime: "vm"`, so `isolation: "vm"` sends a
@@ -468,8 +529,8 @@ class MachineCreate:
                 hard budgets, and renews the hold about every 22 hours, charging the time it
                 ran. When the next 24 hours do not fit, or the key that created the machine
                 is revoked, expired or disabled, Meadow pauses the machine (or ends it on a
-                provider that cannot pause) and says why in `status_reason`. `model_access`
-                and `machine_access` cannot be combined with it yet.
+                provider that cannot pause) and says why in `status_reason`. `machine_access`
+                cannot be combined with it yet.
 
                 `egress_secrets` asks for a provider that adds a stored header value to
                 outbound HTTPS outside the machine. A create that sends `egress_secrets` asks
@@ -487,8 +548,15 @@ class MachineCreate:
     registry_auth: RegistryAuth | Unset = UNSET
     resources: Resources | Unset = UNSET
     env: MachineCreateEnv | Unset = _attrs_field(default=UNSET, repr=False)
+    model_access: MachineModelAccess | Unset = UNSET
     timeout_seconds: int | Unset = 3600
+    ttl_seconds: int | Unset = UNSET
+    no_auto_stop: bool | Unset = UNSET
+    environment: str | Unset = UNSET
+    no_env: bool | Unset = UNSET
+    auto_extend_on_prompt: bool | Unset = UNSET
     idle_timeout_seconds: int | Unset = UNSET
+    queue_timeout_seconds: int | Unset = UNSET
     ports: list[int] | Unset = UNSET
     ssh: bool | Unset = False
     agent: Agent | Unset = UNSET
@@ -497,6 +565,7 @@ class MachineCreate:
     private_network_id: str | Unset = UNSET
     egress_secrets: list[str] | Unset = UNSET
     machine_secrets: list[str] | Unset = UNSET
+    private_owner_only: bool | Unset = False
     workload_identity: WorkloadIdentityRequest | Unset = UNSET
     network: MachineCreateNetwork | Unset = UNSET
     provider: MachineRouting | Unset = UNSET
@@ -504,6 +573,7 @@ class MachineCreate:
     webhook_url: str | Unset = UNSET
     gpu: MachineCreateGpu | str | Unset = UNSET
     os: MachineCreateOs | Unset = UNSET
+    allow_reserved_lease: bool | Unset = False
     reservation: MachineCreateReservation | Unset = UNSET
     persistent: bool | Unset = False
     accept_storage_billing: bool | Unset = UNSET
@@ -546,9 +616,25 @@ class MachineCreate:
         if not isinstance(self.env, Unset):
             env = self.env.to_dict()
 
+        model_access: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.model_access, Unset):
+            model_access = self.model_access.to_dict()
+
         timeout_seconds = self.timeout_seconds
 
+        ttl_seconds = self.ttl_seconds
+
+        no_auto_stop = self.no_auto_stop
+
+        environment = self.environment
+
+        no_env = self.no_env
+
+        auto_extend_on_prompt = self.auto_extend_on_prompt
+
         idle_timeout_seconds = self.idle_timeout_seconds
+
+        queue_timeout_seconds = self.queue_timeout_seconds
 
         ports: list[int] | Unset = UNSET
         if not isinstance(self.ports, Unset):
@@ -579,6 +665,8 @@ class MachineCreate:
         if not isinstance(self.machine_secrets, Unset):
             machine_secrets = self.machine_secrets
 
+        private_owner_only = self.private_owner_only
+
         workload_identity: dict[str, Any] | Unset = UNSET
         if not isinstance(self.workload_identity, Unset):
             workload_identity = self.workload_identity.to_dict()
@@ -608,6 +696,8 @@ class MachineCreate:
         os: str | Unset = UNSET
         if not isinstance(self.os, Unset):
             os = self.os.value
+
+        allow_reserved_lease = self.allow_reserved_lease
 
         reservation: dict[str, Any] | Unset = UNSET
         if not isinstance(self.reservation, Unset):
@@ -692,10 +782,24 @@ class MachineCreate:
             field_dict["resources"] = resources
         if env is not UNSET:
             field_dict["env"] = env
+        if model_access is not UNSET:
+            field_dict["model_access"] = model_access
         if timeout_seconds is not UNSET:
             field_dict["timeout_seconds"] = timeout_seconds
+        if ttl_seconds is not UNSET:
+            field_dict["ttl_seconds"] = ttl_seconds
+        if no_auto_stop is not UNSET:
+            field_dict["no_auto_stop"] = no_auto_stop
+        if environment is not UNSET:
+            field_dict["environment"] = environment
+        if no_env is not UNSET:
+            field_dict["no_env"] = no_env
+        if auto_extend_on_prompt is not UNSET:
+            field_dict["auto_extend_on_prompt"] = auto_extend_on_prompt
         if idle_timeout_seconds is not UNSET:
             field_dict["idle_timeout_seconds"] = idle_timeout_seconds
+        if queue_timeout_seconds is not UNSET:
+            field_dict["queue_timeout_seconds"] = queue_timeout_seconds
         if ports is not UNSET:
             field_dict["ports"] = ports
         if ssh is not UNSET:
@@ -712,6 +816,8 @@ class MachineCreate:
             field_dict["egress_secrets"] = egress_secrets
         if machine_secrets is not UNSET:
             field_dict["machine_secrets"] = machine_secrets
+        if private_owner_only is not UNSET:
+            field_dict["private_owner_only"] = private_owner_only
         if workload_identity is not UNSET:
             field_dict["workload_identity"] = workload_identity
         if network is not UNSET:
@@ -726,6 +832,8 @@ class MachineCreate:
             field_dict["gpu"] = gpu
         if os is not UNSET:
             field_dict["os"] = os
+        if allow_reserved_lease is not UNSET:
+            field_dict["allow_reserved_lease"] = allow_reserved_lease
         if reservation is not UNSET:
             field_dict["reservation"] = reservation
         if persistent is not UNSET:
@@ -774,6 +882,7 @@ class MachineCreate:
         from ..models.machine_create_labels import MachineCreateLabels  # noqa: PLC0415
         from ..models.machine_create_network import MachineCreateNetwork  # noqa: PLC0415
         from ..models.machine_create_reservation import MachineCreateReservation  # noqa: PLC0415
+        from ..models.machine_model_access import MachineModelAccess  # noqa: PLC0415
         from ..models.machine_routing import MachineRouting  # noqa: PLC0415
         from ..models.machine_sidecar_create import MachineSidecarCreate  # noqa: PLC0415
         from ..models.machine_sidecar_proxy import MachineSidecarProxy  # noqa: PLC0415
@@ -811,9 +920,28 @@ class MachineCreate:
         else:
             env = MachineCreateEnv.from_dict(_env)
 
+        _model_access = d.pop("model_access", UNSET)
+        model_access: MachineModelAccess | Unset
+        if isinstance(_model_access, Unset):
+            model_access = UNSET
+        else:
+            model_access = MachineModelAccess.from_dict(_model_access)
+
         timeout_seconds = d.pop("timeout_seconds", UNSET)
 
+        ttl_seconds = d.pop("ttl_seconds", UNSET)
+
+        no_auto_stop = d.pop("no_auto_stop", UNSET)
+
+        environment = d.pop("environment", UNSET)
+
+        no_env = d.pop("no_env", UNSET)
+
+        auto_extend_on_prompt = d.pop("auto_extend_on_prompt", UNSET)
+
         idle_timeout_seconds = d.pop("idle_timeout_seconds", UNSET)
+
+        queue_timeout_seconds = d.pop("queue_timeout_seconds", UNSET)
 
         ports = cast(list[int], d.pop("ports", UNSET))
 
@@ -842,6 +970,8 @@ class MachineCreate:
         egress_secrets = cast(list[str], d.pop("egress_secrets", UNSET))
 
         machine_secrets = cast(list[str], d.pop("machine_secrets", UNSET))
+
+        private_owner_only = d.pop("private_owner_only", UNSET)
 
         _workload_identity = d.pop("workload_identity", UNSET)
         workload_identity: WorkloadIdentityRequest | Unset
@@ -894,6 +1024,8 @@ class MachineCreate:
             os = UNSET
         else:
             os = MachineCreateOs(_os)
+
+        allow_reserved_lease = d.pop("allow_reserved_lease", UNSET)
 
         _reservation = d.pop("reservation", UNSET)
         reservation: MachineCreateReservation | Unset
@@ -986,8 +1118,15 @@ class MachineCreate:
             registry_auth=registry_auth,
             resources=resources,
             env=env,
+            model_access=model_access,
             timeout_seconds=timeout_seconds,
+            ttl_seconds=ttl_seconds,
+            no_auto_stop=no_auto_stop,
+            environment=environment,
+            no_env=no_env,
+            auto_extend_on_prompt=auto_extend_on_prompt,
             idle_timeout_seconds=idle_timeout_seconds,
+            queue_timeout_seconds=queue_timeout_seconds,
             ports=ports,
             ssh=ssh,
             agent=agent,
@@ -996,6 +1135,7 @@ class MachineCreate:
             private_network_id=private_network_id,
             egress_secrets=egress_secrets,
             machine_secrets=machine_secrets,
+            private_owner_only=private_owner_only,
             workload_identity=workload_identity,
             network=network,
             provider=provider,
@@ -1003,6 +1143,7 @@ class MachineCreate:
             webhook_url=webhook_url,
             gpu=gpu,
             os=os,
+            allow_reserved_lease=allow_reserved_lease,
             reservation=reservation,
             persistent=persistent,
             accept_storage_billing=accept_storage_billing,

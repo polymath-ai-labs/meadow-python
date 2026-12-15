@@ -175,8 +175,8 @@ def sync_detailed(
     its attempt at once, the next provider is tried, and the rejection does not count
     against the provider's health.
     On a project with `routing.lock`, a request that sends `provider.order`,
-    `provider.only`, `provider.allow_fallbacks`, `provider.create_timeout_seconds`
-    or `provider.options` returns 403.
+    `provider.only`, `provider.all_enabled`, `provider.allow_fallbacks`,
+    `provider.create_timeout_seconds` or `provider.options` returns 403.
 
     **Retries.** Send `Idempotency-Key` so a retry cannot create a second machine.
     A retry with the same key and body returns 202 with the first machine and the
@@ -187,8 +187,8 @@ def sync_detailed(
     - Send at most one of `image`, `image_id` and `snapshot_id`. With none of them, each
       provider starts its default image, as `image` describes.
     - Unknown fields return 400, and so does a known field set to `null`. The removed
-      fields `model_access`, `machine_access`, and `provider_options` return 400. To
-      let code in the machine call Meadow, mint a narrow key with `POST /v1/keys`
+      fields `machine_access` and `provider_options` return 400. Use `model_access` to
+      mint a machine-bound key scoped to `models`, or mint a key with `POST /v1/keys`
       and pass it in `env`.
     - `provider.options` is checked for every provider in the route before any is
       tried, so a bad option fails the request even when another provider could serve
@@ -285,8 +285,8 @@ def sync(
     its attempt at once, the next provider is tried, and the rejection does not count
     against the provider's health.
     On a project with `routing.lock`, a request that sends `provider.order`,
-    `provider.only`, `provider.allow_fallbacks`, `provider.create_timeout_seconds`
-    or `provider.options` returns 403.
+    `provider.only`, `provider.all_enabled`, `provider.allow_fallbacks`,
+    `provider.create_timeout_seconds` or `provider.options` returns 403.
 
     **Retries.** Send `Idempotency-Key` so a retry cannot create a second machine.
     A retry with the same key and body returns 202 with the first machine and the
@@ -297,8 +297,8 @@ def sync(
     - Send at most one of `image`, `image_id` and `snapshot_id`. With none of them, each
       provider starts its default image, as `image` describes.
     - Unknown fields return 400, and so does a known field set to `null`. The removed
-      fields `model_access`, `machine_access`, and `provider_options` return 400. To
-      let code in the machine call Meadow, mint a narrow key with `POST /v1/keys`
+      fields `machine_access` and `provider_options` return 400. Use `model_access` to
+      mint a machine-bound key scoped to `models`, or mint a key with `POST /v1/keys`
       and pass it in `env`.
     - `provider.options` is checked for every provider in the route before any is
       tried, so a bad option fails the request even when another provider could serve
@@ -390,8 +390,8 @@ async def asyncio_detailed(
     its attempt at once, the next provider is tried, and the rejection does not count
     against the provider's health.
     On a project with `routing.lock`, a request that sends `provider.order`,
-    `provider.only`, `provider.allow_fallbacks`, `provider.create_timeout_seconds`
-    or `provider.options` returns 403.
+    `provider.only`, `provider.all_enabled`, `provider.allow_fallbacks`,
+    `provider.create_timeout_seconds` or `provider.options` returns 403.
 
     **Retries.** Send `Idempotency-Key` so a retry cannot create a second machine.
     A retry with the same key and body returns 202 with the first machine and the
@@ -402,8 +402,8 @@ async def asyncio_detailed(
     - Send at most one of `image`, `image_id` and `snapshot_id`. With none of them, each
       provider starts its default image, as `image` describes.
     - Unknown fields return 400, and so does a known field set to `null`. The removed
-      fields `model_access`, `machine_access`, and `provider_options` return 400. To
-      let code in the machine call Meadow, mint a narrow key with `POST /v1/keys`
+      fields `machine_access` and `provider_options` return 400. Use `model_access` to
+      mint a machine-bound key scoped to `models`, or mint a key with `POST /v1/keys`
       and pass it in `env`.
     - `provider.options` is checked for every provider in the route before any is
       tried, so a bad option fails the request even when another provider could serve
@@ -498,8 +498,8 @@ async def asyncio(
     its attempt at once, the next provider is tried, and the rejection does not count
     against the provider's health.
     On a project with `routing.lock`, a request that sends `provider.order`,
-    `provider.only`, `provider.allow_fallbacks`, `provider.create_timeout_seconds`
-    or `provider.options` returns 403.
+    `provider.only`, `provider.all_enabled`, `provider.allow_fallbacks`,
+    `provider.create_timeout_seconds` or `provider.options` returns 403.
 
     **Retries.** Send `Idempotency-Key` so a retry cannot create a second machine.
     A retry with the same key and body returns 202 with the first machine and the
@@ -510,8 +510,8 @@ async def asyncio(
     - Send at most one of `image`, `image_id` and `snapshot_id`. With none of them, each
       provider starts its default image, as `image` describes.
     - Unknown fields return 400, and so does a known field set to `null`. The removed
-      fields `model_access`, `machine_access`, and `provider_options` return 400. To
-      let code in the machine call Meadow, mint a narrow key with `POST /v1/keys`
+      fields `machine_access` and `provider_options` return 400. Use `model_access` to
+      mint a machine-bound key scoped to `models`, or mint a key with `POST /v1/keys`
       and pass it in `env`.
     - `provider.options` is checked for every provider in the route before any is
       tried, so a bad option fails the request even when another provider could serve

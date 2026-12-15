@@ -99,6 +99,9 @@ class ProviderKeyWrite:
             - `offstage`: `{api_key}`, an Offstage team API key (`sk_offstage_...`).
             - `starsling`: `{api_key}`, and optionally `org`, a StarSling bearer token and an optional GitHub organization
             login that pins org-scoped control-plane calls.
+            - `digitalocean`: `{api_key, team_uuid}`, and optionally `vpc_uuid`, `firewall_id`, `region`, `connection_id`, a
+            scoped DigitalOcean team personal access token bound to `team_uuid` via `GET /v2/account`.
+            - `boxd`: `{api_key}`, a boxd API key (`bxd_...`).
 
             Any other field returns 400. A string field longer than 8192 bytes returns
             400 `parameter_invalid` naming it, before any call to the provider.

@@ -35,11 +35,20 @@ class MachineResumeRequest:
             only when this call sends `accept_minimum_charge: true`; the create's
             consent does not carry over. Without it the call returns 402
             `mac_purchase_required` with the live price in `details`.
+        no_env (bool | Unset): When true, permanently mark this machine as isolated from owner env vars,
+            secret files, GitHub access, agent sign-ins, and repo setup scripts on
+            resume and across all future resumes and forks. Behind the
+            `sandbox-machine-environments` feature flag.
+        ttl_seconds (int | Unset): Optional override for the resumed machine's total lifetime in seconds.
+            When omitted, the machine keeps its current TTL setting. Behind the
+            `sandbox-machine-environments` feature flag.
     """
 
     reboot: bool | Unset = False
     resources: ResourcesChange | Unset = UNSET
     reservation: MachineResumeRequestReservation | Unset = UNSET
+    no_env: bool | Unset = UNSET
+    ttl_seconds: int | Unset = UNSET
 
     def to_dict(self) -> dict[str, Any]:
         reboot = self.reboot
@@ -52,6 +61,10 @@ class MachineResumeRequest:
         if not isinstance(self.reservation, Unset):
             reservation = self.reservation.to_dict()
 
+        no_env = self.no_env
+
+        ttl_seconds = self.ttl_seconds
+
         field_dict: dict[str, Any] = {}
 
         field_dict.update({})
@@ -61,6 +74,10 @@ class MachineResumeRequest:
             field_dict["resources"] = resources
         if reservation is not UNSET:
             field_dict["reservation"] = reservation
+        if no_env is not UNSET:
+            field_dict["no_env"] = no_env
+        if ttl_seconds is not UNSET:
+            field_dict["ttl_seconds"] = ttl_seconds
 
         return field_dict
 
@@ -86,10 +103,16 @@ class MachineResumeRequest:
         else:
             reservation = MachineResumeRequestReservation.from_dict(_reservation)
 
+        no_env = d.pop("no_env", UNSET)
+
+        ttl_seconds = d.pop("ttl_seconds", UNSET)
+
         machine_resume_request = cls(
             reboot=reboot,
             resources=resources,
             reservation=reservation,
+            no_env=no_env,
+            ttl_seconds=ttl_seconds,
         )
 
         return machine_resume_request

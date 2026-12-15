@@ -101,7 +101,7 @@ def test_every_generated_model_has_the_request_id_field() -> None:
     nested |= {"MachineResumeRequestReservation", "ModelRoutingOptions", "MorseRouting", "MorseRoutingMaxPrice"}
     nested |= {"OpenRouterRouting", "OpenRouterRoutingMaxPrice", "VolumeFork", "DesktopRecordingStart"}
     nested |= {"WorkloadIdentityAudienceGrant", "WorkloadIdentityGrants", "WorkloadIdentityRequest"}
-    nested |= {"WorkloadIdentityToken"}
+    nested |= {"WorkloadIdentityToken", "DashboardMachineExtend", "DashboardMachineRun", "MachineModelAccess"}
     missing = [
         name
         for name in types.__all__

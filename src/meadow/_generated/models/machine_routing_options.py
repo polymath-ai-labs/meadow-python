@@ -137,6 +137,23 @@ class MachineRoutingOptions:
       screenshots for session review. `true` under zero data retention returns 400
       `zdr_feature_refused`.
     - `starsling` takes no machine create options.
+    - `digitalocean`: `vpc_uuid` (UUID of the dedicated isolated VPC; required unless pinned on the stored credential),
+    `firewall_id` (optional UUID of a prebound deny-inbound firewall verified at preflight), `region` (DigitalOcean
+    region slug such as `nyc3`, `sfo3`, `tor1`, `ams3`, `sgp1`, `lon1`, `fra1`, `blr1`, `syd1`, `atl1`), `size`
+    (optional explicit Droplet size slug such as `s-2vcpu-4gb`, `s-4vcpu-8gb`, `s-8vcpu-16gb`, `gpu-h100x1-80gb`,
+    `gpu-l40sx1-48gb`), and `image_id` (optional approved immutable DigitalOcean image ID or slug). Droplets always
+    launch with `public_networking: false` and never fall back to public networking.
+    - `boxd`: `region`, `fra` (Frankfurt, the default) or `nyc` (New York).
+      `auto_suspend_timeout_seconds` (integer >= 0, default 0 for off) sets
+      standby timeout in seconds. `auto_hibernate_timeout_seconds` (integer >= 0)
+      sets idle hibernation timeout in seconds (0 disables auto-hibernate).
+      `idle_ignore_outbound` (boolean) counts only inbound connections as activity
+      for idle timers.
+    - `byoc`: `node_id` (pin one enrolled node owned by the caller), `tags`
+      (array of owner-pinned node tags required), `min_gpu_vram_gb` (integer
+      minimum GPU VRAM floor in GiB), and `mode` (`owned_only`, the default, or
+      `owned_first` for explicit pre-start overflow to later providers in
+      `provider.order`).
 
     These options are off for a new account. While one is off, a create whose
     route holds the provider it is set for returns 403 `feature_disabled`, also

@@ -39,8 +39,63 @@ from .budget_scope import BudgetScope
 from .budget_write import BudgetWrite
 from .budget_write_reset_interval import BudgetWriteResetInterval
 from .build_context import BuildContext
+from .byoc_agent_complete_request import BYOCAgentCompleteRequest
+from .byoc_agent_complete_request_outcome import BYOCAgentCompleteRequestOutcome
+from .byoc_agent_heartbeat_request import BYOCAgentHeartbeatRequest
+from .byoc_agent_heartbeat_response import BYOCAgentHeartbeatResponse
+from .byoc_agent_heartbeat_response_object import BYOCAgentHeartbeatResponseObject
+from .byoc_agent_heartbeat_response_status import BYOCAgentHeartbeatResponseStatus
+from .byoc_agent_poll_request import BYOCAgentPollRequest
+from .byoc_agent_poll_response import BYOCAgentPollResponse
+from .byoc_agent_poll_response_object import BYOCAgentPollResponseObject
+from .byoc_agent_prepare_ack_request import BYOCAgentPrepareAckRequest
+from .byoc_agent_start_ack_request import BYOCAgentStartAckRequest
+from .byoc_claim import BYOCClaim
+from .byoc_claim_object import BYOCClaimObject
+from .byoc_claim_status import BYOCClaimStatus
+from .byoc_node import BYOCNode
+from .byoc_node_approved_arch import BYOCNodeApprovedArch
+from .byoc_node_approved_os import BYOCNodeApprovedOs
+from .byoc_node_isolation_tier import BYOCNodeIsolationTier
+from .byoc_node_lease import BYOCNodeLease
+from .byoc_node_list import BYOCNodeList
+from .byoc_node_list_object import BYOCNodeListObject
+from .byoc_node_object import BYOCNodeObject
+from .byoc_node_status import BYOCNodeStatus
+from .byoc_pairing_approve_request import BYOCPairingApproveRequest
+from .byoc_pairing_approve_request_approved_arch import BYOCPairingApproveRequestApprovedArch
+from .byoc_pairing_approve_request_approved_os import BYOCPairingApproveRequestApprovedOs
+from .byoc_pairing_create_request import BYOCPairingCreateRequest
+from .byoc_pairing_create_request_proposed_arch import BYOCPairingCreateRequestProposedArch
+from .byoc_pairing_create_request_proposed_os import BYOCPairingCreateRequestProposedOs
+from .byoc_pairing_created import BYOCPairingCreated
+from .byoc_pairing_created_object import BYOCPairingCreatedObject
+from .byoc_pairing_created_status import BYOCPairingCreatedStatus
+from .byoc_pairing_poll_request import BYOCPairingPollRequest
+from .byoc_pairing_poll_response import BYOCPairingPollResponse
+from .byoc_pairing_poll_response_object import BYOCPairingPollResponseObject
+from .byoc_pairing_poll_response_status import BYOCPairingPollResponseStatus
 from .call_outcome import CallOutcome
 from .capability_info import CapabilityInfo
+from .ci_cache_purge_result import CICachePurgeResult
+from .ci_cache_purge_result_object import CICachePurgeResultObject
+from .ci_conformance_provider_result import CIConformanceProviderResult
+from .ci_conformance_request import CIConformanceRequest
+from .ci_installation import CIInstallation
+from .ci_installation_conformance_status import CIInstallationConformanceStatus
+from .ci_installation_isolation_policy import CIInstallationIsolationPolicy
+from .ci_installation_list import CIInstallationList
+from .ci_installation_object import CIInstallationObject
+from .ci_job import CIJob
+from .ci_job_cleanup_state import CIJobCleanupState
+from .ci_job_list import CIJobList
+from .ci_job_object import CIJobObject
+from .ci_job_size import CIJobSize
+from .ci_job_status import CIJobStatus
+from .ci_provider_policy import CIProviderPolicy
+from .ci_provider_policy_mode import CIProviderPolicyMode
+from .ci_provider_policy_sort import CIProviderPolicySort
+from .ci_webhook_ack import CIWebhookAck
 from .code_context import CodeContext
 from .code_context_list import CodeContextList
 from .code_error import CodeError
@@ -49,7 +104,14 @@ from .code_result_chart import CodeResultChart
 from .code_run_request import CodeRunRequest
 from .code_run_request_language import CodeRunRequestLanguage
 from .code_run_result import CodeRunResult
+from .create_ci_installation_request import CreateCIInstallationRequest
+from .create_ci_installation_request_isolation_policy import CreateCIInstallationRequestIsolationPolicy
 from .created_key import CreatedKey
+from .dashboard_machine_extend import DashboardMachineExtend
+from .dashboard_machine_run import DashboardMachineRun
+from .dashboard_machine_run_result import DashboardMachineRunResult
+from .dashboard_machine_run_result_cleanup_status import DashboardMachineRunResultCleanupStatus
+from .dashboard_machine_run_result_object import DashboardMachineRunResultObject
 from .desktop_a11y_action_request import DesktopA11YActionRequest
 from .desktop_a11y_action_request_type import DesktopA11YActionRequestType
 from .desktop_a11y_bounds import DesktopA11YBounds
@@ -207,17 +269,36 @@ from .key_spend_limit_event_key_action import KeySpendLimitEventKeyAction
 from .key_spend_limit_event_type import KeySpendLimitEventType
 from .key_update import KeyUpdate
 from .key_update_tool_hold import KeyUpdateToolHold
+from .list_ci_jobs_status import ListCiJobsStatus
 from .list_keys_source import ListKeysSource
 from .list_object import ListObject
 from .list_star_sling_jobs_afterburner import ListStarSlingJobsAfterburner
 from .list_usage_requests_status import ListUsageRequestsStatus
 from .machine import Machine
+from .machine_agent_login import MachineAgentLogin
+from .machine_agent_login_mode import MachineAgentLoginMode
+from .machine_agent_login_object import MachineAgentLoginObject
+from .machine_agent_login_state import MachineAgentLoginState
 from .machine_agent_sign_in import MachineAgentSignIn
 from .machine_agent_spec import MachineAgentSpec
 from .machine_always_on_window import MachineAlwaysOnWindow
 from .machine_batch import MachineBatch
 from .machine_batch_error import MachineBatchError
 from .machine_batch_item import MachineBatchItem
+from .machine_connection import MachineConnection
+from .machine_connection_closed import MachineConnectionClosed
+from .machine_connection_closed_object import MachineConnectionClosedObject
+from .machine_connection_create import MachineConnectionCreate
+from .machine_connection_native_ssh import MachineConnectionNativeSSH
+from .machine_connection_object import MachineConnectionObject
+from .machine_connection_purpose import MachineConnectionPurpose
+from .machine_connection_relay import MachineConnectionRelay
+from .machine_connection_transport import MachineConnectionTransport
+from .machine_conversation import MachineConversation
+from .machine_conversation_harness import MachineConversationHarness
+from .machine_conversation_list import MachineConversationList
+from .machine_conversation_object import MachineConversationObject
+from .machine_conversation_status import MachineConversationStatus
 from .machine_cost import MachineCost
 from .machine_cost_cost_status import MachineCostCostStatus
 from .machine_create import MachineCreate
@@ -233,6 +314,15 @@ from .machine_egress_cap import MachineEgressCap
 from .machine_egress_cap_action import MachineEgressCapAction
 from .machine_env_update import MachineEnvUpdate
 from .machine_env_update_set import MachineEnvUpdateSet
+from .machine_environment import MachineEnvironment
+from .machine_environment_create import MachineEnvironmentCreate
+from .machine_environment_effective import MachineEnvironmentEffective
+from .machine_environment_list import MachineEnvironmentList
+from .machine_environment_object import MachineEnvironmentObject
+from .machine_environment_repo import MachineEnvironmentRepo
+from .machine_environment_repo_create import MachineEnvironmentRepoCreate
+from .machine_environment_repo_object import MachineEnvironmentRepoObject
+from .machine_environment_update import MachineEnvironmentUpdate
 from .machine_event import MachineEvent
 from .machine_event_type import MachineEventType
 from .machine_failure_reason import MachineFailureReason
@@ -241,6 +331,9 @@ from .machine_fork_create import MachineForkCreate
 from .machine_fork_create_labels import MachineForkCreateLabels
 from .machine_fork_object import MachineForkObject
 from .machine_gpu import MachineGpu
+from .machine_interrupt_request import MachineInterruptRequest
+from .machine_interrupt_response import MachineInterruptResponse
+from .machine_interrupt_response_object import MachineInterruptResponseObject
 from .machine_labels import MachineLabels
 from .machine_list import MachineList
 from .machine_log_entry import MachineLogEntry
@@ -257,6 +350,8 @@ from .machine_metrics_sample_cpu import MachineMetricsSampleCpu
 from .machine_metrics_sample_disk import MachineMetricsSampleDisk
 from .machine_metrics_sample_memory import MachineMetricsSampleMemory
 from .machine_metrics_source import MachineMetricsSource
+from .machine_model_access import MachineModelAccess
+from .machine_model_access_allowed_providers_item import MachineModelAccessAllowedProvidersItem
 from .machine_mount_create import MachineMountCreate
 from .machine_network import MachineNetwork
 from .machine_network_create import MachineNetworkCreate
@@ -273,6 +368,10 @@ from .machine_oom_kill import MachineOOMKill
 from .machine_pause_request import MachinePauseRequest
 from .machine_persistent_storage import MachinePersistentStorage
 from .machine_persistent_storage_state import MachinePersistentStorageState
+from .machine_prompt_request import MachinePromptRequest
+from .machine_prompt_request_harness import MachinePromptRequestHarness
+from .machine_prompt_response import MachinePromptResponse
+from .machine_prompt_response_object import MachinePromptResponseObject
 from .machine_provider import MachineProvider
 from .machine_provider_health import MachineProviderHealth
 from .machine_provider_health_state import MachineProviderHealthState
@@ -281,9 +380,11 @@ from .machine_resume_request import MachineResumeRequest
 from .machine_resume_request_reservation import MachineResumeRequestReservation
 from .machine_route import MachineRoute
 from .machine_route_candidate import MachineRouteCandidate
+from .machine_route_candidate_isolation import MachineRouteCandidateIsolation
 from .machine_route_candidate_provider import MachineRouteCandidateProvider
 from .machine_route_exclusion import MachineRouteExclusion
 from .machine_route_exclusion_provider import MachineRouteExclusionProvider
+from .machine_route_gpu import MachineRouteGPU
 from .machine_route_object import MachineRouteObject
 from .machine_route_route_source import MachineRouteRouteSource
 from .machine_route_sort import MachineRouteSort
@@ -312,6 +413,9 @@ from .machine_sidecar_state import MachineSidecarState
 from .machine_sidecars import MachineSidecars
 from .machine_status import MachineStatus
 from .machine_status_reason import MachineStatusReason
+from .machine_steer_request import MachineSteerRequest
+from .machine_steer_response import MachineSteerResponse
+from .machine_steer_response_object import MachineSteerResponseObject
 from .machine_update import MachineUpdate
 from .machine_update_labels import MachineUpdateLabels
 from .machine_update_provider_secrets import MachineUpdateProviderSecrets
@@ -360,6 +464,7 @@ from .port_publish_request import PortPublishRequest
 from .pricing_cache_storage import PricingCacheStorage
 from .pricing_cpu_tier import PricingCpuTier
 from .pricing_gpu import PricingGpu
+from .pricing_gpu_machine_hour_by_count import PricingGpuMachineHourByCount
 from .pricing_image import PricingImage
 from .pricing_image_prices_item import PricingImagePricesItem
 from .pricing_machine import PricingMachine
@@ -458,7 +563,9 @@ from .registry_auth import RegistryAuth
 from .registry_auth_type import RegistryAuthType
 from .resources import Resources
 from .resources_change import ResourcesChange
+from .resources_change_size import ResourcesChangeSize
 from .resources_gpu import ResourcesGpu
+from .resources_size import ResourcesSize
 from .retention import Retention
 from .retention_object import RetentionObject
 from .role import Role
@@ -480,6 +587,9 @@ from .star_sling_resolve_input import StarSlingResolveInput
 from .star_sling_resolve_input_kind import StarSlingResolveInputKind
 from .star_sling_resolve_request import StarSlingResolveRequest
 from .star_sling_resolve_request_target import StarSlingResolveRequestTarget
+from .start_machine_agent_login_request import StartMachineAgentLoginRequest
+from .update_ci_installation_request import UpdateCIInstallationRequest
+from .update_ci_installation_request_isolation_policy import UpdateCIInstallationRequestIsolationPolicy
 from .upload_file_archive import UploadFileArchive
 from .usage_key_totals import UsageKeyTotals
 from .usage_machine_gpu import UsageMachineGpu
@@ -559,8 +669,63 @@ __all__ = (
     "BudgetWrite",
     "BudgetWriteResetInterval",
     "BuildContext",
+    "BYOCAgentCompleteRequest",
+    "BYOCAgentCompleteRequestOutcome",
+    "BYOCAgentHeartbeatRequest",
+    "BYOCAgentHeartbeatResponse",
+    "BYOCAgentHeartbeatResponseObject",
+    "BYOCAgentHeartbeatResponseStatus",
+    "BYOCAgentPollRequest",
+    "BYOCAgentPollResponse",
+    "BYOCAgentPollResponseObject",
+    "BYOCAgentPrepareAckRequest",
+    "BYOCAgentStartAckRequest",
+    "BYOCClaim",
+    "BYOCClaimObject",
+    "BYOCClaimStatus",
+    "BYOCNode",
+    "BYOCNodeApprovedArch",
+    "BYOCNodeApprovedOs",
+    "BYOCNodeIsolationTier",
+    "BYOCNodeLease",
+    "BYOCNodeList",
+    "BYOCNodeListObject",
+    "BYOCNodeObject",
+    "BYOCNodeStatus",
+    "BYOCPairingApproveRequest",
+    "BYOCPairingApproveRequestApprovedArch",
+    "BYOCPairingApproveRequestApprovedOs",
+    "BYOCPairingCreated",
+    "BYOCPairingCreatedObject",
+    "BYOCPairingCreatedStatus",
+    "BYOCPairingCreateRequest",
+    "BYOCPairingCreateRequestProposedArch",
+    "BYOCPairingCreateRequestProposedOs",
+    "BYOCPairingPollRequest",
+    "BYOCPairingPollResponse",
+    "BYOCPairingPollResponseObject",
+    "BYOCPairingPollResponseStatus",
     "CallOutcome",
     "CapabilityInfo",
+    "CICachePurgeResult",
+    "CICachePurgeResultObject",
+    "CIConformanceProviderResult",
+    "CIConformanceRequest",
+    "CIInstallation",
+    "CIInstallationConformanceStatus",
+    "CIInstallationIsolationPolicy",
+    "CIInstallationList",
+    "CIInstallationObject",
+    "CIJob",
+    "CIJobCleanupState",
+    "CIJobList",
+    "CIJobObject",
+    "CIJobSize",
+    "CIJobStatus",
+    "CIProviderPolicy",
+    "CIProviderPolicyMode",
+    "CIProviderPolicySort",
+    "CIWebhookAck",
     "CodeContext",
     "CodeContextList",
     "CodeError",
@@ -569,7 +734,14 @@ __all__ = (
     "CodeRunRequest",
     "CodeRunRequestLanguage",
     "CodeRunResult",
+    "CreateCIInstallationRequest",
+    "CreateCIInstallationRequestIsolationPolicy",
     "CreatedKey",
+    "DashboardMachineExtend",
+    "DashboardMachineRun",
+    "DashboardMachineRunResult",
+    "DashboardMachineRunResultCleanupStatus",
+    "DashboardMachineRunResultObject",
     "DesktopA11YActionRequest",
     "DesktopA11YActionRequestType",
     "DesktopA11YBounds",
@@ -727,17 +899,36 @@ __all__ = (
     "KeySpendLimitEventType",
     "KeyUpdate",
     "KeyUpdateToolHold",
+    "ListCiJobsStatus",
     "ListKeysSource",
     "ListObject",
     "ListStarSlingJobsAfterburner",
     "ListUsageRequestsStatus",
     "Machine",
+    "MachineAgentLogin",
+    "MachineAgentLoginMode",
+    "MachineAgentLoginObject",
+    "MachineAgentLoginState",
     "MachineAgentSignIn",
     "MachineAgentSpec",
     "MachineAlwaysOnWindow",
     "MachineBatch",
     "MachineBatchError",
     "MachineBatchItem",
+    "MachineConnection",
+    "MachineConnectionClosed",
+    "MachineConnectionClosedObject",
+    "MachineConnectionCreate",
+    "MachineConnectionNativeSSH",
+    "MachineConnectionObject",
+    "MachineConnectionPurpose",
+    "MachineConnectionRelay",
+    "MachineConnectionTransport",
+    "MachineConversation",
+    "MachineConversationHarness",
+    "MachineConversationList",
+    "MachineConversationObject",
+    "MachineConversationStatus",
     "MachineCost",
     "MachineCostCostStatus",
     "MachineCreate",
@@ -751,6 +942,15 @@ __all__ = (
     "MachineCreateReservation",
     "MachineEgressCap",
     "MachineEgressCapAction",
+    "MachineEnvironment",
+    "MachineEnvironmentCreate",
+    "MachineEnvironmentEffective",
+    "MachineEnvironmentList",
+    "MachineEnvironmentObject",
+    "MachineEnvironmentRepo",
+    "MachineEnvironmentRepoCreate",
+    "MachineEnvironmentRepoObject",
+    "MachineEnvironmentUpdate",
     "MachineEnvUpdate",
     "MachineEnvUpdateSet",
     "MachineEvent",
@@ -761,6 +961,9 @@ __all__ = (
     "MachineForkCreateLabels",
     "MachineForkObject",
     "MachineGpu",
+    "MachineInterruptRequest",
+    "MachineInterruptResponse",
+    "MachineInterruptResponseObject",
     "MachineLabels",
     "MachineList",
     "MachineLogEntry",
@@ -777,6 +980,8 @@ __all__ = (
     "MachineMetricsSampleDisk",
     "MachineMetricsSampleMemory",
     "MachineMetricsSource",
+    "MachineModelAccess",
+    "MachineModelAccessAllowedProvidersItem",
     "MachineMountCreate",
     "MachineNetwork",
     "MachineNetworkCreate",
@@ -793,6 +998,10 @@ __all__ = (
     "MachinePauseRequest",
     "MachinePersistentStorage",
     "MachinePersistentStorageState",
+    "MachinePromptRequest",
+    "MachinePromptRequestHarness",
+    "MachinePromptResponse",
+    "MachinePromptResponseObject",
     "MachineProvider",
     "MachineProviderHealth",
     "MachineProviderHealthState",
@@ -801,9 +1010,11 @@ __all__ = (
     "MachineResumeRequestReservation",
     "MachineRoute",
     "MachineRouteCandidate",
+    "MachineRouteCandidateIsolation",
     "MachineRouteCandidateProvider",
     "MachineRouteExclusion",
     "MachineRouteExclusionProvider",
+    "MachineRouteGPU",
     "MachineRouteObject",
     "MachineRouteRouteSource",
     "MachineRouteSort",
@@ -832,6 +1043,9 @@ __all__ = (
     "MachineSidecarState",
     "MachineStatus",
     "MachineStatusReason",
+    "MachineSteerRequest",
+    "MachineSteerResponse",
+    "MachineSteerResponseObject",
     "MachineUpdate",
     "MachineUpdateLabels",
     "MachineUpdateProviderSecrets",
@@ -880,6 +1094,7 @@ __all__ = (
     "PricingCacheStorage",
     "PricingCpuTier",
     "PricingGpu",
+    "PricingGpuMachineHourByCount",
     "PricingImage",
     "PricingImagePricesItem",
     "PricingMachine",
@@ -978,7 +1193,9 @@ __all__ = (
     "RegistryAuthType",
     "Resources",
     "ResourcesChange",
+    "ResourcesChangeSize",
     "ResourcesGpu",
+    "ResourcesSize",
     "Retention",
     "RetentionObject",
     "Role",
@@ -1000,6 +1217,9 @@ __all__ = (
     "StarSlingResolveInputKind",
     "StarSlingResolveRequest",
     "StarSlingResolveRequestTarget",
+    "StartMachineAgentLoginRequest",
+    "UpdateCIInstallationRequest",
+    "UpdateCIInstallationRequestIsolationPolicy",
     "UploadFileArchive",
     "UsageKeyTotals",
     "UsageMachineGpu",

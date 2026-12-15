@@ -5,6 +5,7 @@ class MachineStatus(OpenStrEnum):
     CREATING = "creating"
     FAILED = "failed"
     PAUSED = "paused"
+    QUEUED = "queued"
     RUNNING = "running"
     TERMINATED = "terminated"
     TERMINATING = "terminating"

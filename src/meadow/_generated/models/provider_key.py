@@ -34,7 +34,7 @@ class ProviderKey:
                 `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`,
                 `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`,
                 `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`,
-                `agent37`, `kernel`, `offstage`, `starsling`.
+                `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`.
             created_at (datetime.datetime): When a credential for this provider was first stored. Replacing it does not
                 change this.
             id (str | Unset): The key's fixed id. A rename does not change it. Project routing stores it.
@@ -58,7 +58,7 @@ class ProviderKey:
                 provider with this
                 account's key. Present for machine providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`,
                 `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`,
-                `offstage`, `starsling`) only. It is a circuit breaker.
+                `offstage`, `starsling`, `digitalocean`, `boxd`) only. It is a circuit breaker.
                 `closed`: the provider is tried in its usual place. `open`: it failed lately, so a
                 create with another provider in its route tries the other one first, until
                 `retry_at`. `half_open`: one create is trying it again, and that create's result
