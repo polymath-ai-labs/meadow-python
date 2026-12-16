@@ -102,8 +102,10 @@ def sync_detailed(
 
     Requires `expected_updated_at` matching the budget's current
     `updated_at` timestamp. Returns 409 `conflict` with
-    `param: "expected_updated_at"` if the budget changed concurrently, and
-    404 `budget_not_found` when no budget is set.
+    `param: "expected_updated_at"` if the budget changed concurrently,
+    400 `invalid_request` if any email recipient does not belong to an
+    active member of the account, and 404 `budget_not_found` when no
+    budget is set.
 
     Scope: `admin`.
 
@@ -145,8 +147,10 @@ def sync(
 
     Requires `expected_updated_at` matching the budget's current
     `updated_at` timestamp. Returns 409 `conflict` with
-    `param: "expected_updated_at"` if the budget changed concurrently, and
-    404 `budget_not_found` when no budget is set.
+    `param: "expected_updated_at"` if the budget changed concurrently,
+    400 `invalid_request` if any email recipient does not belong to an
+    active member of the account, and 404 `budget_not_found` when no
+    budget is set.
 
     Scope: `admin`.
 
@@ -183,8 +187,10 @@ async def asyncio_detailed(
 
     Requires `expected_updated_at` matching the budget's current
     `updated_at` timestamp. Returns 409 `conflict` with
-    `param: "expected_updated_at"` if the budget changed concurrently, and
-    404 `budget_not_found` when no budget is set.
+    `param: "expected_updated_at"` if the budget changed concurrently,
+    400 `invalid_request` if any email recipient does not belong to an
+    active member of the account, and 404 `budget_not_found` when no
+    budget is set.
 
     Scope: `admin`.
 
@@ -224,8 +230,10 @@ async def asyncio(
 
     Requires `expected_updated_at` matching the budget's current
     `updated_at` timestamp. Returns 409 `conflict` with
-    `param: "expected_updated_at"` if the budget changed concurrently, and
-    404 `budget_not_found` when no budget is set.
+    `param: "expected_updated_at"` if the budget changed concurrently,
+    400 `invalid_request` if any email recipient does not belong to an
+    active member of the account, and 404 `budget_not_found` when no
+    budget is set.
 
     Scope: `admin`.
 

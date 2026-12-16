@@ -114,7 +114,8 @@ def sync_detailed(
 
      Starts a `paused` machine again on the same provider. The files are as they were,
     and processes start again from the image (or continue when created with
-    `memory_pause`). The machine becomes `running` and `paused_at` becomes null.
+    `memory_pause`). The machine becomes `running`, `paused_at` becomes null, and
+    `resumed_at` is set to the UTC resume timestamp.
     Resuming a `running` machine changes nothing and returns it. Any other status
     returns 409, and so does a paused machine past its `expires_at`, which Meadow is
     ending. The request body is optional; pass `{"reboot": true}` to discard a
@@ -173,7 +174,8 @@ def sync(
 
      Starts a `paused` machine again on the same provider. The files are as they were,
     and processes start again from the image (or continue when created with
-    `memory_pause`). The machine becomes `running` and `paused_at` becomes null.
+    `memory_pause`). The machine becomes `running`, `paused_at` becomes null, and
+    `resumed_at` is set to the UTC resume timestamp.
     Resuming a `running` machine changes nothing and returns it. Any other status
     returns 409, and so does a paused machine past its `expires_at`, which Meadow is
     ending. The request body is optional; pass `{"reboot": true}` to discard a
@@ -227,7 +229,8 @@ async def asyncio_detailed(
 
      Starts a `paused` machine again on the same provider. The files are as they were,
     and processes start again from the image (or continue when created with
-    `memory_pause`). The machine becomes `running` and `paused_at` becomes null.
+    `memory_pause`). The machine becomes `running`, `paused_at` becomes null, and
+    `resumed_at` is set to the UTC resume timestamp.
     Resuming a `running` machine changes nothing and returns it. Any other status
     returns 409, and so does a paused machine past its `expires_at`, which Meadow is
     ending. The request body is optional; pass `{"reboot": true}` to discard a
@@ -284,7 +287,8 @@ async def asyncio(
 
      Starts a `paused` machine again on the same provider. The files are as they were,
     and processes start again from the image (or continue when created with
-    `memory_pause`). The machine becomes `running` and `paused_at` becomes null.
+    `memory_pause`). The machine becomes `running`, `paused_at` becomes null, and
+    `resumed_at` is set to the UTC resume timestamp.
     Resuming a `running` machine changes nothing and returns it. Any other status
     returns 409, and so does a paused machine past its `expires_at`, which Meadow is
     ending. The request body is optional; pass `{"reboot": true}` to discard a

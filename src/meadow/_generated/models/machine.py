@@ -156,6 +156,8 @@ class Machine:
               `network_usage` in `GET /v1/providers`), or no reading has succeeded yet.
               Unknown never means none was sent.
         paused_at (datetime.datetime | None | Unset): When the machine was paused. Null unless it is `paused`.
+        resumed_at (datetime.datetime | None | Unset): UTC timestamp of the most recent resume from paused state, if the
+            machine has been resumed.
         paused_delete_at (datetime.datetime | None | Unset): When Meadow automatically deletes this machine if it
             remains paused after being paused at a spend limit (72 hours after pause by default). Null otherwise, and
             cleared on resume.
@@ -280,6 +282,7 @@ class Machine:
     cost: MachineCost | Unset = UNSET
     network_usage: MachineNetworkUsage | Unset = UNSET
     paused_at: datetime.datetime | None | Unset = UNSET
+    resumed_at: datetime.datetime | None | Unset = UNSET
     paused_delete_at: datetime.datetime | None | Unset = UNSET
     image: None | str | Unset = UNSET
     gpu: MachineGpu | None | Unset = UNSET
@@ -460,6 +463,14 @@ class Machine:
             paused_at = self.paused_at.isoformat()
         else:
             paused_at = self.paused_at
+
+        resumed_at: None | str | Unset
+        if isinstance(self.resumed_at, Unset):
+            resumed_at = UNSET
+        elif isinstance(self.resumed_at, datetime.datetime):
+            resumed_at = self.resumed_at.isoformat()
+        else:
+            resumed_at = self.resumed_at
 
         paused_delete_at: None | str | Unset
         if isinstance(self.paused_delete_at, Unset):
@@ -672,6 +683,8 @@ class Machine:
             field_dict["network_usage"] = network_usage
         if paused_at is not UNSET:
             field_dict["paused_at"] = paused_at
+        if resumed_at is not UNSET:
+            field_dict["resumed_at"] = resumed_at
         if paused_delete_at is not UNSET:
             field_dict["paused_delete_at"] = paused_delete_at
         if image is not UNSET:
@@ -996,6 +1009,23 @@ class Machine:
 
         paused_at = _parse_paused_at(d.pop("paused_at", UNSET))
 
+        def _parse_resumed_at(data: object) -> datetime.datetime | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, str):
+                    raise TypeError()
+                resumed_at_type_0 = datetime.datetime.fromisoformat(data)
+
+                return resumed_at_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(datetime.datetime | None | Unset, data)
+
+        resumed_at = _parse_resumed_at(d.pop("resumed_at", UNSET))
+
         def _parse_paused_delete_at(data: object) -> datetime.datetime | None | Unset:
             if data is None:
                 return data
@@ -1271,6 +1301,7 @@ class Machine:
             cost=cost,
             network_usage=network_usage,
             paused_at=paused_at,
+            resumed_at=resumed_at,
             paused_delete_at=paused_delete_at,
             image=image,
             gpu=gpu,

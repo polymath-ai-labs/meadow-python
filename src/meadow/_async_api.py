@@ -861,6 +861,11 @@ class AsyncMachine:
         return self.data.paused_at
 
     @property
+    def resumed_at(self) -> datetime.datetime | None | Unset:
+        """When the machine was last resumed from a paused state, or None."""
+        return self.data.resumed_at
+
+    @property
     def image(self) -> None | str | Unset:
         """The image the machine runs: the one the create named, or the
         provider's default image when it named none."""

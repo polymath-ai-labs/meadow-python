@@ -241,6 +241,7 @@ NOT_WRAPPED = {
             "dashboardPauseMachine",
             "dashboardResumeMachine",
             "dashboardExtendMachine",
+            "consumeCIOAuthNonce",
         ],
         "dashboard-only session route",
     ),
