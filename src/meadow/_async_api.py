@@ -3020,14 +3020,21 @@ class AsyncMachines(_AsyncResource):
                 ``["always_on"]``, with ``timeout_seconds`` left out, makes a
                 machine with no end time (it needs the ``sandbox-always-on``
                 feature and room in the project's ``max_always_on_machines``).
-            isolation: ``container``, ``gvisor`` or ``vm``: only provider
-                configurations with this isolation or stronger are tried.
+            isolation: ``host``, ``container``, ``gvisor`` or ``vm``: only
+                provider configurations with this isolation or stronger are
+                tried. Use ``host`` when targeting an enrolled BYOC machine.
             os: Only provider configurations that run this operating system are
-                tried: ``linux``, or ``macos`` (Daytona, needs the account's
-                ``sandbox-macos`` feature and ``reservation``).
+                tried: ``linux`` or ``macos``. Enabled per-second macOS
+                providers and enrolled BYOC Macs run without lease consent.
+                Providers with a 24-hour minimum lease (such as Daytona or
+                InstaBox) require ``allow_reserved_lease=True`` or
+                ``reservation={"accept_minimum_charge": True}``.
             reservation: ``{"accept_minimum_charge": True}`` with ``os="macos"``:
-                the create may buy a Mac for 24 hours, charged in full even if
-                the machine never starts, or reuse one the project bought.
+                explicit consent for a 24-hour reserved Mac lease (equivalent to
+                ``allow_reserved_lease=True``). Charged in full even if the
+                machine ends early or never starts, or reuses a Mac the project
+                already bought. Not needed for per-second macOS providers or
+                enrolled BYOC Macs.
             network: Outbound network rules, such as
                 ``{"allow_domains": ["pypi.org"]}``. Left out, the network is open.
             provider: Which providers to try and how, such as
@@ -3075,8 +3082,11 @@ class AsyncMachines(_AsyncResource):
             queue_timeout_seconds: Opt-in capacity queue deadline in seconds
                 (1 to 86400). Requires an ``Idempotency-Key``.
             private_owner_only: Restrict machine access to the owning user.
-            allow_reserved_lease: Allow acquiring a reserved macOS lease when
-                needed.
+            allow_reserved_lease: Allow 24-hour reserved macOS leases alongside
+                per-second macOS providers (equivalent to
+                ``reservation={"accept_minimum_charge": True}``). Leave
+                ``False`` or unset for per-second macOS providers and enrolled
+                BYOC Macs.
             labels: Your own key and value pairs. ``list(label=...)`` filters on them.
             registry_auth: ``{"username": ..., "password": ...}`` for a private ``image``.
             webhook_url: Where to send this machine's status events, in place of
@@ -3259,14 +3269,21 @@ class AsyncMachines(_AsyncResource):
                 ``["always_on"]``, with ``timeout_seconds`` left out, makes a
                 machine with no end time (it needs the ``sandbox-always-on``
                 feature and room in the project's ``max_always_on_machines``).
-            isolation: ``container``, ``gvisor`` or ``vm``: only provider
-                configurations with this isolation or stronger are tried.
+            isolation: ``host``, ``container``, ``gvisor`` or ``vm``: only
+                provider configurations with this isolation or stronger are
+                tried. Use ``host`` when targeting an enrolled BYOC machine.
             os: Only provider configurations that run this operating system are
-                tried: ``linux``, or ``macos`` (Daytona, needs the account's
-                ``sandbox-macos`` feature and ``reservation``).
+                tried: ``linux`` or ``macos``. Enabled per-second macOS
+                providers and enrolled BYOC Macs run without lease consent.
+                Providers with a 24-hour minimum lease (such as Daytona or
+                InstaBox) require ``allow_reserved_lease=True`` or
+                ``reservation={"accept_minimum_charge": True}``.
             reservation: ``{"accept_minimum_charge": True}`` with ``os="macos"``:
-                the create may buy a Mac for 24 hours, charged in full even if
-                the machine never starts, or reuse one the project bought.
+                explicit consent for a 24-hour reserved Mac lease (equivalent to
+                ``allow_reserved_lease=True``). Charged in full even if the
+                machine ends early or never starts, or reuses a Mac the project
+                already bought. Not needed for per-second macOS providers or
+                enrolled BYOC Macs.
             network: Outbound network rules, such as
                 ``{"allow_domains": ["pypi.org"]}``. Left out, the network is open.
             provider: Which providers to try and how, such as
@@ -3314,8 +3331,11 @@ class AsyncMachines(_AsyncResource):
             queue_timeout_seconds: Opt-in capacity queue deadline in seconds
                 (1 to 86400). Requires an ``Idempotency-Key``.
             private_owner_only: Restrict machine access to the owning user.
-            allow_reserved_lease: Allow acquiring a reserved macOS lease when
-                needed.
+            allow_reserved_lease: Allow 24-hour reserved macOS leases alongside
+                per-second macOS providers (equivalent to
+                ``reservation={"accept_minimum_charge": True}``). Leave
+                ``False`` or unset for per-second macOS providers and enrolled
+                BYOC Macs.
             labels: Your own key and value pairs. ``list(label=...)`` filters on them.
             registry_auth: ``{"username": ..., "password": ...}`` for a private ``image``.
             webhook_url: Where to send this machine's status events, in place of
@@ -3486,14 +3506,21 @@ class AsyncMachines(_AsyncResource):
                 ``["always_on"]``, with ``timeout_seconds`` left out, makes a
                 machine with no end time (it needs the ``sandbox-always-on``
                 feature and room in the project's ``max_always_on_machines``).
-            isolation: ``container``, ``gvisor`` or ``vm``: only provider
-                configurations with this isolation or stronger are tried.
+            isolation: ``host``, ``container``, ``gvisor`` or ``vm``: only
+                provider configurations with this isolation or stronger are
+                tried. Use ``host`` when targeting an enrolled BYOC machine.
             os: Only provider configurations that run this operating system are
-                tried: ``linux``, or ``macos`` (Daytona, needs the account's
-                ``sandbox-macos`` feature and ``reservation``).
+                tried: ``linux`` or ``macos``. Enabled per-second macOS
+                providers and enrolled BYOC Macs run without lease consent.
+                Providers with a 24-hour minimum lease (such as Daytona or
+                InstaBox) require ``allow_reserved_lease=True`` or
+                ``reservation={"accept_minimum_charge": True}``.
             reservation: ``{"accept_minimum_charge": True}`` with ``os="macos"``:
-                the create may buy a Mac for 24 hours, charged in full even if
-                the machine never starts, or reuse one the project bought.
+                explicit consent for a 24-hour reserved Mac lease (equivalent to
+                ``allow_reserved_lease=True``). Charged in full even if the
+                machine ends early or never starts, or reuses a Mac the project
+                already bought. Not needed for per-second macOS providers or
+                enrolled BYOC Macs.
             network: Outbound network rules, such as
                 ``{"allow_domains": ["pypi.org"]}``. Left out, the network is open.
             provider: Which providers to try and how, such as
@@ -3541,8 +3568,11 @@ class AsyncMachines(_AsyncResource):
             queue_timeout_seconds: Opt-in capacity queue deadline in seconds
                 (1 to 86400). Requires an ``Idempotency-Key``.
             private_owner_only: Restrict machine access to the owning user.
-            allow_reserved_lease: Allow acquiring a reserved macOS lease when
-                needed.
+            allow_reserved_lease: Allow 24-hour reserved macOS leases alongside
+                per-second macOS providers (equivalent to
+                ``reservation={"accept_minimum_charge": True}``). Leave
+                ``False`` or unset for per-second macOS providers and enrolled
+                BYOC Macs.
             labels: Your own key and value pairs. ``list(label=...)`` filters on them.
             registry_auth: ``{"username": ..., "password": ...}`` for a private ``image``.
             webhook_url: Where to send this machine's status events, in place of
