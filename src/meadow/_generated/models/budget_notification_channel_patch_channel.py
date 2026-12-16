@@ -16,7 +16,8 @@ class BudgetNotificationChannelPatchChannel:
 
     Attributes:
         type_ (BudgetNotificationChannelType): Always `email`.
-        recipients (list[str]): Addresses that get the alert. At most 20.
+        recipients (list[str]): Addresses that get the alert. At most 20. Every address must belong to an active member
+            of the account.
     """
 
     type_: BudgetNotificationChannelType

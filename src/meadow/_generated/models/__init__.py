@@ -114,6 +114,9 @@ from .code_result_chart import CodeResultChart
 from .code_run_request import CodeRunRequest
 from .code_run_request_language import CodeRunRequestLanguage
 from .code_run_result import CodeRunResult
+from .consume_cio_auth_nonce_request import ConsumeCIOAuthNonceRequest
+from .consume_cio_auth_nonce_request_purpose import ConsumeCIOAuthNonceRequestPurpose
+from .consume_cio_auth_nonce_response import ConsumeCIOAuthNonceResponse
 from .create_ci_installation_request import CreateCIInstallationRequest
 from .create_ci_installation_request_isolation_policy import CreateCIInstallationRequestIsolationPolicy
 from .created_key import CreatedKey
@@ -765,6 +768,9 @@ __all__ = (
     "CodeRunRequest",
     "CodeRunRequestLanguage",
     "CodeRunResult",
+    "ConsumeCIOAuthNonceRequest",
+    "ConsumeCIOAuthNonceRequestPurpose",
+    "ConsumeCIOAuthNonceResponse",
     "CreateCIInstallationRequest",
     "CreateCIInstallationRequestIsolationPolicy",
     "CreatedKey",

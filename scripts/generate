@@ -30,8 +30,31 @@ fi
 work="$(mktemp -d "${TMPDIR:-/tmp}/meadow-generate.XXXXXX")"
 trap 'rm -rf "$work"' EXIT
 
+# openapi-python-client skips generating a model when an object schema also has
+# a constraint-only anyOf (e.g. CreateCIInstallationRequest). Strip only
+# required-only anyOf clauses on object schemas into the temporary spec copy;
+# committed openapi.yaml stays untouched.
+uv run --frozen python - "$work/openapi.gen.yaml" <<'PY'
+import sys, yaml
+from scripts.update_spec import load_yaml, dump_yaml
+
+spec = load_yaml(open("openapi.yaml", encoding="utf-8").read())
+schemas = (spec.get("components") or {}).get("schemas") or {}
+for schema in schemas.values():
+    if (
+        isinstance(schema, dict)
+        and schema.get("type") == "object"
+        and "properties" in schema
+        and isinstance(schema.get("anyOf"), list)
+        and schema["anyOf"]
+        and all(isinstance(b, dict) and set(b.keys()) == {"required"} for b in schema["anyOf"])
+    ):
+        del schema["anyOf"]
+open(sys.argv[1], "w", encoding="utf-8").write(dump_yaml(spec))
+PY
+
 uvx --quiet --from "openapi-python-client==$OPC_VERSION" openapi-python-client generate \
-  --path openapi.yaml --config scripts/openapi-python-client.yaml --meta none \
+  --path "$work/openapi.gen.yaml" --config scripts/openapi-python-client.yaml --meta none \
   --output-path "$work/_generated" >"$work/log" 2>&1 || { cat "$work/log" >&2; exit 1; }
 grep -E "^WARNING|Unable|will not be generated" "$work/log" >&2 || true
 
