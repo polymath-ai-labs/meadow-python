@@ -63,6 +63,7 @@ from .byoc_agent_start_ack_request import BYOCAgentStartAckRequest
 from .byoc_claim import BYOCClaim
 from .byoc_claim_object import BYOCClaimObject
 from .byoc_claim_status import BYOCClaimStatus
+from .byoc_hardware import BYOCHardware
 from .byoc_node import BYOCNode
 from .byoc_node_approved_arch import BYOCNodeApprovedArch
 from .byoc_node_approved_os import BYOCNodeApprovedOs
@@ -85,6 +86,7 @@ from .byoc_pairing_poll_request import BYOCPairingPollRequest
 from .byoc_pairing_poll_response import BYOCPairingPollResponse
 from .byoc_pairing_poll_response_object import BYOCPairingPollResponseObject
 from .byoc_pairing_poll_response_status import BYOCPairingPollResponseStatus
+from .byoc_review import BYOCReview
 from .call_outcome import CallOutcome
 from .capability_info import CapabilityInfo
 from .ci_cache_purge_result import CICachePurgeResult
@@ -717,6 +719,7 @@ __all__ = (
     "BYOCClaim",
     "BYOCClaimObject",
     "BYOCClaimStatus",
+    "BYOCHardware",
     "BYOCNode",
     "BYOCNodeApprovedArch",
     "BYOCNodeApprovedOs",
@@ -739,6 +742,7 @@ __all__ = (
     "BYOCPairingPollResponse",
     "BYOCPairingPollResponseObject",
     "BYOCPairingPollResponseStatus",
+    "BYOCReview",
     "CallOutcome",
     "CapabilityInfo",
     "CICachePurgeResult",

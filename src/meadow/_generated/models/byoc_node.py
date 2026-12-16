@@ -15,6 +15,7 @@ from ..models.byoc_node_status import BYOCNodeStatus
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
+    from ..models.byoc_hardware import BYOCHardware
     from ..models.byoc_node_lease import BYOCNodeLease
 
 
@@ -44,6 +45,9 @@ class BYOCNode:
         max_slots (int):
         epoch (int):
         created_at (datetime.datetime):
+        detected (BYOCHardware | Unset): Hardware reported at attachment before the owner's routing limits.
+        interactive (bool | Unset): Allow foreground operations in a private host workspace until the claim ends.
+        available_until (datetime.datetime | Unset): Hard cutoff for this host. Omit for a permanent attachment.
         approved_disk_mb (int | Unset):
         revoked_at (datetime.datetime | None | Unset):
         lease (BYOCNodeLease | Unset):
@@ -68,6 +72,9 @@ class BYOCNode:
     max_slots: int
     epoch: int
     created_at: datetime.datetime
+    detected: BYOCHardware | Unset = UNSET
+    interactive: bool | Unset = UNSET
+    available_until: datetime.datetime | Unset = UNSET
     approved_disk_mb: int | Unset = UNSET
     revoked_at: datetime.datetime | None | Unset = UNSET
     lease: BYOCNodeLease | Unset = UNSET
@@ -113,6 +120,16 @@ class BYOCNode:
 
         created_at = self.created_at.isoformat()
 
+        detected: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.detected, Unset):
+            detected = self.detected.to_dict()
+
+        interactive = self.interactive
+
+        available_until: str | Unset = UNSET
+        if not isinstance(self.available_until, Unset):
+            available_until = self.available_until.isoformat()
+
         approved_disk_mb = self.approved_disk_mb
 
         revoked_at: None | str | Unset
@@ -152,6 +169,12 @@ class BYOCNode:
                 "created_at": created_at,
             }
         )
+        if detected is not UNSET:
+            field_dict["detected"] = detected
+        if interactive is not UNSET:
+            field_dict["interactive"] = interactive
+        if available_until is not UNSET:
+            field_dict["available_until"] = available_until
         if approved_disk_mb is not UNSET:
             field_dict["approved_disk_mb"] = approved_disk_mb
         if revoked_at is not UNSET:
@@ -163,6 +186,7 @@ class BYOCNode:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.byoc_hardware import BYOCHardware  # noqa: PLC0415
         from ..models.byoc_node_lease import BYOCNodeLease  # noqa: PLC0415
 
         d = dict(src_dict)
@@ -203,6 +227,22 @@ class BYOCNode:
         epoch = d.pop("epoch")
 
         created_at = datetime.datetime.fromisoformat(d.pop("created_at"))
+
+        _detected = d.pop("detected", UNSET)
+        detected: BYOCHardware | Unset
+        if isinstance(_detected, Unset):
+            detected = UNSET
+        else:
+            detected = BYOCHardware.from_dict(_detected)
+
+        interactive = d.pop("interactive", UNSET)
+
+        _available_until = d.pop("available_until", UNSET)
+        available_until: datetime.datetime | Unset
+        if isinstance(_available_until, Unset):
+            available_until = UNSET
+        else:
+            available_until = datetime.datetime.fromisoformat(_available_until)
 
         approved_disk_mb = d.pop("approved_disk_mb", UNSET)
 
@@ -250,6 +290,9 @@ class BYOCNode:
             max_slots=max_slots,
             epoch=epoch,
             created_at=created_at,
+            detected=detected,
+            interactive=interactive,
+            available_until=available_until,
             approved_disk_mb=approved_disk_mb,
             revoked_at=revoked_at,
             lease=lease,

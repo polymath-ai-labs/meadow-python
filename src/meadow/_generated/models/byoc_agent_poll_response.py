@@ -25,6 +25,12 @@ class BYOCAgentPollResponse:
         node_id (str):
         epoch (int):
         server_time (datetime.datetime):
+        session_active (bool | Unset):
+        operation_active (bool | Unset):
+        operation_deadline (datetime.datetime | Unset): Absolute cutoff for executing the delivered operation.
+        operation_id (str | Unset):
+        operation (str | Unset): A single JSON host operation encoded as base64. Delivered at most once.
+        accepted (bool | Unset): The server accepted this sequence. Otherwise retry while the operation is active.
         claim (BYOCClaim | Unset):
     """
 
@@ -32,6 +38,12 @@ class BYOCAgentPollResponse:
     node_id: str
     epoch: int
     server_time: datetime.datetime
+    session_active: bool | Unset = UNSET
+    operation_active: bool | Unset = UNSET
+    operation_deadline: datetime.datetime | Unset = UNSET
+    operation_id: str | Unset = UNSET
+    operation: str | Unset = UNSET
+    accepted: bool | Unset = UNSET
     claim: BYOCClaim | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
@@ -44,6 +56,20 @@ class BYOCAgentPollResponse:
         epoch = self.epoch
 
         server_time = self.server_time.isoformat()
+
+        session_active = self.session_active
+
+        operation_active = self.operation_active
+
+        operation_deadline: str | Unset = UNSET
+        if not isinstance(self.operation_deadline, Unset):
+            operation_deadline = self.operation_deadline.isoformat()
+
+        operation_id = self.operation_id
+
+        operation = self.operation
+
+        accepted = self.accepted
 
         claim: dict[str, Any] | Unset = UNSET
         if not isinstance(self.claim, Unset):
@@ -59,6 +85,18 @@ class BYOCAgentPollResponse:
                 "server_time": server_time,
             }
         )
+        if session_active is not UNSET:
+            field_dict["session_active"] = session_active
+        if operation_active is not UNSET:
+            field_dict["operation_active"] = operation_active
+        if operation_deadline is not UNSET:
+            field_dict["operation_deadline"] = operation_deadline
+        if operation_id is not UNSET:
+            field_dict["operation_id"] = operation_id
+        if operation is not UNSET:
+            field_dict["operation"] = operation
+        if accepted is not UNSET:
+            field_dict["accepted"] = accepted
         if claim is not UNSET:
             field_dict["claim"] = claim
 
@@ -77,6 +115,23 @@ class BYOCAgentPollResponse:
 
         server_time = datetime.datetime.fromisoformat(d.pop("server_time"))
 
+        session_active = d.pop("session_active", UNSET)
+
+        operation_active = d.pop("operation_active", UNSET)
+
+        _operation_deadline = d.pop("operation_deadline", UNSET)
+        operation_deadline: datetime.datetime | Unset
+        if isinstance(_operation_deadline, Unset):
+            operation_deadline = UNSET
+        else:
+            operation_deadline = datetime.datetime.fromisoformat(_operation_deadline)
+
+        operation_id = d.pop("operation_id", UNSET)
+
+        operation = d.pop("operation", UNSET)
+
+        accepted = d.pop("accepted", UNSET)
+
         _claim = d.pop("claim", UNSET)
         claim: BYOCClaim | Unset
         if isinstance(_claim, Unset):
@@ -89,6 +144,12 @@ class BYOCAgentPollResponse:
             node_id=node_id,
             epoch=epoch,
             server_time=server_time,
+            session_active=session_active,
+            operation_active=operation_active,
+            operation_deadline=operation_deadline,
+            operation_id=operation_id,
+            operation=operation,
+            accepted=accepted,
             claim=claim,
         )
 

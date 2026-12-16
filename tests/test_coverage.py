@@ -227,6 +227,7 @@ NOT_WRAPPED = {
             "purgeCICaches",
             "createBYOCPairing",
             "approveBYOCPairing",
+            "cancelBYOCPairing",
             "pollBYOCPairing",
             "listBYOCNodes",
             "revokeBYOCNode",

@@ -69,3 +69,6 @@ def test_synthetic_examples_pass() -> None:
     }
     assert update_spec.synthetic_violations({"components": {"schemas": {"S": {"example": good}}}}) == []
     assert text_violations("summary: The secret is replaced here.") == ["replaced here"]
+    assert text_violations("summary: A token (shortened)") == ["shortened)"]
+    assert text_violations("summary: Two entries, shortened") == [", shortened"]
+    assert text_violations("description: Hard cutoff for this host. May only be shortened.") == []

@@ -4,6 +4,21 @@ All notable changes to this project are written here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.4.5] - 2026-12-16
+
+Made from the Meadow API spec at commit 42e9fa537f893b3d22dc3365920e616249f235a1.
+
+### Added
+
+- Synced generated OpenAPI models for `DELETE /v1/byoc/pairings/{pairing_id}` (`cancelBYOCPairing`), `BYOCHardware`, `BYOCReview`, and updated BYOC pairing, node, polling, and machine routing schemas.
+
+### Fixed
+
+- Corrected `desktop_actions` docstrings and `README.md` examples to use `{"type": "text", "text": "..."}` instead of `"type": "type"`.
+- Updated `get_desktop_screen` and `get_desktop_stream` docstrings (and `README.md`) to reflect multi-provider Linux and macOS desktop support rather than Daytona-only or Linux-only support.
+- Clarified local BYOC placement in `machines.create`, `machines.create_batch`, `machines.preview_route`, and `README.md`: targeting an enrolled BYOC host or Mac requires both `isolation="host"` and `provider={"only": ["byoc"]}`, and one-shot BYOC nodes pass a startup `command` with no `workdir`.
+- Narrowed the `shortened` provenance check in `scripts/update_spec.py` so API behavior descriptions like `may only be shortened.` pass while example truncation notes still fail.
+
 ## [0.4.4] - 2026-12-16
 
 Made from the Meadow API spec at commit 07145d899978dd7007f93ea7cb5cd12ba9d0554e.

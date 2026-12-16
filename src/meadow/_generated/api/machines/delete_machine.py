@@ -90,6 +90,11 @@ def sync_detailed(
     `terminating`, and finishes the teardown in the background. Treat both as
     success. Poll `GET /v1/machines/{machine_id}` if you need to see `terminated`.
 
+    For an interactive BYOC machine, Meadow waits briefly for the host agent to
+    stop the session and remove its working directory before freeing the slot. If
+    the agent is offline or slow, Meadow returns 202 `terminating`; check the host
+    directly after an agent crash.
+
     Safe to call twice: deleting a machine that has already ended returns 204.
 
     Scope: `machines`.
@@ -131,6 +136,11 @@ def sync(
     `terminating`, and finishes the teardown in the background. Treat both as
     success. Poll `GET /v1/machines/{machine_id}` if you need to see `terminated`.
 
+    For an interactive BYOC machine, Meadow waits briefly for the host agent to
+    stop the session and remove its working directory before freeing the slot. If
+    the agent is offline or slow, Meadow returns 202 `terminating`; check the host
+    directly after an agent crash.
+
     Safe to call twice: deleting a machine that has already ended returns 204.
 
     Scope: `machines`.
@@ -166,6 +176,11 @@ async def asyncio_detailed(
     confirms. When the provider is slower it returns 202 with the machine in
     `terminating`, and finishes the teardown in the background. Treat both as
     success. Poll `GET /v1/machines/{machine_id}` if you need to see `terminated`.
+
+    For an interactive BYOC machine, Meadow waits briefly for the host agent to
+    stop the session and remove its working directory before freeing the slot. If
+    the agent is offline or slow, Meadow returns 202 `terminating`; check the host
+    directly after an agent crash.
 
     Safe to call twice: deleting a machine that has already ended returns 204.
 
@@ -205,6 +220,11 @@ async def asyncio(
     confirms. When the provider is slower it returns 202 with the machine in
     `terminating`, and finishes the teardown in the background. Treat both as
     success. Poll `GET /v1/machines/{machine_id}` if you need to see `terminated`.
+
+    For an interactive BYOC machine, Meadow waits briefly for the host agent to
+    stop the session and remove its working directory before freeing the slot. If
+    the agent is offline or slow, Meadow returns 202 `terminating`; check the host
+    directly after an agent crash.
 
     Safe to call twice: deleting a machine that has already ended returns 204.
 

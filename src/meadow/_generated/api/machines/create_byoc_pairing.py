@@ -83,9 +83,10 @@ def sync_detailed(
     """Start a BYOC node pairing session
 
      Starts a five-minute, single-use RFC 8628 pairing session for a customer-owned
-    compute node. Meadow stores only the SHA-256 hash of `device_code` and returns
-    the raw `device_code` once to the initiating `meadow node join` process.
-    Requires the `machines` or `admin` scope or a project member session.
+    compute node. Meadow stores only the SHA-256 hash of `device_code` and a keyed
+    HMAC digest of `user_code`, returning both once to the initiating `meadow node join`
+    or `meadow machine attach` process. Requires the `machines` scope and a signed-in
+    person or person-minted API key.
 
     Args:
         body (BYOCPairingCreateRequest):
@@ -117,9 +118,10 @@ def sync(
     """Start a BYOC node pairing session
 
      Starts a five-minute, single-use RFC 8628 pairing session for a customer-owned
-    compute node. Meadow stores only the SHA-256 hash of `device_code` and returns
-    the raw `device_code` once to the initiating `meadow node join` process.
-    Requires the `machines` or `admin` scope or a project member session.
+    compute node. Meadow stores only the SHA-256 hash of `device_code` and a keyed
+    HMAC digest of `user_code`, returning both once to the initiating `meadow node join`
+    or `meadow machine attach` process. Requires the `machines` scope and a signed-in
+    person or person-minted API key.
 
     Args:
         body (BYOCPairingCreateRequest):
@@ -146,9 +148,10 @@ async def asyncio_detailed(
     """Start a BYOC node pairing session
 
      Starts a five-minute, single-use RFC 8628 pairing session for a customer-owned
-    compute node. Meadow stores only the SHA-256 hash of `device_code` and returns
-    the raw `device_code` once to the initiating `meadow node join` process.
-    Requires the `machines` or `admin` scope or a project member session.
+    compute node. Meadow stores only the SHA-256 hash of `device_code` and a keyed
+    HMAC digest of `user_code`, returning both once to the initiating `meadow node join`
+    or `meadow machine attach` process. Requires the `machines` scope and a signed-in
+    person or person-minted API key.
 
     Args:
         body (BYOCPairingCreateRequest):
@@ -178,9 +181,10 @@ async def asyncio(
     """Start a BYOC node pairing session
 
      Starts a five-minute, single-use RFC 8628 pairing session for a customer-owned
-    compute node. Meadow stores only the SHA-256 hash of `device_code` and returns
-    the raw `device_code` once to the initiating `meadow node join` process.
-    Requires the `machines` or `admin` scope or a project member session.
+    compute node. Meadow stores only the SHA-256 hash of `device_code` and a keyed
+    HMAC digest of `user_code`, returning both once to the initiating `meadow node join`
+    or `meadow machine attach` process. Requires the `machines` scope and a signed-in
+    person or person-minted API key.
 
     Args:
         body (BYOCPairingCreateRequest):

@@ -30,11 +30,10 @@ class MachineRouting:
                 `all_enabled: true` is set, Meadow uses the project's order; otherwise
                 plain Linux CPU creates use `daytona` then `modal`, GPU creates also
                 consider configured managed GPU providers (`instabox`, `munito`,
-                `primeintellect`, and owner-authorized `byoc` with `isolation: "host"`)
+                `primeintellect`)
                 while excluding opt-in cloud VM and GPU providers (`aws`, `beam`, `boxd`,
                 `digitalocean`, `gcp`, `lambda`, `runpod`), and `os: "macos"` prefers
-                per-second macOS providers (`hyperbrowser`, `offstage`, and
-                owner-authorized `byoc` with `isolation: "host"`) ahead of 24-hour
+                per-second macOS providers (`hyperbrowser` and `offstage`) ahead of 24-hour
                 lease providers (`daytona`, `instabox`), which require
                 `reservation.accept_minimum_charge: true` or
                 `allow_reserved_lease: true`. Setting `sort` alone does not opt into
@@ -227,7 +226,7 @@ class MachineRouting:
                   for idle timers.
                 - `byoc`: `node_id` (pin one enrolled node owned by the caller), `tags`
                   (array of owner-pinned node tags required), `min_gpu_vram_gb` (integer
-                  minimum GPU VRAM floor in GiB), and `mode` (`owned_only`, the default, or
+                  minimum usable GiB per GPU, requires a GPU request), and `mode` (`owned_only`, the default, or
                   `owned_first` for explicit pre-start overflow to later providers in
                   `provider.order`).
                 - `aws`: `instance_type` (optional explicit EC2 Linux CPU or GPU instance type

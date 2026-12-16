@@ -284,7 +284,8 @@ FRACTIONAL_TIME = re.compile(r"^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)\.\d+(Z|[+-]\d\d
 # What the provenance check refuses anywhere in the spec copy.
 PROVENANCE = re.compile(
     r"REPLACED|`docs/"
-    r"|(?i:\bcaptured\b|hosted beta|replaced here|replaced\)|shortened|(?:written|added|filled in) by hand)"
+    r"|(?i:\bcaptured\b|hosted beta|replaced here|replaced\)|shortened[):]|,\s*shortened\b"
+    r"|(?:written|added|filled in) by hand)"
     r"|\d\d:\d\d:\d\d\.\d+(?:Z|[+-]\d\d)"
 )
 

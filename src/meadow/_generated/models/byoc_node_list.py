@@ -7,9 +7,11 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..models.byoc_node_list_object import BYOCNodeListObject
+from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.byoc_node import BYOCNode
+    from ..models.byoc_review import BYOCReview
 
 
 T = TypeVar("T", bound="BYOCNodeList")
@@ -22,11 +24,14 @@ class BYOCNodeList:
         object_ (BYOCNodeListObject):
         data (list[BYOCNode]):
         has_more (bool):
+        pending_reviews (list[BYOCReview] | Unset): Unexpired dashboard requests for this owner and project. Excludes
+            verification codes.
     """
 
     object_: BYOCNodeListObject
     data: list[BYOCNode]
     has_more: bool
+    pending_reviews: list[BYOCReview] | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -40,6 +45,13 @@ class BYOCNodeList:
 
         has_more = self.has_more
 
+        pending_reviews: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.pending_reviews, Unset):
+            pending_reviews = []
+            for pending_reviews_item_data in self.pending_reviews:
+                pending_reviews_item = pending_reviews_item_data.to_dict()
+                pending_reviews.append(pending_reviews_item)
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -49,12 +61,15 @@ class BYOCNodeList:
                 "has_more": has_more,
             }
         )
+        if pending_reviews is not UNSET:
+            field_dict["pending_reviews"] = pending_reviews
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.byoc_node import BYOCNode  # noqa: PLC0415
+        from ..models.byoc_review import BYOCReview  # noqa: PLC0415
 
         d = dict(src_dict)
         object_ = BYOCNodeListObject(d.pop("object"))
@@ -68,10 +83,20 @@ class BYOCNodeList:
 
         has_more = d.pop("has_more")
 
+        _pending_reviews = d.pop("pending_reviews", UNSET)
+        pending_reviews: list[BYOCReview] | Unset = UNSET
+        if _pending_reviews is not UNSET:
+            pending_reviews = []
+            for pending_reviews_item_data in _pending_reviews:
+                pending_reviews_item = BYOCReview.from_dict(pending_reviews_item_data)
+
+                pending_reviews.append(pending_reviews_item)
+
         byoc_node_list = cls(
             object_=object_,
             data=data,
             has_more=has_more,
+            pending_reviews=pending_reviews,
         )
 
         byoc_node_list.additional_properties = d
