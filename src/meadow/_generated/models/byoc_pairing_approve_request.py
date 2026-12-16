@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import datetime
 from collections.abc import Mapping
 from typing import Any, TypeVar, cast
 
@@ -23,6 +24,11 @@ class BYOCPairingApproveRequest:
         approved_arch (BYOCPairingApproveRequestApprovedArch):
         approved_cpu (int):
         approved_memory_mb (int):
+        approved_name (str | Unset): Display name selected during interactive review.
+        interactive (bool | Unset): Allow foreground operations in a private host workspace until the claim ends.
+            Required to be true when approving a dashboard-reviewed pairing.
+        available_until (datetime.datetime | Unset): Hard cutoff for this host. Required if proposed and may only be
+            shortened.
         approved_disk_mb (int | Unset):
         approved_gpu_sku (str | Unset):
         approved_gpu_count (int | Unset):
@@ -36,6 +42,9 @@ class BYOCPairingApproveRequest:
     approved_arch: BYOCPairingApproveRequestApprovedArch
     approved_cpu: int
     approved_memory_mb: int
+    approved_name: str | Unset = UNSET
+    interactive: bool | Unset = UNSET
+    available_until: datetime.datetime | Unset = UNSET
     approved_disk_mb: int | Unset = UNSET
     approved_gpu_sku: str | Unset = UNSET
     approved_gpu_count: int | Unset = UNSET
@@ -56,6 +65,14 @@ class BYOCPairingApproveRequest:
         approved_cpu = self.approved_cpu
 
         approved_memory_mb = self.approved_memory_mb
+
+        approved_name = self.approved_name
+
+        interactive = self.interactive
+
+        available_until: str | Unset = UNSET
+        if not isinstance(self.available_until, Unset):
+            available_until = self.available_until.isoformat()
 
         approved_disk_mb = self.approved_disk_mb
 
@@ -81,6 +98,12 @@ class BYOCPairingApproveRequest:
                 "approved_memory_mb": approved_memory_mb,
             }
         )
+        if approved_name is not UNSET:
+            field_dict["approved_name"] = approved_name
+        if interactive is not UNSET:
+            field_dict["interactive"] = interactive
+        if available_until is not UNSET:
+            field_dict["available_until"] = available_until
         if approved_disk_mb is not UNSET:
             field_dict["approved_disk_mb"] = approved_disk_mb
         if approved_gpu_sku is not UNSET:
@@ -109,6 +132,17 @@ class BYOCPairingApproveRequest:
 
         approved_memory_mb = d.pop("approved_memory_mb")
 
+        approved_name = d.pop("approved_name", UNSET)
+
+        interactive = d.pop("interactive", UNSET)
+
+        _available_until = d.pop("available_until", UNSET)
+        available_until: datetime.datetime | Unset
+        if isinstance(_available_until, Unset):
+            available_until = UNSET
+        else:
+            available_until = datetime.datetime.fromisoformat(_available_until)
+
         approved_disk_mb = d.pop("approved_disk_mb", UNSET)
 
         approved_gpu_sku = d.pop("approved_gpu_sku", UNSET)
@@ -126,6 +160,9 @@ class BYOCPairingApproveRequest:
             approved_arch=approved_arch,
             approved_cpu=approved_cpu,
             approved_memory_mb=approved_memory_mb,
+            approved_name=approved_name,
+            interactive=interactive,
+            available_until=available_until,
             approved_disk_mb=approved_disk_mb,
             approved_gpu_sku=approved_gpu_sku,
             approved_gpu_count=approved_gpu_count,

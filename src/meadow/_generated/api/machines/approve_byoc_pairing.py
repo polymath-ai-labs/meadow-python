@@ -96,7 +96,7 @@ def sync_detailed(
      Approves a pending BYOC pairing session for the enrolling owner and pins the
     maximum OS, architecture, CPU, memory, GPU SKU, GPU count, GPU VRAM floor, and
     tags on the resulting node. Phase 1 enforces owner-only isolation (`host`, 1
-    exclusive slot).
+    exclusive slot). The node stays pending until the agent proves possession before expiry.
 
     Args:
         pairing_id (str):
@@ -133,7 +133,7 @@ def sync(
      Approves a pending BYOC pairing session for the enrolling owner and pins the
     maximum OS, architecture, CPU, memory, GPU SKU, GPU count, GPU VRAM floor, and
     tags on the resulting node. Phase 1 enforces owner-only isolation (`host`, 1
-    exclusive slot).
+    exclusive slot). The node stays pending until the agent proves possession before expiry.
 
     Args:
         pairing_id (str):
@@ -165,7 +165,7 @@ async def asyncio_detailed(
      Approves a pending BYOC pairing session for the enrolling owner and pins the
     maximum OS, architecture, CPU, memory, GPU SKU, GPU count, GPU VRAM floor, and
     tags on the resulting node. Phase 1 enforces owner-only isolation (`host`, 1
-    exclusive slot).
+    exclusive slot). The node stays pending until the agent proves possession before expiry.
 
     Args:
         pairing_id (str):
@@ -200,7 +200,7 @@ async def asyncio(
      Approves a pending BYOC pairing session for the enrolling owner and pins the
     maximum OS, architecture, CPU, memory, GPU SKU, GPU count, GPU VRAM floor, and
     tags on the resulting node. Phase 1 enforces owner-only isolation (`host`, 1
-    exclusive slot).
+    exclusive slot). The node stays pending until the agent proves possession before expiry.
 
     Args:
         pairing_id (str):

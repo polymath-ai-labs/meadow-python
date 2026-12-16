@@ -15,19 +15,43 @@ T = TypeVar("T", bound="BYOCAgentPollRequest")
 class BYOCAgentPollRequest:
     """
     Attributes:
+        session_claim_id (str | Unset): Check a running claim and receive its next operation.
+        operation_id (str | Unset):
+        sequence (int | Unset):
+        reply (str | Unset): One JSON operation result frame encoded as base64.
         max_wait_seconds (int | Unset):
     """
 
+    session_claim_id: str | Unset = UNSET
+    operation_id: str | Unset = UNSET
+    sequence: int | Unset = UNSET
+    reply: str | Unset = UNSET
     max_wait_seconds: int | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
+        session_claim_id = self.session_claim_id
+
+        operation_id = self.operation_id
+
+        sequence = self.sequence
+
+        reply = self.reply
+
         max_wait_seconds = self.max_wait_seconds
 
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
+        if session_claim_id is not UNSET:
+            field_dict["session_claim_id"] = session_claim_id
+        if operation_id is not UNSET:
+            field_dict["operation_id"] = operation_id
+        if sequence is not UNSET:
+            field_dict["sequence"] = sequence
+        if reply is not UNSET:
+            field_dict["reply"] = reply
         if max_wait_seconds is not UNSET:
             field_dict["max_wait_seconds"] = max_wait_seconds
 
@@ -36,9 +60,21 @@ class BYOCAgentPollRequest:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
+        session_claim_id = d.pop("session_claim_id", UNSET)
+
+        operation_id = d.pop("operation_id", UNSET)
+
+        sequence = d.pop("sequence", UNSET)
+
+        reply = d.pop("reply", UNSET)
+
         max_wait_seconds = d.pop("max_wait_seconds", UNSET)
 
         byoc_agent_poll_request = cls(
+            session_claim_id=session_claim_id,
+            operation_id=operation_id,
+            sequence=sequence,
+            reply=reply,
             max_wait_seconds=max_wait_seconds,
         )
 

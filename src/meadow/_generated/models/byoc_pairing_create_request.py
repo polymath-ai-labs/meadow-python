@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import datetime
 from collections.abc import Mapping
 from typing import Any, TypeVar, cast
 
@@ -23,6 +24,10 @@ class BYOCPairingCreateRequest:
         proposed_arch (BYOCPairingCreateRequestProposedArch):
         proposed_cpu (int):
         proposed_memory_mb (int):
+        interactive (bool | Unset): Request interactive host attachment. Requires the byoc-attach flag.
+        dashboard_review (bool | Unset): Offer this pending interactive host for review to its owner in the dashboard.
+            Requires interactive set to true and the byoc-attach flag.
+        proposed_available_until (datetime.datetime | Unset): Latest allowed cutoff set by the host.
         requester_hostname (str | Unset): Local hostname shown on the approval screen.
         loopback_callback_url (str | Unset): Optional loopback callback URL on 127.0.0.1 or localhost.
         proposed_disk_mb (int | Unset):
@@ -38,6 +43,9 @@ class BYOCPairingCreateRequest:
     proposed_arch: BYOCPairingCreateRequestProposedArch
     proposed_cpu: int
     proposed_memory_mb: int
+    interactive: bool | Unset = UNSET
+    dashboard_review: bool | Unset = UNSET
+    proposed_available_until: datetime.datetime | Unset = UNSET
     requester_hostname: str | Unset = UNSET
     loopback_callback_url: str | Unset = UNSET
     proposed_disk_mb: int | Unset = UNSET
@@ -60,6 +68,14 @@ class BYOCPairingCreateRequest:
         proposed_cpu = self.proposed_cpu
 
         proposed_memory_mb = self.proposed_memory_mb
+
+        interactive = self.interactive
+
+        dashboard_review = self.dashboard_review
+
+        proposed_available_until: str | Unset = UNSET
+        if not isinstance(self.proposed_available_until, Unset):
+            proposed_available_until = self.proposed_available_until.isoformat()
 
         requester_hostname = self.requester_hostname
 
@@ -89,6 +105,12 @@ class BYOCPairingCreateRequest:
                 "proposed_memory_mb": proposed_memory_mb,
             }
         )
+        if interactive is not UNSET:
+            field_dict["interactive"] = interactive
+        if dashboard_review is not UNSET:
+            field_dict["dashboard_review"] = dashboard_review
+        if proposed_available_until is not UNSET:
+            field_dict["proposed_available_until"] = proposed_available_until
         if requester_hostname is not UNSET:
             field_dict["requester_hostname"] = requester_hostname
         if loopback_callback_url is not UNSET:
@@ -121,6 +143,17 @@ class BYOCPairingCreateRequest:
 
         proposed_memory_mb = d.pop("proposed_memory_mb")
 
+        interactive = d.pop("interactive", UNSET)
+
+        dashboard_review = d.pop("dashboard_review", UNSET)
+
+        _proposed_available_until = d.pop("proposed_available_until", UNSET)
+        proposed_available_until: datetime.datetime | Unset
+        if isinstance(_proposed_available_until, Unset):
+            proposed_available_until = UNSET
+        else:
+            proposed_available_until = datetime.datetime.fromisoformat(_proposed_available_until)
+
         requester_hostname = d.pop("requester_hostname", UNSET)
 
         loopback_callback_url = d.pop("loopback_callback_url", UNSET)
@@ -142,6 +175,9 @@ class BYOCPairingCreateRequest:
             proposed_arch=proposed_arch,
             proposed_cpu=proposed_cpu,
             proposed_memory_mb=proposed_memory_mb,
+            interactive=interactive,
+            dashboard_review=dashboard_review,
+            proposed_available_until=proposed_available_until,
             requester_hostname=requester_hostname,
             loopback_callback_url=loopback_callback_url,
             proposed_disk_mb=proposed_disk_mb,

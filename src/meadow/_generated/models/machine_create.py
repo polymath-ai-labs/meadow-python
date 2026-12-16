@@ -171,7 +171,8 @@ class MachineCreate:
                 Left out
                 or sent as `0` keeps immediate fail-fast behavior. Requires an `Idempotency-Key`
                 header on `POST /v1/machines`, cannot be combined with `count` above 1 or with
-                provider-specific wait options such as `provider.options.daytona.queue_timeout_minutes`.
+                provider-specific wait options such as `provider.options.daytona.queue_timeout_minutes`,
+                and is rejected on BYOC requests (including `owned_first` cloud overflow).
                 While queued, the machine holds zero spend and zero active machine slots.
                 Behind the feature flag `sandbox-capacity-queue`, off by default: while it is off,
                 sending a positive value returns 403 `feature_disabled`.
@@ -375,9 +376,10 @@ class MachineCreate:
                 by surprise.
                  Default: False.
             command (list[str] | Unset): Startup entrypoint command argv for the machine, overriding the image
-                default. Supported on Modal; other providers are excluded from the route
-                with reason `missing_capability`. Behind the `sandbox-start-command`
-                feature flag.
+                default. Supported on Modal and Prime Intellect behind the `sandbox-start-command`
+                feature flag, and on BYOC one-shot nodes (when `workdir` is empty) even while
+                `sandbox-start-command` is off. Other providers are excluded from the route
+                with reason `missing_capability`.
             workdir (str | Unset): Default working directory for the machine at create. Supported on Modal;
                 other providers are excluded from the route with reason
                 `missing_capability`. Behind the `sandbox-start-command` feature flag.
@@ -389,6 +391,9 @@ class MachineCreate:
                 `sandbox-architecture` feature flag.
             isolation (MachineCreateIsolation | Unset): The weakest isolation the machine may get, ordered `host`,
                 `container`, `gvisor`, `vm`.
+                Host isolation alone can still route to paid providers. For owned hosts only,
+                set `isolation: "host"` and `provider.only: ["byoc"]`. For paid overflow, use
+                an explicit `provider.order` starting with `byoc` and `provider.options.byoc.mode: "owned_first"`.
                 A provider configuration below it is left out, with reason `isolation`.
                 Meadow's Daytona machines are `container`. Modal runs `gvisor` by default and
                 `vm` with `provider.options.modal.runtime: "vm"`, so `isolation: "vm"` sends a
@@ -431,6 +436,7 @@ class MachineCreate:
                 Modal. They start
                 once the main container runs, before the machine reads `running`; a sidecar
                 Modal refuses fails the create and deletes the machine. They end with it.
+                Sidecars are rejected on BYOC requests, including `owned_first` cloud overflow.
 
                 Each sidecar needs egress rules no broader than the machine's `network`. A
                 sidecar that sends none is refused while the machine's network is open, and

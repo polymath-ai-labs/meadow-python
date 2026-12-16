@@ -2196,7 +2196,7 @@ class AsyncMachine:
         """Send desktop inputs to this machine in one call. See ``machines.desktop_actions``.
 
         Args:
-            actions: The inputs, such as ``[{"type": "click", "x": 10, "y": 20}, {"type": "type", "text": "hello"}]``.
+            actions: The inputs, such as ``[{"type": "click", "x": 10, "y": 20}, {"type": "text", "text": "hello"}]``.
             wait_ms: Milliseconds to wait after the actions, before the screenshot.
             screenshot_after: Return a screenshot taken after the actions.
             format: ``png`` or ``jpeg`` for the screenshot.
@@ -3027,10 +3027,16 @@ class AsyncMachines(_AsyncResource):
                 feature and room in the project's ``max_always_on_machines``).
             isolation: ``host``, ``container``, ``gvisor`` or ``vm``: only
                 provider configurations with this isolation or stronger are
-                tried. Use ``host`` when targeting an enrolled BYOC machine.
+                tried. Bare ``isolation="host"`` can still route to paid
+                providers. To target an enrolled BYOC machine only, pass both
+                ``isolation="host"`` and ``provider={"only": ["byoc"]}`` (for
+                one-shot BYOC nodes, pass a startup ``command`` with no
+                ``workdir`` via ``extra_body``).
             os: Only provider configurations that run this operating system are
                 tried: ``linux`` or ``macos``. Enabled per-second macOS
-                providers and enrolled BYOC Macs run without lease consent.
+                providers run without lease consent. Enrolled BYOC Macs also
+                run without lease consent when targeted explicitly with
+                ``isolation="host"`` and ``provider={"only": ["byoc"]}``.
                 Providers with a 24-hour minimum lease (such as Daytona or
                 InstaBox) require ``allow_reserved_lease=True`` or
                 ``reservation={"accept_minimum_charge": True}``.
@@ -3276,10 +3282,16 @@ class AsyncMachines(_AsyncResource):
                 feature and room in the project's ``max_always_on_machines``).
             isolation: ``host``, ``container``, ``gvisor`` or ``vm``: only
                 provider configurations with this isolation or stronger are
-                tried. Use ``host`` when targeting an enrolled BYOC machine.
+                tried. Bare ``isolation="host"`` can still route to paid
+                providers. To target an enrolled BYOC machine only, pass both
+                ``isolation="host"`` and ``provider={"only": ["byoc"]}`` (for
+                one-shot BYOC nodes, pass a startup ``command`` with no
+                ``workdir`` via ``extra_body``).
             os: Only provider configurations that run this operating system are
                 tried: ``linux`` or ``macos``. Enabled per-second macOS
-                providers and enrolled BYOC Macs run without lease consent.
+                providers run without lease consent. Enrolled BYOC Macs also
+                run without lease consent when targeted explicitly with
+                ``isolation="host"`` and ``provider={"only": ["byoc"]}``.
                 Providers with a 24-hour minimum lease (such as Daytona or
                 InstaBox) require ``allow_reserved_lease=True`` or
                 ``reservation={"accept_minimum_charge": True}``.
@@ -3513,10 +3525,16 @@ class AsyncMachines(_AsyncResource):
                 feature and room in the project's ``max_always_on_machines``).
             isolation: ``host``, ``container``, ``gvisor`` or ``vm``: only
                 provider configurations with this isolation or stronger are
-                tried. Use ``host`` when targeting an enrolled BYOC machine.
+                tried. Bare ``isolation="host"`` can still route to paid
+                providers. To target an enrolled BYOC machine only, pass both
+                ``isolation="host"`` and ``provider={"only": ["byoc"]}`` (for
+                one-shot BYOC nodes, pass a startup ``command`` with no
+                ``workdir`` via ``extra_body``).
             os: Only provider configurations that run this operating system are
                 tried: ``linux`` or ``macos``. Enabled per-second macOS
-                providers and enrolled BYOC Macs run without lease consent.
+                providers run without lease consent. Enrolled BYOC Macs also
+                run without lease consent when targeted explicitly with
+                ``isolation="host"`` and ``provider={"only": ["byoc"]}``.
                 Providers with a 24-hour minimum lease (such as Daytona or
                 InstaBox) require ``allow_reserved_lease=True`` or
                 ``reservation={"accept_minimum_charge": True}``.
@@ -4436,8 +4454,9 @@ class AsyncMachines(_AsyncResource):
         extra_headers: Mapping[str, str] | None = None,
     ) -> bytes:
         """A PNG of a machine's screen. Meadow starts the desktop on the first
-        desktop call. Only Daytona has a desktop, on an image with the desktop
-        packages, such as its default image.
+        desktop call. Available on providers with the ``desktop`` capability
+        (check ``providers.list()``), on an image with desktop packages when
+        the provider runs custom images (such as Daytona's default image).
 
         Args:
             machine_id: The machine id.
@@ -4469,8 +4488,10 @@ class AsyncMachines(_AsyncResource):
     ) -> DesktopStream:
         """A short-lived bearer link that opens a machine's live desktop, for a
         person or an agent to watch it or take over. Anyone who holds the link
-        can use it until ``expires_at``: do not log it. Only Daytona Linux has
-        one; it needs the account's ``desktop-stream`` feature.
+        can use it until ``expires_at``: do not log it. Available on providers
+        with the ``desktop_stream`` capability across Linux and macOS (check
+        ``providers.list()``); it needs the account's ``desktop-stream``
+        feature.
 
         Args:
             machine_id: The machine id.
@@ -5212,7 +5233,7 @@ class AsyncMachines(_AsyncResource):
 
         Args:
             machine_id: The machine id.
-            actions: The inputs, such as ``[{"type": "click", "x": 10, "y": 20}, {"type": "type", "text": "hello"}]``.
+            actions: The inputs, such as ``[{"type": "click", "x": 10, "y": 20}, {"type": "text", "text": "hello"}]``.
             wait_ms: Milliseconds to wait after the actions, before the screenshot.
             screenshot_after: Return a screenshot taken after the actions.
             format: ``png`` or ``jpeg`` for the screenshot.

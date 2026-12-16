@@ -151,7 +151,7 @@ class MachineRoutingOptions:
       for idle timers.
     - `byoc`: `node_id` (pin one enrolled node owned by the caller), `tags`
       (array of owner-pinned node tags required), `min_gpu_vram_gb` (integer
-      minimum GPU VRAM floor in GiB), and `mode` (`owned_only`, the default, or
+      minimum usable GiB per GPU, requires a GPU request), and `mode` (`owned_only`, the default, or
       `owned_first` for explicit pre-start overflow to later providers in
       `provider.order`).
     - `aws`: `instance_type` (optional explicit EC2 Linux CPU or GPU instance type
