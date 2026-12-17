@@ -90,20 +90,23 @@ class AuditLog:
                 agent for `codex`, and agent:name for a named sign-in, such as `claude-code:experts`. Never the sign-in. |
                 | `agent_credential.replaced` | A project's agent sign-in was replaced. |
                 | `agent_credential.deleted` | A project's agent sign-in was deleted. |
+                | `agent_credential.verified` | A stored agent sign-in was verified with `POST /v1/agent-
+                credentials/{id}/verify`. `details.values` holds `status` and `id`, never the sign-in. |
                 | `budget.updated` | A budget was set or replaced. |
                 | `budget.deleted` | A budget was removed. |
-                | `invite.created` | An owner invited an address. `details` holds `role`. |
+                | `invite.created` | An owner invited an address. `details` holds `role`. Invite events use the same SHA-256
+                digest as the resource ID. |
                 | `invite.revoked` | An owner revoked an open invite. |
                 | `invite.resent` | An owner asked Meadow to email an open invite again. |
                 | `member.updated` | A person's role changed. `details` holds the new `role` and the `previous_role`. |
                 | `member.removed` | A person was removed, or left. |
                 | `access.approved` | Meadow's operators approved beta access for the account's first owner: the account was
-                created, or its expired owner invite was renewed. `actor.type` is `system`. `details` holds `email`,
-                `invite_id`, `invite_expires_at` and `renewed`. |
+                created, or its expired owner invite was renewed. `actor.type` is `system`. `details` holds `email`, `invite_id`
+                (the invite digest), `invite_expires_at` and `renewed`. |
                 | `access.revoked` | Meadow's operators revoked a person's beta access: their open invite to this account was
                 revoked, their membership removed, or both. `actor.type` is `system`. `details` holds `email`, `invite_revoked`
                 and `membership_removed`. |
-                | `member.joined` | A person accepted an invite. The resource is the invite id, the actor is the person's
+                | `member.joined` | A person accepted an invite. The resource is the invite digest, the actor is the person's
                 session, and `details` holds `role`. |
                 | `machine.stopped_at_limit` | Meadow deleted a running machine because a key with `limit_action`
                 `stop_machines` (or `pause_machines` falling back to stop) spent its `limit`. |
@@ -165,6 +168,16 @@ class AuditLog:
                 | `machine.agent_sign_in_attached` | A stored coding agent sign-in was attached to a running machine with `POST
                 /v1/machines/{machine_id}/agent-sign-ins`. The resource is the machine, and `details.values` holds `agent`,
                 `sign_in` and `replaced`. Never the sign-in. |
+                | `machine.agent_sign_in_detached` | A coding agent sign-in was detached from a running machine with `DELETE
+                /v1/machines/{machine_id}/agent-sign-ins/{agent}`. The resource is the machine, and `details.values` holds
+                `agent` and `sign_in`. Never the sign-in. |
+                | `machine.agent_sign_in_switched` | The active `claude-code` sign-in of a private machine changed, or the
+                machine was signed out, with `POST /v1/machines/{machine_id}/agent-sign-in/rotate` or a pool attach. The
+                resource is the machine, and `details.values` holds `agent`, `sign_in` (or `signed_out`), `generation`, `pooled`
+                and `members`. Never the sign-in. |
+                | `machine.agent_sign_in_reported` | The owner reported a confirmed rate limit of a private machine's active
+                sign-in. The resource is the machine, and `details.values` holds `agent`, `sign_in`, `generation`, `report_seq`,
+                `review_hold` and `retry_at`. |
             effective_at (datetime.datetime): When the change was made.
             actor (AuditLogActor): Who made the change.
             project_id (None | str): The project the change is about. A provider key change carries the key's project. Null

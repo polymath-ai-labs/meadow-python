@@ -99,22 +99,27 @@ class MachineCreate:
             env (MachineCreateEnv | Unset): Environment variables for every command in the machine. Keys must not be empty.
                 Values are never returned by the API.
                 Unless `model_access` is sent, Meadow does not set `MEADOW_BASE_URL` or `MEADOW_API_KEY` in a machine. When
-                `model_access` is sent, setting any of its eight injected SDK variables in `env` returns 400.
+                `model_access` is sent, setting any of its injected variables in `env` returns 400.
             model_access (MachineModelAccess | Unset): Mint a machine-bound Meadow API key scoped strictly to `models` and
                 inject standard
                 SDK environment variables into the machine (`MEADOW_API_KEY`, `MEADOW_BASE_URL`,
                 `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL`,
-                `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL`). Pass `{}` to inherit the calling
-                key's bounds without extra limits. The caller needs both `machines` and `models`
-                scopes. Raw provider keys never enter the machine, the minted key is revoked when
-                the machine ends, and snapshots, forks and persistent copies of the machine are
-                refused.
+                `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL`). When combined with `agent` or
+                `agents`, Meadow still injects `MEADOW_API_KEY`, `MEADOW_BASE_URL` and every
+                non-conflicting SDK alias, omits default SDK aliases that conflict with the
+                requested agents (`ANTHROPIC_API_KEY` and `ANTHROPIC_BASE_URL` for `claude-code`;
+                `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL` for `antigravity`), and writes each
+                agent's mode 0600 sign-in file separately. Pass `{}` to inherit the calling key's
+                bounds without extra limits. The caller needs both `machines` and `models` scopes.
+                Raw provider keys never enter the machine, the minted key is revoked when the
+                machine ends, and snapshots, forks and persistent copies of the machine are refused.
 
-                Returns 400 if any of the eight injected variables is also set in `env` or
-                `machine_secrets`, if `agent` or `agents` is set, if `proxy_traffic_via_sidecar`
-                is set, or if `network` blocks Meadow's configured public host. Off by default
-                behind the feature `machine-model-access` (`features` on `GET /v1/key`): sending
-                it while the feature is off returns 403 `feature_disabled`.
+                Returns 400 if any injected variable is also set in `env` or `machine_secrets`, if
+                `env` sets a variable that conflicts with a requested agent, if `sidecars` or
+                `proxy_traffic_via_sidecar` is set, or if `network` blocks Meadow's configured
+                public host. Off by default behind the feature `machine-model-access` (`features`
+                on `GET /v1/key`): sending it while the feature is off returns 403
+                `feature_disabled`.
             timeout_seconds (int | Unset): Longest lifetime, in seconds, from 1 to 86400 (24 hours), or at most the
                 selected provider configuration's `max_timeout_seconds` from
                 `GET /v1/providers` (for example 82800 on Daytona macOS and 86100 on
@@ -157,6 +162,19 @@ class MachineCreate:
                 by one step within spend limits and TTL caps. Overrides the environment
                 preset's default when sent. Behind the `sandbox-machine-environments` feature
                 flag.
+            auto_extend_while_active (bool | Unset): In the last 10 minutes, Meadow can add up to 30 minutes for a running
+                background command or activity in the past 10 minutes. Commands, file
+                transfers, and desktop input count. The creating key must still be valid
+                and allow the provider and the `machines` scope. Meadow reserves the
+                extra cost first. The total cannot exceed 86400 seconds or a lower
+                provider or environment cap. Machines with `always_on` and providers
+                without `extend_lifetime` return 400. Keys minted into a machine return
+                403. Requires the `sandbox-extend-lifetime` feature flag.
+            expiring_warning_seconds (int | Unset): Lead time in seconds before `expires_at` when Meadow emits the Preview
+                `machine.expiring` webhook (from 60 to 1800). Defaults to 600 (10 minutes)
+                when omitted. Never fires on `always_on` machines or machines whose total
+                lifetime is shorter than or equal to the warning window. Refused with 400 on
+                `always_on` machines.
             idle_timeout_seconds (int | Unset): Terminate after this many seconds with no API call for the machine and no
                 background command running. At least 1. Left out, the machine never ends for
                 being idle. A foreground or streamed `exec` call, a file upload, and a file
@@ -310,6 +328,18 @@ class MachineCreate:
                 provider may take fewer.
             webhook_url (str | Unset): Where to send this machine's status events. Must be `https`, and its host must
                 resolve now, only to public addresses. Left out, the project's `webhook_url` is used.
+            webhook_events (list[str] | Unset): Choose which events go to this machine's `webhook_url`. The URL is required.
+                Omit this field or pass an empty list to receive all machine events.
+                Use full names like `machine.running` or short names like `running`.
+                Legacy `sandbox.*` aliases also work. Use `provider_lost` to match
+                `machine.failed` only when the provider lost the machine.
+                Unknown names return 400 `parameter_invalid`.
+            webhook_secret (str | Unset): Optional per-machine HMAC-SHA256 signing secret (16 to 256 characters) for
+                deliveries to this machine's `webhook_url`. Requires `webhook_url`. Stored
+                encrypted at rest and never returned in responses or logs. When set,
+                deliveries for this machine are signed with this secret in
+                `X-Meadow-Signature` (and in `webhook-signature` when it starts with
+                `whsec_` followed by base64) instead of the project's webhook secret.
             gpu (MachineCreateGpu | str | Unset): The GPUs to attach. A string such as `H100` means one GPU of that type. An
                 object is the same as `resources.gpu`, except that its `type` may also be one
                 string, which means a list of that one name: `{"type": "H100", "count": 2}`.
@@ -503,6 +533,15 @@ class MachineCreate:
                 Daytona, `pause` also makes Daytona keep the machine when it stops, which
                 Daytona allows only at create: a machine created without it cannot pause.
 
+                `docker` with no `image`, `image_id`, or `snapshot_id` uses a Docker-ready
+                default image with `dockerd` running before `status` reaches `running`.
+                Daytona starts `docker:28.3.3-dind` and boots `dockerd` automatically. Blaxel
+                starts `blaxel/docker-in-sandbox:latest`. Boat and InstaBox Firecracker run
+                `dockerd` in their default images. Other providers are skipped on no-image
+                `docker` creates unless you pass `image`, `image_id`, or `snapshot_id`.
+                Combining `docker` and `desktop` with no image keeps only providers whose
+                default image has both, such as InstaBox Firecracker.
+
                 `ssh` also turns SSH on, as `ssh: true` does. `ports` only filters: list the
                 ports in `ports` as before. `volumes` filters providers now, and the routes that use it are not
                 available yet (see Known limits). `desktop` routes the create to Daytona (Linux
@@ -549,6 +588,9 @@ class MachineCreate:
                 get a longer `timeout_seconds` later with `PATCH /v1/machines/{machine_id}`.
                 Where the `sandbox-extend-lifetime` feature is off, asking for it returns
                 403 `feature_disabled`.
+
+                No configuration currently lists `public_ports`. Requesting it
+                returns 400 `no_eligible_provider`. Use `ports` for private links.
     """
 
     name: str | Unset = UNSET
@@ -564,6 +606,8 @@ class MachineCreate:
     environment: str | Unset = UNSET
     no_env: bool | Unset = UNSET
     auto_extend_on_prompt: bool | Unset = UNSET
+    auto_extend_while_active: bool | Unset = UNSET
+    expiring_warning_seconds: int | Unset = UNSET
     idle_timeout_seconds: int | Unset = UNSET
     queue_timeout_seconds: int | Unset = UNSET
     ports: list[int] | Unset = UNSET
@@ -580,6 +624,8 @@ class MachineCreate:
     provider: MachineRouting | Unset = UNSET
     labels: MachineCreateLabels | Unset = UNSET
     webhook_url: str | Unset = UNSET
+    webhook_events: list[str] | Unset = UNSET
+    webhook_secret: str | Unset = _attrs_field(default=UNSET, repr=False)
     gpu: MachineCreateGpu | str | Unset = UNSET
     os: MachineCreateOs | Unset = UNSET
     allow_reserved_lease: bool | Unset = False
@@ -641,6 +687,10 @@ class MachineCreate:
 
         auto_extend_on_prompt = self.auto_extend_on_prompt
 
+        auto_extend_while_active = self.auto_extend_while_active
+
+        expiring_warning_seconds = self.expiring_warning_seconds
+
         idle_timeout_seconds = self.idle_timeout_seconds
 
         queue_timeout_seconds = self.queue_timeout_seconds
@@ -693,6 +743,12 @@ class MachineCreate:
             labels = self.labels.to_dict()
 
         webhook_url = self.webhook_url
+
+        webhook_events: list[str] | Unset = UNSET
+        if not isinstance(self.webhook_events, Unset):
+            webhook_events = self.webhook_events
+
+        webhook_secret = self.webhook_secret
 
         gpu: dict[str, Any] | str | Unset
         if isinstance(self.gpu, Unset):
@@ -805,6 +861,10 @@ class MachineCreate:
             field_dict["no_env"] = no_env
         if auto_extend_on_prompt is not UNSET:
             field_dict["auto_extend_on_prompt"] = auto_extend_on_prompt
+        if auto_extend_while_active is not UNSET:
+            field_dict["auto_extend_while_active"] = auto_extend_while_active
+        if expiring_warning_seconds is not UNSET:
+            field_dict["expiring_warning_seconds"] = expiring_warning_seconds
         if idle_timeout_seconds is not UNSET:
             field_dict["idle_timeout_seconds"] = idle_timeout_seconds
         if queue_timeout_seconds is not UNSET:
@@ -837,6 +897,10 @@ class MachineCreate:
             field_dict["labels"] = labels
         if webhook_url is not UNSET:
             field_dict["webhook_url"] = webhook_url
+        if webhook_events is not UNSET:
+            field_dict["webhook_events"] = webhook_events
+        if webhook_secret is not UNSET:
+            field_dict["webhook_secret"] = webhook_secret
         if gpu is not UNSET:
             field_dict["gpu"] = gpu
         if os is not UNSET:
@@ -948,6 +1012,10 @@ class MachineCreate:
 
         auto_extend_on_prompt = d.pop("auto_extend_on_prompt", UNSET)
 
+        auto_extend_while_active = d.pop("auto_extend_while_active", UNSET)
+
+        expiring_warning_seconds = d.pop("expiring_warning_seconds", UNSET)
+
         idle_timeout_seconds = d.pop("idle_timeout_seconds", UNSET)
 
         queue_timeout_seconds = d.pop("queue_timeout_seconds", UNSET)
@@ -1011,6 +1079,10 @@ class MachineCreate:
             labels = MachineCreateLabels.from_dict(_labels)
 
         webhook_url = d.pop("webhook_url", UNSET)
+
+        webhook_events = cast(list[str], d.pop("webhook_events", UNSET))
+
+        webhook_secret = d.pop("webhook_secret", UNSET)
 
         def _parse_gpu(data: object) -> MachineCreateGpu | str | Unset:
             if isinstance(data, Unset):
@@ -1134,6 +1206,8 @@ class MachineCreate:
             environment=environment,
             no_env=no_env,
             auto_extend_on_prompt=auto_extend_on_prompt,
+            auto_extend_while_active=auto_extend_while_active,
+            expiring_warning_seconds=expiring_warning_seconds,
             idle_timeout_seconds=idle_timeout_seconds,
             queue_timeout_seconds=queue_timeout_seconds,
             ports=ports,
@@ -1150,6 +1224,8 @@ class MachineCreate:
             provider=provider,
             labels=labels,
             webhook_url=webhook_url,
+            webhook_events=webhook_events,
+            webhook_secret=webhook_secret,
             gpu=gpu,
             os=os,
             allow_reserved_lease=allow_reserved_lease,

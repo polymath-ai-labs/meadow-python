@@ -93,7 +93,32 @@ class CreatedKey:
             A key minted by a key with `allowed_machine_providers` must name providers
             from the minting key's list. A key is also held by the list of every key
             above it. A key made for a machine with `model_access` or `machine_access`
-            gets the creating key's three lists.
+            gets the creating key's lists.
+        allowed_gpus (list[str] | Unset): The GPU types the key may request on GPU machines, normalized to canonical
+            upper case names such as `H100` or `A100-80GB`. Left out, any GPU type is
+            allowed. An empty list returns 400. CPU-only machines are unaffected.
+            Requesting a GPU type outside the list returns 403 `key_gpu_not_allowed`
+            before any provider is called.
+
+            A key minted by a key with `allowed_gpus` must name a subset of the
+            minting key's list. A key is also held by the `allowed_gpus` list of every
+            key above it.
+        max_gpu_hours (float | None | Unset): The most GPU-hours the key and keys minted from it may use in one period
+            (`limit_reset` applies when set, or lifetime when null). Null or left out
+            means no GPU-hour cap. Stored internally as exact integer GPU-seconds
+            (`gpu_count * duration_seconds`).
+
+            Before a GPU machine is created, extended, resumed or renewed for an
+            always-on window, Meadow atomically reserves GPU-seconds against this key
+            and every ancestor key. Requests that do not fit return 402
+            `key_gpu_limit_exceeded` before any provider is called. CPU-only machines
+            consume zero GPU-hours. Failed creates release 100% of held GPU-seconds,
+            and ended machines settle actual elapsed GPU-seconds through confirmed
+            cleanup.
+
+            A minted key does not need its own `max_gpu_hours`: it still counts
+            against every ancestor key's cap. When set, it cannot be higher than the
+            lowest `max_gpu_hours` of the keys above it (403 `key_grant_exceeds_parent`).
         expires_at (datetime.datetime | None | Unset): When the key stops working. Must be in the future. Null or left
             out means it does not expire.
         max_requests (int | None | Unset): The most model requests the key may make in one period: its whole life, or
@@ -346,6 +371,10 @@ class CreatedKey:
             new period.
         account_id (str | Unset): Only on `GET /v1/key`: the id of the key's account (`acc_...`). Feature flags
             target it as `account_id`, and the key's `project_id` as `project_id`.
+        project_allow_public_ports (bool | Unset): Only on `GET /v1/key` for the machines scope. Whether the current
+            project permits public ports. The public ports feature must also be on.
+        project_routing_locked (bool | Unset): Only on `GET /v1/key` for the machines scope. When true, inherit project
+            routing and omit provider overrides.
         features (KeyFeatures | Unset): Only on `GET /v1/key`: every feature flag and whether it is on for this
             key's account and project, keyed by flag key, such as `sandboxes-create`
             or `provider-e2b`. A route whose flag is off answers 403
@@ -436,6 +465,12 @@ class CreatedKey:
             dollars: `machine_limit` minus `machine_usage` minus
             `machine_limit_reserved`, never below 0. Null when this key itself has
             no `machine_limit`.
+        gpu_hours_used (float | None | Unset): Settled GPU-hours charged to this key in its current period, including
+            keys minted from it. Null when neither this key nor an ancestor key has
+            `max_gpu_hours`.
+        gpu_hours_held (float | None | Unset): GPU-hours currently held by open GPU machine holds against this key,
+            including keys minted from it. Null when neither this key nor an
+            ancestor key has `max_gpu_hours`.
         requests_remaining (int | None | Unset): `max_requests` minus `requests_used`, never below 0. Null when the key
             has
             no `max_requests`. It does not look at the keys above this one, whose own
@@ -483,6 +518,8 @@ class CreatedKey:
     allowed_models: list[str] | Unset = UNSET
     allowed_providers: list[KeyAllowedProvider] | Unset = UNSET
     allowed_machine_providers: list[KeyAllowedMachineProvider] | Unset = UNSET
+    allowed_gpus: list[str] | Unset = UNSET
+    max_gpu_hours: float | None | Unset = UNSET
     expires_at: datetime.datetime | None | Unset = UNSET
     max_requests: int | None | Unset = UNSET
     max_tokens: int | None | Unset = UNSET
@@ -499,6 +536,8 @@ class CreatedKey:
     spend_headers: bool | Unset = False
     limit_reset: KeyLimitReset | None | Unset = UNSET
     account_id: str | Unset = UNSET
+    project_allow_public_ports: bool | Unset = UNSET
+    project_routing_locked: bool | Unset = UNSET
     features: KeyFeatures | Unset = UNSET
     last4: str | Unset = UNSET
     zdr_inherited: bool | Unset = UNSET
@@ -519,6 +558,8 @@ class CreatedKey:
     machine_limit_remaining: float | None | Unset = UNSET
     machine_limit_reserved: float | None | Unset = UNSET
     machine_limit_available: float | None | Unset = UNSET
+    gpu_hours_used: float | None | Unset = UNSET
+    gpu_hours_held: float | None | Unset = UNSET
     requests_remaining: int | None | Unset = UNSET
     tokens_remaining: int | None | Unset = UNSET
     last_used_at: datetime.datetime | None | Unset = UNSET
@@ -565,6 +606,16 @@ class CreatedKey:
             for allowed_machine_providers_item_data in self.allowed_machine_providers:
                 allowed_machine_providers_item = allowed_machine_providers_item_data.value
                 allowed_machine_providers.append(allowed_machine_providers_item)
+
+        allowed_gpus: list[str] | Unset = UNSET
+        if not isinstance(self.allowed_gpus, Unset):
+            allowed_gpus = self.allowed_gpus
+
+        max_gpu_hours: float | None | Unset
+        if isinstance(self.max_gpu_hours, Unset):
+            max_gpu_hours = UNSET
+        else:
+            max_gpu_hours = self.max_gpu_hours
 
         expires_at: None | str | Unset
         if isinstance(self.expires_at, Unset):
@@ -655,6 +706,10 @@ class CreatedKey:
             limit_reset = self.limit_reset
 
         account_id = self.account_id
+
+        project_allow_public_ports = self.project_allow_public_ports
+
+        project_routing_locked = self.project_routing_locked
 
         features: dict[str, Any] | Unset = UNSET
         if not isinstance(self.features, Unset):
@@ -748,6 +803,18 @@ class CreatedKey:
         else:
             machine_limit_available = self.machine_limit_available
 
+        gpu_hours_used: float | None | Unset
+        if isinstance(self.gpu_hours_used, Unset):
+            gpu_hours_used = UNSET
+        else:
+            gpu_hours_used = self.gpu_hours_used
+
+        gpu_hours_held: float | None | Unset
+        if isinstance(self.gpu_hours_held, Unset):
+            gpu_hours_held = UNSET
+        else:
+            gpu_hours_held = self.gpu_hours_held
+
         requests_remaining: int | None | Unset
         if isinstance(self.requests_remaining, Unset):
             requests_remaining = UNSET
@@ -829,6 +896,10 @@ class CreatedKey:
             field_dict["allowed_providers"] = allowed_providers
         if allowed_machine_providers is not UNSET:
             field_dict["allowed_machine_providers"] = allowed_machine_providers
+        if allowed_gpus is not UNSET:
+            field_dict["allowed_gpus"] = allowed_gpus
+        if max_gpu_hours is not UNSET:
+            field_dict["max_gpu_hours"] = max_gpu_hours
         if expires_at is not UNSET:
             field_dict["expires_at"] = expires_at
         if max_requests is not UNSET:
@@ -861,6 +932,10 @@ class CreatedKey:
             field_dict["limit_reset"] = limit_reset
         if account_id is not UNSET:
             field_dict["account_id"] = account_id
+        if project_allow_public_ports is not UNSET:
+            field_dict["project_allow_public_ports"] = project_allow_public_ports
+        if project_routing_locked is not UNSET:
+            field_dict["project_routing_locked"] = project_routing_locked
         if features is not UNSET:
             field_dict["features"] = features
         if last4 is not UNSET:
@@ -901,6 +976,10 @@ class CreatedKey:
             field_dict["machine_limit_reserved"] = machine_limit_reserved
         if machine_limit_available is not UNSET:
             field_dict["machine_limit_available"] = machine_limit_available
+        if gpu_hours_used is not UNSET:
+            field_dict["gpu_hours_used"] = gpu_hours_used
+        if gpu_hours_held is not UNSET:
+            field_dict["gpu_hours_held"] = gpu_hours_held
         if requests_remaining is not UNSET:
             field_dict["requests_remaining"] = requests_remaining
         if tokens_remaining is not UNSET:
@@ -966,6 +1045,17 @@ class CreatedKey:
                 allowed_machine_providers_item = KeyAllowedMachineProvider(allowed_machine_providers_item_data)
 
                 allowed_machine_providers.append(allowed_machine_providers_item)
+
+        allowed_gpus = cast(list[str], d.pop("allowed_gpus", UNSET))
+
+        def _parse_max_gpu_hours(data: object) -> float | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(float | None | Unset, data)
+
+        max_gpu_hours = _parse_max_gpu_hours(d.pop("max_gpu_hours", UNSET))
 
         def _parse_expires_at(data: object) -> datetime.datetime | None | Unset:
             if data is None:
@@ -1120,6 +1210,10 @@ class CreatedKey:
 
         account_id = d.pop("account_id", UNSET)
 
+        project_allow_public_ports = d.pop("project_allow_public_ports", UNSET)
+
+        project_routing_locked = d.pop("project_routing_locked", UNSET)
+
         _features = d.pop("features", UNSET)
         features: KeyFeatures | Unset
         if isinstance(_features, Unset):
@@ -1254,6 +1348,24 @@ class CreatedKey:
 
         machine_limit_available = _parse_machine_limit_available(d.pop("machine_limit_available", UNSET))
 
+        def _parse_gpu_hours_used(data: object) -> float | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(float | None | Unset, data)
+
+        gpu_hours_used = _parse_gpu_hours_used(d.pop("gpu_hours_used", UNSET))
+
+        def _parse_gpu_hours_held(data: object) -> float | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(float | None | Unset, data)
+
+        gpu_hours_held = _parse_gpu_hours_held(d.pop("gpu_hours_held", UNSET))
+
         def _parse_requests_remaining(data: object) -> int | None | Unset:
             if data is None:
                 return data
@@ -1376,6 +1488,8 @@ class CreatedKey:
             allowed_models=allowed_models,
             allowed_providers=allowed_providers,
             allowed_machine_providers=allowed_machine_providers,
+            allowed_gpus=allowed_gpus,
+            max_gpu_hours=max_gpu_hours,
             expires_at=expires_at,
             max_requests=max_requests,
             max_tokens=max_tokens,
@@ -1392,6 +1506,8 @@ class CreatedKey:
             spend_headers=spend_headers,
             limit_reset=limit_reset,
             account_id=account_id,
+            project_allow_public_ports=project_allow_public_ports,
+            project_routing_locked=project_routing_locked,
             features=features,
             last4=last4,
             zdr_inherited=zdr_inherited,
@@ -1412,6 +1528,8 @@ class CreatedKey:
             machine_limit_remaining=machine_limit_remaining,
             machine_limit_reserved=machine_limit_reserved,
             machine_limit_available=machine_limit_available,
+            gpu_hours_used=gpu_hours_used,
+            gpu_hours_held=gpu_hours_held,
             requests_remaining=requests_remaining,
             tokens_remaining=tokens_remaining,
             last_used_at=last_used_at,

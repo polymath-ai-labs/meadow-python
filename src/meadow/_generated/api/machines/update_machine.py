@@ -336,7 +336,8 @@ def sync_detailed(
     Args:
         machine_id (str):
         body (MachineUpdate): Send exactly one of `network`, `timeout_seconds`,
-            `idle_timeout_seconds`, `labels`, `env`, `resources`, or `provider_secrets`.
+            `extend_by_seconds`, `idle_timeout_seconds`, `labels`, `env`, `resources`, or
+            `provider_secrets`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -591,7 +592,8 @@ def sync(
     Args:
         machine_id (str):
         body (MachineUpdate): Send exactly one of `network`, `timeout_seconds`,
-            `idle_timeout_seconds`, `labels`, `env`, `resources`, or `provider_secrets`.
+            `extend_by_seconds`, `idle_timeout_seconds`, `labels`, `env`, `resources`, or
+            `provider_secrets`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -841,7 +843,8 @@ async def asyncio_detailed(
     Args:
         machine_id (str):
         body (MachineUpdate): Send exactly one of `network`, `timeout_seconds`,
-            `idle_timeout_seconds`, `labels`, `env`, `resources`, or `provider_secrets`.
+            `extend_by_seconds`, `idle_timeout_seconds`, `labels`, `env`, `resources`, or
+            `provider_secrets`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -1094,7 +1097,8 @@ async def asyncio(
     Args:
         machine_id (str):
         body (MachineUpdate): Send exactly one of `network`, `timeout_seconds`,
-            `idle_timeout_seconds`, `labels`, `env`, `resources`, or `provider_secrets`.
+            `extend_by_seconds`, `idle_timeout_seconds`, `labels`, `env`, `resources`, or
+            `provider_secrets`.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

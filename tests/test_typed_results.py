@@ -103,6 +103,8 @@ def test_every_generated_model_has_the_request_id_field() -> None:
     nested |= {"WorkloadIdentityAudienceGrant", "WorkloadIdentityGrants", "WorkloadIdentityRequest"}
     nested |= {"WorkloadIdentityToken", "DashboardMachineExtend", "DashboardMachineRun", "MachineModelAccess"}
     nested |= {"AlertChannels", "AlertOverride", "BudgetNotificationChannelPatchChannel"}
+    nested |= {"AgentSignInPoolSelector", "CustomApiKeyCredentials", "CustomRelayCredentials", "CustomModelPrice"}
+    nested |= {"CustomRelayOperations"}
     missing = [
         name
         for name in types.__all__
@@ -151,7 +153,7 @@ def test_public_methods_name_their_types() -> None:
     for client_class in (meadow.Meadow, meadow.AsyncMeadow):
         client = client_class(api_key=API_KEY)
         groups = [group for name, group in vars(client).items() if hasattr(group, "_client")]
-        assert len(groups) == 19
+        assert len(groups) == 20
         for resource in map(type, groups):
             for name, fn in inspect.getmembers(resource, inspect.isfunction):
                 if name.startswith("_"):

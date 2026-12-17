@@ -289,7 +289,7 @@ def test_providers_show_their_egress_price_and_new_slugs() -> None:
     ],
 )
 def test_every_machine_provider_slug_is_known(provider: str) -> None:
-    assert len(types.ProviderSlug) == 53
+    assert len(types.ProviderSlug) == 54
     assert provider in {slug.value for slug in types.ProviderSlug}
     assert "modalmodelapis" in {slug.value for slug in types.ProviderSlug}
     key = {"provider": provider, "id": "pk_1", "name": "default", "position": 1, "created_at": T0}

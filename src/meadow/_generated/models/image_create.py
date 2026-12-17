@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..models.image_create_build_on_item import ImageCreateBuildOnItem
+from ..models.image_create_preset import ImageCreatePreset
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
@@ -19,11 +20,17 @@ T = TypeVar("T", bound="ImageCreate")
 
 @_attrs_define
 class ImageCreate:
-    """Exactly one of `dockerfile` (build) and `builds` (register) is required.
+    """Exactly one of `dockerfile` (build), `preset` (worker recipe), and `builds` (register) is required.
 
     Attributes:
         name (str | Unset): A label for people. Not part of the image identity. Must not be empty when sent.
-        dockerfile (str | Unset): The Dockerfile text, at most 512 KiB. Not a path.
+        dockerfile (str | Unset): The Dockerfile text, at most 512 KiB. Not a path. Cannot be combined with `preset` or
+            `builds`.
+        preset (ImageCreatePreset | Unset): Both names select the same Ubuntu 24.04 build recipe for Linux on amd64.
+            Omit `dockerfile`, `build_context_id`, and `builds`.
+        with_agents (list[str] | Unset): Agent installation is unavailable. Omit this field with `builds`.
+        with_docker (bool | Unset): Install Docker without starting the daemon. Use a worker preset or one
+            `FROM ubuntu:24.04` stage with a literal user. Omit this field with `builds`.
         build_context_id (str | Unset): Local files for the build, from `POST /v1/build-contexts`. Without it, `COPY` of
             local files fails.
         registry_auth (RegistryAuth | Unset): Login for a private registry image. On `POST /v1/machines` it needs
@@ -71,6 +78,9 @@ class ImageCreate:
 
     name: str | Unset = UNSET
     dockerfile: str | Unset = UNSET
+    preset: ImageCreatePreset | Unset = UNSET
+    with_agents: list[str] | Unset = UNSET
+    with_docker: bool | Unset = UNSET
     build_context_id: str | Unset = UNSET
     registry_auth: RegistryAuth | Unset = UNSET
     rebuild: bool | Unset = False
@@ -84,6 +94,16 @@ class ImageCreate:
         name = self.name
 
         dockerfile = self.dockerfile
+
+        preset: str | Unset = UNSET
+        if not isinstance(self.preset, Unset):
+            preset = self.preset.value
+
+        with_agents: list[str] | Unset = UNSET
+        if not isinstance(self.with_agents, Unset):
+            with_agents = self.with_agents
+
+        with_docker = self.with_docker
 
         build_context_id = self.build_context_id
 
@@ -116,6 +136,12 @@ class ImageCreate:
             field_dict["name"] = name
         if dockerfile is not UNSET:
             field_dict["dockerfile"] = dockerfile
+        if preset is not UNSET:
+            field_dict["preset"] = preset
+        if with_agents is not UNSET:
+            field_dict["with_agents"] = with_agents
+        if with_docker is not UNSET:
+            field_dict["with_docker"] = with_docker
         if build_context_id is not UNSET:
             field_dict["build_context_id"] = build_context_id
         if registry_auth is not UNSET:
@@ -140,6 +166,17 @@ class ImageCreate:
         name = d.pop("name", UNSET)
 
         dockerfile = d.pop("dockerfile", UNSET)
+
+        _preset = d.pop("preset", UNSET)
+        preset: ImageCreatePreset | Unset
+        if isinstance(_preset, Unset):
+            preset = UNSET
+        else:
+            preset = ImageCreatePreset(_preset)
+
+        with_agents = cast(list[str], d.pop("with_agents", UNSET))
+
+        with_docker = d.pop("with_docker", UNSET)
 
         build_context_id = d.pop("build_context_id", UNSET)
 
@@ -175,6 +212,9 @@ class ImageCreate:
         image_create = cls(
             name=name,
             dockerfile=dockerfile,
+            preset=preset,
+            with_agents=with_agents,
+            with_docker=with_docker,
             build_context_id=build_context_id,
             registry_auth=registry_auth,
             rebuild=rebuild,

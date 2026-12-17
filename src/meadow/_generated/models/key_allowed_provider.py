@@ -6,6 +6,7 @@ class KeyAllowedProvider(OpenStrEnum):
     ARCEE = "arcee"
     AZURE = "azure"
     BEDROCK = "bedrock"
+    CUSTOM = "custom"
     DEEPSEEK = "deepseek"
     DOTWAVE = "dotwave"
     EXPERIENTIALLABS = "experientiallabs"

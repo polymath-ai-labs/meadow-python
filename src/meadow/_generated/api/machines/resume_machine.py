@@ -112,9 +112,10 @@ def sync_detailed(
 ) -> Response[Error | Machine]:
     """Resume a paused machine
 
-     Starts a `paused` machine again on the same provider. The files are as they were,
-    and processes start again from the image (or continue when created with
-    `memory_pause`). The machine becomes `running`, `paused_at` becomes null, and
+     Starts a `paused` machine again on the same provider. The files are as they were.
+    Only a machine created with `memory_pause` is promised that its processes
+    continue. After a files-only pause, processes may start fresh, and on some
+    providers they continue. The machine becomes `running`, `paused_at` becomes null, and
     `resumed_at` is set to the UTC resume timestamp.
     Resuming a `running` machine changes nothing and returns it. Any other status
     returns 409, and so does a paused machine past its `expires_at`, which Meadow is
@@ -172,9 +173,10 @@ def sync(
 ) -> Error | Machine | None:
     """Resume a paused machine
 
-     Starts a `paused` machine again on the same provider. The files are as they were,
-    and processes start again from the image (or continue when created with
-    `memory_pause`). The machine becomes `running`, `paused_at` becomes null, and
+     Starts a `paused` machine again on the same provider. The files are as they were.
+    Only a machine created with `memory_pause` is promised that its processes
+    continue. After a files-only pause, processes may start fresh, and on some
+    providers they continue. The machine becomes `running`, `paused_at` becomes null, and
     `resumed_at` is set to the UTC resume timestamp.
     Resuming a `running` machine changes nothing and returns it. Any other status
     returns 409, and so does a paused machine past its `expires_at`, which Meadow is
@@ -227,9 +229,10 @@ async def asyncio_detailed(
 ) -> Response[Error | Machine]:
     """Resume a paused machine
 
-     Starts a `paused` machine again on the same provider. The files are as they were,
-    and processes start again from the image (or continue when created with
-    `memory_pause`). The machine becomes `running`, `paused_at` becomes null, and
+     Starts a `paused` machine again on the same provider. The files are as they were.
+    Only a machine created with `memory_pause` is promised that its processes
+    continue. After a files-only pause, processes may start fresh, and on some
+    providers they continue. The machine becomes `running`, `paused_at` becomes null, and
     `resumed_at` is set to the UTC resume timestamp.
     Resuming a `running` machine changes nothing and returns it. Any other status
     returns 409, and so does a paused machine past its `expires_at`, which Meadow is
@@ -285,9 +288,10 @@ async def asyncio(
 ) -> Error | Machine | None:
     """Resume a paused machine
 
-     Starts a `paused` machine again on the same provider. The files are as they were,
-    and processes start again from the image (or continue when created with
-    `memory_pause`). The machine becomes `running`, `paused_at` becomes null, and
+     Starts a `paused` machine again on the same provider. The files are as they were.
+    Only a machine created with `memory_pause` is promised that its processes
+    continue. After a files-only pause, processes may start fresh, and on some
+    providers they continue. The machine becomes `running`, `paused_at` becomes null, and
     `resumed_at` is set to the UTC resume timestamp.
     Resuming a `running` machine changes nothing and returns it. Any other status
     returns 409, and so does a paused machine past its `expires_at`, which Meadow is

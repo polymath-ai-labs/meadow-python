@@ -10,6 +10,7 @@ from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.provider_key_write_credentials import ProviderKeyWriteCredentials
+    from ..models.provider_key_write_model_pricing import ProviderKeyWriteModelPricing
 
 
 T = TypeVar("T", bound="ProviderKeyWrite")
@@ -30,6 +31,10 @@ class ProviderKeyWrite:
               `client_cert_pem` and `client_key_pem` for xAI's mTLS host.
             - `fireworks`: `{api_key}`, and optionally `region` (`us`) and
               `account_id`.
+            - `custom`: `{base_url, models, auth, api_key}` for `auth: api_key` or
+              `{base_url, models, auth, kid, signing_key}` with optional `operations` for
+              `auth: xai_relay_token`. See `CustomEndpointCredentials`. Relay keys work
+              for one project at the approved relay origin only.
             - `modalmodelapis`: `{api_key}` with the Proxy Token in `wk-<id>.ws-<secret>` form, and optionally `region`
             (`us` or `eu`).
             - `wafer`: `{api_key}`, and optionally `region` (`us`).
@@ -113,7 +118,8 @@ class ProviderKeyWrite:
             `service_account_email`, or `service_account_json`, or `access_token`), and optionally `sts_token_url`,
             `subject_token`, `project_number`, `source_image`, `network_tag`, `connection_id`, `allow_public_ip`. Kept
             separate from `vertex`.
-            - `runpod`: `{api_key}`, a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET /v1/pods`.
+            - `runpod`: `{api_key}`, a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET
+            https://api.runpod.io/v2/pods?limit=1`.
             - `lambda`: `{api_key, workspace_id, ssh_key_name}` for Lambda Cloud.
             - `beam`: `{token}`, a Beam API token.
 
@@ -133,15 +139,25 @@ class ProviderKeyWrite:
         project_ids (list[str] | None | Unset): The older form of `project_id`: a list of one project. Send `project_id`
             instead, and not both. Null, an empty list and a list of more than one
             return 400.
+        model_pricing (None | ProviderKeyWriteModelPricing | Unset): Optional declared per-alias token pricing for
+            `custom` keys only. Map each
+            configured alias (or `"*"` for an endpoint default) to its USD per million
+            token rates. Omitting this field or sending `null` leaves pricing unset, so
+            calls under a dollar limit or hard budget fail closed with 403
+            `key_spend_price_unknown`. On a replace, omitting `model_pricing` clears
+            any earlier declared pricing.
     """
 
     credentials: ProviderKeyWriteCredentials = _attrs_field(repr=False)
     project_id: str | Unset = UNSET
     project_ids: list[str] | None | Unset = UNSET
+    model_pricing: None | ProviderKeyWriteModelPricing | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.provider_key_write_model_pricing import ProviderKeyWriteModelPricing  # noqa: PLC0415
+
         credentials = self.credentials.to_dict()
 
         project_id = self.project_id
@@ -155,6 +171,14 @@ class ProviderKeyWrite:
         else:
             project_ids = self.project_ids
 
+        model_pricing: dict[str, Any] | None | Unset
+        if isinstance(self.model_pricing, Unset):
+            model_pricing = UNSET
+        elif isinstance(self.model_pricing, ProviderKeyWriteModelPricing):
+            model_pricing = self.model_pricing.to_dict()
+        else:
+            model_pricing = self.model_pricing
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -166,12 +190,15 @@ class ProviderKeyWrite:
             field_dict["project_id"] = project_id
         if project_ids is not UNSET:
             field_dict["project_ids"] = project_ids
+        if model_pricing is not UNSET:
+            field_dict["model_pricing"] = model_pricing
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.provider_key_write_credentials import ProviderKeyWriteCredentials  # noqa: PLC0415
+        from ..models.provider_key_write_model_pricing import ProviderKeyWriteModelPricing  # noqa: PLC0415
 
         d = dict(src_dict)
         credentials = ProviderKeyWriteCredentials.from_dict(d.pop("credentials"))
@@ -195,10 +222,28 @@ class ProviderKeyWrite:
 
         project_ids = _parse_project_ids(d.pop("project_ids", UNSET))
 
+        def _parse_model_pricing(data: object) -> None | ProviderKeyWriteModelPricing | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                model_pricing_type_0 = ProviderKeyWriteModelPricing.from_dict(data)
+
+                return model_pricing_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | ProviderKeyWriteModelPricing | Unset, data)
+
+        model_pricing = _parse_model_pricing(d.pop("model_pricing", UNSET))
+
         provider_key_write = cls(
             credentials=credentials,
             project_id=project_id,
             project_ids=project_ids,
+            model_pricing=model_pricing,
         )
 
         provider_key_write.additional_properties = d

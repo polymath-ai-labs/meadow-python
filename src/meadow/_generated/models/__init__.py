@@ -6,8 +6,14 @@ from .access_request_received import AccessRequestReceived
 from .access_request_received_status import AccessRequestReceivedStatus
 from .agent import Agent
 from .agent_credential import AgentCredential
+from .agent_credential_copy import AgentCredentialCopy
+from .agent_credential_copy_sign_ins_item import AgentCredentialCopySignInsItem
 from .agent_credential_list import AgentCredentialList
 from .agent_credential_put import AgentCredentialPut
+from .agent_credential_verification import AgentCredentialVerification
+from .agent_credential_verification_status import AgentCredentialVerificationStatus
+from .agent_credential_verify_request import AgentCredentialVerifyRequest
+from .agent_sign_in_pool_selector import AgentSignInPoolSelector
 from .alert_category import AlertCategory
 from .alert_channels import AlertChannels
 from .alert_delivery_state import AlertDeliveryState
@@ -49,6 +55,12 @@ from .budget_scope import BudgetScope
 from .budget_write import BudgetWrite
 from .budget_write_reset_interval import BudgetWriteResetInterval
 from .build_context import BuildContext
+from .bus_channel import BusChannel
+from .bus_channel_list import BusChannelList
+from .bus_channel_object import BusChannelObject
+from .bus_message import BusMessage
+from .bus_message_list import BusMessageList
+from .bus_message_object import BusMessageObject
 from .byoc_agent_complete_request import BYOCAgentCompleteRequest
 from .byoc_agent_complete_request_outcome import BYOCAgentCompleteRequestOutcome
 from .byoc_agent_heartbeat_request import BYOCAgentHeartbeatRequest
@@ -119,9 +131,18 @@ from .code_run_result import CodeRunResult
 from .consume_cio_auth_nonce_request import ConsumeCIOAuthNonceRequest
 from .consume_cio_auth_nonce_request_purpose import ConsumeCIOAuthNonceRequestPurpose
 from .consume_cio_auth_nonce_response import ConsumeCIOAuthNonceResponse
+from .copy_agent_credentials_request import CopyAgentCredentialsRequest
+from .create_bus_channel_request import CreateBusChannelRequest
 from .create_ci_installation_request import CreateCIInstallationRequest
 from .create_ci_installation_request_isolation_policy import CreateCIInstallationRequestIsolationPolicy
 from .created_key import CreatedKey
+from .custom_api_key_credentials import CustomApiKeyCredentials
+from .custom_api_key_credentials_auth import CustomApiKeyCredentialsAuth
+from .custom_model_price import CustomModelPrice
+from .custom_relay_credentials import CustomRelayCredentials
+from .custom_relay_credentials_auth import CustomRelayCredentialsAuth
+from .custom_relay_operations import CustomRelayOperations
+from .custom_relay_operations_additional_property_item import CustomRelayOperationsAdditionalPropertyItem
 from .dashboard_machine_extend import DashboardMachineExtend
 from .dashboard_machine_run import DashboardMachineRun
 from .dashboard_machine_run_result import DashboardMachineRunResult
@@ -253,6 +274,7 @@ from .image_build_provider import ImageBuildProvider
 from .image_build_status import ImageBuildStatus
 from .image_create import ImageCreate
 from .image_create_build_on_item import ImageCreateBuildOnItem
+from .image_create_preset import ImageCreatePreset
 from .image_list import ImageList
 from .image_registration import ImageRegistration
 from .image_registration_provider import ImageRegistrationProvider
@@ -295,6 +317,13 @@ from .machine_agent_login_mode import MachineAgentLoginMode
 from .machine_agent_login_object import MachineAgentLoginObject
 from .machine_agent_login_state import MachineAgentLoginState
 from .machine_agent_sign_in import MachineAgentSignIn
+from .machine_agent_sign_in_pool import MachineAgentSignInPool
+from .machine_agent_sign_in_pool_agent import MachineAgentSignInPoolAgent
+from .machine_agent_sign_in_pool_member import MachineAgentSignInPoolMember
+from .machine_agent_sign_in_rotation import MachineAgentSignInRotation
+from .machine_agent_sign_in_rotation_agent import MachineAgentSignInRotationAgent
+from .machine_agent_sign_in_rotation_object import MachineAgentSignInRotationObject
+from .machine_agent_sign_in_rotation_outcome import MachineAgentSignInRotationOutcome
 from .machine_agent_spec import MachineAgentSpec
 from .machine_always_on_window import MachineAlwaysOnWindow
 from .machine_batch import MachineBatch
@@ -316,6 +345,7 @@ from .machine_conversation_object import MachineConversationObject
 from .machine_conversation_status import MachineConversationStatus
 from .machine_cost import MachineCost
 from .machine_cost_cost_status import MachineCostCostStatus
+from .machine_cost_estimated_rate_source import MachineCostEstimatedRateSource
 from .machine_create import MachineCreate
 from .machine_create_architecture import MachineCreateArchitecture
 from .machine_create_env import MachineCreateEnv
@@ -346,6 +376,11 @@ from .machine_fork_create import MachineForkCreate
 from .machine_fork_create_labels import MachineForkCreateLabels
 from .machine_fork_object import MachineForkObject
 from .machine_gpu import MachineGpu
+from .machine_inbox_message import MachineInboxMessage
+from .machine_inbox_message_list import MachineInboxMessageList
+from .machine_inbox_message_metadata import MachineInboxMessageMetadata
+from .machine_inbox_message_metadata_object import MachineInboxMessageMetadataObject
+from .machine_inbox_message_metadata_status import MachineInboxMessageMetadataStatus
 from .machine_interrupt_request import MachineInterruptRequest
 from .machine_interrupt_response import MachineInterruptResponse
 from .machine_interrupt_response_object import MachineInterruptResponseObject
@@ -399,6 +434,7 @@ from .machine_route import MachineRoute
 from .machine_route_candidate import MachineRouteCandidate
 from .machine_route_candidate_isolation import MachineRouteCandidateIsolation
 from .machine_route_candidate_provider import MachineRouteCandidateProvider
+from .machine_route_cost_tier import MachineRouteCostTier
 from .machine_route_exclusion import MachineRouteExclusion
 from .machine_route_exclusion_provider import MachineRouteExclusionProvider
 from .machine_route_gpu import MachineRouteGPU
@@ -406,6 +442,7 @@ from .machine_route_object import MachineRouteObject
 from .machine_route_route_source import MachineRouteRouteSource
 from .machine_route_sort import MachineRouteSort
 from .machine_routing import MachineRouting
+from .machine_routing_cost_tier import MachineRoutingCostTier
 from .machine_routing_ignore_item import MachineRoutingIgnoreItem
 from .machine_routing_options import MachineRoutingOptions
 from .machine_routing_options_additional_property import MachineRoutingOptionsAdditionalProperty
@@ -470,6 +507,7 @@ from .morse_routing_min_privacy import MorseRoutingMinPrivacy
 from .morse_routing_quantizations_item import MorseRoutingQuantizationsItem
 from .named_provider_key_write import NamedProviderKeyWrite
 from .named_provider_key_write_credentials import NamedProviderKeyWriteCredentials
+from .named_provider_key_write_model_pricing import NamedProviderKeyWriteModelPricing
 from .network_rules import NetworkRules
 from .open_invite import OpenInvite
 from .open_router_routing import OpenRouterRouting
@@ -480,6 +518,8 @@ from .playground_key_create import PlaygroundKeyCreate
 from .port_access import PortAccess
 from .port_access_headers import PortAccessHeaders
 from .port_publish_request import PortPublishRequest
+from .port_publish_request_ttl import PortPublishRequestTtl
+from .post_bus_channel_message_request import PostBusChannelMessageRequest
 from .pricing_cache_storage import PricingCacheStorage
 from .pricing_cpu_tier import PricingCpuTier
 from .pricing_gpu import PricingGpu
@@ -513,6 +553,7 @@ from .pricing_tool_tool import PricingToolTool
 from .pricing_transcription import PricingTranscription
 from .pricing_unpriced_provider import PricingUnpricedProvider
 from .project import Project
+from .project_agent_login import ProjectAgentLogin
 from .project_alert_preferences import ProjectAlertPreferences
 from .project_alert_preferences_object import ProjectAlertPreferencesObject
 from .project_alert_preferences_write import ProjectAlertPreferencesWrite
@@ -540,11 +581,14 @@ from .provider_egress_price import ProviderEgressPrice
 from .provider_egress_price_status import ProviderEgressPriceStatus
 from .provider_key import ProviderKey
 from .provider_key_list import ProviderKeyList
+from .provider_key_model_pricing import ProviderKeyModelPricing
 from .provider_key_order import ProviderKeyOrder
 from .provider_key_order_list import ProviderKeyOrderList
 from .provider_key_update import ProviderKeyUpdate
+from .provider_key_update_model_pricing import ProviderKeyUpdateModelPricing
 from .provider_key_write import ProviderKeyWrite
 from .provider_key_write_credentials import ProviderKeyWriteCredentials
+from .provider_key_write_model_pricing import ProviderKeyWriteModelPricing
 from .provider_key_zdr import ProviderKeyZDR
 from .provider_key_zdr_attestation_write import ProviderKeyZDRAttestationWrite
 from .provider_key_zdr_attestation_write_basis import ProviderKeyZDRAttestationWriteBasis
@@ -591,10 +635,14 @@ from .resources_size import ResourcesSize
 from .retention import Retention
 from .retention_object import RetentionObject
 from .role import Role
+from .rotate_machine_agent_sign_in_request import RotateMachineAgentSignInRequest
+from .rotate_machine_agent_sign_in_request_agent import RotateMachineAgentSignInRequestAgent
+from .rotate_machine_agent_sign_in_request_reason import RotateMachineAgentSignInRequestReason
 from .rotated_key import RotatedKey
 from .self_serve_workspace import SelfServeWorkspace
 from .self_serve_workspace_create import SelfServeWorkspaceCreate
 from .self_serve_workspace_object import SelfServeWorkspaceObject
+from .send_machine_inbox_message_request import SendMachineInboxMessageRequest
 from .service_status import ServiceStatus
 from .service_status_status import ServiceStatusStatus
 from .skipped_provider import SkippedProvider
@@ -613,7 +661,9 @@ from .star_sling_resolve_input_kind import StarSlingResolveInputKind
 from .star_sling_resolve_request import StarSlingResolveRequest
 from .star_sling_resolve_request_target import StarSlingResolveRequestTarget
 from .start_machine_agent_login_request import StartMachineAgentLoginRequest
+from .start_project_agent_login_request import StartProjectAgentLoginRequest
 from .submit_machine_agent_login_code_request import SubmitMachineAgentLoginCodeRequest
+from .submit_project_agent_login_code_request import SubmitProjectAgentLoginCodeRequest
 from .update_ci_installation_request import UpdateCIInstallationRequest
 from .update_ci_installation_request_isolation_policy import UpdateCIInstallationRequestIsolationPolicy
 from .upload_file_archive import UploadFileArchive
@@ -662,8 +712,14 @@ __all__ = (
     "AccessRequestReceivedStatus",
     "Agent",
     "AgentCredential",
+    "AgentCredentialCopy",
+    "AgentCredentialCopySignInsItem",
     "AgentCredentialList",
     "AgentCredentialPut",
+    "AgentCredentialVerification",
+    "AgentCredentialVerificationStatus",
+    "AgentCredentialVerifyRequest",
+    "AgentSignInPoolSelector",
     "AlertCategory",
     "AlertChannels",
     "AlertDeliveryState",
@@ -705,6 +761,12 @@ __all__ = (
     "BudgetWrite",
     "BudgetWriteResetInterval",
     "BuildContext",
+    "BusChannel",
+    "BusChannelList",
+    "BusChannelObject",
+    "BusMessage",
+    "BusMessageList",
+    "BusMessageObject",
     "BYOCAgentCompleteRequest",
     "BYOCAgentCompleteRequestOutcome",
     "BYOCAgentHeartbeatRequest",
@@ -775,9 +837,18 @@ __all__ = (
     "ConsumeCIOAuthNonceRequest",
     "ConsumeCIOAuthNonceRequestPurpose",
     "ConsumeCIOAuthNonceResponse",
+    "CopyAgentCredentialsRequest",
+    "CreateBusChannelRequest",
     "CreateCIInstallationRequest",
     "CreateCIInstallationRequestIsolationPolicy",
     "CreatedKey",
+    "CustomApiKeyCredentials",
+    "CustomApiKeyCredentialsAuth",
+    "CustomModelPrice",
+    "CustomRelayCredentials",
+    "CustomRelayCredentialsAuth",
+    "CustomRelayOperations",
+    "CustomRelayOperationsAdditionalPropertyItem",
     "DashboardMachineExtend",
     "DashboardMachineRun",
     "DashboardMachineRunResult",
@@ -909,6 +980,7 @@ __all__ = (
     "ImageBuildStatus",
     "ImageCreate",
     "ImageCreateBuildOnItem",
+    "ImageCreatePreset",
     "ImageList",
     "ImageRegistration",
     "ImageRegistrationProvider",
@@ -951,6 +1023,13 @@ __all__ = (
     "MachineAgentLoginObject",
     "MachineAgentLoginState",
     "MachineAgentSignIn",
+    "MachineAgentSignInPool",
+    "MachineAgentSignInPoolAgent",
+    "MachineAgentSignInPoolMember",
+    "MachineAgentSignInRotation",
+    "MachineAgentSignInRotationAgent",
+    "MachineAgentSignInRotationObject",
+    "MachineAgentSignInRotationOutcome",
     "MachineAgentSpec",
     "MachineAlwaysOnWindow",
     "MachineBatch",
@@ -972,6 +1051,7 @@ __all__ = (
     "MachineConversationStatus",
     "MachineCost",
     "MachineCostCostStatus",
+    "MachineCostEstimatedRateSource",
     "MachineCreate",
     "MachineCreateArchitecture",
     "MachineCreateEnv",
@@ -1002,6 +1082,11 @@ __all__ = (
     "MachineForkCreateLabels",
     "MachineForkObject",
     "MachineGpu",
+    "MachineInboxMessage",
+    "MachineInboxMessageList",
+    "MachineInboxMessageMetadata",
+    "MachineInboxMessageMetadataObject",
+    "MachineInboxMessageMetadataStatus",
     "MachineInterruptRequest",
     "MachineInterruptResponse",
     "MachineInterruptResponseObject",
@@ -1055,6 +1140,7 @@ __all__ = (
     "MachineRouteCandidate",
     "MachineRouteCandidateIsolation",
     "MachineRouteCandidateProvider",
+    "MachineRouteCostTier",
     "MachineRouteExclusion",
     "MachineRouteExclusionProvider",
     "MachineRouteGPU",
@@ -1062,6 +1148,7 @@ __all__ = (
     "MachineRouteRouteSource",
     "MachineRouteSort",
     "MachineRouting",
+    "MachineRoutingCostTier",
     "MachineRoutingIgnoreItem",
     "MachineRoutingOptions",
     "MachineRoutingOptionsAdditionalProperty",
@@ -1126,6 +1213,7 @@ __all__ = (
     "MorseRoutingQuantizationsItem",
     "NamedProviderKeyWrite",
     "NamedProviderKeyWriteCredentials",
+    "NamedProviderKeyWriteModelPricing",
     "NetworkRules",
     "OpenInvite",
     "OpenRouterRouting",
@@ -1136,6 +1224,8 @@ __all__ = (
     "PortAccess",
     "PortAccessHeaders",
     "PortPublishRequest",
+    "PortPublishRequestTtl",
+    "PostBusChannelMessageRequest",
     "PricingCacheStorage",
     "PricingCpuTier",
     "PricingGpu",
@@ -1169,6 +1259,7 @@ __all__ = (
     "PricingTranscription",
     "PricingUnpricedProvider",
     "Project",
+    "ProjectAgentLogin",
     "ProjectAlertPreferences",
     "ProjectAlertPreferencesObject",
     "ProjectAlertPreferencesWrite",
@@ -1196,11 +1287,14 @@ __all__ = (
     "ProviderEgressPriceStatus",
     "ProviderKey",
     "ProviderKeyList",
+    "ProviderKeyModelPricing",
     "ProviderKeyOrder",
     "ProviderKeyOrderList",
     "ProviderKeyUpdate",
+    "ProviderKeyUpdateModelPricing",
     "ProviderKeyWrite",
     "ProviderKeyWriteCredentials",
+    "ProviderKeyWriteModelPricing",
     "ProviderKeyZDR",
     "ProviderKeyZDRAttestationWrite",
     "ProviderKeyZDRAttestationWriteBasis",
@@ -1248,9 +1342,13 @@ __all__ = (
     "RetentionObject",
     "Role",
     "RotatedKey",
+    "RotateMachineAgentSignInRequest",
+    "RotateMachineAgentSignInRequestAgent",
+    "RotateMachineAgentSignInRequestReason",
     "SelfServeWorkspace",
     "SelfServeWorkspaceCreate",
     "SelfServeWorkspaceObject",
+    "SendMachineInboxMessageRequest",
     "ServiceStatus",
     "ServiceStatusStatus",
     "SkippedProvider",
@@ -1269,7 +1367,9 @@ __all__ = (
     "StarSlingResolveRequest",
     "StarSlingResolveRequestTarget",
     "StartMachineAgentLoginRequest",
+    "StartProjectAgentLoginRequest",
     "SubmitMachineAgentLoginCodeRequest",
+    "SubmitProjectAgentLoginCodeRequest",
     "UpdateCIInstallationRequest",
     "UpdateCIInstallationRequestIsolationPolicy",
     "UploadFileArchive",

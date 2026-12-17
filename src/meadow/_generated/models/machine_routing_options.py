@@ -85,9 +85,9 @@ class MachineRoutingOptions:
       `allowed_provider_secrets` on the `munito` key), and `hostname` (DNS label
       for `<hostname>.<network>.internal` inside private networks).
     - `blacksmith` takes `workload` (lowercase workload label for usage reporting, default `meadow`), `tenant` (optional
-    customer or team identifier), `idle_timeout_seconds` (60 to 604800 seconds before automatic pause),
-    `idle_delete_timeout_seconds` (3600 to 2592000 seconds to delete once paused or failed), and `labels` (string labels
-    attached to the machine).
+    customer or team identifier), `idle_timeout_seconds` (60 to 90000 seconds before automatic pause; Blacksmith pauses
+    a machine after 25 hours of running either way), `idle_delete_timeout_seconds` (3600 to 2592000 seconds to delete
+    once paused or failed), and `labels` (string labels attached to the machine).
     - `hyperbrowser`:
       - `runtime`: `"firecracker"` (default Linux microVM) or `"macos"` (Apple silicon macOS beta, behind `sandbox-
     macos-hyperbrowser`).
@@ -183,8 +183,10 @@ class MachineRoutingOptions:
       (optional explicit RunPod Secure Cloud CPU flavor ID such as `cpu3c` or
       `cpu3g`), `min_vram_gb` (optional minimum per-GPU VRAM in GiB), and
       `data_center_id` (optional Secure Cloud datacenter ID such as `us-tx-3` or
-      `eu-ro-1`). Pods always launch on RunPod Secure Cloud (`cloudType: "SECURE"`)
-      with ephemeral container and pod volume storage deleted on teardown.
+      `eu-ro-1`). New Runpod machines are suspended while Meadow qualifies the
+      Runpod v2 API, so these options take effect only when placement reopens.
+      Pods launch on RunPod Secure Cloud (`cloud: "SECURE"`) with one ephemeral
+      container disk, deleted on teardown.
     - `lambda`: optional `region` and `instance_type` strings restrict selection to a Lambda Cloud region and instance
     type. The type must match the requested GPU and count.
     - `beam`: `pool`, the name of a Beam compute pool in the token's workspace

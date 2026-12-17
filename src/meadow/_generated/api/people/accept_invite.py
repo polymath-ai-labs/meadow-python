@@ -78,16 +78,18 @@ def sync_detailed(
 
      Joins the signed-in person to the invite's account with the invite's role. In
     one transaction it adds the membership, marks the invite used and writes a
-    `member.joined` audit entry. This is the only way into an account: no request
-    joins by itself, and there is no membership before this call. The invite link
-    carries the invite id, so the invite page accepts with the same id.
+    `member.joined` audit entry. Opening a link never joins the account.
+    Other memberships and their roles stay unchanged. Use the returned
+    `account_id` in `X-Meadow-Account` to work in the new account.
+    During rollout, a second join requires `people-multi-account-joins` on
+    the invited account. Otherwise Meadow returns 403 `feature_disabled`
+    and leaves the invitation open.
 
     The session's email must be the invite's, and verified (`user.email_verified` on
-    `GET /v1/me`); an unverified email gets 403 `email_not_verified`. A person who
-    already belongs to an account gets 409 `already_member`: one account per person.
-    Both are answered before the invite is looked up, so neither says whether an
-    invite exists. An unknown, used, revoked or expired invite, one of a disabled
-    account, or one sent to another address gets the same 404 `invite_not_found`.
+    `GET /v1/me`). An unverified email gets 403 `email_not_verified`. A current
+    member of the invited account gets 409 `already_member` for their own
+    invitation. Unknown, withdrawn, expired or otherwise used invitations,
+    disabled accounts and other addresses get 404 `invite_not_found`.
 
     People: any signed-in person, with or without an account. An API key gets 403
     `scope_missing`.
@@ -128,16 +130,18 @@ def sync(
 
      Joins the signed-in person to the invite's account with the invite's role. In
     one transaction it adds the membership, marks the invite used and writes a
-    `member.joined` audit entry. This is the only way into an account: no request
-    joins by itself, and there is no membership before this call. The invite link
-    carries the invite id, so the invite page accepts with the same id.
+    `member.joined` audit entry. Opening a link never joins the account.
+    Other memberships and their roles stay unchanged. Use the returned
+    `account_id` in `X-Meadow-Account` to work in the new account.
+    During rollout, a second join requires `people-multi-account-joins` on
+    the invited account. Otherwise Meadow returns 403 `feature_disabled`
+    and leaves the invitation open.
 
     The session's email must be the invite's, and verified (`user.email_verified` on
-    `GET /v1/me`); an unverified email gets 403 `email_not_verified`. A person who
-    already belongs to an account gets 409 `already_member`: one account per person.
-    Both are answered before the invite is looked up, so neither says whether an
-    invite exists. An unknown, used, revoked or expired invite, one of a disabled
-    account, or one sent to another address gets the same 404 `invite_not_found`.
+    `GET /v1/me`). An unverified email gets 403 `email_not_verified`. A current
+    member of the invited account gets 409 `already_member` for their own
+    invitation. Unknown, withdrawn, expired or otherwise used invitations,
+    disabled accounts and other addresses get 404 `invite_not_found`.
 
     People: any signed-in person, with or without an account. An API key gets 403
     `scope_missing`.
@@ -173,16 +177,18 @@ async def asyncio_detailed(
 
      Joins the signed-in person to the invite's account with the invite's role. In
     one transaction it adds the membership, marks the invite used and writes a
-    `member.joined` audit entry. This is the only way into an account: no request
-    joins by itself, and there is no membership before this call. The invite link
-    carries the invite id, so the invite page accepts with the same id.
+    `member.joined` audit entry. Opening a link never joins the account.
+    Other memberships and their roles stay unchanged. Use the returned
+    `account_id` in `X-Meadow-Account` to work in the new account.
+    During rollout, a second join requires `people-multi-account-joins` on
+    the invited account. Otherwise Meadow returns 403 `feature_disabled`
+    and leaves the invitation open.
 
     The session's email must be the invite's, and verified (`user.email_verified` on
-    `GET /v1/me`); an unverified email gets 403 `email_not_verified`. A person who
-    already belongs to an account gets 409 `already_member`: one account per person.
-    Both are answered before the invite is looked up, so neither says whether an
-    invite exists. An unknown, used, revoked or expired invite, one of a disabled
-    account, or one sent to another address gets the same 404 `invite_not_found`.
+    `GET /v1/me`). An unverified email gets 403 `email_not_verified`. A current
+    member of the invited account gets 409 `already_member` for their own
+    invitation. Unknown, withdrawn, expired or otherwise used invitations,
+    disabled accounts and other addresses get 404 `invite_not_found`.
 
     People: any signed-in person, with or without an account. An API key gets 403
     `scope_missing`.
@@ -221,16 +227,18 @@ async def asyncio(
 
      Joins the signed-in person to the invite's account with the invite's role. In
     one transaction it adds the membership, marks the invite used and writes a
-    `member.joined` audit entry. This is the only way into an account: no request
-    joins by itself, and there is no membership before this call. The invite link
-    carries the invite id, so the invite page accepts with the same id.
+    `member.joined` audit entry. Opening a link never joins the account.
+    Other memberships and their roles stay unchanged. Use the returned
+    `account_id` in `X-Meadow-Account` to work in the new account.
+    During rollout, a second join requires `people-multi-account-joins` on
+    the invited account. Otherwise Meadow returns 403 `feature_disabled`
+    and leaves the invitation open.
 
     The session's email must be the invite's, and verified (`user.email_verified` on
-    `GET /v1/me`); an unverified email gets 403 `email_not_verified`. A person who
-    already belongs to an account gets 409 `already_member`: one account per person.
-    Both are answered before the invite is looked up, so neither says whether an
-    invite exists. An unknown, used, revoked or expired invite, one of a disabled
-    account, or one sent to another address gets the same 404 `invite_not_found`.
+    `GET /v1/me`). An unverified email gets 403 `email_not_verified`. A current
+    member of the invited account gets 409 `already_member` for their own
+    invitation. Unknown, withdrawn, expired or otherwise used invitations,
+    disabled accounts and other addresses get 404 `invite_not_found`.
 
     People: any signed-in person, with or without an account. An API key gets 403
     `scope_missing`.

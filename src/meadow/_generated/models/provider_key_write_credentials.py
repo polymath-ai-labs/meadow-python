@@ -22,6 +22,10 @@ class ProviderKeyWriteCredentials:
       `client_cert_pem` and `client_key_pem` for xAI's mTLS host.
     - `fireworks`: `{api_key}`, and optionally `region` (`us`) and
       `account_id`.
+    - `custom`: `{base_url, models, auth, api_key}` for `auth: api_key` or
+      `{base_url, models, auth, kid, signing_key}` with optional `operations` for
+      `auth: xai_relay_token`. See `CustomEndpointCredentials`. Relay keys work
+      for one project at the approved relay origin only.
     - `modalmodelapis`: `{api_key}` with the Proxy Token in `wk-<id>.ws-<secret>` form, and optionally `region` (`us` or
     `eu`).
     - `wafer`: `{api_key}`, and optionally `region` (`us`).
@@ -105,7 +109,8 @@ class ProviderKeyWriteCredentials:
     `service_account_email`, or `service_account_json`, or `access_token`), and optionally `sts_token_url`,
     `subject_token`, `project_number`, `source_image`, `network_tag`, `connection_id`, `allow_public_ip`. Kept separate
     from `vertex`.
-    - `runpod`: `{api_key}`, a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET /v1/pods`.
+    - `runpod`: `{api_key}`, a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET
+    https://api.runpod.io/v2/pods?limit=1`.
     - `lambda`: `{api_key, workspace_id, ssh_key_name}` for Lambda Cloud.
     - `beam`: `{token}`, a Beam API token.
 

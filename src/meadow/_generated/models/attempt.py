@@ -23,12 +23,12 @@ class Attempt:
     Attributes:
         provider (ProviderSlug): The name of a provider. Model providers and machine providers share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `modalmodelapis`, `fal`, `mistral`, `munito`, `luma`,
-            `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`,
-            `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`,
-            `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`,
-            `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`,
-            `runpod`, `lambda`, `beam`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `modalmodelapis`, `custom`, `fal`, `mistral`,
+            `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`,
+            `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`,
+            `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`,
+            `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`,
+            `aws`, `gcp`, `runpod`, `lambda`, `beam`.
         outcome (AttemptOutcome): How the try ended.
 
             - `served`: this provider served the request.
@@ -67,6 +67,8 @@ class Attempt:
             - `image_pull_failed`, `build_failed`: the provider could not pull or build
               the image (machines).
             - `provider_lost`: the provider lost the machine while it was starting.
+            - `max_per_provider`: skipped because the provider already reached `provider.max_per_provider` active machines
+            in this project.
             - `conversion_refused`: a model call Meadow refused while converting it to
               this provider's format, with `outcome` `refused`. No provider was called
               for it, and `detail` names the field that could not be converted.

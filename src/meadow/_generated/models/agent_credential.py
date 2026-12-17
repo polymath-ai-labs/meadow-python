@@ -8,6 +8,7 @@ from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
 from ..models.agent import Agent
+from ..types import UNSET, Unset
 
 T = TypeVar("T", bound="AgentCredential")
 
@@ -31,6 +32,9 @@ class AgentCredential:
             `codex`, which any key of the project with the `machines` scope can use.
         created_at (datetime.datetime): When a sign-in with this agent and name was first stored in the project.
         updated_at (datetime.datetime): When the sign-in was last stored or replaced.
+        id (str | Unset): The stored sign-in's fixed id (`ac_...`).
+        account_email (str | Unset): The connected provider account email when reported during sign-in. Omitted when
+            unavailable.
     """
 
     agent: Agent
@@ -41,6 +45,8 @@ class AgentCredential:
     created_by_user_id: None | str
     created_at: datetime.datetime
     updated_at: datetime.datetime
+    id: str | Unset = UNSET
+    account_email: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -66,6 +72,10 @@ class AgentCredential:
 
         updated_at = self.updated_at.isoformat()
 
+        id = self.id
+
+        account_email = self.account_email
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -80,6 +90,10 @@ class AgentCredential:
                 "updated_at": updated_at,
             }
         )
+        if id is not UNSET:
+            field_dict["id"] = id
+        if account_email is not UNSET:
+            field_dict["account_email"] = account_email
 
         return field_dict
 
@@ -120,6 +134,10 @@ class AgentCredential:
 
         updated_at = datetime.datetime.fromisoformat(d.pop("updated_at"))
 
+        id = d.pop("id", UNSET)
+
+        account_email = d.pop("account_email", UNSET)
+
         agent_credential = cls(
             agent=agent,
             name=name,
@@ -129,6 +147,8 @@ class AgentCredential:
             created_by_user_id=created_by_user_id,
             created_at=created_at,
             updated_at=updated_at,
+            id=id,
+            account_email=account_email,
         )
 
         agent_credential.additional_properties = d

@@ -932,3 +932,109 @@ def test_a_signed_file_link_and_an_egress_secret_value_stay_out_of_repr() -> Non
     assert link.url not in repr(link) and "tkt_0000secret" not in repr(link)
     put = types.EgressSecretPut.from_dict({"value": "ghp_0000secret", "hosts": ["api.github.com"]})
     assert "ghp_0000secret" not in repr(put) and put.to_dict()["value"] == "ghp_0000secret"
+
+
+@pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
+async def test_relative_extension_is_sent_once(make: Callable[..., Any]) -> None:
+    recorder = Recorder(reply(503), reply(200, MACHINE_BODY))
+    with pytest.raises(meadow.InternalServerError):
+        await _run(make(recorder).machines.update(MACHINE, extend_by_seconds=600))
+    assert len(recorder.requests) == 1
+    assert json.loads(recorder.requests[0].content) == {"extend_by_seconds": 600}
+
+
+@pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
+async def test_inbox_delivery_and_ack(make: Callable[..., Any]) -> None:
+    metadata = dict(
+        object="machine_inbox_message",
+        id="msg_0001",
+        machine_id=MACHINE,
+        project_id=PROJECT,
+        sender="worker",
+        status="pending",
+        created_at=T0,
+        expires_at=T0,
+    )
+    message = dict(metadata, body={"task": "compile"})
+    recorder = Recorder(reply(201, message), reply(200, listed(message)), reply(200, dict(metadata, status="acked")))
+    machines = make(recorder).machines
+    sent = await _run(machines.send_inbox_message(MACHINE, body=message["body"], idempotency_key="first"))
+    page = await _run(machines.list_inbox_messages(MACHINE, include_acked=True))
+    assert page.data == [sent]
+    assert "compile" not in repr(sent)
+    ack = await _run(machines.ack_inbox_message(MACHINE, sent.id))
+    assert ack.status == "acked"
+    send, read, confirm = recorder.requests
+    assert send.headers["Idempotency-Key"] == "first"
+    assert json.loads(send.content) == {"body": message["body"]}
+    assert read.url.params["include_acked"] == "true"
+    assert confirm.url.path == f"/v1/machines/{MACHINE}/inbox/msg_0001/ack"
+
+
+@pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
+async def test_project_channel_messages(make: Callable[..., Any]) -> None:
+    channel = dict(object="bus_channel", id="ch_0001", project_id=PROJECT, name="build", created_at=T0)
+    message = dict(
+        object="bus_message",
+        id="msg_0001",
+        project_id=PROJECT,
+        channel="build",
+        channel_id="ch_0001",
+        sender="worker",
+        mentions=[],
+        body="done",
+        delivered_machine_ids=[],
+        created_at=T0,
+        expires_at=T0,
+    )
+    recorder = Recorder(
+        reply(201, channel), reply(200, listed(channel)), reply(201, message), reply(200, listed(message))
+    )
+    bus = make(recorder).bus
+    created = await _run(bus.create_channel(name="build"))
+    assert (await _run(bus.list_channels())).data == [created]
+    posted = await _run(bus.post_message(created.name, body="done", ttl_seconds=300))
+    assert (await _run(bus.list_messages(created.name))).data == [posted]
+    post = recorder.requests[2]
+    assert post.url.path == "/v1/bus/channels/build/messages"
+    assert json.loads(post.content) == {"body": "done", "ttl_seconds": 300}
+    assert post.headers["Idempotency-Key"]
+    assert "done" not in repr(posted)
+
+
+@pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
+async def test_machine_sign_in_pool(make: Callable[..., Any]) -> None:
+    agent = "claude-code"
+    verification = dict(
+        id="cred_0001", agent=agent, name="work", status="valid", checked_at=T0, rate_limited_until=None, detail=""
+    )
+    rotation = dict(
+        object="agent_sign_in_rotation",
+        machine_id=MACHINE,
+        agent=agent,
+        outcome="switched",
+        sign_in="work",
+        generation=2,
+        next_report_seq=1,
+        review_hold=False,
+        restart_required=False,
+    )
+    recorder = Recorder(
+        reply(200, verification), reply(200, MACHINE_BODY), reply(200, rotation), reply(200, MACHINE_BODY)
+    )
+    client = make(recorder)
+    checked = await _run(client.agent_credentials.verify("cred_0001", model="test"))
+    assert checked.status == "valid"
+    await _run(client.machines.attach_agent_sign_in(MACHINE, agent=agent, pool={"all_owned": True}))
+    switched = await _run(
+        client.machines.rotate_agent_sign_in(MACHINE, agent=agent, expected_generation=1, reason="manual")
+    )
+    assert switched.generation == 2
+    await _run(client.machines.detach_agent_sign_in(MACHINE, agent))
+    verify, attach, rotate, detach = recorder.requests
+    assert verify.url.path == "/v1/agent-credentials/cred_0001/verify"
+    assert json.loads(verify.content) == {"model": "test"}
+    assert json.loads(attach.content)["pool"] == {"all_owned": True}
+    assert json.loads(rotate.content)["expected_generation"] == 1
+    assert detach.method == "DELETE"
+    assert detach.url.path == f"/v1/machines/{MACHINE}/agent-sign-ins/{agent}"

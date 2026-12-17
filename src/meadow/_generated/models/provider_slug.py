@@ -15,6 +15,7 @@ class ProviderSlug(OpenStrEnum):
     BOXD = "boxd"
     BOXESDEV = "boxesdev"
     BYOC = "byoc"
+    CUSTOM = "custom"
     DAYTONA = "daytona"
     DEEPSEEK = "deepseek"
     DIGITALOCEAN = "digitalocean"

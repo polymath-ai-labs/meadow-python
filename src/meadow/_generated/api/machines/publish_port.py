@@ -120,11 +120,16 @@ def sync_detailed(
     - Ports 22, 2222, 5900, 6080, 6901, 8080, 8888 and 22222 are kept for machine
       management, desktops and terminals and are never public: 400 `port_reserved`.
       A provider may refuse more ports of its own.
-    - `ttl_seconds`, from 60 to 3600, ends the public access after that many
-      seconds. A provider that cannot end it on time returns 400 `unsupported`.
-      Without it, a provider that gives a signed link (Daytona) ends it after
-      3600 seconds, and the other providers keep the port public until you call
-      `DELETE` on this path or the machine ends. `expires_at` says which.
+    - Use `ttl_seconds` for 60 to 86400 seconds of access. Meadow limits
+      it to the time left on a finite machine. Use `ttl: "machine"` to match
+      a finite machine's remaining lifetime, up to 86400 seconds. Choose
+      at most one field. Both modes require at least 60 seconds left.
+      Always-on machines refuse `ttl: "machine"`.
+    - Daytona v0 Linux accepts only numeric lifetimes and defaults to 3600
+      seconds. Blaxel accepts both modes. Providers that cannot expire a
+      port early return 400 `unsupported` for `ttl_seconds`. Without either
+      field, ports on providers other than Daytona stay public until
+      `DELETE` or machine shutdown.
     - `cors_origins` lists the browser origins allowed to read the port's
       responses from another site, such as `https://app.example.com`. At most
       10, no wildcard. A provider that cannot set them returns 400 `unsupported`.
@@ -199,11 +204,16 @@ def sync(
     - Ports 22, 2222, 5900, 6080, 6901, 8080, 8888 and 22222 are kept for machine
       management, desktops and terminals and are never public: 400 `port_reserved`.
       A provider may refuse more ports of its own.
-    - `ttl_seconds`, from 60 to 3600, ends the public access after that many
-      seconds. A provider that cannot end it on time returns 400 `unsupported`.
-      Without it, a provider that gives a signed link (Daytona) ends it after
-      3600 seconds, and the other providers keep the port public until you call
-      `DELETE` on this path or the machine ends. `expires_at` says which.
+    - Use `ttl_seconds` for 60 to 86400 seconds of access. Meadow limits
+      it to the time left on a finite machine. Use `ttl: "machine"` to match
+      a finite machine's remaining lifetime, up to 86400 seconds. Choose
+      at most one field. Both modes require at least 60 seconds left.
+      Always-on machines refuse `ttl: "machine"`.
+    - Daytona v0 Linux accepts only numeric lifetimes and defaults to 3600
+      seconds. Blaxel accepts both modes. Providers that cannot expire a
+      port early return 400 `unsupported` for `ttl_seconds`. Without either
+      field, ports on providers other than Daytona stay public until
+      `DELETE` or machine shutdown.
     - `cors_origins` lists the browser origins allowed to read the port's
       responses from another site, such as `https://app.example.com`. At most
       10, no wildcard. A provider that cannot set them returns 400 `unsupported`.
@@ -273,11 +283,16 @@ async def asyncio_detailed(
     - Ports 22, 2222, 5900, 6080, 6901, 8080, 8888 and 22222 are kept for machine
       management, desktops and terminals and are never public: 400 `port_reserved`.
       A provider may refuse more ports of its own.
-    - `ttl_seconds`, from 60 to 3600, ends the public access after that many
-      seconds. A provider that cannot end it on time returns 400 `unsupported`.
-      Without it, a provider that gives a signed link (Daytona) ends it after
-      3600 seconds, and the other providers keep the port public until you call
-      `DELETE` on this path or the machine ends. `expires_at` says which.
+    - Use `ttl_seconds` for 60 to 86400 seconds of access. Meadow limits
+      it to the time left on a finite machine. Use `ttl: "machine"` to match
+      a finite machine's remaining lifetime, up to 86400 seconds. Choose
+      at most one field. Both modes require at least 60 seconds left.
+      Always-on machines refuse `ttl: "machine"`.
+    - Daytona v0 Linux accepts only numeric lifetimes and defaults to 3600
+      seconds. Blaxel accepts both modes. Providers that cannot expire a
+      port early return 400 `unsupported` for `ttl_seconds`. Without either
+      field, ports on providers other than Daytona stay public until
+      `DELETE` or machine shutdown.
     - `cors_origins` lists the browser origins allowed to read the port's
       responses from another site, such as `https://app.example.com`. At most
       10, no wildcard. A provider that cannot set them returns 400 `unsupported`.
@@ -350,11 +365,16 @@ async def asyncio(
     - Ports 22, 2222, 5900, 6080, 6901, 8080, 8888 and 22222 are kept for machine
       management, desktops and terminals and are never public: 400 `port_reserved`.
       A provider may refuse more ports of its own.
-    - `ttl_seconds`, from 60 to 3600, ends the public access after that many
-      seconds. A provider that cannot end it on time returns 400 `unsupported`.
-      Without it, a provider that gives a signed link (Daytona) ends it after
-      3600 seconds, and the other providers keep the port public until you call
-      `DELETE` on this path or the machine ends. `expires_at` says which.
+    - Use `ttl_seconds` for 60 to 86400 seconds of access. Meadow limits
+      it to the time left on a finite machine. Use `ttl: "machine"` to match
+      a finite machine's remaining lifetime, up to 86400 seconds. Choose
+      at most one field. Both modes require at least 60 seconds left.
+      Always-on machines refuse `ttl: "machine"`.
+    - Daytona v0 Linux accepts only numeric lifetimes and defaults to 3600
+      seconds. Blaxel accepts both modes. Providers that cannot expire a
+      port early return 400 `unsupported` for `ttl_seconds`. Without either
+      field, ports on providers other than Daytona stay public until
+      `DELETE` or machine shutdown.
     - `cors_origins` lists the browser origins allowed to read the port's
       responses from another site, such as `https://app.example.com`. At most
       10, no wildcard. A provider that cannot set them returns 400 `unsupported`.

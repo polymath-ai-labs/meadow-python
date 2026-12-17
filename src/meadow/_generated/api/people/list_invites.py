@@ -62,7 +62,7 @@ def sync_detailed(
 
      Invites that are not accepted, revoked or expired, oldest first.
 
-    People: any role.
+    People: owner only.
 
     ```bash
     curl -sS "$MEADOW_BASE_URL/v1/invites" -H "Authorization: Bearer $SESSION_TOKEN"
@@ -93,7 +93,7 @@ def sync(
 
      Invites that are not accepted, revoked or expired, oldest first.
 
-    People: any role.
+    People: owner only.
 
     ```bash
     curl -sS "$MEADOW_BASE_URL/v1/invites" -H "Authorization: Bearer $SESSION_TOKEN"
@@ -120,7 +120,7 @@ async def asyncio_detailed(
 
      Invites that are not accepted, revoked or expired, oldest first.
 
-    People: any role.
+    People: owner only.
 
     ```bash
     curl -sS "$MEADOW_BASE_URL/v1/invites" -H "Authorization: Bearer $SESSION_TOKEN"
@@ -149,7 +149,7 @@ async def asyncio(
 
      Invites that are not accepted, revoked or expired, oldest first.
 
-    People: any role.
+    People: owner only.
 
     ```bash
     curl -sS "$MEADOW_BASE_URL/v1/invites" -H "Authorization: Bearer $SESSION_TOKEN"

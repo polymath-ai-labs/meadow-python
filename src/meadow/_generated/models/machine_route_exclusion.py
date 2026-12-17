@@ -28,11 +28,15 @@ class MachineRouteExclusion:
             `volume_on_other_provider` when a volume in `volumes` is bound to another provider or key;
             `private_network_on_other_provider` when `private_network_id` names a network on another provider or key, or the
             provider has no private networks; `region` when the configuration does not list `region`, cannot place this
-            create there, or a `provider.options` entry names another region.
+            create there, or a `provider.options` entry names another region; `exceeds_max_usd_per_hour` when the candidate
+            hourly list price exceeds `provider.max_usd_per_hour`; `price_unknown` when the candidate hourly price is
+            unknown under `provider.max_usd_per_hour`; `max_per_provider` when the provider already has
+            `provider.max_per_provider` active machines in this project.
         requirement (None | str | Unset): What left the provider out. With `missing_capability`: the first capability
             the provider lacks. With the other filter reasons: the request field, `snapshot_id`, `volumes`,
-            `private_network_id`, `provider.ignore`, `os`, `isolation`, `gpu`, `timeout_seconds`, `region`,
-            `reservation.accept_minimum_charge` or `count`. Null with `no_provider_key` and `unsupported`.
+            `private_network_id`, `provider.ignore`, `provider.max_usd_per_hour`, `provider.max_per_provider`, `os`,
+            `isolation`, `gpu`, `timeout_seconds`, `region`, `reservation.accept_minimum_charge` or `count`. Null with
+            `no_provider_key` and `unsupported`.
         detail (None | str | Unset): What the provider cannot meet, for `unsupported`.
     """
 

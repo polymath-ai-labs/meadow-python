@@ -40,6 +40,12 @@ from scripts.update_spec import load_yaml, dump_yaml
 
 spec = load_yaml(open("openapi.yaml", encoding="utf-8").read())
 schemas = (spec.get("components") or {}).get("schemas") or {}
+# Name the relay operation map separately so the generator does not
+# register it twice while resolving the credentials union.
+modes = schemas["CustomEndpointCredentials"]["oneOf"]
+relay = next(mode["properties"] for mode in modes if "operations" in mode["properties"])
+schemas["CustomRelayOperations"] = relay["operations"]
+relay["operations"] = {"$ref": "#/components/schemas/CustomRelayOperations"}
 for schema in schemas.values():
     if (
         isinstance(schema, dict)

@@ -10,6 +10,7 @@ from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.named_provider_key_write_credentials import NamedProviderKeyWriteCredentials
+    from ..models.named_provider_key_write_model_pricing import NamedProviderKeyWriteModelPricing
 
 
 T = TypeVar("T", bound="NamedProviderKeyWrite")
@@ -31,6 +32,13 @@ class NamedProviderKeyWrite:
             disabled (bool | Unset): True stores the key switched off.
             position (int | Unset): Where to put the key among its provider's keys. A new key goes last when this is left
                 out.
+            model_pricing (NamedProviderKeyWriteModelPricing | None | Unset): Optional declared per-alias token pricing for
+                `custom` keys only. Map each
+                configured alias (or `"*"` for an endpoint default) to its USD per million
+                token rates. Omitting this field or sending `null` leaves pricing unset, so
+                calls under a dollar limit or hard budget fail closed with 403
+                `key_spend_price_unknown`. On a replace, omitting `model_pricing` clears
+                any earlier declared pricing.
     """
 
     credentials: NamedProviderKeyWriteCredentials = _attrs_field(repr=False)
@@ -39,10 +47,13 @@ class NamedProviderKeyWrite:
     allowed_models: list[str] | None | Unset = UNSET
     disabled: bool | Unset = UNSET
     position: int | Unset = UNSET
+    model_pricing: NamedProviderKeyWriteModelPricing | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.named_provider_key_write_model_pricing import NamedProviderKeyWriteModelPricing  # noqa: PLC0415
+
         credentials = self.credentials.to_dict()
 
         project_id = self.project_id
@@ -69,6 +80,14 @@ class NamedProviderKeyWrite:
 
         position = self.position
 
+        model_pricing: dict[str, Any] | None | Unset
+        if isinstance(self.model_pricing, Unset):
+            model_pricing = UNSET
+        elif isinstance(self.model_pricing, NamedProviderKeyWriteModelPricing):
+            model_pricing = self.model_pricing.to_dict()
+        else:
+            model_pricing = self.model_pricing
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -86,12 +105,15 @@ class NamedProviderKeyWrite:
             field_dict["disabled"] = disabled
         if position is not UNSET:
             field_dict["position"] = position
+        if model_pricing is not UNSET:
+            field_dict["model_pricing"] = model_pricing
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.named_provider_key_write_credentials import NamedProviderKeyWriteCredentials  # noqa: PLC0415
+        from ..models.named_provider_key_write_model_pricing import NamedProviderKeyWriteModelPricing  # noqa: PLC0415
 
         d = dict(src_dict)
         credentials = NamedProviderKeyWriteCredentials.from_dict(d.pop("credentials"))
@@ -136,6 +158,23 @@ class NamedProviderKeyWrite:
 
         position = d.pop("position", UNSET)
 
+        def _parse_model_pricing(data: object) -> NamedProviderKeyWriteModelPricing | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                model_pricing_type_0 = NamedProviderKeyWriteModelPricing.from_dict(data)
+
+                return model_pricing_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(NamedProviderKeyWriteModelPricing | None | Unset, data)
+
+        model_pricing = _parse_model_pricing(d.pop("model_pricing", UNSET))
+
         named_provider_key_write = cls(
             credentials=credentials,
             project_id=project_id,
@@ -143,6 +182,7 @@ class NamedProviderKeyWrite:
             allowed_models=allowed_models,
             disabled=disabled,
             position=position,
+            model_pricing=model_pricing,
         )
 
         named_provider_key_write.additional_properties = d

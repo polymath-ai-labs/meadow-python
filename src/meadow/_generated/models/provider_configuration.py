@@ -24,6 +24,14 @@ class ProviderConfiguration:
         gpus (list[str]): The GPU types it offers.
         max_timeout_seconds (int | None): The longest `timeout_seconds` it takes. Null means no limit.
         capabilities (list[str]): The capability names it has. See `capabilities` in `GET /v1/providers`.
+        max_cpu (int | Unset): Maximum vCPU supported on this configuration, when enforced by the provider adapter.
+            Omitted when unknown or plan-dependent.
+        max_memory_mb (int | Unset): Maximum memory in MiB supported on this configuration, when enforced by the
+            provider adapter. Omitted when unknown or plan-dependent.
+        max_disk_mb (int | Unset): Maximum disk in MiB on the largest shape for this configuration. Smaller shapes may
+            have lower limits. Omitted when unknown or plan-dependent.
+        supports_public_ports (bool | Unset): True when the caller can publish a declared port on this configuration
+            using `POST /v1/machines/{machine_id}/ports/{port}`. False when public ports are disabled for the caller.
         reserved_period_seconds (int | None | Unset): Set when each create on this configuration buys a whole machine
             for this many
             seconds, charged in full even when the machine ends early: 86400 for Daytona
@@ -48,6 +56,10 @@ class ProviderConfiguration:
     gpus: list[str]
     max_timeout_seconds: int | None
     capabilities: list[str]
+    max_cpu: int | Unset = UNSET
+    max_memory_mb: int | Unset = UNSET
+    max_disk_mb: int | Unset = UNSET
+    supports_public_ports: bool | Unset = UNSET
     reserved_period_seconds: int | None | Unset = UNSET
     regions: list[str] | Unset = UNSET
     network_usage: ProviderConfigurationNetworkUsage | Unset = UNSET
@@ -65,6 +77,14 @@ class ProviderConfiguration:
         max_timeout_seconds = self.max_timeout_seconds
 
         capabilities = self.capabilities
+
+        max_cpu = self.max_cpu
+
+        max_memory_mb = self.max_memory_mb
+
+        max_disk_mb = self.max_disk_mb
+
+        supports_public_ports = self.supports_public_ports
 
         reserved_period_seconds: int | None | Unset
         if isinstance(self.reserved_period_seconds, Unset):
@@ -91,6 +111,14 @@ class ProviderConfiguration:
                 "capabilities": capabilities,
             }
         )
+        if max_cpu is not UNSET:
+            field_dict["max_cpu"] = max_cpu
+        if max_memory_mb is not UNSET:
+            field_dict["max_memory_mb"] = max_memory_mb
+        if max_disk_mb is not UNSET:
+            field_dict["max_disk_mb"] = max_disk_mb
+        if supports_public_ports is not UNSET:
+            field_dict["supports_public_ports"] = supports_public_ports
         if reserved_period_seconds is not UNSET:
             field_dict["reserved_period_seconds"] = reserved_period_seconds
         if regions is not UNSET:
@@ -118,6 +146,14 @@ class ProviderConfiguration:
 
         capabilities = cast(list[str], d.pop("capabilities"))
 
+        max_cpu = d.pop("max_cpu", UNSET)
+
+        max_memory_mb = d.pop("max_memory_mb", UNSET)
+
+        max_disk_mb = d.pop("max_disk_mb", UNSET)
+
+        supports_public_ports = d.pop("supports_public_ports", UNSET)
+
         def _parse_reserved_period_seconds(data: object) -> int | None | Unset:
             if data is None:
                 return data
@@ -142,6 +178,10 @@ class ProviderConfiguration:
             gpus=gpus,
             max_timeout_seconds=max_timeout_seconds,
             capabilities=capabilities,
+            max_cpu=max_cpu,
+            max_memory_mb=max_memory_mb,
+            max_disk_mb=max_disk_mb,
+            supports_public_ports=supports_public_ports,
             reserved_period_seconds=reserved_period_seconds,
             regions=regions,
             network_usage=network_usage,

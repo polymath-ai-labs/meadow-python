@@ -49,7 +49,8 @@ class PricingMachine:
             charge them. A provider's egress price is also in `GET /v1/providers`.
         valid_until (datetime.date | Unset): The last day the provider's page says these rates apply, such as a
             launch price. From the next day (UTC) the provider is in
-            `stale_vendors`, and a machine create holds no rate for it, so a key
+            `stale_providers` (and its deprecated alias `stale_vendors`), and a
+            machine create holds no rate for it, so a key
             with a dollar limit or a project with a hard budget is refused with
             403 `key_spend_price_unknown`, as is an always-on create, until the
             row is read again.

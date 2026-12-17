@@ -152,9 +152,13 @@ def sync_detailed(
 
     Rules:
 
-    - Exactly one of `dockerfile` and `builds` is required. `dockerfile` is at most
-      512 KiB. `builds` cannot be combined with `build_context_id`,
-      `registry_auth`, `rebuild` or `build_on`.
+    - Give exactly one of `dockerfile`, `preset`, and `builds`. The Dockerfile limit is 512 KiB.
+    - The `worker` preset builds an Ubuntu 24.04 recipe for Linux on amd64.
+      Omit `build_context_id` with a preset.
+    - Meadow rejects requests to install agents. Use your own image for agents.
+    - Set `with_docker` to install Docker. Start the daemon separately.
+    - `builds` cannot be combined with `dockerfile`, `preset`, `with_agents`, `with_docker`,
+    `build_context_id`, `registry_auth`, `rebuild` or `build_on`.
     - `build_on` picks the providers to build on now. Left out, Meadow builds on every
       provider in the project's machine order that the account has a key for. A provider
       that is not built here builds on first use by a machine, which counts toward
@@ -203,8 +207,8 @@ def sync_detailed(
         wait (bool | Unset):  Default: False.
         wait_timeout_seconds (int | Unset):  Default: 600.
         idempotency_key (str | Unset):
-        body (ImageCreate): Exactly one of `dockerfile` (build) and `builds` (register) is
-            required.
+        body (ImageCreate): Exactly one of `dockerfile` (build), `preset` (worker recipe), and
+            `builds` (register) is required.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -267,9 +271,13 @@ def sync(
 
     Rules:
 
-    - Exactly one of `dockerfile` and `builds` is required. `dockerfile` is at most
-      512 KiB. `builds` cannot be combined with `build_context_id`,
-      `registry_auth`, `rebuild` or `build_on`.
+    - Give exactly one of `dockerfile`, `preset`, and `builds`. The Dockerfile limit is 512 KiB.
+    - The `worker` preset builds an Ubuntu 24.04 recipe for Linux on amd64.
+      Omit `build_context_id` with a preset.
+    - Meadow rejects requests to install agents. Use your own image for agents.
+    - Set `with_docker` to install Docker. Start the daemon separately.
+    - `builds` cannot be combined with `dockerfile`, `preset`, `with_agents`, `with_docker`,
+    `build_context_id`, `registry_auth`, `rebuild` or `build_on`.
     - `build_on` picks the providers to build on now. Left out, Meadow builds on every
       provider in the project's machine order that the account has a key for. A provider
       that is not built here builds on first use by a machine, which counts toward
@@ -318,8 +326,8 @@ def sync(
         wait (bool | Unset):  Default: False.
         wait_timeout_seconds (int | Unset):  Default: 600.
         idempotency_key (str | Unset):
-        body (ImageCreate): Exactly one of `dockerfile` (build) and `builds` (register) is
-            required.
+        body (ImageCreate): Exactly one of `dockerfile` (build), `preset` (worker recipe), and
+            `builds` (register) is required.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -377,9 +385,13 @@ async def asyncio_detailed(
 
     Rules:
 
-    - Exactly one of `dockerfile` and `builds` is required. `dockerfile` is at most
-      512 KiB. `builds` cannot be combined with `build_context_id`,
-      `registry_auth`, `rebuild` or `build_on`.
+    - Give exactly one of `dockerfile`, `preset`, and `builds`. The Dockerfile limit is 512 KiB.
+    - The `worker` preset builds an Ubuntu 24.04 recipe for Linux on amd64.
+      Omit `build_context_id` with a preset.
+    - Meadow rejects requests to install agents. Use your own image for agents.
+    - Set `with_docker` to install Docker. Start the daemon separately.
+    - `builds` cannot be combined with `dockerfile`, `preset`, `with_agents`, `with_docker`,
+    `build_context_id`, `registry_auth`, `rebuild` or `build_on`.
     - `build_on` picks the providers to build on now. Left out, Meadow builds on every
       provider in the project's machine order that the account has a key for. A provider
       that is not built here builds on first use by a machine, which counts toward
@@ -428,8 +440,8 @@ async def asyncio_detailed(
         wait (bool | Unset):  Default: False.
         wait_timeout_seconds (int | Unset):  Default: 600.
         idempotency_key (str | Unset):
-        body (ImageCreate): Exactly one of `dockerfile` (build) and `builds` (register) is
-            required.
+        body (ImageCreate): Exactly one of `dockerfile` (build), `preset` (worker recipe), and
+            `builds` (register) is required.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -490,9 +502,13 @@ async def asyncio(
 
     Rules:
 
-    - Exactly one of `dockerfile` and `builds` is required. `dockerfile` is at most
-      512 KiB. `builds` cannot be combined with `build_context_id`,
-      `registry_auth`, `rebuild` or `build_on`.
+    - Give exactly one of `dockerfile`, `preset`, and `builds`. The Dockerfile limit is 512 KiB.
+    - The `worker` preset builds an Ubuntu 24.04 recipe for Linux on amd64.
+      Omit `build_context_id` with a preset.
+    - Meadow rejects requests to install agents. Use your own image for agents.
+    - Set `with_docker` to install Docker. Start the daemon separately.
+    - `builds` cannot be combined with `dockerfile`, `preset`, `with_agents`, `with_docker`,
+    `build_context_id`, `registry_auth`, `rebuild` or `build_on`.
     - `build_on` picks the providers to build on now. Left out, Meadow builds on every
       provider in the project's machine order that the account has a key for. A provider
       that is not built here builds on first use by a machine, which counts toward
@@ -541,8 +557,8 @@ async def asyncio(
         wait (bool | Unset):  Default: False.
         wait_timeout_seconds (int | Unset):  Default: 600.
         idempotency_key (str | Unset):
-        body (ImageCreate): Exactly one of `dockerfile` (build) and `builds` (register) is
-            required.
+        body (ImageCreate): Exactly one of `dockerfile` (build), `preset` (worker recipe), and
+            `builds` (register) is required.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

@@ -89,9 +89,10 @@ def sync_detailed(
     Every valid request gets the same answer, 202 `{"status":"received"}`, whether
     the address is new, already asked, was approved, or belongs to an account. An
     address that asked 3 times in the last hour gets the same answer and nothing is
-    stored. More than 300 requests an hour in total get 429
-    `access_request_rate_limited` with `Retry-After`. There is no limit per sender:
-    the website calls from its server, so every visitor shares its address.
+    stored. Those repeats consume no additional slots. The hourly limit is 300 in total.
+    Visitors with a verified dashboard signature also have a limit of 10
+    attempts per hour. Either limit returns 429
+    `access_request_rate_limited` with `Retry-After` for all addresses.
 
     A bad field gets 400 naming the field in `error.param`. The answer never repeats
     a value from the request. The body is at most 4 KiB. Any `Authorization` or
@@ -141,9 +142,10 @@ def sync(
     Every valid request gets the same answer, 202 `{"status":"received"}`, whether
     the address is new, already asked, was approved, or belongs to an account. An
     address that asked 3 times in the last hour gets the same answer and nothing is
-    stored. More than 300 requests an hour in total get 429
-    `access_request_rate_limited` with `Retry-After`. There is no limit per sender:
-    the website calls from its server, so every visitor shares its address.
+    stored. Those repeats consume no additional slots. The hourly limit is 300 in total.
+    Visitors with a verified dashboard signature also have a limit of 10
+    attempts per hour. Either limit returns 429
+    `access_request_rate_limited` with `Retry-After` for all addresses.
 
     A bad field gets 400 naming the field in `error.param`. The answer never repeats
     a value from the request. The body is at most 4 KiB. Any `Authorization` or
@@ -188,9 +190,10 @@ async def asyncio_detailed(
     Every valid request gets the same answer, 202 `{"status":"received"}`, whether
     the address is new, already asked, was approved, or belongs to an account. An
     address that asked 3 times in the last hour gets the same answer and nothing is
-    stored. More than 300 requests an hour in total get 429
-    `access_request_rate_limited` with `Retry-After`. There is no limit per sender:
-    the website calls from its server, so every visitor shares its address.
+    stored. Those repeats consume no additional slots. The hourly limit is 300 in total.
+    Visitors with a verified dashboard signature also have a limit of 10
+    attempts per hour. Either limit returns 429
+    `access_request_rate_limited` with `Retry-After` for all addresses.
 
     A bad field gets 400 naming the field in `error.param`. The answer never repeats
     a value from the request. The body is at most 4 KiB. Any `Authorization` or
@@ -238,9 +241,10 @@ async def asyncio(
     Every valid request gets the same answer, 202 `{"status":"received"}`, whether
     the address is new, already asked, was approved, or belongs to an account. An
     address that asked 3 times in the last hour gets the same answer and nothing is
-    stored. More than 300 requests an hour in total get 429
-    `access_request_rate_limited` with `Retry-After`. There is no limit per sender:
-    the website calls from its server, so every visitor shares its address.
+    stored. Those repeats consume no additional slots. The hourly limit is 300 in total.
+    Visitors with a verified dashboard signature also have a limit of 10
+    attempts per hour. Either limit returns 429
+    `access_request_rate_limited` with `Retry-After` for all addresses.
 
     A bad field gets 400 naming the field in `error.param`. The answer never repeats
     a value from the request. The body is at most 4 KiB. Any `Authorization` or

@@ -85,7 +85,32 @@ class KeyCreate:
             A key minted by a key with `allowed_machine_providers` must name providers
             from the minting key's list. A key is also held by the list of every key
             above it. A key made for a machine with `model_access` or `machine_access`
-            gets the creating key's three lists.
+            gets the creating key's lists.
+        allowed_gpus (list[str] | Unset): The GPU types the key may request on GPU machines, normalized to canonical
+            upper case names such as `H100` or `A100-80GB`. Left out, any GPU type is
+            allowed. An empty list returns 400. CPU-only machines are unaffected.
+            Requesting a GPU type outside the list returns 403 `key_gpu_not_allowed`
+            before any provider is called.
+
+            A key minted by a key with `allowed_gpus` must name a subset of the
+            minting key's list. A key is also held by the `allowed_gpus` list of every
+            key above it.
+        max_gpu_hours (float | None | Unset): The most GPU-hours the key and keys minted from it may use in one period
+            (`limit_reset` applies when set, or lifetime when null). Null or left out
+            means no GPU-hour cap. Stored internally as exact integer GPU-seconds
+            (`gpu_count * duration_seconds`).
+
+            Before a GPU machine is created, extended, resumed or renewed for an
+            always-on window, Meadow atomically reserves GPU-seconds against this key
+            and every ancestor key. Requests that do not fit return 402
+            `key_gpu_limit_exceeded` before any provider is called. CPU-only machines
+            consume zero GPU-hours. Failed creates release 100% of held GPU-seconds,
+            and ended machines settle actual elapsed GPU-seconds through confirmed
+            cleanup.
+
+            A minted key does not need its own `max_gpu_hours`: it still counts
+            against every ancestor key's cap. When set, it cannot be higher than the
+            lowest `max_gpu_hours` of the keys above it (403 `key_grant_exceeds_parent`).
         expires_at (datetime.datetime | None | Unset): When the key stops working. Must be in the future. Null or left
             out means it does not expire.
         max_requests (int | None | Unset): The most model requests the key may make in one period: its whole life, or
@@ -344,6 +369,8 @@ class KeyCreate:
     allowed_models: list[str] | Unset = UNSET
     allowed_providers: list[KeyAllowedProvider] | Unset = UNSET
     allowed_machine_providers: list[KeyAllowedMachineProvider] | Unset = UNSET
+    allowed_gpus: list[str] | Unset = UNSET
+    max_gpu_hours: float | None | Unset = UNSET
     expires_at: datetime.datetime | None | Unset = UNSET
     max_requests: int | None | Unset = UNSET
     max_tokens: int | None | Unset = UNSET
@@ -391,6 +418,16 @@ class KeyCreate:
             for allowed_machine_providers_item_data in self.allowed_machine_providers:
                 allowed_machine_providers_item = allowed_machine_providers_item_data.value
                 allowed_machine_providers.append(allowed_machine_providers_item)
+
+        allowed_gpus: list[str] | Unset = UNSET
+        if not isinstance(self.allowed_gpus, Unset):
+            allowed_gpus = self.allowed_gpus
+
+        max_gpu_hours: float | None | Unset
+        if isinstance(self.max_gpu_hours, Unset):
+            max_gpu_hours = UNSET
+        else:
+            max_gpu_hours = self.max_gpu_hours
 
         expires_at: None | str | Unset
         if isinstance(self.expires_at, Unset):
@@ -497,6 +534,10 @@ class KeyCreate:
             field_dict["allowed_providers"] = allowed_providers
         if allowed_machine_providers is not UNSET:
             field_dict["allowed_machine_providers"] = allowed_machine_providers
+        if allowed_gpus is not UNSET:
+            field_dict["allowed_gpus"] = allowed_gpus
+        if max_gpu_hours is not UNSET:
+            field_dict["max_gpu_hours"] = max_gpu_hours
         if expires_at is not UNSET:
             field_dict["expires_at"] = expires_at
         if max_requests is not UNSET:
@@ -565,6 +606,17 @@ class KeyCreate:
                 allowed_machine_providers_item = KeyAllowedMachineProvider(allowed_machine_providers_item_data)
 
                 allowed_machine_providers.append(allowed_machine_providers_item)
+
+        allowed_gpus = cast(list[str], d.pop("allowed_gpus", UNSET))
+
+        def _parse_max_gpu_hours(data: object) -> float | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(float | None | Unset, data)
+
+        max_gpu_hours = _parse_max_gpu_hours(d.pop("max_gpu_hours", UNSET))
 
         def _parse_expires_at(data: object) -> datetime.datetime | None | Unset:
             if data is None:
@@ -724,6 +776,8 @@ class KeyCreate:
             allowed_models=allowed_models,
             allowed_providers=allowed_providers,
             allowed_machine_providers=allowed_machine_providers,
+            allowed_gpus=allowed_gpus,
+            max_gpu_hours=max_gpu_hours,
             expires_at=expires_at,
             max_requests=max_requests,
             max_tokens=max_tokens,

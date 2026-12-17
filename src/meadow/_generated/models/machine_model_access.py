@@ -16,17 +16,22 @@ class MachineModelAccess:
     """Mint a machine-bound Meadow API key scoped strictly to `models` and inject standard
     SDK environment variables into the machine (`MEADOW_API_KEY`, `MEADOW_BASE_URL`,
     `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL`,
-    `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL`). Pass `{}` to inherit the calling
-    key's bounds without extra limits. The caller needs both `machines` and `models`
-    scopes. Raw provider keys never enter the machine, the minted key is revoked when
-    the machine ends, and snapshots, forks and persistent copies of the machine are
-    refused.
+    `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL`). When combined with `agent` or
+    `agents`, Meadow still injects `MEADOW_API_KEY`, `MEADOW_BASE_URL` and every
+    non-conflicting SDK alias, omits default SDK aliases that conflict with the
+    requested agents (`ANTHROPIC_API_KEY` and `ANTHROPIC_BASE_URL` for `claude-code`;
+    `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL` for `antigravity`), and writes each
+    agent's mode 0600 sign-in file separately. Pass `{}` to inherit the calling key's
+    bounds without extra limits. The caller needs both `machines` and `models` scopes.
+    Raw provider keys never enter the machine, the minted key is revoked when the
+    machine ends, and snapshots, forks and persistent copies of the machine are refused.
 
-    Returns 400 if any of the eight injected variables is also set in `env` or
-    `machine_secrets`, if `agent` or `agents` is set, if `proxy_traffic_via_sidecar`
-    is set, or if `network` blocks Meadow's configured public host. Off by default
-    behind the feature `machine-model-access` (`features` on `GET /v1/key`): sending
-    it while the feature is off returns 403 `feature_disabled`.
+    Returns 400 if any injected variable is also set in `env` or `machine_secrets`, if
+    `env` sets a variable that conflicts with a requested agent, if `sidecars` or
+    `proxy_traffic_via_sidecar` is set, or if `network` blocks Meadow's configured
+    public host. Off by default behind the feature `machine-model-access` (`features`
+    on `GET /v1/key`): sending it while the feature is off returns 403
+    `feature_disabled`.
 
         Attributes:
             limit (float | Unset): Lifetime US dollar spend cap for this machine's minted key. Parsed from the

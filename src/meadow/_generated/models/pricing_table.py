@@ -44,8 +44,10 @@ class PricingTable:
             prices_as_of (PricingTablePricesAsOf): For each provider, the day (`YYYY-MM-DD`) every one of its entries was
                 last compared with its pricing page. Example: {'anthropic': '2026-11-28', 'daytona': '2026-11-28'}.
             stale_after_days (int): The age in days after which a provider's `prices_as_of` counts as stale. Example: 30.
-            stale_vendors (list[str]): Providers whose `prices_as_of` is older than `stale_after_days`, or that have entries
-                and no date. Empty when every provider is current.
+            stale_providers (list[str]): Providers whose `prices_as_of` is older than `stale_after_days`, or that have
+                entries and no date. Empty when every provider is current.
+            stale_vendors (list[str]): Deprecated alias for `stale_providers`. Providers whose `prices_as_of` is older than
+                `stale_after_days`, or that have entries and no date. Empty when every provider is current.
             models (list[PricingModel]):
             tools (list[PricingTool]):
             modifiers (list[PricingModifier]):
@@ -91,6 +93,7 @@ class PricingTable:
     unit: str
     prices_as_of: PricingTablePricesAsOf
     stale_after_days: int
+    stale_providers: list[str]
     stale_vendors: list[str]
     models: list[PricingModel]
     tools: list[PricingTool]
@@ -120,6 +123,8 @@ class PricingTable:
         prices_as_of = self.prices_as_of.to_dict()
 
         stale_after_days = self.stale_after_days
+
+        stale_providers = self.stale_providers
 
         stale_vendors = self.stale_vendors
 
@@ -229,6 +234,7 @@ class PricingTable:
                 "unit": unit,
                 "prices_as_of": prices_as_of,
                 "stale_after_days": stale_after_days,
+                "stale_providers": stale_providers,
                 "stale_vendors": stale_vendors,
                 "models": models,
                 "tools": tools,
@@ -290,6 +296,8 @@ class PricingTable:
         prices_as_of = PricingTablePricesAsOf.from_dict(d.pop("prices_as_of"))
 
         stale_after_days = d.pop("stale_after_days")
+
+        stale_providers = cast(list[str], d.pop("stale_providers"))
 
         stale_vendors = cast(list[str], d.pop("stale_vendors"))
 
@@ -426,6 +434,7 @@ class PricingTable:
             unit=unit,
             prices_as_of=prices_as_of,
             stale_after_days=stale_after_days,
+            stale_providers=stale_providers,
             stale_vendors=stale_vendors,
             models=models,
             tools=tools,
