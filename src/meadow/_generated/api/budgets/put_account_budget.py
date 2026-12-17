@@ -91,7 +91,8 @@ def sync_detailed(
     per window. See the `budgetEvent` webhook.
 
     The body replaces the whole budget. Thresholds already crossed in the current
-    window do not alert again.
+    window do not alert again. Email addresses in `notification_channel.recipients`
+    must belong to verified account members.
 
     Scope: `admin`.
 
@@ -134,7 +135,8 @@ def sync(
     per window. See the `budgetEvent` webhook.
 
     The body replaces the whole budget. Thresholds already crossed in the current
-    window do not alert again.
+    window do not alert again. Email addresses in `notification_channel.recipients`
+    must belong to verified account members.
 
     Scope: `admin`.
 
@@ -172,7 +174,8 @@ async def asyncio_detailed(
     per window. See the `budgetEvent` webhook.
 
     The body replaces the whole budget. Thresholds already crossed in the current
-    window do not alert again.
+    window do not alert again. Email addresses in `notification_channel.recipients`
+    must belong to verified account members.
 
     Scope: `admin`.
 
@@ -213,7 +216,8 @@ async def asyncio(
     per window. See the `budgetEvent` webhook.
 
     The body replaces the whole budget. Thresholds already crossed in the current
-    window do not alert again.
+    window do not alert again. Email addresses in `notification_channel.recipients`
+    must belong to verified account members.
 
     Scope: `admin`.
 

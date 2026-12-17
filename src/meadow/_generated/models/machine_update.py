@@ -21,8 +21,8 @@ T = TypeVar("T", bound="MachineUpdate")
 
 @_attrs_define
 class MachineUpdate:
-    """Send exactly one of `network`, `timeout_seconds`, `idle_timeout_seconds`, `labels`, `env`, `resources`, or
-    `provider_secrets`.
+    """Send exactly one of `network`, `timeout_seconds`, `extend_by_seconds`, `idle_timeout_seconds`, `labels`, `env`,
+    `resources`, or `provider_secrets`.
 
         Attributes:
             idle_timeout_seconds (int | None | Unset): The machine's new idle timeout in seconds. Send `null` to turn the
@@ -39,6 +39,11 @@ class MachineUpdate:
                 machine's value. The units are those of `Resources`. A GPU cannot change.
             timeout_seconds (int | Unset): The machine's new total lifetime in seconds from `started_at`. It can
                 only grow. Needs the `extend_lifetime` capability.
+            extend_by_seconds (int | Unset): Add this many seconds to the current lifetime. Each successful retry
+                adds the time again. To retry safely, use `timeout_seconds` alone
+                with a fixed total from `started_at`. You cannot send both fields.
+                The total cannot exceed 86400 seconds or a lower provider cap.
+                Needs the `extend_lifetime` capability.
             labels (MachineUpdateLabels | Unset): Replaces the caller's labels on a running machine at both Meadow and
                 the provider. Send `{}` to clear caller labels. Guarded by the
                 `sandbox-labels` feature flag. The limits of a create's labels apply,
@@ -67,6 +72,7 @@ class MachineUpdate:
     network: NetworkRules | Unset = UNSET
     resources: ResourcesChange | Unset = UNSET
     timeout_seconds: int | Unset = UNSET
+    extend_by_seconds: int | Unset = UNSET
     labels: MachineUpdateLabels | Unset = UNSET
     env: MachineEnvUpdate | Unset = _attrs_field(default=UNSET, repr=False)
     provider_secrets: MachineUpdateProviderSecrets | Unset = UNSET
@@ -89,6 +95,8 @@ class MachineUpdate:
             resources = self.resources.to_dict()
 
         timeout_seconds = self.timeout_seconds
+
+        extend_by_seconds = self.extend_by_seconds
 
         labels: dict[str, Any] | Unset = UNSET
         if not isinstance(self.labels, Unset):
@@ -113,6 +121,8 @@ class MachineUpdate:
             field_dict["resources"] = resources
         if timeout_seconds is not UNSET:
             field_dict["timeout_seconds"] = timeout_seconds
+        if extend_by_seconds is not UNSET:
+            field_dict["extend_by_seconds"] = extend_by_seconds
         if labels is not UNSET:
             field_dict["labels"] = labels
         if env is not UNSET:
@@ -157,6 +167,8 @@ class MachineUpdate:
 
         timeout_seconds = d.pop("timeout_seconds", UNSET)
 
+        extend_by_seconds = d.pop("extend_by_seconds", UNSET)
+
         _labels = d.pop("labels", UNSET)
         labels: MachineUpdateLabels | Unset
         if isinstance(_labels, Unset):
@@ -183,6 +195,7 @@ class MachineUpdate:
             network=network,
             resources=resources,
             timeout_seconds=timeout_seconds,
+            extend_by_seconds=extend_by_seconds,
             labels=labels,
             env=env,
             provider_secrets=provider_secrets,

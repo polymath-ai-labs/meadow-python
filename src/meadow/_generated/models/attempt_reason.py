@@ -7,6 +7,7 @@ class AttemptReason(OpenStrEnum):
     CONVERSION_REFUSED = "conversion_refused"
     IMAGE_PULL_FAILED = "image_pull_failed"
     INVALID_REQUEST = "invalid_request"
+    MAX_PER_PROVIDER = "max_per_provider"
     NO_CAPACITY = "no_capacity"
     NO_PROVIDER_KEY = "no_provider_key"
     PROVIDER_KEY_LIMITED = "provider_key_limited"

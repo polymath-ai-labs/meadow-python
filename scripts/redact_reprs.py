@@ -52,6 +52,8 @@ SENSITIVE = (
     "token_secret",
 )
 PER_FILE = {
+    "custom_api_key_credentials.py": ("api_key",),
+    "custom_relay_credentials.py": ("signing_key",),
     "ssh_access.py": ("username",),
     "port_access.py": ("url",),
     "desktop_stream.py": ("url", "websocket_url"),
@@ -67,6 +69,12 @@ PER_FILE = {
     "desktop_actions_result.py": ("screenshot_base64",),
     "machine_connection_native_ssh.py": ("username",),
     "machine_connection_relay.py": ("websocket_url", "client_grant", "guest_grant"),
+    "project_agent_login.py": ("user_code", "verification_url"),
+    "submit_project_agent_login_code_request.py": ("code",),
+    "send_machine_inbox_message_request.py": ("body",),
+    "machine_inbox_message.py": ("body",),
+    "post_bus_channel_message_request.py": ("body",),
+    "bus_message.py": ("body",),
     "machine_agent_login.py": ("channel_ticket", "device_user_code"),
     "submit_machine_agent_login_code_request.py": ("code",),
     "create_ci_installation_request.py": ("github_user_token", "github_oauth_code"),

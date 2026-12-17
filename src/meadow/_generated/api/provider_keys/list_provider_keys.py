@@ -69,7 +69,7 @@ def sync_detailed(
 
      Returns one entry per stored key, sorted by provider name and then by
     `position`, in one response. Secrets are never returned. `last4` shows the last four
-    characters of the key so you can tell which one is stored.
+    characters of the key so you can tell which one is stored. For `custom` it always shows `****`.
 
     An API key sees the keys of its own project. A signed-in person who sends
     `x-meadow-project` sees that project's keys. A signed-in person who sends no
@@ -110,7 +110,7 @@ def sync(
 
      Returns one entry per stored key, sorted by provider name and then by
     `position`, in one response. Secrets are never returned. `last4` shows the last four
-    characters of the key so you can tell which one is stored.
+    characters of the key so you can tell which one is stored. For `custom` it always shows `****`.
 
     An API key sees the keys of its own project. A signed-in person who sends
     `x-meadow-project` sees that project's keys. A signed-in person who sends no
@@ -147,7 +147,7 @@ async def asyncio_detailed(
 
      Returns one entry per stored key, sorted by provider name and then by
     `position`, in one response. Secrets are never returned. `last4` shows the last four
-    characters of the key so you can tell which one is stored.
+    characters of the key so you can tell which one is stored. For `custom` it always shows `****`.
 
     An API key sees the keys of its own project. A signed-in person who sends
     `x-meadow-project` sees that project's keys. A signed-in person who sends no
@@ -186,7 +186,7 @@ async def asyncio(
 
      Returns one entry per stored key, sorted by provider name and then by
     `position`, in one response. Secrets are never returned. `last4` shows the last four
-    characters of the key so you can tell which one is stored.
+    characters of the key so you can tell which one is stored. For `custom` it always shows `****`.
 
     An API key sees the keys of its own project. A signed-in person who sends
     `x-meadow-project` sees that project's keys. A signed-in person who sends no

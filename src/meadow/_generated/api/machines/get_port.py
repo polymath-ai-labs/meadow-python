@@ -95,7 +95,9 @@ def sync_detailed(
     """ Get the address of an exposed port
 
      Returns a URL on the provider's network for a port inside the machine, and the
-    headers you must send with every request to it. The port must have been listed
+    headers you must send with every request to it. Ports are private by default:
+    the `ports` capability promises this protected access, not a public address.
+    Use `POST` on this path to make a port public. The port must have been listed
     in `ports` at create. Start your server in the machine first, for example with a
     background exec.
 
@@ -151,7 +153,9 @@ def sync(
     """ Get the address of an exposed port
 
      Returns a URL on the provider's network for a port inside the machine, and the
-    headers you must send with every request to it. The port must have been listed
+    headers you must send with every request to it. Ports are private by default:
+    the `ports` capability promises this protected access, not a public address.
+    Use `POST` on this path to make a port public. The port must have been listed
     in `ports` at create. Start your server in the machine first, for example with a
     background exec.
 
@@ -202,7 +206,9 @@ async def asyncio_detailed(
     """ Get the address of an exposed port
 
      Returns a URL on the provider's network for a port inside the machine, and the
-    headers you must send with every request to it. The port must have been listed
+    headers you must send with every request to it. Ports are private by default:
+    the `ports` capability promises this protected access, not a public address.
+    Use `POST` on this path to make a port public. The port must have been listed
     in `ports` at create. Start your server in the machine first, for example with a
     background exec.
 
@@ -256,7 +262,9 @@ async def asyncio(
     """ Get the address of an exposed port
 
      Returns a URL on the provider's network for a port inside the machine, and the
-    headers you must send with every request to it. The port must have been listed
+    headers you must send with every request to it. Ports are private by default:
+    the `ports` capability promises this protected access, not a public address.
+    Use `POST` on this path to make a port public. The port must have been listed
     in `ports` at create. Start your server in the machine first, for example with a
     background exec.
 

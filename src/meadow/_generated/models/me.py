@@ -23,14 +23,12 @@ class Me:
     """
     Attributes:
         object_ (MeObject):
-        account_id (None | str): The id of the account this request acted in (`acc_...`): the person's account, or
-            the one `x-meadow-account` names. Null for a person in no account. Feature flags
-            target it as `account_id`.
+        account_id (None | str): The account selected with `X-Meadow-Account` or the sole enabled membership.
+            Null when no account is selected. Feature flags target this account.
         user (MeUser):
-        memberships (list[Membership]): The accounts the person belongs to. One at launch. Empty for a person who has
-            not joined an account.
-        open_invites (list[OpenInvite]): The open invites to the person's email, oldest first. Empty when the person
-            belongs to an account or the email is not verified.
+        memberships (list[Membership]): Enabled memberships in join order. Match account_id to find the active role.
+        open_invites (list[OpenInvite]): The open invites to the person's email, oldest first. Empty when the email is
+            unverified.
         setup_needed (bool): True when the person is an owner or admin, has not skipped dashboard setup,
             and the account has no provider key or active Meadow API key across all projects.
             An active key is enabled, unrevoked, and unexpired. False when key listing

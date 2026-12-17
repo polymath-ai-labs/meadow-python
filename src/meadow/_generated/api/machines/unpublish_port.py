@@ -98,7 +98,7 @@ def sync_detailed(
 
     A provider that gives only a signed link Meadow does not store (Daytona)
     cannot take it back: this returns 400 `unsupported`, and the link ends at its
-    `expires_at`, at most one hour after the publish.
+    `expires_at`, at most 24 hours after the publish. The default is one hour.
 
     Each unpublish writes the audit event `machine.port.unpublished` with the
     port and the provider.
@@ -153,7 +153,7 @@ def sync(
 
     A provider that gives only a signed link Meadow does not store (Daytona)
     cannot take it back: this returns 400 `unsupported`, and the link ends at its
-    `expires_at`, at most one hour after the publish.
+    `expires_at`, at most 24 hours after the publish. The default is one hour.
 
     Each unpublish writes the audit event `machine.port.unpublished` with the
     port and the provider.
@@ -203,7 +203,7 @@ async def asyncio_detailed(
 
     A provider that gives only a signed link Meadow does not store (Daytona)
     cannot take it back: this returns 400 `unsupported`, and the link ends at its
-    `expires_at`, at most one hour after the publish.
+    `expires_at`, at most 24 hours after the publish. The default is one hour.
 
     Each unpublish writes the audit event `machine.port.unpublished` with the
     port and the provider.
@@ -256,7 +256,7 @@ async def asyncio(
 
     A provider that gives only a signed link Meadow does not store (Daytona)
     cannot take it back: this returns 400 `unsupported`, and the link ends at its
-    `expires_at`, at most one hour after the publish.
+    `expires_at`, at most 24 hours after the publish. The default is one hour.
 
     Each unpublish writes the audit event `machine.port.unpublished` with the
     port and the provider.

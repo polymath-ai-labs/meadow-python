@@ -98,10 +98,12 @@ def sync_detailed(
     When self-serve signup is disabled on the server (the default), every
     session call gets 403 `self_serve_disabled` and nothing is created.
 
-    Idempotent and safe under retries: if the person already belongs to an
-    account, or a concurrent call creates it first, Meadow creates nothing
-    else and answers 200 with `created: false` and the existing account and
-    project ids.
+    A retry returns the selected account and its first visible project with
+    `created: false`. Meadow never creates an extra workspace for an existing
+    member. With multiple memberships, send `X-Meadow-Account` or receive
+    403 `no_account_access`.
+
+    Each API instance accepts five attempts per verified user per hour.
 
     People: any signed-in person with a verified email. An API key gets 403
     `scope_missing`.
@@ -150,10 +152,12 @@ def sync(
     When self-serve signup is disabled on the server (the default), every
     session call gets 403 `self_serve_disabled` and nothing is created.
 
-    Idempotent and safe under retries: if the person already belongs to an
-    account, or a concurrent call creates it first, Meadow creates nothing
-    else and answers 200 with `created: false` and the existing account and
-    project ids.
+    A retry returns the selected account and its first visible project with
+    `created: false`. Meadow never creates an extra workspace for an existing
+    member. With multiple memberships, send `X-Meadow-Account` or receive
+    403 `no_account_access`.
+
+    Each API instance accepts five attempts per verified user per hour.
 
     People: any signed-in person with a verified email. An API key gets 403
     `scope_missing`.
@@ -197,10 +201,12 @@ async def asyncio_detailed(
     When self-serve signup is disabled on the server (the default), every
     session call gets 403 `self_serve_disabled` and nothing is created.
 
-    Idempotent and safe under retries: if the person already belongs to an
-    account, or a concurrent call creates it first, Meadow creates nothing
-    else and answers 200 with `created: false` and the existing account and
-    project ids.
+    A retry returns the selected account and its first visible project with
+    `created: false`. Meadow never creates an extra workspace for an existing
+    member. With multiple memberships, send `X-Meadow-Account` or receive
+    403 `no_account_access`.
+
+    Each API instance accepts five attempts per verified user per hour.
 
     People: any signed-in person with a verified email. An API key gets 403
     `scope_missing`.
@@ -247,10 +253,12 @@ async def asyncio(
     When self-serve signup is disabled on the server (the default), every
     session call gets 403 `self_serve_disabled` and nothing is created.
 
-    Idempotent and safe under retries: if the person already belongs to an
-    account, or a concurrent call creates it first, Meadow creates nothing
-    else and answers 200 with `created: false` and the existing account and
-    project ids.
+    A retry returns the selected account and its first visible project with
+    `created: false`. Meadow never creates an extra workspace for an existing
+    member. With multiple memberships, send `X-Meadow-Account` or receive
+    403 `no_account_access`.
+
+    Each API instance accepts five attempts per verified user per hour.
 
     People: any signed-in person with a verified email. An API key gets 403
     `scope_missing`.

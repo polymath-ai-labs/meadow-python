@@ -17,6 +17,7 @@ class OpenInvite:
     """
     Attributes:
         invite_id (str): The invite's id. The invite link carries the same value.
+        account_id (str): The account this invite joins.
         account_name (str): The name of the account the invite joins.
         role (Role): A person's role in the account. `owner`: everything, and people. `admin`:
             everything except people. `member`: changing keys without the `admin` scope that
@@ -29,6 +30,7 @@ class OpenInvite:
     """
 
     invite_id: str
+    account_id: str
     account_name: str
     role: Role
     invited_by_email: None | str
@@ -38,6 +40,8 @@ class OpenInvite:
 
     def to_dict(self) -> dict[str, Any]:
         invite_id = self.invite_id
+
+        account_id = self.account_id
 
         account_name = self.account_name
 
@@ -53,6 +57,7 @@ class OpenInvite:
         field_dict.update(
             {
                 "invite_id": invite_id,
+                "account_id": account_id,
                 "account_name": account_name,
                 "role": role,
                 "invited_by_email": invited_by_email,
@@ -66,6 +71,8 @@ class OpenInvite:
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         d = dict(src_dict)
         invite_id = d.pop("invite_id")
+
+        account_id = d.pop("account_id")
 
         account_name = d.pop("account_name")
 
@@ -82,6 +89,7 @@ class OpenInvite:
 
         open_invite = cls(
             invite_id=invite_id,
+            account_id=account_id,
             account_name=account_name,
             role=role,
             invited_by_email=invited_by_email,

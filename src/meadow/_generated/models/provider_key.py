@@ -13,6 +13,7 @@ from ..types import UNSET, Unset
 if TYPE_CHECKING:
     from ..models.machine_provider_health import MachineProviderHealth
     from ..models.provider_bucket_grant import ProviderBucketGrant
+    from ..models.provider_key_model_pricing import ProviderKeyModelPricing
     from ..models.provider_key_zdr import ProviderKeyZDR
     from ..models.workload_identity_grants import WorkloadIdentityGrants
 
@@ -30,12 +31,12 @@ class ProviderKey:
         Attributes:
             provider (ProviderSlug): The name of a provider. Model providers and machine providers share one list.
                 Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-                `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `modalmodelapis`, `fal`, `mistral`, `munito`, `luma`,
-                `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`, `dotwave`,
-                `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`,
-                `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`,
-                `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`,
-                `runpod`, `lambda`, `beam`.
+                `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `modalmodelapis`, `custom`, `fal`, `mistral`,
+                `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`, `truefoundry`, `experientiallabs`,
+                `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`,
+                `e2b`, `blaxel`, `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`,
+                `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`, `byoc`,
+                `aws`, `gcp`, `runpod`, `lambda`, `beam`.
             created_at (datetime.datetime): When a credential for this provider was first stored. Replacing it does not
                 change this.
             id (str | Unset): The key's fixed id. A rename does not change it. Project routing stores it.
@@ -48,13 +49,15 @@ class ProviderKey:
             disabled (bool | Unset): A disabled key serves no call.
             allowed_models (list[str] | None | Unset): The models the key may serve, written as in a Meadow key's
                 `allowed_models`. Null means every model.
-            last4 (str | Unset): The last four characters of the stored key (for `modal`, of the token id).
+            last4 (str | Unset): The last four characters of the stored key (for `modal`, of the token id). Always `****`
+                for `custom`.
             project_id (None | str | Unset): The project the key belongs to. Only that project's calls and machines use it.
                 Null for a key whose project was deleted, which nothing uses.
             project_ids (list[str] | None | Unset): The older form of `project_id`, kept for one release: the key's project
                 as a list of one. An empty list is a key whose project was deleted. Keys that served several projects before
                 2026-12-01 were split into one key per project, with the same credential.
             verified_at (datetime.datetime | None | Unset): When Meadow last checked the credential against the provider.
+                Unset for custom relay health checks.
             machine_health (MachineProviderHealth | Unset): What Meadow remembers about recent machine creates on this
                 provider with this
                 account's key. Present for machine providers (`daytona`, `modal`, `e2b`, `blaxel`, `vercel`, `instabox`, `boat`,
@@ -92,6 +95,10 @@ class ProviderKey:
                 is off for a new account: while it is off, a `PATCH` that sends it returns
                 403 `feature_disabled`.
             allowed_workload_identities (WorkloadIdentityGrants | Unset):
+            model_pricing (None | ProviderKeyModelPricing | Unset): Declared per-alias token pricing on a `custom` key,
+                mapping each alias (or
+                `"*"` for the endpoint default) to its USD per million token rates. Omitted
+                or null when unset.
     """
 
     provider: ProviderSlug
@@ -110,10 +117,13 @@ class ProviderKey:
     allowed_provider_secrets: list[str] | Unset = UNSET
     allowed_provider_buckets: list[ProviderBucketGrant] | Unset = UNSET
     allowed_workload_identities: WorkloadIdentityGrants | Unset = UNSET
+    model_pricing: None | ProviderKeyModelPricing | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.provider_key_model_pricing import ProviderKeyModelPricing  # noqa: PLC0415
+
         provider = self.provider.value
 
         created_at = self.created_at.isoformat()
@@ -183,6 +193,14 @@ class ProviderKey:
         if not isinstance(self.allowed_workload_identities, Unset):
             allowed_workload_identities = self.allowed_workload_identities.to_dict()
 
+        model_pricing: dict[str, Any] | None | Unset
+        if isinstance(self.model_pricing, Unset):
+            model_pricing = UNSET
+        elif isinstance(self.model_pricing, ProviderKeyModelPricing):
+            model_pricing = self.model_pricing.to_dict()
+        else:
+            model_pricing = self.model_pricing
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -219,6 +237,8 @@ class ProviderKey:
             field_dict["allowed_provider_buckets"] = allowed_provider_buckets
         if allowed_workload_identities is not UNSET:
             field_dict["allowed_workload_identities"] = allowed_workload_identities
+        if model_pricing is not UNSET:
+            field_dict["model_pricing"] = model_pricing
 
         return field_dict
 
@@ -226,6 +246,7 @@ class ProviderKey:
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.machine_provider_health import MachineProviderHealth  # noqa: PLC0415
         from ..models.provider_bucket_grant import ProviderBucketGrant  # noqa: PLC0415
+        from ..models.provider_key_model_pricing import ProviderKeyModelPricing  # noqa: PLC0415
         from ..models.provider_key_zdr import ProviderKeyZDR  # noqa: PLC0415
         from ..models.workload_identity_grants import WorkloadIdentityGrants  # noqa: PLC0415
 
@@ -336,6 +357,23 @@ class ProviderKey:
         else:
             allowed_workload_identities = WorkloadIdentityGrants.from_dict(_allowed_workload_identities)
 
+        def _parse_model_pricing(data: object) -> None | ProviderKeyModelPricing | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                model_pricing_type_0 = ProviderKeyModelPricing.from_dict(data)
+
+                return model_pricing_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | ProviderKeyModelPricing | Unset, data)
+
+        model_pricing = _parse_model_pricing(d.pop("model_pricing", UNSET))
+
         provider_key = cls(
             provider=provider,
             created_at=created_at,
@@ -353,6 +391,7 @@ class ProviderKey:
             allowed_provider_secrets=allowed_provider_secrets,
             allowed_provider_buckets=allowed_provider_buckets,
             allowed_workload_identities=allowed_workload_identities,
+            model_pricing=model_pricing,
         )
 
         provider_key.additional_properties = d

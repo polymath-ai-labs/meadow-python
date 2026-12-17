@@ -10,6 +10,7 @@ from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
     from ..models.provider_bucket_grant import ProviderBucketGrant
+    from ..models.provider_key_update_model_pricing import ProviderKeyUpdateModelPricing
     from ..models.workload_identity_grants import WorkloadIdentityGrants
 
 
@@ -43,6 +44,13 @@ class ProviderKeyUpdate:
             feature flag `bucket-mounts`, off by default: while it is off, a `PATCH` that
             sends this field returns 403 `feature_disabled`.
         allowed_workload_identities (WorkloadIdentityGrants | Unset):
+        model_pricing (None | ProviderKeyUpdateModelPricing | Unset): Replaces declared per-alias token pricing for a
+            `custom` key without
+            resending credentials. Map each configured alias (or `"*"` for an endpoint
+            default) to its USD per million token rates. Send `null` to clear declared
+            pricing so calls under a dollar limit or hard budget fail closed with 403
+            `key_spend_price_unknown`. Writes an audit entry
+            `provider_key.pricing_changed`.
     """
 
     name: str | Unset = UNSET
@@ -53,10 +61,13 @@ class ProviderKeyUpdate:
     allowed_provider_secrets: list[str] | Unset = UNSET
     allowed_provider_buckets: list[ProviderBucketGrant] | Unset = UNSET
     allowed_workload_identities: WorkloadIdentityGrants | Unset = UNSET
+    model_pricing: None | ProviderKeyUpdateModelPricing | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.provider_key_update_model_pricing import ProviderKeyUpdateModelPricing  # noqa: PLC0415
+
         name = self.name
 
         disabled = self.disabled
@@ -96,6 +107,14 @@ class ProviderKeyUpdate:
         if not isinstance(self.allowed_workload_identities, Unset):
             allowed_workload_identities = self.allowed_workload_identities.to_dict()
 
+        model_pricing: dict[str, Any] | None | Unset
+        if isinstance(self.model_pricing, Unset):
+            model_pricing = UNSET
+        elif isinstance(self.model_pricing, ProviderKeyUpdateModelPricing):
+            model_pricing = self.model_pricing.to_dict()
+        else:
+            model_pricing = self.model_pricing
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
@@ -115,12 +134,15 @@ class ProviderKeyUpdate:
             field_dict["allowed_provider_buckets"] = allowed_provider_buckets
         if allowed_workload_identities is not UNSET:
             field_dict["allowed_workload_identities"] = allowed_workload_identities
+        if model_pricing is not UNSET:
+            field_dict["model_pricing"] = model_pricing
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.provider_bucket_grant import ProviderBucketGrant  # noqa: PLC0415
+        from ..models.provider_key_update_model_pricing import ProviderKeyUpdateModelPricing  # noqa: PLC0415
         from ..models.workload_identity_grants import WorkloadIdentityGrants  # noqa: PLC0415
 
         d = dict(src_dict)
@@ -182,6 +204,23 @@ class ProviderKeyUpdate:
         else:
             allowed_workload_identities = WorkloadIdentityGrants.from_dict(_allowed_workload_identities)
 
+        def _parse_model_pricing(data: object) -> None | ProviderKeyUpdateModelPricing | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                model_pricing_type_0 = ProviderKeyUpdateModelPricing.from_dict(data)
+
+                return model_pricing_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(None | ProviderKeyUpdateModelPricing | Unset, data)
+
+        model_pricing = _parse_model_pricing(d.pop("model_pricing", UNSET))
+
         provider_key_update = cls(
             name=name,
             disabled=disabled,
@@ -191,6 +230,7 @@ class ProviderKeyUpdate:
             allowed_provider_secrets=allowed_provider_secrets,
             allowed_provider_buckets=allowed_provider_buckets,
             allowed_workload_identities=allowed_workload_identities,
+            model_pricing=model_pricing,
         )
 
         provider_key_update.additional_properties = d

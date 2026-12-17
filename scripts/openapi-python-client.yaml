@@ -362,3 +362,48 @@ class_overrides:
   MachineEnvironmentListObject:
     class_name: ListObject
     module_name: list_object
+  ListBusChannelMessagesResponse200:
+    class_name: BusMessageList
+    module_name: bus_message_list
+  BusMessageListObject:
+    class_name: ListObject
+    module_name: list_object
+  ListBusChannelsResponse200:
+    class_name: BusChannelList
+    module_name: bus_channel_list
+  BusChannelListObject:
+    class_name: ListObject
+    module_name: list_object
+  ListMachineInboxMessagesResponse200:
+    class_name: MachineInboxMessageList
+    module_name: machine_inbox_message_list
+  MachineInboxMessageListObject:
+    class_name: ListObject
+    module_name: list_object
+  MachineCostEstimatedRateSourceType1:
+    class_name: MachineCostEstimatedRateSource
+    module_name: machine_cost_estimated_rate_source
+  MachineCostEstimatedRateSourceType2Type1:
+    class_name: MachineCostEstimatedRateSource
+    module_name: machine_cost_estimated_rate_source
+  MachineCostEstimatedRateSourceType3Type1:
+    class_name: MachineCostEstimatedRateSource
+    module_name: machine_cost_estimated_rate_source
+  NamedProviderKeyWriteModelPricingType0:
+    class_name: NamedProviderKeyWriteModelPricing
+    module_name: named_provider_key_write_model_pricing
+  ProviderKeyModelPricingType0:
+    class_name: ProviderKeyModelPricing
+    module_name: provider_key_model_pricing
+  ProviderKeyUpdateModelPricingType0:
+    class_name: ProviderKeyUpdateModelPricing
+    module_name: provider_key_update_model_pricing
+  ProviderKeyWriteModelPricingType0:
+    class_name: ProviderKeyWriteModelPricing
+    module_name: provider_key_write_model_pricing
+  CustomEndpointCredentialsType0:
+    class_name: CustomApiKeyCredentials
+    module_name: custom_api_key_credentials
+  CustomEndpointCredentialsType1:
+    class_name: CustomRelayCredentials
+    module_name: custom_relay_credentials

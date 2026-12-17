@@ -72,11 +72,11 @@ def sync_detailed(
     `POST /v1/invites/{invite_id}/accept`, with the same id, from a session whose
     verified email is the invited address.
 
-    An unknown, used, revoked or expired token, or one that is not an invite id at
-    all, gets the same 404 `invite_not_found`. More than 600 reads an hour from one
-    sender get 429 `rate_limited`. The website calls from its server, so that limit
-    covers all its visitors together. The token carries 130 random bits, so guessing
-    gains nothing within it.
+    Unknown, used, withdrawn or expired tokens and invitations to disabled
+    accounts all get 404 `invite_not_found`. More than 600 reads per sender per
+    hour per instance get 429 `rate_limited`. The dashboard can sign a visitor ID
+    so visitors behind the same server have separate limits. The token carries 130
+    random bits, so guessing gains nothing within it.
 
     ```bash
     curl -sS "$MEADOW_BASE_URL/v1/invite-links/$INVITE_ID"
@@ -117,11 +117,11 @@ def sync(
     `POST /v1/invites/{invite_id}/accept`, with the same id, from a session whose
     verified email is the invited address.
 
-    An unknown, used, revoked or expired token, or one that is not an invite id at
-    all, gets the same 404 `invite_not_found`. More than 600 reads an hour from one
-    sender get 429 `rate_limited`. The website calls from its server, so that limit
-    covers all its visitors together. The token carries 130 random bits, so guessing
-    gains nothing within it.
+    Unknown, used, withdrawn or expired tokens and invitations to disabled
+    accounts all get 404 `invite_not_found`. More than 600 reads per sender per
+    hour per instance get 429 `rate_limited`. The dashboard can sign a visitor ID
+    so visitors behind the same server have separate limits. The token carries 130
+    random bits, so guessing gains nothing within it.
 
     ```bash
     curl -sS "$MEADOW_BASE_URL/v1/invite-links/$INVITE_ID"
@@ -157,11 +157,11 @@ async def asyncio_detailed(
     `POST /v1/invites/{invite_id}/accept`, with the same id, from a session whose
     verified email is the invited address.
 
-    An unknown, used, revoked or expired token, or one that is not an invite id at
-    all, gets the same 404 `invite_not_found`. More than 600 reads an hour from one
-    sender get 429 `rate_limited`. The website calls from its server, so that limit
-    covers all its visitors together. The token carries 130 random bits, so guessing
-    gains nothing within it.
+    Unknown, used, withdrawn or expired tokens and invitations to disabled
+    accounts all get 404 `invite_not_found`. More than 600 reads per sender per
+    hour per instance get 429 `rate_limited`. The dashboard can sign a visitor ID
+    so visitors behind the same server have separate limits. The token carries 130
+    random bits, so guessing gains nothing within it.
 
     ```bash
     curl -sS "$MEADOW_BASE_URL/v1/invite-links/$INVITE_ID"
@@ -200,11 +200,11 @@ async def asyncio(
     `POST /v1/invites/{invite_id}/accept`, with the same id, from a session whose
     verified email is the invited address.
 
-    An unknown, used, revoked or expired token, or one that is not an invite id at
-    all, gets the same 404 `invite_not_found`. More than 600 reads an hour from one
-    sender get 429 `rate_limited`. The website calls from its server, so that limit
-    covers all its visitors together. The token carries 130 random bits, so guessing
-    gains nothing within it.
+    Unknown, used, withdrawn or expired tokens and invitations to disabled
+    accounts all get 404 `invite_not_found`. More than 600 reads per sender per
+    hour per instance get 429 `rate_limited`. The dashboard can sign a visitor ID
+    so visitors behind the same server have separate limits. The token carries 130
+    random bits, so guessing gains nothing within it.
 
     ```bash
     curl -sS "$MEADOW_BASE_URL/v1/invite-links/$INVITE_ID"

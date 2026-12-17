@@ -81,6 +81,12 @@ class KeyUpdate:
             `allowed_models` here. Null removes the list.
         allowed_machine_providers (list[KeyAllowedMachineProvider] | None | Unset): The new list of machine providers,
             with the rules of `allowed_models` here. Null removes the list.
+        allowed_gpus (list[str] | None | Unset): The new list of allowed GPU types, normalized to canonical names such
+            as `H100` or `A100-80GB`. Null removes the list when no ancestor key sets `allowed_gpus`. An empty list returns
+            400. A key can only narrow within the lists of the keys above it and the calling key.
+        max_gpu_hours (float | None | Unset): The new GPU-hour cap, written as on `POST /v1/keys`. Null removes it
+            unless the calling key is changing itself while held to a cap. It cannot be higher than the lowest
+            `max_gpu_hours` of the keys above this key (403 `key_grant_exceeds_parent`).
     """
 
     name: None | str | Unset = UNSET
@@ -101,6 +107,8 @@ class KeyUpdate:
     allowed_models: list[str] | None | Unset = UNSET
     allowed_providers: list[KeyAllowedProvider] | None | Unset = UNSET
     allowed_machine_providers: list[KeyAllowedMachineProvider] | None | Unset = UNSET
+    allowed_gpus: list[str] | None | Unset = UNSET
+    max_gpu_hours: float | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -218,6 +226,21 @@ class KeyUpdate:
         else:
             allowed_machine_providers = self.allowed_machine_providers
 
+        allowed_gpus: list[str] | None | Unset
+        if isinstance(self.allowed_gpus, Unset):
+            allowed_gpus = UNSET
+        elif isinstance(self.allowed_gpus, list):
+            allowed_gpus = self.allowed_gpus
+
+        else:
+            allowed_gpus = self.allowed_gpus
+
+        max_gpu_hours: float | None | Unset
+        if isinstance(self.max_gpu_hours, Unset):
+            max_gpu_hours = UNSET
+        else:
+            max_gpu_hours = self.max_gpu_hours
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update({})
@@ -257,6 +280,10 @@ class KeyUpdate:
             field_dict["allowed_providers"] = allowed_providers
         if allowed_machine_providers is not UNSET:
             field_dict["allowed_machine_providers"] = allowed_machine_providers
+        if allowed_gpus is not UNSET:
+            field_dict["allowed_gpus"] = allowed_gpus
+        if max_gpu_hours is not UNSET:
+            field_dict["max_gpu_hours"] = max_gpu_hours
 
         return field_dict
 
@@ -455,6 +482,32 @@ class KeyUpdate:
 
         allowed_machine_providers = _parse_allowed_machine_providers(d.pop("allowed_machine_providers", UNSET))
 
+        def _parse_allowed_gpus(data: object) -> list[str] | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, list):
+                    raise TypeError()
+                allowed_gpus_type_0 = cast(list[str], data)
+
+                return allowed_gpus_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(list[str] | None | Unset, data)
+
+        allowed_gpus = _parse_allowed_gpus(d.pop("allowed_gpus", UNSET))
+
+        def _parse_max_gpu_hours(data: object) -> float | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(float | None | Unset, data)
+
+        max_gpu_hours = _parse_max_gpu_hours(d.pop("max_gpu_hours", UNSET))
+
         key_update = cls(
             name=name,
             disabled=disabled,
@@ -474,6 +527,8 @@ class KeyUpdate:
             allowed_models=allowed_models,
             allowed_providers=allowed_providers,
             allowed_machine_providers=allowed_machine_providers,
+            allowed_gpus=allowed_gpus,
+            max_gpu_hours=max_gpu_hours,
         )
 
         key_update.additional_properties = d

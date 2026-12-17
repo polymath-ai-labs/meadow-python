@@ -111,10 +111,12 @@ def sync_detailed(
     `codex` or `antigravity`) to a machine that started with one agent or with none.
 
     The same ownership and env-conflict rules apply as at machine create:
-    `claude-code` and `antigravity` sign-ins belong to the person who stored them
+    `claude-code`, `codex` and `antigravity` sign-ins belong to the person who stored them
     (403 `agent_sign_in_not_yours` for another person or an unowned key), and
-    conflicting variables set in the machine's create `env` return 400
-    `parameter_invalid`.
+    conflicting variables set in the machine's create `env` or `model_access`
+    SDK aliases return 400 `parameter_invalid`. Machines created with
+    `model_access` accept post-create attach when their injected environment
+    variables do not conflict with the agent.
 
     Returns 409 `conflict` if the machine is not `running`, or if that `agent` is
     already attached and `replace` is not `true`. Attaching a sign-in marks the
@@ -131,6 +133,21 @@ def sync_detailed(
 
     Records a `machine.agent_sign_in_attached` audit log entry and updates
     `last_used_at` on the picked sign-in.
+
+    A pick never takes a sign-in that is cooling down after a reported rate limit
+    (`POST /v1/machines/{machine_id}/agent-sign-in/rotate`). A named one that is
+    cooling, or a pick that finds only cooling sign-ins, returns 429
+    `agent_sign_in_cooling` with `details.retry_at`.
+
+    On a `private_owner_only` machine, `claude-code` can take a `pool` of the
+    owner's own sign-ins: 2 to 20 `names`, or `all_owned`. Meadow installs one of
+    them at a time, so the machine never holds the whole set. Replacing an existing
+    owner-only assignment, by a pool or a single sign-in, needs `replace: true` and
+    `expected_generation`. A native login of the same agent on the machine returns
+    409. Pools, and the owner-only record of a single `claude-code` sign-in on a
+    private machine, are behind the `agent-sign-in-pools` feature flag, off by
+    default: while it is off, `pool` returns 403 `feature_disabled`. Records a
+    `machine.agent_sign_in_switched` audit log entry instead.
 
     Scope: `machines`, or a signed-in `member` or higher in the dashboard (with
     `x-meadow-project`).
@@ -173,10 +190,12 @@ def sync(
     `codex` or `antigravity`) to a machine that started with one agent or with none.
 
     The same ownership and env-conflict rules apply as at machine create:
-    `claude-code` and `antigravity` sign-ins belong to the person who stored them
+    `claude-code`, `codex` and `antigravity` sign-ins belong to the person who stored them
     (403 `agent_sign_in_not_yours` for another person or an unowned key), and
-    conflicting variables set in the machine's create `env` return 400
-    `parameter_invalid`.
+    conflicting variables set in the machine's create `env` or `model_access`
+    SDK aliases return 400 `parameter_invalid`. Machines created with
+    `model_access` accept post-create attach when their injected environment
+    variables do not conflict with the agent.
 
     Returns 409 `conflict` if the machine is not `running`, or if that `agent` is
     already attached and `replace` is not `true`. Attaching a sign-in marks the
@@ -193,6 +212,21 @@ def sync(
 
     Records a `machine.agent_sign_in_attached` audit log entry and updates
     `last_used_at` on the picked sign-in.
+
+    A pick never takes a sign-in that is cooling down after a reported rate limit
+    (`POST /v1/machines/{machine_id}/agent-sign-in/rotate`). A named one that is
+    cooling, or a pick that finds only cooling sign-ins, returns 429
+    `agent_sign_in_cooling` with `details.retry_at`.
+
+    On a `private_owner_only` machine, `claude-code` can take a `pool` of the
+    owner's own sign-ins: 2 to 20 `names`, or `all_owned`. Meadow installs one of
+    them at a time, so the machine never holds the whole set. Replacing an existing
+    owner-only assignment, by a pool or a single sign-in, needs `replace: true` and
+    `expected_generation`. A native login of the same agent on the machine returns
+    409. Pools, and the owner-only record of a single `claude-code` sign-in on a
+    private machine, are behind the `agent-sign-in-pools` feature flag, off by
+    default: while it is off, `pool` returns 403 `feature_disabled`. Records a
+    `machine.agent_sign_in_switched` audit log entry instead.
 
     Scope: `machines`, or a signed-in `member` or higher in the dashboard (with
     `x-meadow-project`).
@@ -230,10 +264,12 @@ async def asyncio_detailed(
     `codex` or `antigravity`) to a machine that started with one agent or with none.
 
     The same ownership and env-conflict rules apply as at machine create:
-    `claude-code` and `antigravity` sign-ins belong to the person who stored them
+    `claude-code`, `codex` and `antigravity` sign-ins belong to the person who stored them
     (403 `agent_sign_in_not_yours` for another person or an unowned key), and
-    conflicting variables set in the machine's create `env` return 400
-    `parameter_invalid`.
+    conflicting variables set in the machine's create `env` or `model_access`
+    SDK aliases return 400 `parameter_invalid`. Machines created with
+    `model_access` accept post-create attach when their injected environment
+    variables do not conflict with the agent.
 
     Returns 409 `conflict` if the machine is not `running`, or if that `agent` is
     already attached and `replace` is not `true`. Attaching a sign-in marks the
@@ -250,6 +286,21 @@ async def asyncio_detailed(
 
     Records a `machine.agent_sign_in_attached` audit log entry and updates
     `last_used_at` on the picked sign-in.
+
+    A pick never takes a sign-in that is cooling down after a reported rate limit
+    (`POST /v1/machines/{machine_id}/agent-sign-in/rotate`). A named one that is
+    cooling, or a pick that finds only cooling sign-ins, returns 429
+    `agent_sign_in_cooling` with `details.retry_at`.
+
+    On a `private_owner_only` machine, `claude-code` can take a `pool` of the
+    owner's own sign-ins: 2 to 20 `names`, or `all_owned`. Meadow installs one of
+    them at a time, so the machine never holds the whole set. Replacing an existing
+    owner-only assignment, by a pool or a single sign-in, needs `replace: true` and
+    `expected_generation`. A native login of the same agent on the machine returns
+    409. Pools, and the owner-only record of a single `claude-code` sign-in on a
+    private machine, are behind the `agent-sign-in-pools` feature flag, off by
+    default: while it is off, `pool` returns 403 `feature_disabled`. Records a
+    `machine.agent_sign_in_switched` audit log entry instead.
 
     Scope: `machines`, or a signed-in `member` or higher in the dashboard (with
     `x-meadow-project`).
@@ -290,10 +341,12 @@ async def asyncio(
     `codex` or `antigravity`) to a machine that started with one agent or with none.
 
     The same ownership and env-conflict rules apply as at machine create:
-    `claude-code` and `antigravity` sign-ins belong to the person who stored them
+    `claude-code`, `codex` and `antigravity` sign-ins belong to the person who stored them
     (403 `agent_sign_in_not_yours` for another person or an unowned key), and
-    conflicting variables set in the machine's create `env` return 400
-    `parameter_invalid`.
+    conflicting variables set in the machine's create `env` or `model_access`
+    SDK aliases return 400 `parameter_invalid`. Machines created with
+    `model_access` accept post-create attach when their injected environment
+    variables do not conflict with the agent.
 
     Returns 409 `conflict` if the machine is not `running`, or if that `agent` is
     already attached and `replace` is not `true`. Attaching a sign-in marks the
@@ -310,6 +363,21 @@ async def asyncio(
 
     Records a `machine.agent_sign_in_attached` audit log entry and updates
     `last_used_at` on the picked sign-in.
+
+    A pick never takes a sign-in that is cooling down after a reported rate limit
+    (`POST /v1/machines/{machine_id}/agent-sign-in/rotate`). A named one that is
+    cooling, or a pick that finds only cooling sign-ins, returns 429
+    `agent_sign_in_cooling` with `details.retry_at`.
+
+    On a `private_owner_only` machine, `claude-code` can take a `pool` of the
+    owner's own sign-ins: 2 to 20 `names`, or `all_owned`. Meadow installs one of
+    them at a time, so the machine never holds the whole set. Replacing an existing
+    owner-only assignment, by a pool or a single sign-in, needs `replace: true` and
+    `expected_generation`. A native login of the same agent on the machine returns
+    409. Pools, and the owner-only record of a single `claude-code` sign-in on a
+    private machine, are behind the `agent-sign-in-pools` feature flag, off by
+    default: while it is off, `pool` returns 403 `feature_disabled`. Records a
+    `machine.agent_sign_in_switched` audit log entry instead.
 
     Scope: `machines`, or a signed-in `member` or higher in the dashboard (with
     `x-meadow-project`).

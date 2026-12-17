@@ -14,7 +14,7 @@ class MachineCreateEnv:
     """Environment variables for every command in the machine. Keys must not be empty. Values are never returned by the
     API.
     Unless `model_access` is sent, Meadow does not set `MEADOW_BASE_URL` or `MEADOW_API_KEY` in a machine. When
-    `model_access` is sent, setting any of its eight injected SDK variables in `env` returns 400.
+    `model_access` is sent, setting any of its injected variables in `env` returns 400.
 
     """
 

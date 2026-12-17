@@ -84,7 +84,7 @@ def sync_detailed(
     """ Replace the signed-in person's dashboard preferences
 
      Replaces the whole document. `home_layout` is any JSON object; the body is at
-    most 16 KiB. Each person has their own; no one else can read or change it.
+    most 16 KiB. Each person has a separate layout in each account.
 
     People: any role.
 
@@ -124,7 +124,7 @@ def sync(
     """ Replace the signed-in person's dashboard preferences
 
      Replaces the whole document. `home_layout` is any JSON object; the body is at
-    most 16 KiB. Each person has their own; no one else can read or change it.
+    most 16 KiB. Each person has a separate layout in each account.
 
     People: any role.
 
@@ -159,7 +159,7 @@ async def asyncio_detailed(
     """ Replace the signed-in person's dashboard preferences
 
      Replaces the whole document. `home_layout` is any JSON object; the body is at
-    most 16 KiB. Each person has their own; no one else can read or change it.
+    most 16 KiB. Each person has a separate layout in each account.
 
     People: any role.
 
@@ -197,7 +197,7 @@ async def asyncio(
     """ Replace the signed-in person's dashboard preferences
 
      Replaces the whole document. `home_layout` is any JSON object; the body is at
-    most 16 KiB. Each person has their own; no one else can read or change it.
+    most 16 KiB. Each person has a separate layout in each account.
 
     People: any role.
 

@@ -62,7 +62,7 @@ def sync_detailed(
 ) -> Response[Error | UserPreferences]:
     """Get the signed-in person's dashboard preferences
 
-     Returns the person's saved dashboard layout. A person who saved nothing gets an
+     Returns the person's saved dashboard layout for this account. A person who saved nothing gets an
     empty `home_layout` and a null `updated_at`.
 
     People: any role.
@@ -94,7 +94,7 @@ def sync(
 ) -> Error | UserPreferences | None:
     """Get the signed-in person's dashboard preferences
 
-     Returns the person's saved dashboard layout. A person who saved nothing gets an
+     Returns the person's saved dashboard layout for this account. A person who saved nothing gets an
     empty `home_layout` and a null `updated_at`.
 
     People: any role.
@@ -122,7 +122,7 @@ async def asyncio_detailed(
 ) -> Response[Error | UserPreferences]:
     """Get the signed-in person's dashboard preferences
 
-     Returns the person's saved dashboard layout. A person who saved nothing gets an
+     Returns the person's saved dashboard layout for this account. A person who saved nothing gets an
     empty `home_layout` and a null `updated_at`.
 
     People: any role.
@@ -152,7 +152,7 @@ async def asyncio(
 ) -> Error | UserPreferences | None:
     """Get the signed-in person's dashboard preferences
 
-     Returns the person's saved dashboard layout. A person who saved nothing gets an
+     Returns the person's saved dashboard layout for this account. A person who saved nothing gets an
     empty `home_layout` and a null `updated_at`.
 
     People: any role.

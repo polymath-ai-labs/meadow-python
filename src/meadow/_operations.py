@@ -28,6 +28,7 @@ from ._generated.api.agent_sign_ins import (
     list_agent_credentials,
     put_agent_credential,
     put_named_agent_credential,
+    verify_agent_credential,
 )
 from ._generated.api.audit_log import list_audit_logs
 from ._generated.api.budgets import (
@@ -44,12 +45,14 @@ from ._generated.api.images import create_image, delete_image, get_image, list_i
 from ._generated.api.keys import create_key, get_current_key, get_key, list_keys, revoke_key, rotate_key, update_key
 from ._generated.api.machine_secrets import delete_machine_secret, list_machine_secrets, put_machine_secret
 from ._generated.api.machines import (
+    ack_machine_inbox_message,
     attach_machine_agent_sign_in,
     attach_machine_secret,
     bulk_read_files,
     bulk_write_files,
     chmod_file,
     copy_file,
+    create_bus_channel,
     create_machine,
     create_machine_network,
     create_snapshot,
@@ -61,6 +64,7 @@ from ._generated.api.machines import (
     delete_machine_network,
     delete_snapshot,
     delete_volume,
+    detach_machine_agent_sign_in,
     download_file,
     exec_in_machine,
     find_in_files,
@@ -78,7 +82,10 @@ from ._generated.api.machines import (
     get_snapshot,
     get_volume,
     kill_exec,
+    list_bus_channel_messages,
+    list_bus_channels,
     list_files,
+    list_machine_inbox_messages,
     list_machine_networks,
     list_machines,
     list_providers,
@@ -87,6 +94,7 @@ from ._generated.api.machines import (
     make_directory,
     move_file,
     pause_machine,
+    post_bus_channel_message,
     publish_port,
     recover_machine,
     reload_machine_volumes,
@@ -94,12 +102,14 @@ from ._generated.api.machines import (
     resume_machine,
     revoke_file_links,
     revoke_ssh_access,
+    rotate_machine_agent_sign_in,
     route_machine,
     run_desktop_actions,
     run_machine_code,
     search_file_contents,
     search_files,
     send_desktop_input,
+    send_machine_inbox_message,
     set_file_permissions,
     sign_file_link,
     stat_file,
@@ -155,6 +165,8 @@ from ._generated.models import (
     AgentCredential,
     AgentCredentialList,
     AgentCredentialPut,
+    AgentCredentialVerification,
+    AgentCredentialVerifyRequest,
     AttachMachineAgentSignInRequest,
     AttachMachineSecretRequest,
     AuditLogList,
@@ -162,8 +174,13 @@ from ._generated.models import (
     BudgetNotificationChannelPatch,
     BudgetWrite,
     BuildContext,
+    BusChannel,
+    BusChannelList,
+    BusMessage,
+    BusMessageList,
     CodeRunRequest,
     CodeRunResult,
+    CreateBusChannelRequest,
     CreatedKey,
     DesktopActionsRequest,
     DesktopActionsResult,
@@ -215,10 +232,14 @@ from ._generated.models import (
     KeyUpdate,
     ListUsageRequestsStatus,
     Machine,
+    MachineAgentSignInRotation,
     MachineBatch,
     MachineCreate,
     MachineFork,
     MachineForkCreate,
+    MachineInboxMessage,
+    MachineInboxMessageList,
+    MachineInboxMessageMetadata,
     MachineList,
     MachineLogPage,
     MachineMetrics,
@@ -242,6 +263,7 @@ from ._generated.models import (
     NamedProviderKeyWrite,
     PortAccess,
     PortPublishRequest,
+    PostBusChannelMessageRequest,
     PricingTable,
     Project,
     ProjectAlertPreferences,
@@ -262,6 +284,8 @@ from ._generated.models import (
     ProviderSlug,
     Retention,
     RotatedKey,
+    RotateMachineAgentSignInRequest,
+    SendMachineInboxMessageRequest,
     Snapshot,
     SnapshotCreate,
     SnapshotList,
@@ -1050,6 +1074,81 @@ def machines_recover(machine_id: str, *, timeout: Timeout) -> Call[Machine]:
     return _call(recover_machine._get_kwargs(machine_id), _parser(recover_machine, Machine), timeout=timeout)
 
 
+def machines_send_inbox_message(
+    machine_id: str, *, body: Mapping[str, Any], idempotency_key: str | None, timeout: Timeout
+) -> Call[MachineInboxMessage]:
+    kwargs = send_machine_inbox_message._get_kwargs(
+        machine_id,
+        body=SendMachineInboxMessageRequest.from_dict(dict(body)),
+        idempotency_key=_idempotency(idempotency_key),
+    )
+    return _call(
+        kwargs,
+        _parser(send_machine_inbox_message, MachineInboxMessage),
+        timeout=timeout,
+        auto_idempotency=idempotency_key is None,
+    )
+
+
+def machines_list_inbox_messages(
+    machine_id: str, *, limit: int, include_acked: bool, timeout: Timeout
+) -> Call[MachineInboxMessageList]:
+    kwargs = list_machine_inbox_messages._get_kwargs(machine_id, limit=limit, include_acked=include_acked)
+    return _call(kwargs, _parser(list_machine_inbox_messages, MachineInboxMessageList), timeout=timeout)
+
+
+def machines_ack_inbox_message(
+    machine_id: str, message_id: str, *, timeout: Timeout
+) -> Call[MachineInboxMessageMetadata]:
+    kwargs = ack_machine_inbox_message._get_kwargs(machine_id, message_id)
+    return _call(kwargs, _parser(ack_machine_inbox_message, MachineInboxMessageMetadata), timeout=timeout)
+
+
+def machines_detach_agent_sign_in(machine_id: str, agent: str, *, timeout: Timeout) -> Call[Machine]:
+    kwargs = detach_machine_agent_sign_in._get_kwargs(machine_id, Agent(agent))
+    return _call(kwargs, _parser(detach_machine_agent_sign_in, Machine), timeout=timeout)
+
+
+def machines_rotate_agent_sign_in(
+    machine_id: str, *, body: Mapping[str, Any], idempotency_key: str | None, timeout: Timeout
+) -> Call[MachineAgentSignInRotation]:
+    kwargs = rotate_machine_agent_sign_in._get_kwargs(
+        machine_id, body=_body(RotateMachineAgentSignInRequest, body), idempotency_key=_idempotency(idempotency_key)
+    )
+    return _call(
+        kwargs,
+        _parser(rotate_machine_agent_sign_in, MachineAgentSignInRotation),
+        timeout=timeout,
+        auto_idempotency=idempotency_key is None,
+    )
+
+
+def bus_create_channel(*, body: Mapping[str, Any], timeout: Timeout) -> Call[BusChannel]:
+    kwargs = create_bus_channel._get_kwargs(body=_body(CreateBusChannelRequest, body))
+    return _call(kwargs, _parser(create_bus_channel, BusChannel), timeout=timeout)
+
+
+def bus_list_channels(*, limit: int, timeout: Timeout) -> Call[BusChannelList]:
+    kwargs = list_bus_channels._get_kwargs(limit=limit)
+    return _call(kwargs, _parser(list_bus_channels, BusChannelList), timeout=timeout)
+
+
+def bus_post_message(
+    channel: str, *, body: Mapping[str, Any], idempotency_key: str | None, timeout: Timeout
+) -> Call[BusMessage]:
+    kwargs = post_bus_channel_message._get_kwargs(
+        channel, body=_body(PostBusChannelMessageRequest, body), idempotency_key=_idempotency(idempotency_key)
+    )
+    return _call(
+        kwargs, _parser(post_bus_channel_message, BusMessage), timeout=timeout, auto_idempotency=idempotency_key is None
+    )
+
+
+def bus_list_messages(channel: str, *, limit: int, timeout: Timeout) -> Call[BusMessageList]:
+    kwargs = list_bus_channel_messages._get_kwargs(channel, limit=limit)
+    return _call(kwargs, _parser(list_bus_channel_messages, BusMessageList), timeout=timeout)
+
+
 def machines_attach_agent_sign_in(machine_id: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[Machine]:
     kwargs = attach_machine_agent_sign_in._get_kwargs(machine_id, body=_body(AttachMachineAgentSignInRequest, body))
     return _call(kwargs, _parser(attach_machine_agent_sign_in, Machine), timeout=timeout)
@@ -1555,6 +1654,13 @@ def provider_keys_list_modal_environments(
 def agent_credentials_list(*, timeout: Timeout) -> Call[AgentCredentialList]:
     kwargs = list_agent_credentials._get_kwargs()
     return _call(kwargs, _parser(list_agent_credentials, AgentCredentialList), timeout=timeout)
+
+
+def agent_credentials_verify(
+    credential_id: str, *, body: Mapping[str, Any], timeout: Timeout
+) -> Call[AgentCredentialVerification]:
+    kwargs = verify_agent_credential._get_kwargs(credential_id, body=_body(AgentCredentialVerifyRequest, body))
+    return _call(kwargs, _parser(verify_agent_credential, AgentCredentialVerification), timeout=timeout)
 
 
 def agent_credentials_put(agent: str, name: str | None, *, credential: str, timeout: Timeout) -> Call[AgentCredential]:

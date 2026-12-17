@@ -63,9 +63,10 @@ def sync_detailed(
      Returns the person the session token names, their memberships, each with the
     account name and the person's role, the invites they can accept, and which
     features are on for them (`features`). `setup_needed` tells the dashboard
-    whether to offer setup. A signed-in person who belongs to no account also
-    gets 200. Their `memberships` is empty and `open_invites` lists the open
-    invites to their email.
+    whether to offer setup in the selected account. Without a header, `account_id`
+    is null for zero or multiple enabled memberships. Use `X-Meadow-Account` to select
+    a membership by ID. People with several accounts can still discover them,
+    sign out and accept invitations without selecting an account.
     Every other route except `POST /v1/me/sign-out`,
     `POST /v1/me/workspace`, and
     `POST /v1/invites/{invite_id}/accept` answers a person in no account with
@@ -75,9 +76,10 @@ def sync_detailed(
     No request joins or creates an account by itself: the person accepts one of
     `open_invites` with `POST /v1/invites/{invite_id}/accept`, or creates a
     personal workspace with `POST /v1/me/workspace` when `self_serve_eligible`
-    is true. `open_invites` is empty when the person already belongs to an
-    account, and when `user.email_verified` is false: an invite matches only an
-    email the sign-in provider verified.
+    is true. `open_invites` lists invitations for the verified email even when
+    the person already belongs to another account. It is empty for an unverified email.
+    With only disabled memberships, a verified person can still discover and
+    accept an open invitation to an enabled account. Omit the account header.
 
     People: any signed-in person, with or without an account. An API key gets 403
     `scope_missing`.
@@ -112,9 +114,10 @@ def sync(
      Returns the person the session token names, their memberships, each with the
     account name and the person's role, the invites they can accept, and which
     features are on for them (`features`). `setup_needed` tells the dashboard
-    whether to offer setup. A signed-in person who belongs to no account also
-    gets 200. Their `memberships` is empty and `open_invites` lists the open
-    invites to their email.
+    whether to offer setup in the selected account. Without a header, `account_id`
+    is null for zero or multiple enabled memberships. Use `X-Meadow-Account` to select
+    a membership by ID. People with several accounts can still discover them,
+    sign out and accept invitations without selecting an account.
     Every other route except `POST /v1/me/sign-out`,
     `POST /v1/me/workspace`, and
     `POST /v1/invites/{invite_id}/accept` answers a person in no account with
@@ -124,9 +127,10 @@ def sync(
     No request joins or creates an account by itself: the person accepts one of
     `open_invites` with `POST /v1/invites/{invite_id}/accept`, or creates a
     personal workspace with `POST /v1/me/workspace` when `self_serve_eligible`
-    is true. `open_invites` is empty when the person already belongs to an
-    account, and when `user.email_verified` is false: an invite matches only an
-    email the sign-in provider verified.
+    is true. `open_invites` lists invitations for the verified email even when
+    the person already belongs to another account. It is empty for an unverified email.
+    With only disabled memberships, a verified person can still discover and
+    accept an open invitation to an enabled account. Omit the account header.
 
     People: any signed-in person, with or without an account. An API key gets 403
     `scope_missing`.
@@ -157,9 +161,10 @@ async def asyncio_detailed(
      Returns the person the session token names, their memberships, each with the
     account name and the person's role, the invites they can accept, and which
     features are on for them (`features`). `setup_needed` tells the dashboard
-    whether to offer setup. A signed-in person who belongs to no account also
-    gets 200. Their `memberships` is empty and `open_invites` lists the open
-    invites to their email.
+    whether to offer setup in the selected account. Without a header, `account_id`
+    is null for zero or multiple enabled memberships. Use `X-Meadow-Account` to select
+    a membership by ID. People with several accounts can still discover them,
+    sign out and accept invitations without selecting an account.
     Every other route except `POST /v1/me/sign-out`,
     `POST /v1/me/workspace`, and
     `POST /v1/invites/{invite_id}/accept` answers a person in no account with
@@ -169,9 +174,10 @@ async def asyncio_detailed(
     No request joins or creates an account by itself: the person accepts one of
     `open_invites` with `POST /v1/invites/{invite_id}/accept`, or creates a
     personal workspace with `POST /v1/me/workspace` when `self_serve_eligible`
-    is true. `open_invites` is empty when the person already belongs to an
-    account, and when `user.email_verified` is false: an invite matches only an
-    email the sign-in provider verified.
+    is true. `open_invites` lists invitations for the verified email even when
+    the person already belongs to another account. It is empty for an unverified email.
+    With only disabled memberships, a verified person can still discover and
+    accept an open invitation to an enabled account. Omit the account header.
 
     People: any signed-in person, with or without an account. An API key gets 403
     `scope_missing`.
@@ -204,9 +210,10 @@ async def asyncio(
      Returns the person the session token names, their memberships, each with the
     account name and the person's role, the invites they can accept, and which
     features are on for them (`features`). `setup_needed` tells the dashboard
-    whether to offer setup. A signed-in person who belongs to no account also
-    gets 200. Their `memberships` is empty and `open_invites` lists the open
-    invites to their email.
+    whether to offer setup in the selected account. Without a header, `account_id`
+    is null for zero or multiple enabled memberships. Use `X-Meadow-Account` to select
+    a membership by ID. People with several accounts can still discover them,
+    sign out and accept invitations without selecting an account.
     Every other route except `POST /v1/me/sign-out`,
     `POST /v1/me/workspace`, and
     `POST /v1/invites/{invite_id}/accept` answers a person in no account with
@@ -216,9 +223,10 @@ async def asyncio(
     No request joins or creates an account by itself: the person accepts one of
     `open_invites` with `POST /v1/invites/{invite_id}/accept`, or creates a
     personal workspace with `POST /v1/me/workspace` when `self_serve_eligible`
-    is true. `open_invites` is empty when the person already belongs to an
-    account, and when `user.email_verified` is false: an invite matches only an
-    email the sign-in provider verified.
+    is true. `open_invites` lists invitations for the verified email even when
+    the person already belongs to another account. It is empty for an unverified email.
+    With only disabled memberships, a verified person can still discover and
+    accept an open invitation to an enabled account. Omit the account header.
 
     People: any signed-in person, with or without an account. An API key gets 403
     `scope_missing`.

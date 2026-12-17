@@ -73,7 +73,8 @@ def sync_detailed(
 ) -> Response[BYOCNode | Error]:
     """Revoke a BYOC node immediately
 
-     Atomically revokes the node, sets `revoked_at`, increments `epoch` on the node
+     The enrolling user or an account owner can revoke a node in this project.
+    Atomically revokes the node, sets `revoked_at`, increments `epoch` on the node
     and its lease, and fences active claims so any subsequent agent call with the
     prior epoch fails closed.
 
@@ -106,7 +107,8 @@ def sync(
 ) -> BYOCNode | Error | None:
     """Revoke a BYOC node immediately
 
-     Atomically revokes the node, sets `revoked_at`, increments `epoch` on the node
+     The enrolling user or an account owner can revoke a node in this project.
+    Atomically revokes the node, sets `revoked_at`, increments `epoch` on the node
     and its lease, and fences active claims so any subsequent agent call with the
     prior epoch fails closed.
 
@@ -134,7 +136,8 @@ async def asyncio_detailed(
 ) -> Response[BYOCNode | Error]:
     """Revoke a BYOC node immediately
 
-     Atomically revokes the node, sets `revoked_at`, increments `epoch` on the node
+     The enrolling user or an account owner can revoke a node in this project.
+    Atomically revokes the node, sets `revoked_at`, increments `epoch` on the node
     and its lease, and fences active claims so any subsequent agent call with the
     prior epoch fails closed.
 
@@ -165,7 +168,8 @@ async def asyncio(
 ) -> BYOCNode | Error | None:
     """Revoke a BYOC node immediately
 
-     Atomically revokes the node, sets `revoked_at`, increments `epoch` on the node
+     The enrolling user or an account owner can revoke a node in this project.
+    Atomically revokes the node, sets `revoked_at`, increments `epoch` on the node
     and its lease, and fences active claims so any subsequent agent call with the
     prior epoch fails closed.
 

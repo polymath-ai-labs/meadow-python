@@ -122,6 +122,9 @@ def sync_detailed(
     | `anthropic` | `api_key`, and optionally `workspace_id` |
     | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
     | `fireworks` | `api_key`, and optionally `region` (`us`) and `account_id` |
+    | `custom` | `base_url` (public HTTPS origin plus `/v1`), `models` (array of aliases), and either
+    `auth: api_key` with `api_key` or `auth: xai_relay_token` with `kid`, `signing_key` (32 bytes,
+    base64 encoded) and optional `operations` |
     | `modalmodelapis` | `api_key` (Proxy Token `wk-<id>.ws-<secret>`), and optionally `region` (`us` or
     `eu`) |
     | `wafer` | `api_key`, and optionally `region` (`us`) |
@@ -183,7 +186,8 @@ def sync_detailed(
     `connection_id`, `allow_public_ip` (scoped Compute Engine provisioning credentials verified via
     subnetwork read; separate from `vertex`) |
     | `runpod` | `api_key` (a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET
-    /v1/pods`; launches Secure Cloud Pods only) |
+    https://api.runpod.io/v2/pods?limit=1`; launches Secure Cloud Pods only. New Runpod machines are
+    suspended; the key still reads and deletes existing ones) |
     | `lambda` | `api_key`, `workspace_id`, `ssh_key_name` (an existing public key in that Lambda Cloud
     workspace) |
     | `beam` | `token` (a Beam API token from https://platform.beam.cloud/settings/api-keys; the token
@@ -221,6 +225,12 @@ def sync_detailed(
       check lists models and Bedrock's asks AWS who the key is. Both pass for an
       account that may not invoke models. Make one small call after you store a
       credential.
+    - `custom`: restricted preview. With `api_key`, Meadow checks `GET <base_url>/models`
+      using the bearer key. With `xai_relay_token`, Meadow checks the key format locally
+      and calls `GET /health` at the approved relay origin without credentials. A successful
+      health check proves only that the relay is reachable. It leaves `verified_at` unset.
+      Each signing key belongs to one project. Relay operations depend on the alias.
+      See `CustomEndpointCredentials` for the two exclusive shapes.
     - `openrouter`: store an inference key. A management key returns 400.
     - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
       `deepseek`: the check is `GET https://api.deepseek.com/models`.
@@ -342,13 +352,13 @@ def sync_detailed(
         provider (ProviderSlug): The name of a provider. Model providers and machine providers
             share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `modalmodelapis`, `fal`,
-            `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`,
-            `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`,
-            `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`,
-            `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`,
-            `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`,
-            `byoc`, `aws`, `gcp`, `runpod`, `lambda`, `beam`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `modalmodelapis`, `custom`,
+            `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`,
+            `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`,
+            `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`,
+            `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`,
+            `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`,
+            `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda`, `beam`.
         body (ProviderKeyWrite):
 
     Raises:
@@ -397,6 +407,9 @@ def sync(
     | `anthropic` | `api_key`, and optionally `workspace_id` |
     | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
     | `fireworks` | `api_key`, and optionally `region` (`us`) and `account_id` |
+    | `custom` | `base_url` (public HTTPS origin plus `/v1`), `models` (array of aliases), and either
+    `auth: api_key` with `api_key` or `auth: xai_relay_token` with `kid`, `signing_key` (32 bytes,
+    base64 encoded) and optional `operations` |
     | `modalmodelapis` | `api_key` (Proxy Token `wk-<id>.ws-<secret>`), and optionally `region` (`us` or
     `eu`) |
     | `wafer` | `api_key`, and optionally `region` (`us`) |
@@ -458,7 +471,8 @@ def sync(
     `connection_id`, `allow_public_ip` (scoped Compute Engine provisioning credentials verified via
     subnetwork read; separate from `vertex`) |
     | `runpod` | `api_key` (a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET
-    /v1/pods`; launches Secure Cloud Pods only) |
+    https://api.runpod.io/v2/pods?limit=1`; launches Secure Cloud Pods only. New Runpod machines are
+    suspended; the key still reads and deletes existing ones) |
     | `lambda` | `api_key`, `workspace_id`, `ssh_key_name` (an existing public key in that Lambda Cloud
     workspace) |
     | `beam` | `token` (a Beam API token from https://platform.beam.cloud/settings/api-keys; the token
@@ -496,6 +510,12 @@ def sync(
       check lists models and Bedrock's asks AWS who the key is. Both pass for an
       account that may not invoke models. Make one small call after you store a
       credential.
+    - `custom`: restricted preview. With `api_key`, Meadow checks `GET <base_url>/models`
+      using the bearer key. With `xai_relay_token`, Meadow checks the key format locally
+      and calls `GET /health` at the approved relay origin without credentials. A successful
+      health check proves only that the relay is reachable. It leaves `verified_at` unset.
+      Each signing key belongs to one project. Relay operations depend on the alias.
+      See `CustomEndpointCredentials` for the two exclusive shapes.
     - `openrouter`: store an inference key. A management key returns 400.
     - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
       `deepseek`: the check is `GET https://api.deepseek.com/models`.
@@ -617,13 +637,13 @@ def sync(
         provider (ProviderSlug): The name of a provider. Model providers and machine providers
             share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `modalmodelapis`, `fal`,
-            `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`,
-            `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`,
-            `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`,
-            `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`,
-            `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`,
-            `byoc`, `aws`, `gcp`, `runpod`, `lambda`, `beam`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `modalmodelapis`, `custom`,
+            `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`,
+            `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`,
+            `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`,
+            `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`,
+            `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`,
+            `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda`, `beam`.
         body (ProviderKeyWrite):
 
     Raises:
@@ -667,6 +687,9 @@ async def asyncio_detailed(
     | `anthropic` | `api_key`, and optionally `workspace_id` |
     | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
     | `fireworks` | `api_key`, and optionally `region` (`us`) and `account_id` |
+    | `custom` | `base_url` (public HTTPS origin plus `/v1`), `models` (array of aliases), and either
+    `auth: api_key` with `api_key` or `auth: xai_relay_token` with `kid`, `signing_key` (32 bytes,
+    base64 encoded) and optional `operations` |
     | `modalmodelapis` | `api_key` (Proxy Token `wk-<id>.ws-<secret>`), and optionally `region` (`us` or
     `eu`) |
     | `wafer` | `api_key`, and optionally `region` (`us`) |
@@ -728,7 +751,8 @@ async def asyncio_detailed(
     `connection_id`, `allow_public_ip` (scoped Compute Engine provisioning credentials verified via
     subnetwork read; separate from `vertex`) |
     | `runpod` | `api_key` (a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET
-    /v1/pods`; launches Secure Cloud Pods only) |
+    https://api.runpod.io/v2/pods?limit=1`; launches Secure Cloud Pods only. New Runpod machines are
+    suspended; the key still reads and deletes existing ones) |
     | `lambda` | `api_key`, `workspace_id`, `ssh_key_name` (an existing public key in that Lambda Cloud
     workspace) |
     | `beam` | `token` (a Beam API token from https://platform.beam.cloud/settings/api-keys; the token
@@ -766,6 +790,12 @@ async def asyncio_detailed(
       check lists models and Bedrock's asks AWS who the key is. Both pass for an
       account that may not invoke models. Make one small call after you store a
       credential.
+    - `custom`: restricted preview. With `api_key`, Meadow checks `GET <base_url>/models`
+      using the bearer key. With `xai_relay_token`, Meadow checks the key format locally
+      and calls `GET /health` at the approved relay origin without credentials. A successful
+      health check proves only that the relay is reachable. It leaves `verified_at` unset.
+      Each signing key belongs to one project. Relay operations depend on the alias.
+      See `CustomEndpointCredentials` for the two exclusive shapes.
     - `openrouter`: store an inference key. A management key returns 400.
     - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
       `deepseek`: the check is `GET https://api.deepseek.com/models`.
@@ -887,13 +917,13 @@ async def asyncio_detailed(
         provider (ProviderSlug): The name of a provider. Model providers and machine providers
             share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `modalmodelapis`, `fal`,
-            `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`,
-            `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`,
-            `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`,
-            `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`,
-            `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`,
-            `byoc`, `aws`, `gcp`, `runpod`, `lambda`, `beam`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `modalmodelapis`, `custom`,
+            `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`,
+            `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`,
+            `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`,
+            `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`,
+            `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`,
+            `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda`, `beam`.
         body (ProviderKeyWrite):
 
     Raises:
@@ -940,6 +970,9 @@ async def asyncio(
     | `anthropic` | `api_key`, and optionally `workspace_id` |
     | `xai` | `api_key`, and optionally `region` (`us`), or `client_cert_pem` and `client_key_pem` |
     | `fireworks` | `api_key`, and optionally `region` (`us`) and `account_id` |
+    | `custom` | `base_url` (public HTTPS origin plus `/v1`), `models` (array of aliases), and either
+    `auth: api_key` with `api_key` or `auth: xai_relay_token` with `kid`, `signing_key` (32 bytes,
+    base64 encoded) and optional `operations` |
     | `modalmodelapis` | `api_key` (Proxy Token `wk-<id>.ws-<secret>`), and optionally `region` (`us` or
     `eu`) |
     | `wafer` | `api_key`, and optionally `region` (`us`) |
@@ -1001,7 +1034,8 @@ async def asyncio(
     `connection_id`, `allow_public_ip` (scoped Compute Engine provisioning credentials verified via
     subnetwork read; separate from `vertex`) |
     | `runpod` | `api_key` (a RunPod API key scoped to `pods:read` and `pods:write`, verified via `GET
-    /v1/pods`; launches Secure Cloud Pods only) |
+    https://api.runpod.io/v2/pods?limit=1`; launches Secure Cloud Pods only. New Runpod machines are
+    suspended; the key still reads and deletes existing ones) |
     | `lambda` | `api_key`, `workspace_id`, `ssh_key_name` (an existing public key in that Lambda Cloud
     workspace) |
     | `beam` | `token` (a Beam API token from https://platform.beam.cloud/settings/api-keys; the token
@@ -1039,6 +1073,12 @@ async def asyncio(
       check lists models and Bedrock's asks AWS who the key is. Both pass for an
       account that may not invoke models. Make one small call after you store a
       credential.
+    - `custom`: restricted preview. With `api_key`, Meadow checks `GET <base_url>/models`
+      using the bearer key. With `xai_relay_token`, Meadow checks the key format locally
+      and calls `GET /health` at the approved relay origin without credentials. A successful
+      health check proves only that the relay is reachable. It leaves `verified_at` unset.
+      Each signing key belongs to one project. Relay operations depend on the alias.
+      See `CustomEndpointCredentials` for the two exclusive shapes.
     - `openrouter`: store an inference key. A management key returns 400.
     - `fireworks`: the check is `GET https://api.fireworks.ai/v1/accounts`.
       `deepseek`: the check is `GET https://api.deepseek.com/models`.
@@ -1160,13 +1200,13 @@ async def asyncio(
         provider (ProviderSlug): The name of a provider. Model providers and machine providers
             share one list.
             Model providers: `anthropic`, `openai`, `google`, `xai`, `azure`, `bedrock`,
-            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `modalmodelapis`, `fal`,
-            `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`, `arcee`,
-            `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`, `morph`,
-            `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`, `vercel`,
-            `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`, `boxesdev`,
-            `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`, `digitalocean`, `boxd`,
-            `byoc`, `aws`, `gcp`, `runpod`, `lambda`, `beam`.
+            `vertex`, `openrouter`, `fireworks`, `deepseek`, `wafer`, `modalmodelapis`, `custom`,
+            `fal`, `mistral`, `munito`, `luma`, `runanywhere`, `isoquant`, `openlake`, `meshapi`,
+            `arcee`, `truefoundry`, `experientiallabs`, `dotwave`, `morse`, `tinfoil`, `replicate`,
+            `morph`, `sail`, `openrelay`. Machine providers: `daytona`, `modal`, `e2b`, `blaxel`,
+            `vercel`, `instabox`, `boat`, `primeintellect`, `munito`, `blacksmith`, `hyperbrowser`,
+            `boxesdev`, `sail`, `openrelay`, `agent37`, `kernel`, `offstage`, `starsling`,
+            `digitalocean`, `boxd`, `byoc`, `aws`, `gcp`, `runpod`, `lambda`, `beam`.
         body (ProviderKeyWrite):
 
     Raises:

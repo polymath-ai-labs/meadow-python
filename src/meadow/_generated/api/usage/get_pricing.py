@@ -61,6 +61,7 @@ def sync_detailed(
     account or project has `deepseek-peak-pricing` enabled, `deepseek` is omitted
     from `unpriced_providers` on that caller's response; unauthenticated requests
     and accounts with the flag off still see `deepseek` in `unpriced_providers`.
+    A session with an explicit `X-Meadow-Account` must select a valid membership.
     OpenRouter's model list is public in the same way and
     carries each model's prices as decimal strings
     (https://openrouter.ai/docs/api-reference/models/get-models).
@@ -73,8 +74,9 @@ def sync_detailed(
     `prices_as_of` gives, for each provider, the day every one of its entries was last
     compared with the provider's page. A provider whose date is more than
     `stale_after_days` days old, or that has entries and no date, is listed in
-    `stale_vendors`. Its prices may be out of date: check them on the provider's page
-    before you rely on them. The same 30-day rule fails Meadow's own price check.
+    `stale_providers` (and its deprecated alias `stale_vendors`). Its prices may be
+    out of date: check them on the provider's page before you rely on them. The same
+    30-day rule fails Meadow's own price check.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -108,6 +110,7 @@ def sync(
     account or project has `deepseek-peak-pricing` enabled, `deepseek` is omitted
     from `unpriced_providers` on that caller's response; unauthenticated requests
     and accounts with the flag off still see `deepseek` in `unpriced_providers`.
+    A session with an explicit `X-Meadow-Account` must select a valid membership.
     OpenRouter's model list is public in the same way and
     carries each model's prices as decimal strings
     (https://openrouter.ai/docs/api-reference/models/get-models).
@@ -120,8 +123,9 @@ def sync(
     `prices_as_of` gives, for each provider, the day every one of its entries was last
     compared with the provider's page. A provider whose date is more than
     `stale_after_days` days old, or that has entries and no date, is listed in
-    `stale_vendors`. Its prices may be out of date: check them on the provider's page
-    before you rely on them. The same 30-day rule fails Meadow's own price check.
+    `stale_providers` (and its deprecated alias `stale_vendors`). Its prices may be
+    out of date: check them on the provider's page before you rely on them. The same
+    30-day rule fails Meadow's own price check.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -151,6 +155,7 @@ async def asyncio_detailed(
     account or project has `deepseek-peak-pricing` enabled, `deepseek` is omitted
     from `unpriced_providers` on that caller's response; unauthenticated requests
     and accounts with the flag off still see `deepseek` in `unpriced_providers`.
+    A session with an explicit `X-Meadow-Account` must select a valid membership.
     OpenRouter's model list is public in the same way and
     carries each model's prices as decimal strings
     (https://openrouter.ai/docs/api-reference/models/get-models).
@@ -163,8 +168,9 @@ async def asyncio_detailed(
     `prices_as_of` gives, for each provider, the day every one of its entries was last
     compared with the provider's page. A provider whose date is more than
     `stale_after_days` days old, or that has entries and no date, is listed in
-    `stale_vendors`. Its prices may be out of date: check them on the provider's page
-    before you rely on them. The same 30-day rule fails Meadow's own price check.
+    `stale_providers` (and its deprecated alias `stale_vendors`). Its prices may be
+    out of date: check them on the provider's page before you rely on them. The same
+    30-day rule fails Meadow's own price check.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -196,6 +202,7 @@ async def asyncio(
     account or project has `deepseek-peak-pricing` enabled, `deepseek` is omitted
     from `unpriced_providers` on that caller's response; unauthenticated requests
     and accounts with the flag off still see `deepseek` in `unpriced_providers`.
+    A session with an explicit `X-Meadow-Account` must select a valid membership.
     OpenRouter's model list is public in the same way and
     carries each model's prices as decimal strings
     (https://openrouter.ai/docs/api-reference/models/get-models).
@@ -208,8 +215,9 @@ async def asyncio(
     `prices_as_of` gives, for each provider, the day every one of its entries was last
     compared with the provider's page. A provider whose date is more than
     `stale_after_days` days old, or that has entries and no date, is listed in
-    `stale_vendors`. Its prices may be out of date: check them on the provider's page
-    before you rely on them. The same 30-day rule fails Meadow's own price check.
+    `stale_providers` (and its deprecated alias `stale_vendors`). Its prices may be
+    out of date: check them on the provider's page before you rely on them. The same
+    30-day rule fails Meadow's own price check.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

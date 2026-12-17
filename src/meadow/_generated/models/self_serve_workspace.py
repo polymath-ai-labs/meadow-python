@@ -21,8 +21,8 @@ class SelfServeWorkspace:
             idempotently.
         account_id (str): The account id (`acc_...`).
         account_name (str): The account display name.
-        project_id (str): The default project id (`prj_...`).
-        project_name (str): The default project name.
+        project_id (str): The first visible project ID. Empty if none is visible.
+        project_name (str): The first visible project name. Empty if none is visible.
         role (Role): A person's role in the account. `owner`: everything, and people. `admin`:
             everything except people. `member`: changing keys without the `admin` scope that
             they minted, stopping machines, deleting images, and every read, every key

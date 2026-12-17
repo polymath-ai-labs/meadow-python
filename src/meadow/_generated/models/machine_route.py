@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, TypeVar
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.machine_route_cost_tier import MachineRouteCostTier
 from ..models.machine_route_object import MachineRouteObject
 from ..models.machine_route_route_source import MachineRouteRouteSource
 from ..models.machine_route_sort import MachineRouteSort
@@ -34,6 +35,8 @@ class MachineRoute:
         excluded (list[MachineRouteExclusion]): Providers of the route that a create would not try.
         sort (MachineRouteSort | Unset): The `sort` that ordered the route. Left out when no sort applied, which
             includes a sort sent with an order: the order wins.
+        cost_tier (MachineRouteCostTier | Unset): The `cost_tier` that ordered the route. Left out when no cost tier
+            applied.
     """
 
     object_: MachineRouteObject
@@ -43,6 +46,7 @@ class MachineRoute:
     candidates: list[MachineRouteCandidate]
     excluded: list[MachineRouteExclusion]
     sort: MachineRouteSort | Unset = UNSET
+    cost_tier: MachineRouteCostTier | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -69,6 +73,10 @@ class MachineRoute:
         if not isinstance(self.sort, Unset):
             sort = self.sort.value
 
+        cost_tier: str | Unset = UNSET
+        if not isinstance(self.cost_tier, Unset):
+            cost_tier = self.cost_tier.value
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -83,6 +91,8 @@ class MachineRoute:
         )
         if sort is not UNSET:
             field_dict["sort"] = sort
+        if cost_tier is not UNSET:
+            field_dict["cost_tier"] = cost_tier
 
         return field_dict
 
@@ -121,6 +131,13 @@ class MachineRoute:
         else:
             sort = MachineRouteSort(_sort)
 
+        _cost_tier = d.pop("cost_tier", UNSET)
+        cost_tier: MachineRouteCostTier | Unset
+        if isinstance(_cost_tier, Unset):
+            cost_tier = UNSET
+        else:
+            cost_tier = MachineRouteCostTier(_cost_tier)
+
         machine_route = cls(
             object_=object_,
             route_source=route_source,
@@ -129,6 +146,7 @@ class MachineRoute:
             candidates=candidates,
             excluded=excluded,
             sort=sort,
+            cost_tier=cost_tier,
         )
 
         machine_route.additional_properties = d

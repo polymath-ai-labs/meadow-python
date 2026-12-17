@@ -107,8 +107,10 @@ def sync_detailed(
 ) -> Response[Error | Machine]:
     """Pause a machine
 
-     Stops a `running` machine and keeps its files. For a files-only pause (`pause`),
-    its processes end and each running command ends as `killed`. For a memory pause
+     Stops a `running` machine and keeps its files. A files-only pause (`pause`)
+    promises the files only. Meadow ends each running command as `killed`, and the
+    machine's processes may end. On some providers, such as Munito, the same pause
+    also keeps processes, so do not rely on a clean boot. For a memory pause
     (`memory_pause`), processes and background commands survive and stay `running`
     across the pause. The machine becomes `paused` with `paused_at` set. A
     paused machine still counts toward `max_machines`, and its `expires_at` does not
@@ -162,8 +164,10 @@ def sync(
 ) -> Error | Machine | None:
     """Pause a machine
 
-     Stops a `running` machine and keeps its files. For a files-only pause (`pause`),
-    its processes end and each running command ends as `killed`. For a memory pause
+     Stops a `running` machine and keeps its files. A files-only pause (`pause`)
+    promises the files only. Meadow ends each running command as `killed`, and the
+    machine's processes may end. On some providers, such as Munito, the same pause
+    also keeps processes, so do not rely on a clean boot. For a memory pause
     (`memory_pause`), processes and background commands survive and stay `running`
     across the pause. The machine becomes `paused` with `paused_at` set. A
     paused machine still counts toward `max_machines`, and its `expires_at` does not
@@ -212,8 +216,10 @@ async def asyncio_detailed(
 ) -> Response[Error | Machine]:
     """Pause a machine
 
-     Stops a `running` machine and keeps its files. For a files-only pause (`pause`),
-    its processes end and each running command ends as `killed`. For a memory pause
+     Stops a `running` machine and keeps its files. A files-only pause (`pause`)
+    promises the files only. Meadow ends each running command as `killed`, and the
+    machine's processes may end. On some providers, such as Munito, the same pause
+    also keeps processes, so do not rely on a clean boot. For a memory pause
     (`memory_pause`), processes and background commands survive and stay `running`
     across the pause. The machine becomes `paused` with `paused_at` set. A
     paused machine still counts toward `max_machines`, and its `expires_at` does not
@@ -265,8 +271,10 @@ async def asyncio(
 ) -> Error | Machine | None:
     """Pause a machine
 
-     Stops a `running` machine and keeps its files. For a files-only pause (`pause`),
-    its processes end and each running command ends as `killed`. For a memory pause
+     Stops a `running` machine and keeps its files. A files-only pause (`pause`)
+    promises the files only. Meadow ends each running command as `killed`, and the
+    machine's processes may end. On some providers, such as Munito, the same pause
+    also keeps processes, so do not rely on a clean boot. For a memory pause
     (`memory_pause`), processes and background commands survive and stay `running`
     across the pause. The machine becomes `paused` with `paused_at` set. A
     paused machine still counts toward `max_machines`, and its `expires_at` does not

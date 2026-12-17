@@ -17,6 +17,16 @@ METHODS = ("get", "put", "post", "delete", "patch")
 
 # Operation id -> the client method that sends it.
 WRAPPED = {
+    "sendMachineInboxMessage": "machines.send_inbox_message",
+    "listMachineInboxMessages": "machines.list_inbox_messages",
+    "ackMachineInboxMessage": "machines.ack_inbox_message",
+    "detachMachineAgentSignIn": "machines.detach_agent_sign_in",
+    "rotateMachineAgentSignIn": "machines.rotate_agent_sign_in",
+    "createBusChannel": "bus.create_channel",
+    "listBusChannels": "bus.list_channels",
+    "postBusChannelMessage": "bus.post_message",
+    "listBusChannelMessages": "bus.list_messages",
+    "verifyAgentCredential": "agent_credentials.verify",
     "createMachine": "machines.create",
     "listMachines": "machines.list",
     "routeMachine": "machines.preview_route",
@@ -236,6 +246,11 @@ NOT_WRAPPED = {
     ),
     **dict.fromkeys(
         [
+            "copyAgentCredentials",
+            "startProjectAgentLogin",
+            "getProjectAgentLogin",
+            "cancelProjectAgentLogin",
+            "submitProjectAgentLoginCode",
             "createMyWorkspace",
             "dashboardRouteMachine",
             "dashboardRunMachine",

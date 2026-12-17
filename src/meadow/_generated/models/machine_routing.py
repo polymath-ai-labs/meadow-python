@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.machine_routing_cost_tier import MachineRoutingCostTier
 from ..models.machine_routing_ignore_item import MachineRoutingIgnoreItem
 from ..models.machine_routing_sort import MachineRoutingSort
 from ..types import UNSET, Unset
@@ -49,6 +50,9 @@ class MachineRouting:
                 (including opt-in cloud VM and GPU providers `aws`, `beam`, `boxd`,
                 `digitalocean`, `gcp`, `lambda`, and `runpod`) that meets the request's
                 capabilities, OS, isolation, GPU, region and resource requirements.
+                A provider that takes no new machines (`boxd` and `runpod` for now) is
+                left out with reason `unsupported` and requirement `provider`. A route
+                left with no provider returns 400 `no_eligible_provider`.
                 When no `order` or `sort` is set, candidates sort by `price`. Leaving
                 this out or setting it to `false` keeps the automatic route (`daytona`
                 then `modal` for Linux CPU, plus configured managed GPU providers for
@@ -78,6 +82,40 @@ class MachineRouting:
                 request sends neither. A request `sort` wins over the project's `order`.
                 A sorted route is not a configured order: an open circuit breaker moves a
                 provider to the end as it does on the automatic route.
+            cost_tier (MachineRoutingCostTier | Unset): Rank eligible providers by a cost and speed policy instead of by
+                `order`:
+
+                - `cheap`: lowest hourly list price first, with unknown prices last.
+                - `balanced`: combines hourly list price with recent observed create
+                  latency and provider health so neither slow cheap providers nor costly
+                  fast providers dominate.
+                - `fast`: healthy providers with the lowest observed median create
+                  latency first, breaking ties by hourly list price.
+
+                An explicit `order` on the same level wins over `cost_tier`. A request
+                `cost_tier` wins over project `order` or `sort`.
+            max_usd_per_hour (float | str | Unset): Hard hourly list price cap in US dollars (positive decimal, as a JSON
+                number such as `0.50` or string such as `"0.50"`). Enforced through
+                fallback: any candidate whose list hourly price exceeds this cap is
+                excluded with reason `exceeds_max_usd_per_hour`, and any candidate
+                whose hourly price is unknown is excluded with reason `price_unknown`.
+                Returns 400 `no_eligible_provider` when no candidate qualifies.
+            spread (bool | Unset): After policy, capability, and cost filters run, prefer providers with
+                fewer creating and running machines in this project. For a batch,
+                each placement counts toward the next choice. With an explicit
+                `order`, Meadow uses that order to break ties.
+                Combining `spread: true` with a nonempty `order` and
+                `allow_fallbacks: false` returns 400 `parameter_invalid`. This rule
+                also applies when the request inherits settings from the project.
+                Use `only` to restrict the pool without specifying an order.
+                 Default: False.
+            max_per_provider (int | Unset): Limit creating, running, and paused machines per provider in this
+                project. Pausing a machine keeps its slot for resume. Meadow checks
+                the cap atomically at dispatch, including retries and concurrent
+                creates. With fallbacks enabled, Meadow skips full providers and
+                records `max_per_provider` in `attempts`. If every eligible provider
+                is full, Meadow returns 429 or queues the request when
+                `queue_timeout_seconds` is set.
             create_timeout_seconds (int | Unset): How long to wait on one provider before trying the next, in seconds. The
                 provider machine is created with a lifetime that covers this wait, so a value
                 above 3600 returns 400. A build of `image_id` that has to run first counts
@@ -160,9 +198,9 @@ class MachineRouting:
                   `allowed_provider_secrets` on the `munito` key), and `hostname` (DNS label
                   for `<hostname>.<network>.internal` inside private networks).
                 - `blacksmith` takes `workload` (lowercase workload label for usage reporting, default `meadow`), `tenant`
-                (optional customer or team identifier), `idle_timeout_seconds` (60 to 604800 seconds before automatic pause),
-                `idle_delete_timeout_seconds` (3600 to 2592000 seconds to delete once paused or failed), and `labels` (string
-                labels attached to the machine).
+                (optional customer or team identifier), `idle_timeout_seconds` (60 to 90000 seconds before automatic pause;
+                Blacksmith pauses a machine after 25 hours of running either way), `idle_delete_timeout_seconds` (3600 to
+                2592000 seconds to delete once paused or failed), and `labels` (string labels attached to the machine).
                 - `hyperbrowser`:
                   - `runtime`: `"firecracker"` (default Linux microVM) or `"macos"` (Apple silicon macOS beta, behind `sandbox-
                 macos-hyperbrowser`).
@@ -258,8 +296,10 @@ class MachineRouting:
                   (optional explicit RunPod Secure Cloud CPU flavor ID such as `cpu3c` or
                   `cpu3g`), `min_vram_gb` (optional minimum per-GPU VRAM in GiB), and
                   `data_center_id` (optional Secure Cloud datacenter ID such as `us-tx-3` or
-                  `eu-ro-1`). Pods always launch on RunPod Secure Cloud (`cloudType: "SECURE"`)
-                  with ephemeral container and pod volume storage deleted on teardown.
+                  `eu-ro-1`). New Runpod machines are suspended while Meadow qualifies the
+                  Runpod v2 API, so these options take effect only when placement reopens.
+                  Pods launch on RunPod Secure Cloud (`cloud: "SECURE"`) with one ephemeral
+                  container disk, deleted on teardown.
                 - `lambda`: optional `region` and `instance_type` strings restrict selection to a Lambda Cloud region and
                 instance type. The type must match the requested GPU and count.
                 - `beam`: `pool`, the name of a Beam compute pool in the token's workspace
@@ -417,6 +457,10 @@ class MachineRouting:
     allow_fallbacks: bool | Unset = True
     ignore: list[MachineRoutingIgnoreItem] | Unset = UNSET
     sort: MachineRoutingSort | Unset = UNSET
+    cost_tier: MachineRoutingCostTier | Unset = UNSET
+    max_usd_per_hour: float | str | Unset = UNSET
+    spread: bool | Unset = False
+    max_per_provider: int | Unset = UNSET
     create_timeout_seconds: int | Unset = 300
     options: MachineRoutingOptions | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -446,6 +490,20 @@ class MachineRouting:
         if not isinstance(self.sort, Unset):
             sort = self.sort.value
 
+        cost_tier: str | Unset = UNSET
+        if not isinstance(self.cost_tier, Unset):
+            cost_tier = self.cost_tier.value
+
+        max_usd_per_hour: float | str | Unset
+        if isinstance(self.max_usd_per_hour, Unset):
+            max_usd_per_hour = UNSET
+        else:
+            max_usd_per_hour = self.max_usd_per_hour
+
+        spread = self.spread
+
+        max_per_provider = self.max_per_provider
+
         create_timeout_seconds = self.create_timeout_seconds
 
         options: dict[str, Any] | Unset = UNSET
@@ -467,6 +525,14 @@ class MachineRouting:
             field_dict["ignore"] = ignore
         if sort is not UNSET:
             field_dict["sort"] = sort
+        if cost_tier is not UNSET:
+            field_dict["cost_tier"] = cost_tier
+        if max_usd_per_hour is not UNSET:
+            field_dict["max_usd_per_hour"] = max_usd_per_hour
+        if spread is not UNSET:
+            field_dict["spread"] = spread
+        if max_per_provider is not UNSET:
+            field_dict["max_per_provider"] = max_per_provider
         if create_timeout_seconds is not UNSET:
             field_dict["create_timeout_seconds"] = create_timeout_seconds
         if options is not UNSET:
@@ -503,6 +569,24 @@ class MachineRouting:
         else:
             sort = MachineRoutingSort(_sort)
 
+        _cost_tier = d.pop("cost_tier", UNSET)
+        cost_tier: MachineRoutingCostTier | Unset
+        if isinstance(_cost_tier, Unset):
+            cost_tier = UNSET
+        else:
+            cost_tier = MachineRoutingCostTier(_cost_tier)
+
+        def _parse_max_usd_per_hour(data: object) -> float | str | Unset:
+            if isinstance(data, Unset):
+                return data
+            return cast(float | str | Unset, data)
+
+        max_usd_per_hour = _parse_max_usd_per_hour(d.pop("max_usd_per_hour", UNSET))
+
+        spread = d.pop("spread", UNSET)
+
+        max_per_provider = d.pop("max_per_provider", UNSET)
+
         create_timeout_seconds = d.pop("create_timeout_seconds", UNSET)
 
         _options = d.pop("options", UNSET)
@@ -519,6 +603,10 @@ class MachineRouting:
             allow_fallbacks=allow_fallbacks,
             ignore=ignore,
             sort=sort,
+            cost_tier=cost_tier,
+            max_usd_per_hour=max_usd_per_hour,
+            spread=spread,
+            max_per_provider=max_per_provider,
             create_timeout_seconds=create_timeout_seconds,
             options=options,
         )

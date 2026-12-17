@@ -60,10 +60,16 @@ class MachineCreateNetwork:
             inbound_allow_cidrs (list[str] | Unset): Only these IPv4 ranges may connect to the machine's ports, such as
                 `["203.0.113.0/24"]`. At most 20 entries. An empty list returns 400; send
                 `["0.0.0.0/0"]` to allow every address. Modal enforces it on the port links
-                `POST /v1/machines/{machine_id}/ports/{port}` returns. Boat enforces it on
-                its host, and Meadow waits for Boat to report it enforced before the
-                machine is served; Boat takes it only while `sandbox-network-rules-v2` is
-                on for the account. A create with it
+                `POST /v1/machines/{machine_id}/ports/{port}` returns. Boat applies it to
+                direct connections and to its HTTPS port links, new WebSocket handshakes
+                included. Boat takes public IPv4 ranges only: a private or reserved range,
+                such as `203.0.113.0/24`, or `0.0.0.0/0` leaves Boat out with reason
+                `unsupported`. Meadow serves a Boat machine, gives out a port link and
+                publishes a port only while Boat shows the list in effect on both paths, at
+                create, fork and resume. A Boat machine with it has no desktop. Boat takes it
+                only while `sandbox-network-rules-v2` is on for the account. On Boat, a
+                `PATCH` that Boat saved and has not confirmed returns 502, and the machine
+                shows the new rules. A create with it
                 leaves out every other provider with reason `missing_capability`. Modal
                 refuses it with `ssh` (Modal's SSH tunnel is not covered) and with
                 `block_all` unless the account has live network rules. `PATCH

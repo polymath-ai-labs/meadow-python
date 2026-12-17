@@ -42,11 +42,14 @@ from ._generated.models import (
     AccessRequestReceived,
     Agent,
     AgentCredential,
+    AgentCredentialVerification,
     Attempt,
     AuditLog,
     BucketMount,
     Budget,
     BuildContext,
+    BusChannel,
+    BusMessage,
     CodeRunResult,
     CreatedKey,
     DesktopActionsResult,
@@ -69,10 +72,14 @@ from ._generated.models import (
     InviteLink,
     Key,
     MachineAgentSignIn,
+    MachineAgentSignInPool,
+    MachineAgentSignInRotation,
     MachineAlwaysOnWindow,
     MachineCost,
     MachineFailureReason,
     MachineGpu,
+    MachineInboxMessage,
+    MachineInboxMessageMetadata,
     MachineLabels,
     MachineLogEntry,
     MachineMetrics,
@@ -444,6 +451,7 @@ class AsyncMeadow:
         self.providers = AsyncProviders(self)
         self.agent_credentials = AsyncAgentCredentials(self)
         self.images = AsyncImages(self)
+        self.bus = AsyncBus(self)
         self.projects = AsyncProjects(self)
         self.keys = AsyncKeys(self)
         self.provider_keys = AsyncProviderKeys(self)
@@ -1012,6 +1020,31 @@ class AsyncMachine:
     def auto_extend_on_prompt(self) -> bool | Unset:
         """Whether active prompt turns extend the machine's finite TTL."""
         return self.data.auto_extend_on_prompt
+
+    @property
+    def failure_summary(self) -> str | Unset:
+        """A short explanation of the failure."""
+        return self.data.failure_summary
+
+    @property
+    def agent_sign_in_pools(self) -> list[MachineAgentSignInPool] | Unset:
+        """The sign-in pools attached to this machine."""
+        return self.data.agent_sign_in_pools
+
+    @property
+    def webhook_signed(self) -> bool | Unset:
+        """Whether Meadow signs webhook deliveries."""
+        return self.data.webhook_signed
+
+    @property
+    def auto_extend_while_active(self) -> bool | Unset:
+        """Whether activity can extend the machine lifetime."""
+        return self.data.auto_extend_while_active
+
+    @property
+    def expiring_warning_seconds(self) -> int | None | Unset:
+        """Seconds of notice before expiry. None uses the default."""
+        return self.data.expiring_warning_seconds
 
     @property
     def private_owner_only(self) -> bool | Unset:
@@ -1964,6 +1997,8 @@ class AsyncMachine:
         *,
         agent: str,
         sign_in: str | None = None,
+        pool: Mapping[str, Any] | None = None,
+        expected_generation: int | None = None,
         replace: bool | None = None,
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
@@ -1975,6 +2010,8 @@ class AsyncMachine:
             agent: ``codex``, ``claude-code`` or ``antigravity``.
             sign_in: The name of the stored sign-in. Left out, the one no create has used for longest (``default`` for
                 ``codex``).
+            pool: Select sign-ins by names or set all_owned to True.
+            expected_generation: Require this sign-in generation.
             replace: True replaces a sign-in of the same agent already in the machine.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
@@ -1990,6 +2027,8 @@ class AsyncMachine:
                 self.id,
                 agent=agent,
                 sign_in=sign_in,
+                pool=pool,
+                expected_generation=expected_generation,
                 replace=replace,
                 timeout=timeout,
                 max_retries=max_retries,
@@ -2790,6 +2829,8 @@ def _machine_body(
     environment: str | None,
     no_env: bool | None,
     auto_extend_on_prompt: bool | None,
+    auto_extend_while_active: bool | None,
+    expiring_warning_seconds: int | None,
     queue_timeout_seconds: int | None,
     private_owner_only: bool | None,
     allow_reserved_lease: bool | None,
@@ -2815,6 +2856,8 @@ def _machine_body(
         "environment": environment,
         "no_env": no_env,
         "auto_extend_on_prompt": auto_extend_on_prompt,
+        "auto_extend_while_active": auto_extend_while_active,
+        "expiring_warning_seconds": expiring_warning_seconds,
         "idle_timeout_seconds": idle_timeout_seconds,
         "queue_timeout_seconds": queue_timeout_seconds,
         "ports": list(ports) if ports else None,
@@ -2970,6 +3013,8 @@ class AsyncMachines(_AsyncResource):
         environment: str | None = None,
         no_env: bool | None = None,
         auto_extend_on_prompt: bool | None = None,
+        auto_extend_while_active: bool | None = None,
+        expiring_warning_seconds: int | None = None,
         queue_timeout_seconds: int | None = None,
         private_owner_only: bool | None = None,
         allow_reserved_lease: bool | None = None,
@@ -3088,6 +3133,8 @@ class AsyncMachines(_AsyncResource):
                 apply at create.
             no_env: Permanently isolate this machine from owner env vars, secret
                 files, GitHub access, agent sign-ins and repo setup scripts.
+            auto_extend_while_active: Allow recent machine activity to extend its lifetime.
+            expiring_warning_seconds: Seconds of notice for the machine.expiring webhook.
             auto_extend_on_prompt: Allow active prompt turns to extend this
                 machine's finite TTL within spend limits and TTL caps.
             queue_timeout_seconds: Opt-in capacity queue deadline in seconds
@@ -3167,6 +3214,8 @@ class AsyncMachines(_AsyncResource):
             environment=environment,
             no_env=no_env,
             auto_extend_on_prompt=auto_extend_on_prompt,
+            auto_extend_while_active=auto_extend_while_active,
+            expiring_warning_seconds=expiring_warning_seconds,
             queue_timeout_seconds=queue_timeout_seconds,
             private_owner_only=private_owner_only,
             allow_reserved_lease=allow_reserved_lease,
@@ -3224,6 +3273,8 @@ class AsyncMachines(_AsyncResource):
         environment: str | None = None,
         no_env: bool | None = None,
         auto_extend_on_prompt: bool | None = None,
+        auto_extend_while_active: bool | None = None,
+        expiring_warning_seconds: int | None = None,
         queue_timeout_seconds: int | None = None,
         private_owner_only: bool | None = None,
         allow_reserved_lease: bool | None = None,
@@ -3343,6 +3394,8 @@ class AsyncMachines(_AsyncResource):
                 apply at create.
             no_env: Permanently isolate this machine from owner env vars, secret
                 files, GitHub access, agent sign-ins and repo setup scripts.
+            auto_extend_while_active: Allow recent machine activity to extend its lifetime.
+            expiring_warning_seconds: Seconds of notice for the machine.expiring webhook.
             auto_extend_on_prompt: Allow active prompt turns to extend this
                 machine's finite TTL within spend limits and TTL caps.
             queue_timeout_seconds: Opt-in capacity queue deadline in seconds
@@ -3420,6 +3473,8 @@ class AsyncMachines(_AsyncResource):
             environment=environment,
             no_env=no_env,
             auto_extend_on_prompt=auto_extend_on_prompt,
+            auto_extend_while_active=auto_extend_while_active,
+            expiring_warning_seconds=expiring_warning_seconds,
             queue_timeout_seconds=queue_timeout_seconds,
             private_owner_only=private_owner_only,
             allow_reserved_lease=allow_reserved_lease,
@@ -3474,6 +3529,8 @@ class AsyncMachines(_AsyncResource):
         environment: str | None = None,
         no_env: bool | None = None,
         auto_extend_on_prompt: bool | None = None,
+        auto_extend_while_active: bool | None = None,
+        expiring_warning_seconds: int | None = None,
         queue_timeout_seconds: int | None = None,
         private_owner_only: bool | None = None,
         allow_reserved_lease: bool | None = None,
@@ -3586,6 +3643,8 @@ class AsyncMachines(_AsyncResource):
                 apply at create.
             no_env: Permanently isolate this machine from owner env vars, secret
                 files, GitHub access, agent sign-ins and repo setup scripts.
+            auto_extend_while_active: Allow recent machine activity to extend its lifetime.
+            expiring_warning_seconds: Seconds of notice for the machine.expiring webhook.
             auto_extend_on_prompt: Allow active prompt turns to extend this
                 machine's finite TTL within spend limits and TTL caps.
             queue_timeout_seconds: Opt-in capacity queue deadline in seconds
@@ -3640,6 +3699,8 @@ class AsyncMachines(_AsyncResource):
             environment=environment,
             no_env=no_env,
             auto_extend_on_prompt=auto_extend_on_prompt,
+            auto_extend_while_active=auto_extend_while_active,
+            expiring_warning_seconds=expiring_warning_seconds,
             queue_timeout_seconds=queue_timeout_seconds,
             private_owner_only=private_owner_only,
             allow_reserved_lease=allow_reserved_lease,
@@ -3776,6 +3837,7 @@ class AsyncMachines(_AsyncResource):
         *,
         network: Mapping[str, Any] | None | NotGiven = NOT_GIVEN,
         resources: Mapping[str, Any] | None = None,
+        extend_by_seconds: int | None = None,
         timeout_seconds: int | None = None,
         idle_timeout_seconds: int | None | NotGiven = NOT_GIVEN,
         labels: Mapping[str, str] | None = None,
@@ -3785,8 +3847,7 @@ class AsyncMachines(_AsyncResource):
         extra_headers: Mapping[str, str] | None = None,
     ) -> AsyncMachine:
         """Change a machine. Only the arguments you pass are sent, so a
-        field you leave out keeps its value. Sending the same value again
-        changes nothing, so a retry is safe.
+        field you leave out keeps its value.
 
         Args:
             machine_id: The machine id.
@@ -3794,6 +3855,7 @@ class AsyncMachines(_AsyncResource):
                 None opens the network. Left out, the rules stay.
             resources: A new size, such as ``{"cpu": 4, "memory_mb": 8192}``
                 (behind the ``sandbox-resize`` feature).
+            extend_by_seconds: Add seconds to the current lifetime. Automatic retries are disabled.
             timeout_seconds: The new total lifetime in seconds from
                 ``started_at``. It can only grow (behind the
                 ``sandbox-extend-lifetime`` feature).
@@ -3818,6 +3880,7 @@ class AsyncMachines(_AsyncResource):
         """
         body = _not_none(
             resources=dict(resources) if resources is not None else None,
+            extend_by_seconds=extend_by_seconds,
             timeout_seconds=timeout_seconds,
             labels=dict(labels) if labels is not None else None,
         )
@@ -3828,6 +3891,8 @@ class AsyncMachines(_AsyncResource):
         if not isinstance(idle_timeout_seconds, NotGiven):
             body["idle_timeout_seconds"] = idle_timeout_seconds
         call = ops.machines_update(machine_id, body=body, extra_body=extra_body, timeout=timeout)
+        if "extend_by_seconds" in call.json:
+            max_retries = 0
         return AsyncMachine(
             self._client, await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
         )
@@ -4946,12 +5011,162 @@ class AsyncMachines(_AsyncResource):
             self._client, await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
         )
 
+    async def send_inbox_message(
+        self,
+        machine_id: str,
+        *,
+        body: Any,
+        sender: str | None = None,
+        ttl_seconds: int | None = None,
+        idempotency_key: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> MachineInboxMessage:
+        """Send a JSON value to the machine inbox.
+
+        Args:
+            machine_id: The machine id.
+            body: The JSON payload.
+            sender: The sender name.
+            ttl_seconds: How long to keep the message in seconds.
+            idempotency_key: Reuse this key to retry the same request.
+            timeout: Seconds to wait for this call. None removes the limit.
+            max_retries: Retries for this call.
+            extra_headers: Headers to send with this call.
+        """
+        call = ops.machines_send_inbox_message(
+            machine_id,
+            body={"body": body, **_not_none(sender=sender, ttl_seconds=ttl_seconds)},
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+        )
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def list_inbox_messages(
+        self,
+        machine_id: str,
+        *,
+        limit: int = 50,
+        include_acked: bool = False,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> AsyncCursorPage[MachineInboxMessage]:
+        """List unexpired messages. By default, omit acknowledged messages.
+
+        Args:
+            machine_id: The machine id.
+            limit: The maximum number of results.
+            include_acked: Include acknowledged messages.
+            timeout: Seconds to wait for this call. None removes the limit.
+            max_retries: Retries for this call.
+            extra_headers: Headers to send with this call.
+        """
+        call = ops.machines_list_inbox_messages(machine_id, limit=limit, include_acked=include_acked, timeout=timeout)
+        result = await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+        return _page(result, None, _unchanged)
+
+    async def ack_inbox_message(
+        self,
+        machine_id: str,
+        message_id: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> MachineInboxMessageMetadata:
+        """Acknowledge a message and return its metadata.
+
+        Args:
+            machine_id: The machine id.
+            message_id: The inbox message id.
+            timeout: Seconds to wait for this call. None removes the limit.
+            max_retries: Retries for this call.
+            extra_headers: Headers to send with this call.
+        """
+        call = ops.machines_ack_inbox_message(machine_id, message_id, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def detach_agent_sign_in(
+        self,
+        machine_id: str,
+        agent: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> AsyncMachine:
+        """Remove an agent sign-in from a machine.
+
+        Args:
+            machine_id: The machine id.
+            agent: The coding agent name.
+            timeout: Seconds to wait for this call. None removes the limit.
+            max_retries: Retries for this call.
+            extra_headers: Headers to send with this call.
+        """
+        call = ops.machines_detach_agent_sign_in(machine_id, agent, timeout=timeout)
+        return AsyncMachine(
+            self._client, await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+        )
+
+    async def rotate_agent_sign_in(
+        self,
+        machine_id: str,
+        *,
+        agent: str,
+        expected_generation: int,
+        reason: str,
+        sign_in: str | None = None,
+        report_seq: int | None = None,
+        retry_after_seconds: int | None = None,
+        report_only: bool | None = None,
+        idempotency_key: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> MachineAgentSignInRotation:
+        """Switch to another sign-in in the pool or report a rate limit.
+
+        Args:
+            machine_id: The machine id.
+            agent: The coding agent name.
+            expected_generation: The current sign-in generation.
+            reason: Use manual or rate_limited.
+            sign_in: The next sign-in to use.
+            report_seq: The report sequence number.
+            retry_after_seconds: Seconds until the sign-in can be tried again.
+            report_only: Report a rate limit without switching sign-ins.
+            idempotency_key: Reuse this key to retry the same request.
+            timeout: Seconds to wait for this call. None removes the limit.
+            max_retries: Retries for this call.
+            extra_headers: Headers to send with this call.
+        """
+        call = ops.machines_rotate_agent_sign_in(
+            machine_id,
+            body=_not_none(
+                agent=agent,
+                expected_generation=expected_generation,
+                reason=reason,
+                sign_in=sign_in,
+                report_seq=report_seq,
+                retry_after_seconds=retry_after_seconds,
+                report_only=report_only,
+            ),
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+        )
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
     async def attach_agent_sign_in(
         self,
         machine_id: str,
         *,
         agent: str,
         sign_in: str | None = None,
+        pool: Mapping[str, Any] | None = None,
+        expected_generation: int | None = None,
         replace: bool | None = None,
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
@@ -4967,6 +5182,8 @@ class AsyncMachines(_AsyncResource):
             agent: ``codex``, ``claude-code`` or ``antigravity``.
             sign_in: The name of the stored sign-in. Left out, the one no create has used for longest (``default`` for
                 ``codex``).
+            pool: Select sign-ins by names or set all_owned to True.
+            expected_generation: Require this sign-in generation.
             replace: True replaces a sign-in of the same agent already in the machine.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
@@ -4982,7 +5199,11 @@ class AsyncMachines(_AsyncResource):
                 signed in and ``replace`` is not True.
         """
         call = ops.machines_attach_agent_sign_in(
-            machine_id, body=_not_none(agent=agent, sign_in=sign_in, replace=replace), timeout=timeout
+            machine_id,
+            body=_not_none(
+                agent=agent, sign_in=sign_in, pool=pool, expected_generation=expected_generation, replace=replace
+            ),
+            timeout=timeout,
         )
         return AsyncMachine(
             self._client, await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
@@ -5875,6 +6096,103 @@ def _check_event(event: ExecEvent, client: AsyncMeadow, call: Call[Any]) -> bool
     return True
 
 
+class AsyncBus(_AsyncResource):
+    """Project message channels."""
+
+    async def create_channel(
+        self,
+        *,
+        name: str,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> BusChannel:
+        """Create a channel in this project.
+
+        Args:
+            name: The new channel name.
+            timeout: Seconds to wait for this call. None removes the limit.
+            max_retries: Retries for this call.
+            extra_headers: Headers to send with this call.
+        """
+        call = ops.bus_create_channel(body=_not_none(name=name), timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def list_channels(
+        self,
+        *,
+        limit: int = 100,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> AsyncCursorPage[BusChannel]:
+        """List channels in this project.
+
+        Args:
+            limit: The maximum number of results.
+            timeout: Seconds to wait for this call. None removes the limit.
+            max_retries: Retries for this call.
+            extra_headers: Headers to send with this call.
+        """
+        call = ops.bus_list_channels(limit=limit, timeout=timeout)
+        result = await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+        return _page(result, None, _unchanged)
+
+    async def post_message(
+        self,
+        channel: str,
+        *,
+        body: str,
+        sender: str | None = None,
+        ttl_seconds: int | None = None,
+        idempotency_key: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> BusMessage:
+        """Post a text message to a channel.
+
+        Args:
+            channel: The channel name.
+            body: The message text.
+            sender: The sender name.
+            ttl_seconds: How long to keep the message in seconds.
+            idempotency_key: Reuse this key to retry the same request.
+            timeout: Seconds to wait for this call. None removes the limit.
+            max_retries: Retries for this call.
+            extra_headers: Headers to send with this call.
+        """
+        call = ops.bus_post_message(
+            channel,
+            body=_not_none(body=body, sender=sender, ttl_seconds=ttl_seconds),
+            idempotency_key=idempotency_key,
+            timeout=timeout,
+        )
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def list_messages(
+        self,
+        channel: str,
+        *,
+        limit: int = 50,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> AsyncCursorPage[BusMessage]:
+        """List messages in a channel.
+
+        Args:
+            channel: The channel name.
+            limit: The maximum number of results.
+            timeout: Seconds to wait for this call. None removes the limit.
+            max_retries: Retries for this call.
+            extra_headers: Headers to send with this call.
+        """
+        call = ops.bus_list_messages(channel, limit=limit, timeout=timeout)
+        result = await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+        return _page(result, None, _unchanged)
+
+
 class AsyncNetworks(_AsyncResource):
     """Private networks that let a project's machines reach each other: ``client.networks``.
 
@@ -6611,6 +6929,27 @@ class AsyncAgentCredentials(_AsyncResource):
             ops.agent_credentials_list(timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
         )
         return _page(result, None, _unchanged)
+
+    async def verify(
+        self,
+        credential_id: str,
+        *,
+        model: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> AgentCredentialVerification:
+        """Check a stored sign-in with its provider.
+
+        Args:
+            credential_id: The stored sign-in id.
+            model: The model to use for the check.
+            timeout: Seconds to wait for this call. None removes the limit.
+            max_retries: Retries for this call.
+            extra_headers: Headers to send with this call.
+        """
+        call = ops.agent_credentials_verify(credential_id, body=_not_none(model=model), timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
 
     async def put(
         self,

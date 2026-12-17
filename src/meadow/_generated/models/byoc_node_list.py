@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, Any, TypeVar
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
@@ -23,15 +23,17 @@ class BYOCNodeList:
     Attributes:
         object_ (BYOCNodeListObject):
         data (list[BYOCNode]):
-        has_more (bool):
+        has_more (bool): True when another page follows. Then `next_cursor` is set.
         pending_reviews (list[BYOCReview] | Unset): Unexpired dashboard requests for this owner and project. Excludes
             verification codes.
+        next_cursor (None | str | Unset): Pass as `cursor` to get the next page. `null` on the last page.
     """
 
     object_: BYOCNodeListObject
     data: list[BYOCNode]
     has_more: bool
     pending_reviews: list[BYOCReview] | Unset = UNSET
+    next_cursor: None | str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
 
@@ -52,6 +54,12 @@ class BYOCNodeList:
                 pending_reviews_item = pending_reviews_item_data.to_dict()
                 pending_reviews.append(pending_reviews_item)
 
+        next_cursor: None | str | Unset
+        if isinstance(self.next_cursor, Unset):
+            next_cursor = UNSET
+        else:
+            next_cursor = self.next_cursor
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -63,6 +71,8 @@ class BYOCNodeList:
         )
         if pending_reviews is not UNSET:
             field_dict["pending_reviews"] = pending_reviews
+        if next_cursor is not UNSET:
+            field_dict["next_cursor"] = next_cursor
 
         return field_dict
 
@@ -92,11 +102,21 @@ class BYOCNodeList:
 
                 pending_reviews.append(pending_reviews_item)
 
+        def _parse_next_cursor(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        next_cursor = _parse_next_cursor(d.pop("next_cursor", UNSET))
+
         byoc_node_list = cls(
             object_=object_,
             data=data,
             has_more=has_more,
             pending_reviews=pending_reviews,
+            next_cursor=next_cursor,
         )
 
         byoc_node_list.additional_properties = d

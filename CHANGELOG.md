@@ -4,6 +4,17 @@ All notable changes to this project are written here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.4.6] - 2026-12-17
+
+Made from the Meadow API spec at commit 0b15cadd83706fa7c3180b0ec4ccd5837bc94761.
+
+### Added
+
+- Send, list and acknowledge machine inbox messages. Use `client.bus` to create channels and exchange messages in a project.
+- Attach sign-in pools, rotate or detach a sign-in, and verify stored credentials with the provider.
+- Extend a machine lifetime by a number of seconds. Allow activity to extend it and choose when to receive the `machine.expiring` webhook.
+- Updated generated types for custom provider pricing and GPU limits.
+
 ## [0.4.5] - 2026-12-16
 
 Made from the Meadow API spec at commit 42e9fa537f893b3d22dc3365920e616249f235a1.

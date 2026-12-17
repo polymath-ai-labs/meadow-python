@@ -19,6 +19,7 @@ if TYPE_CHECKING:
     from ..models.attempt import Attempt
     from ..models.bucket_mount import BucketMount
     from ..models.machine_agent_sign_in import MachineAgentSignIn
+    from ..models.machine_agent_sign_in_pool import MachineAgentSignInPool
     from ..models.machine_always_on_window import MachineAlwaysOnWindow
     from ..models.machine_cost import MachineCost
     from ..models.machine_gpu import MachineGpu
@@ -72,6 +73,8 @@ class Machine:
             - `queue_admission_refused`: re-authorization, policy, budget, or key checks refused the queued request at
             dispatch admission.
             - `internal`: Meadow failed.
+        failure_summary (str | Unset): Human-readable per-provider summary of failed attempts when `status` is `failed`.
+            Omitted otherwise.
         provider (MachineProvider | None | Unset): The provider hosting the machine. Null until one accepts it.
         provider_machine_id (None | str | Unset): The provider's own id, for finding the machine in their dashboard.
         attempts (list[Attempt] | Unset): Every try to create the machine, in order. Empty until the first try ends.
@@ -99,6 +102,11 @@ class Machine:
             or
             added with `POST /v1/machines/{machine_id}/agent-sign-ins`. Empty when
             none are attached. Never contains a credential secret.
+        agent_sign_in_pools (list[MachineAgentSignInPool] | Unset): The owner-only sign-in assignments of a
+            `private_owner_only` machine, with
+            their generation and next report sequence. Present only on
+            `GET /v1/machines/{machine_id}` and the attach response, and only for the
+            machine's owner.
         network (NetworkRules | None | Unset): The outbound network rules in force: the rules given at create, or the
             rules
             of the last `PATCH /v1/machines/{machine_id}`. All three fields are always
@@ -205,12 +213,18 @@ class Machine:
         model_access_key_id (str | Unset): The id of the Meadow API key minted for this machine when `model_access` was
             requested and assigned to the winning attempt. Left out before assignment and when `model_access` was not
             requested. Never contains the key secret.
+        webhook_signed (bool | Unset): True when this machine was created with a per-machine `webhook_secret`. The
+            secret itself is never returned. Left out otherwise.
         environment_id (None | str | Unset): The project machine environment preset id applied at create, if any. Null
             otherwise.
         no_env (bool | Unset): True when the machine permanently withholds owner env vars, secret files, GitHub access,
             agent sign-ins, and repo setup scripts.
         auto_extend_on_prompt (bool | Unset): True when active prompt turns may automatically extend this machine's
             finite lifetime within spend and TTL caps.
+        auto_extend_while_active (bool | Unset): True when recent control-plane activity may automatically extend this
+            machine's finite lifetime within spend and TTL caps.
+        expiring_warning_seconds (int | None | Unset): Configured lead time in seconds before `expires_at` for the
+            Preview `machine.expiring` webhook (60 to 1800), or null when using the 600 second default.
         private_owner_only (bool | Unset): True when access to this machine is restricted exclusively to `owner_user_id`
             and copies (snapshots and forks) are permanently blocked.
         owner_user_id (None | str | Unset): The owning user ID for a private owner-only machine. Null when not owner-
@@ -262,6 +276,7 @@ class Machine:
     created_at: datetime.datetime
     name: None | str | Unset = UNSET
     failure_reason: MachineFailureReason | None | Unset = UNSET
+    failure_summary: str | Unset = UNSET
     provider: MachineProvider | None | Unset = UNSET
     provider_machine_id: None | str | Unset = UNSET
     attempts: list[Attempt] | Unset = UNSET
@@ -273,6 +288,7 @@ class Machine:
     agent: Agent | None | Unset = UNSET
     agent_sign_in: None | str | Unset = UNSET
     agents: list[MachineAgentSignIn] | Unset = UNSET
+    agent_sign_in_pools: list[MachineAgentSignInPool] | Unset = UNSET
     network: NetworkRules | None | Unset = UNSET
     started_at: datetime.datetime | None | Unset = UNSET
     expires_at: datetime.datetime | None | Unset = UNSET
@@ -298,9 +314,12 @@ class Machine:
     mcp_servers: list[str] | Unset = UNSET
     machine_secrets: list[str] | Unset = UNSET
     model_access_key_id: str | Unset = UNSET
+    webhook_signed: bool | Unset = UNSET
     environment_id: None | str | Unset = UNSET
     no_env: bool | Unset = UNSET
     auto_extend_on_prompt: bool | Unset = UNSET
+    auto_extend_while_active: bool | Unset = UNSET
+    expiring_warning_seconds: int | None | Unset = UNSET
     private_owner_only: bool | Unset = UNSET
     owner_user_id: None | str | Unset = UNSET
     volumes: list[VolumeMount] | Unset = UNSET
@@ -344,6 +363,8 @@ class Machine:
             failure_reason = self.failure_reason.value
         else:
             failure_reason = self.failure_reason
+
+        failure_summary = self.failure_summary
 
         provider: None | str | Unset
         if isinstance(self.provider, Unset):
@@ -407,6 +428,13 @@ class Machine:
             for agents_item_data in self.agents:
                 agents_item = agents_item_data.to_dict()
                 agents.append(agents_item)
+
+        agent_sign_in_pools: list[dict[str, Any]] | Unset = UNSET
+        if not isinstance(self.agent_sign_in_pools, Unset):
+            agent_sign_in_pools = []
+            for agent_sign_in_pools_item_data in self.agent_sign_in_pools:
+                agent_sign_in_pools_item = agent_sign_in_pools_item_data.to_dict()
+                agent_sign_in_pools.append(agent_sign_in_pools_item)
 
         network: dict[str, Any] | None | Unset
         if isinstance(self.network, Unset):
@@ -555,6 +583,8 @@ class Machine:
 
         model_access_key_id = self.model_access_key_id
 
+        webhook_signed = self.webhook_signed
+
         environment_id: None | str | Unset
         if isinstance(self.environment_id, Unset):
             environment_id = UNSET
@@ -564,6 +594,14 @@ class Machine:
         no_env = self.no_env
 
         auto_extend_on_prompt = self.auto_extend_on_prompt
+
+        auto_extend_while_active = self.auto_extend_while_active
+
+        expiring_warning_seconds: int | None | Unset
+        if isinstance(self.expiring_warning_seconds, Unset):
+            expiring_warning_seconds = UNSET
+        else:
+            expiring_warning_seconds = self.expiring_warning_seconds
 
         private_owner_only = self.private_owner_only
 
@@ -643,6 +681,8 @@ class Machine:
             field_dict["name"] = name
         if failure_reason is not UNSET:
             field_dict["failure_reason"] = failure_reason
+        if failure_summary is not UNSET:
+            field_dict["failure_summary"] = failure_summary
         if provider is not UNSET:
             field_dict["provider"] = provider
         if provider_machine_id is not UNSET:
@@ -665,6 +705,8 @@ class Machine:
             field_dict["agent_sign_in"] = agent_sign_in
         if agents is not UNSET:
             field_dict["agents"] = agents
+        if agent_sign_in_pools is not UNSET:
+            field_dict["agent_sign_in_pools"] = agent_sign_in_pools
         if network is not UNSET:
             field_dict["network"] = network
         if started_at is not UNSET:
@@ -715,12 +757,18 @@ class Machine:
             field_dict["machine_secrets"] = machine_secrets
         if model_access_key_id is not UNSET:
             field_dict["model_access_key_id"] = model_access_key_id
+        if webhook_signed is not UNSET:
+            field_dict["webhook_signed"] = webhook_signed
         if environment_id is not UNSET:
             field_dict["environment_id"] = environment_id
         if no_env is not UNSET:
             field_dict["no_env"] = no_env
         if auto_extend_on_prompt is not UNSET:
             field_dict["auto_extend_on_prompt"] = auto_extend_on_prompt
+        if auto_extend_while_active is not UNSET:
+            field_dict["auto_extend_while_active"] = auto_extend_while_active
+        if expiring_warning_seconds is not UNSET:
+            field_dict["expiring_warning_seconds"] = expiring_warning_seconds
         if private_owner_only is not UNSET:
             field_dict["private_owner_only"] = private_owner_only
         if owner_user_id is not UNSET:
@@ -751,6 +799,7 @@ class Machine:
         from ..models.attempt import Attempt  # noqa: PLC0415
         from ..models.bucket_mount import BucketMount  # noqa: PLC0415
         from ..models.machine_agent_sign_in import MachineAgentSignIn  # noqa: PLC0415
+        from ..models.machine_agent_sign_in_pool import MachineAgentSignInPool  # noqa: PLC0415
         from ..models.machine_always_on_window import MachineAlwaysOnWindow  # noqa: PLC0415
         from ..models.machine_cost import MachineCost  # noqa: PLC0415
         from ..models.machine_gpu import MachineGpu  # noqa: PLC0415
@@ -801,6 +850,8 @@ class Machine:
             return cast(MachineFailureReason | None | Unset, data)
 
         failure_reason = _parse_failure_reason(d.pop("failure_reason", UNSET))
+
+        failure_summary = d.pop("failure_summary", UNSET)
 
         def _parse_provider(data: object) -> MachineProvider | None | Unset:
             if data is None:
@@ -898,6 +949,15 @@ class Machine:
                 agents_item = MachineAgentSignIn.from_dict(agents_item_data)
 
                 agents.append(agents_item)
+
+        _agent_sign_in_pools = d.pop("agent_sign_in_pools", UNSET)
+        agent_sign_in_pools: list[MachineAgentSignInPool] | Unset = UNSET
+        if _agent_sign_in_pools is not UNSET:
+            agent_sign_in_pools = []
+            for agent_sign_in_pools_item_data in _agent_sign_in_pools:
+                agent_sign_in_pools_item = MachineAgentSignInPool.from_dict(agent_sign_in_pools_item_data)
+
+                agent_sign_in_pools.append(agent_sign_in_pools_item)
 
         def _parse_network(data: object) -> NetworkRules | None | Unset:
             if data is None:
@@ -1153,6 +1213,8 @@ class Machine:
 
         model_access_key_id = d.pop("model_access_key_id", UNSET)
 
+        webhook_signed = d.pop("webhook_signed", UNSET)
+
         def _parse_environment_id(data: object) -> None | str | Unset:
             if data is None:
                 return data
@@ -1165,6 +1227,17 @@ class Machine:
         no_env = d.pop("no_env", UNSET)
 
         auto_extend_on_prompt = d.pop("auto_extend_on_prompt", UNSET)
+
+        auto_extend_while_active = d.pop("auto_extend_while_active", UNSET)
+
+        def _parse_expiring_warning_seconds(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        expiring_warning_seconds = _parse_expiring_warning_seconds(d.pop("expiring_warning_seconds", UNSET))
 
         private_owner_only = d.pop("private_owner_only", UNSET)
 
@@ -1281,6 +1354,7 @@ class Machine:
             created_at=created_at,
             name=name,
             failure_reason=failure_reason,
+            failure_summary=failure_summary,
             provider=provider,
             provider_machine_id=provider_machine_id,
             attempts=attempts,
@@ -1292,6 +1366,7 @@ class Machine:
             agent=agent,
             agent_sign_in=agent_sign_in,
             agents=agents,
+            agent_sign_in_pools=agent_sign_in_pools,
             network=network,
             started_at=started_at,
             expires_at=expires_at,
@@ -1317,9 +1392,12 @@ class Machine:
             mcp_servers=mcp_servers,
             machine_secrets=machine_secrets,
             model_access_key_id=model_access_key_id,
+            webhook_signed=webhook_signed,
             environment_id=environment_id,
             no_env=no_env,
             auto_extend_on_prompt=auto_extend_on_prompt,
+            auto_extend_while_active=auto_extend_while_active,
+            expiring_warning_seconds=expiring_warning_seconds,
             private_owner_only=private_owner_only,
             owner_user_id=owner_user_id,
             volumes=volumes,
