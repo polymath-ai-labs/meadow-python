@@ -15,37 +15,37 @@ T = TypeVar("T", bound="AgentCredential")
 
 @_attrs_define
 class AgentCredential:
-    """A project's stored sign-in for one agent, without the sign-in itself.
+    """One of your stored user-level coding agent sign-ins, without the sign-in itself.
 
     Attributes:
-        agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI Codex CLI. `claude-code`
-            is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
-        name (str): The sign-in's name. A `codex` sign-in is always `default`.
-        project_id (str): The project the sign-in belongs to.
+        agent (Agent): A coding agent whose sign-in you can store in your account. `codex` is the OpenAI Codex CLI.
+            `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
+        name (str): The sign-in's name (1 to 64 of a-z, 0-9, `_` and `-`).
         last4 (str): The last four characters of the Codex or Antigravity refresh token or of the Claude Code token, so
             you can tell which login is stored.
-        last_used_at (datetime.datetime | None): When a machine create last picked this sign-in. Null for `codex`, and
-            for a sign-in no create has picked.
-        created_by_user_id (None | str): The person a `claude-code` or `antigravity` sign-in belongs to: the signed-in
-            person who stored it, or the person who created the key that stored it. Only
-            that person, or a key they created, can start a machine with it. Null for
-            `codex`, which any key of the project with the `machines` scope can use.
-        created_at (datetime.datetime): When a sign-in with this agent and name was first stored in the project.
-        updated_at (datetime.datetime): When the sign-in was last stored or replaced.
+        last_used_at (datetime.datetime | None): When a machine create last picked this sign-in, or null when no create
+            has picked it.
+        created_by_user_id (None | str): The person this sign-in belongs to: the signed-in person who stored it,
+            or the person who created the key that stored it. Only that person, or a
+            human-created key they created, can view, use, rename, verify, or delete it.
+        created_at (datetime.datetime): When this sign-in was first stored.
+        updated_at (datetime.datetime): When this sign-in was last stored, replaced, or renamed.
         id (str | Unset): The stored sign-in's fixed id (`ac_...`).
+        project_id (None | str | Unset): Null for user-level sign-ins (which work across every project the owner belongs
+            to).
         account_email (str | Unset): The connected provider account email when reported during sign-in. Omitted when
             unavailable.
     """
 
     agent: Agent
     name: str
-    project_id: str
     last4: str
     last_used_at: datetime.datetime | None
     created_by_user_id: None | str
     created_at: datetime.datetime
     updated_at: datetime.datetime
     id: str | Unset = UNSET
+    project_id: None | str | Unset = UNSET
     account_email: str | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
     _request_id: str | None = _attrs_field(default=None, init=False, repr=False, eq=False)
@@ -54,8 +54,6 @@ class AgentCredential:
         agent = self.agent.value
 
         name = self.name
-
-        project_id = self.project_id
 
         last4 = self.last4
 
@@ -74,6 +72,12 @@ class AgentCredential:
 
         id = self.id
 
+        project_id: None | str | Unset
+        if isinstance(self.project_id, Unset):
+            project_id = UNSET
+        else:
+            project_id = self.project_id
+
         account_email = self.account_email
 
         field_dict: dict[str, Any] = {}
@@ -82,7 +86,6 @@ class AgentCredential:
             {
                 "agent": agent,
                 "name": name,
-                "project_id": project_id,
                 "last4": last4,
                 "last_used_at": last_used_at,
                 "created_by_user_id": created_by_user_id,
@@ -92,6 +95,8 @@ class AgentCredential:
         )
         if id is not UNSET:
             field_dict["id"] = id
+        if project_id is not UNSET:
+            field_dict["project_id"] = project_id
         if account_email is not UNSET:
             field_dict["account_email"] = account_email
 
@@ -103,8 +108,6 @@ class AgentCredential:
         agent = Agent(d.pop("agent"))
 
         name = d.pop("name")
-
-        project_id = d.pop("project_id")
 
         last4 = d.pop("last4")
 
@@ -136,18 +139,27 @@ class AgentCredential:
 
         id = d.pop("id", UNSET)
 
+        def _parse_project_id(data: object) -> None | str | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(None | str | Unset, data)
+
+        project_id = _parse_project_id(d.pop("project_id", UNSET))
+
         account_email = d.pop("account_email", UNSET)
 
         agent_credential = cls(
             agent=agent,
             name=name,
-            project_id=project_id,
             last4=last4,
             last_used_at=last_used_at,
             created_by_user_id=created_by_user_id,
             created_at=created_at,
             updated_at=updated_at,
             id=id,
+            project_id=project_id,
             account_email=account_email,
         )
 

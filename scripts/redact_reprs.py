@@ -86,6 +86,7 @@ PER_FILE = {
 WHOLE_CLASS = (
     "provider_key_write_credentials.py",
     "named_provider_key_write_credentials.py",
+    "user_api_key_put_credentials.py",
     "machine_create_env.py",
     "machine_env_update_set.py",
     "exec_request_env.py",

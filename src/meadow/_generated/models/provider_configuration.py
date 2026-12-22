@@ -28,10 +28,12 @@ class ProviderConfiguration:
             Omitted when unknown or plan-dependent.
         max_memory_mb (int | Unset): Maximum memory in MiB supported on this configuration, when enforced by the
             provider adapter. Omitted when unknown or plan-dependent.
-        max_disk_mb (int | Unset): Maximum disk in MiB on the largest shape for this configuration. Smaller shapes may
-            have lower limits. Omitted when unknown or plan-dependent.
-        supports_public_ports (bool | Unset): True when the caller can publish a declared port on this configuration
-            using `POST /v1/machines/{machine_id}/ports/{port}`. False when public ports are disabled for the caller.
+        max_disk_mb (int | Unset): Maximum disk in MiB on the largest shape for this configuration (per GPU on
+            configurations that scale disk with GPU count, such as Daytona GPU machines). Enforced during routing: requests
+            above this limit exclude the configuration with requirement `resources.disk_mb`. Omitted when unknown or plan-
+            dependent.
+        supports_public_ports (bool | Unset): True when this configuration supports publishing a declared port, public
+            ports are enabled for the caller, and the project has `allow_public_ports` set to true.
         reserved_period_seconds (int | None | Unset): Set when each create on this configuration buys a whole machine
             for this many
             seconds, charged in full even when the machine ends early: 86400 for Daytona

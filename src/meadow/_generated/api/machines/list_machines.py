@@ -13,6 +13,7 @@ from ...types import UNSET, Response, Unset
 def _get_kwargs(
     *,
     status: MachineStatus | Unset = UNSET,
+    active_only: bool | Unset = False,
     label: list[str] | Unset = UNSET,
     limit: int | Unset = 50,
     cursor: str | Unset = UNSET,
@@ -25,6 +26,8 @@ def _get_kwargs(
         json_status = status.value
 
     params["status"] = json_status
+
+    params["active_only"] = active_only
 
     json_label: list[str] | Unset = UNSET
     if not isinstance(label, Unset):
@@ -98,6 +101,7 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
     status: MachineStatus | Unset = UNSET,
+    active_only: bool | Unset = False,
     label: list[str] | Unset = UNSET,
     limit: int | Unset = 50,
     cursor: str | Unset = UNSET,
@@ -105,8 +109,10 @@ def sync_detailed(
     """List machines
 
      Returns the machines of the key's project, newest first, including ones that
-    have ended. Filter by `status` and by labels. This call does not reset any
-    machine's idle timer, so it is the right call for a dashboard or a poller.
+    have ended. Pass `active_only=true` to return only non-terminal machines
+    (`queued`, `creating`, `running`, `paused`, `terminating`). Filter by `status`
+    and by labels. This call does not reset any machine's idle timer, so it is the
+    right call for a dashboard or a poller.
 
     Scope: `machines`.
 
@@ -125,6 +131,7 @@ def sync_detailed(
               the provider at its own lifetime limit.
             - `failed`: no provider could create it, the queue deadline expired, admission was
               refused, or the provider lost it while it ran. See `failure_reason`.
+        active_only (bool | Unset):  Default: False.
         label (list[str] | Unset):
         limit (int | Unset):  Default: 50.
         cursor (str | Unset):
@@ -139,6 +146,7 @@ def sync_detailed(
 
     kwargs = _get_kwargs(
         status=status,
+        active_only=active_only,
         label=label,
         limit=limit,
         cursor=cursor,
@@ -155,6 +163,7 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
     status: MachineStatus | Unset = UNSET,
+    active_only: bool | Unset = False,
     label: list[str] | Unset = UNSET,
     limit: int | Unset = 50,
     cursor: str | Unset = UNSET,
@@ -162,8 +171,10 @@ def sync(
     """List machines
 
      Returns the machines of the key's project, newest first, including ones that
-    have ended. Filter by `status` and by labels. This call does not reset any
-    machine's idle timer, so it is the right call for a dashboard or a poller.
+    have ended. Pass `active_only=true` to return only non-terminal machines
+    (`queued`, `creating`, `running`, `paused`, `terminating`). Filter by `status`
+    and by labels. This call does not reset any machine's idle timer, so it is the
+    right call for a dashboard or a poller.
 
     Scope: `machines`.
 
@@ -182,6 +193,7 @@ def sync(
               the provider at its own lifetime limit.
             - `failed`: no provider could create it, the queue deadline expired, admission was
               refused, or the provider lost it while it ran. See `failure_reason`.
+        active_only (bool | Unset):  Default: False.
         label (list[str] | Unset):
         limit (int | Unset):  Default: 50.
         cursor (str | Unset):
@@ -197,6 +209,7 @@ def sync(
     return sync_detailed(
         client=client,
         status=status,
+        active_only=active_only,
         label=label,
         limit=limit,
         cursor=cursor,
@@ -207,6 +220,7 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
     status: MachineStatus | Unset = UNSET,
+    active_only: bool | Unset = False,
     label: list[str] | Unset = UNSET,
     limit: int | Unset = 50,
     cursor: str | Unset = UNSET,
@@ -214,8 +228,10 @@ async def asyncio_detailed(
     """List machines
 
      Returns the machines of the key's project, newest first, including ones that
-    have ended. Filter by `status` and by labels. This call does not reset any
-    machine's idle timer, so it is the right call for a dashboard or a poller.
+    have ended. Pass `active_only=true` to return only non-terminal machines
+    (`queued`, `creating`, `running`, `paused`, `terminating`). Filter by `status`
+    and by labels. This call does not reset any machine's idle timer, so it is the
+    right call for a dashboard or a poller.
 
     Scope: `machines`.
 
@@ -234,6 +250,7 @@ async def asyncio_detailed(
               the provider at its own lifetime limit.
             - `failed`: no provider could create it, the queue deadline expired, admission was
               refused, or the provider lost it while it ran. See `failure_reason`.
+        active_only (bool | Unset):  Default: False.
         label (list[str] | Unset):
         limit (int | Unset):  Default: 50.
         cursor (str | Unset):
@@ -248,6 +265,7 @@ async def asyncio_detailed(
 
     kwargs = _get_kwargs(
         status=status,
+        active_only=active_only,
         label=label,
         limit=limit,
         cursor=cursor,
@@ -262,6 +280,7 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
     status: MachineStatus | Unset = UNSET,
+    active_only: bool | Unset = False,
     label: list[str] | Unset = UNSET,
     limit: int | Unset = 50,
     cursor: str | Unset = UNSET,
@@ -269,8 +288,10 @@ async def asyncio(
     """List machines
 
      Returns the machines of the key's project, newest first, including ones that
-    have ended. Filter by `status` and by labels. This call does not reset any
-    machine's idle timer, so it is the right call for a dashboard or a poller.
+    have ended. Pass `active_only=true` to return only non-terminal machines
+    (`queued`, `creating`, `running`, `paused`, `terminating`). Filter by `status`
+    and by labels. This call does not reset any machine's idle timer, so it is the
+    right call for a dashboard or a poller.
 
     Scope: `machines`.
 
@@ -289,6 +310,7 @@ async def asyncio(
               the provider at its own lifetime limit.
             - `failed`: no provider could create it, the queue deadline expired, admission was
               refused, or the provider lost it while it ran. See `failure_reason`.
+        active_only (bool | Unset):  Default: False.
         label (list[str] | Unset):
         limit (int | Unset):  Default: 50.
         cursor (str | Unset):
@@ -305,6 +327,7 @@ async def asyncio(
         await asyncio_detailed(
             client=client,
             status=status,
+            active_only=active_only,
             label=label,
             limit=limit,
             cursor=cursor,

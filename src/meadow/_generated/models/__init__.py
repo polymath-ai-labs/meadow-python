@@ -5,14 +5,24 @@ from .access_request_create_needs import AccessRequestCreateNeeds
 from .access_request_received import AccessRequestReceived
 from .access_request_received_status import AccessRequestReceivedStatus
 from .agent import Agent
+from .agent_auth_mode import AgentAuthMode
 from .agent_credential import AgentCredential
 from .agent_credential_copy import AgentCredentialCopy
 from .agent_credential_copy_sign_ins_item import AgentCredentialCopySignInsItem
 from .agent_credential_list import AgentCredentialList
+from .agent_credential_patch import AgentCredentialPatch
 from .agent_credential_put import AgentCredentialPut
 from .agent_credential_verification import AgentCredentialVerification
 from .agent_credential_verification_status import AgentCredentialVerificationStatus
 from .agent_credential_verify_request import AgentCredentialVerifyRequest
+from .agent_harness_config import AgentHarnessConfig
+from .agent_profile import AgentProfile
+from .agent_profile_create import AgentProfileCreate
+from .agent_profile_create_harnesses import AgentProfileCreateHarnesses
+from .agent_profile_harnesses import AgentProfileHarnesses
+from .agent_profile_list import AgentProfileList
+from .agent_profile_patch import AgentProfilePatch
+from .agent_profile_patch_harnesses import AgentProfilePatchHarnesses
 from .agent_sign_in_pool_selector import AgentSignInPoolSelector
 from .alert_category import AlertCategory
 from .alert_channels import AlertChannels
@@ -514,6 +524,7 @@ from .open_router_routing import OpenRouterRouting
 from .open_router_routing_max_price import OpenRouterRoutingMaxPrice
 from .open_router_routing_quantizations_item import OpenRouterRoutingQuantizationsItem
 from .open_router_routing_sort import OpenRouterRoutingSort
+from .personal_api_key_provider import PersonalAPIKeyProvider
 from .playground_key_create import PlaygroundKeyCreate
 from .port_access import PortAccess
 from .port_access_headers import PortAccessHeaders
@@ -685,6 +696,10 @@ from .usage_request_kind import UsageRequestKind
 from .usage_request_list import UsageRequestList
 from .usage_request_usage_status import UsageRequestUsageStatus
 from .usage_totals import UsageTotals
+from .user_api_key import UserAPIKey
+from .user_api_key_list import UserAPIKeyList
+from .user_api_key_put import UserAPIKeyPut
+from .user_api_key_put_credentials import UserAPIKeyPutCredentials
 from .user_preferences import UserPreferences
 from .user_preferences_home_layout import UserPreferencesHomeLayout
 from .user_preferences_object import UserPreferencesObject
@@ -711,14 +726,24 @@ __all__ = (
     "AccessRequestReceived",
     "AccessRequestReceivedStatus",
     "Agent",
+    "AgentAuthMode",
     "AgentCredential",
     "AgentCredentialCopy",
     "AgentCredentialCopySignInsItem",
     "AgentCredentialList",
+    "AgentCredentialPatch",
     "AgentCredentialPut",
     "AgentCredentialVerification",
     "AgentCredentialVerificationStatus",
     "AgentCredentialVerifyRequest",
+    "AgentHarnessConfig",
+    "AgentProfile",
+    "AgentProfileCreate",
+    "AgentProfileCreateHarnesses",
+    "AgentProfileHarnesses",
+    "AgentProfileList",
+    "AgentProfilePatch",
+    "AgentProfilePatchHarnesses",
     "AgentSignInPoolSelector",
     "AlertCategory",
     "AlertChannels",
@@ -1220,6 +1245,7 @@ __all__ = (
     "OpenRouterRoutingMaxPrice",
     "OpenRouterRoutingQuantizationsItem",
     "OpenRouterRoutingSort",
+    "PersonalAPIKeyProvider",
     "PlaygroundKeyCreate",
     "PortAccess",
     "PortAccessHeaders",
@@ -1391,6 +1417,10 @@ __all__ = (
     "UsageRequestList",
     "UsageRequestUsageStatus",
     "UsageTotals",
+    "UserAPIKey",
+    "UserAPIKeyList",
+    "UserAPIKeyPut",
+    "UserAPIKeyPutCredentials",
     "UserPreferences",
     "UserPreferencesHomeLayout",
     "UserPreferencesObject",

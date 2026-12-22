@@ -16,8 +16,8 @@ class SendMachineInboxMessageRequest:
     """Request body for `POST /v1/machines/{machine_id}/inbox`.
 
     Attributes:
-        body (Any): Arbitrary JSON payload (at most 64 KiB serialized). Written to `/run/meadow/inbox/<id>.json` and
-            never executed as a command.
+        body (Any): Arbitrary JSON payload (at most 64 KiB serialized). Written to the machine inbox and never executed
+            as a command.
         sender (str | Unset): Optional sender identifier. Defaults to the caller key or user id.
         idempotency_key (str | Unset): Optional per-machine deduplication key (may also be sent in the `Idempotency-Key`
             header).

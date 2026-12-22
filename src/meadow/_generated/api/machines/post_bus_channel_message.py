@@ -103,7 +103,8 @@ def sync_detailed(
      Posts a message to a project-scoped bus channel. Parses `@<machine-name>`,
     `@<machine-id>`, and `@here` mentions from `body` and fans out inbox
     messages to matching running machines in the same project. Machines
-    with zero data retention are skipped.
+    with zero data retention are skipped. A missing channel returns
+    `404` `bus_channel_not_found`.
 
     Retry with the same `Idempotency-Key` and body in this channel to
     retrieve the original post without repeating delivery. Reusing a key
@@ -155,7 +156,8 @@ def sync(
      Posts a message to a project-scoped bus channel. Parses `@<machine-name>`,
     `@<machine-id>`, and `@here` mentions from `body` and fans out inbox
     messages to matching running machines in the same project. Machines
-    with zero data retention are skipped.
+    with zero data retention are skipped. A missing channel returns
+    `404` `bus_channel_not_found`.
 
     Retry with the same `Idempotency-Key` and body in this channel to
     retrieve the original post without repeating delivery. Reusing a key
@@ -202,7 +204,8 @@ async def asyncio_detailed(
      Posts a message to a project-scoped bus channel. Parses `@<machine-name>`,
     `@<machine-id>`, and `@here` mentions from `body` and fans out inbox
     messages to matching running machines in the same project. Machines
-    with zero data retention are skipped.
+    with zero data retention are skipped. A missing channel returns
+    `404` `bus_channel_not_found`.
 
     Retry with the same `Idempotency-Key` and body in this channel to
     retrieve the original post without repeating delivery. Reusing a key
@@ -252,7 +255,8 @@ async def asyncio(
      Posts a message to a project-scoped bus channel. Parses `@<machine-name>`,
     `@<machine-id>`, and `@here` mentions from `body` and fans out inbox
     messages to matching running machines in the same project. Machines
-    with zero data retention are skipped.
+    with zero data retention are skipped. A missing channel returns
+    `404` `bus_channel_not_found`.
 
     Retry with the same `Idempotency-Key` and body in this channel to
     retrieve the original post without repeating delivery. Reusing a key

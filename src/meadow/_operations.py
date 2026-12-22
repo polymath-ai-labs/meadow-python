@@ -23,11 +23,22 @@ import httpx2 as httpx
 
 from ._exceptions import MAX_FIELD, InvalidResponseError, MeadowError, Secrets, safe_text, sanitize
 from ._generated.api.agent_sign_ins import (
+    create_agent_profile,
     delete_agent_credential,
+    delete_agent_profile,
     delete_named_agent_credential,
+    delete_named_user_api_key,
+    delete_user_api_key,
+    get_agent_profile,
     list_agent_credentials,
+    list_agent_profiles,
+    list_user_api_keys,
     put_agent_credential,
     put_named_agent_credential,
+    put_named_user_api_key,
+    put_user_api_key,
+    rename_agent_credential,
+    update_agent_profile,
     verify_agent_credential,
 )
 from ._generated.api.audit_log import list_audit_logs
@@ -59,6 +70,7 @@ from ._generated.api.machines import (
     create_ssh_access,
     create_symlink,
     create_volume,
+    delete_bus_channel,
     delete_file,
     delete_machine,
     delete_machine_network,
@@ -164,9 +176,14 @@ from ._generated.models import (
     Agent,
     AgentCredential,
     AgentCredentialList,
+    AgentCredentialPatch,
     AgentCredentialPut,
     AgentCredentialVerification,
     AgentCredentialVerifyRequest,
+    AgentProfile,
+    AgentProfileCreate,
+    AgentProfileList,
+    AgentProfilePatch,
     AttachMachineAgentSignInRequest,
     AttachMachineSecretRequest,
     AuditLogList,
@@ -261,6 +278,7 @@ from ._generated.models import (
     ModalEnvironmentList,
     ModalEnvironmentsRequest,
     NamedProviderKeyWrite,
+    PersonalAPIKeyProvider,
     PortAccess,
     PortPublishRequest,
     PostBusChannelMessageRequest,
@@ -293,6 +311,9 @@ from ._generated.models import (
     UploadFileArchive,
     UsageReport,
     UsageRequestList,
+    UserAPIKey,
+    UserAPIKeyList,
+    UserAPIKeyPut,
     UserPreferences,
     UserPreferencesWrite,
     Volume,
@@ -827,11 +848,18 @@ def machines_preview_route(
 
 
 def machines_list(
-    *, status: str | None, label: Sequence[str] | None, limit: int | None, cursor: str | None, timeout: Timeout
+    *,
+    status: str | None,
+    active_only: bool | None,
+    label: Sequence[str] | None,
+    limit: int | None,
+    cursor: str | None,
+    timeout: Timeout,
 ) -> Call[MachineList]:
     kwargs = list_machines._get_kwargs(
         **_not_none(
             status=MachineStatus(status) if status else None,
+            active_only=active_only,
             label=list(label) if label is not None else None,
             limit=limit,
             cursor=cursor,
@@ -1147,6 +1175,10 @@ def bus_post_message(
 def bus_list_messages(channel: str, *, limit: int, timeout: Timeout) -> Call[BusMessageList]:
     kwargs = list_bus_channel_messages._get_kwargs(channel, limit=limit)
     return _call(kwargs, _parser(list_bus_channel_messages, BusMessageList), timeout=timeout)
+
+
+def bus_delete_channel(channel: str, *, timeout: Timeout) -> Call[None]:
+    return _call(delete_bus_channel._get_kwargs(channel), _none, timeout=timeout)
 
 
 def machines_attach_agent_sign_in(machine_id: str, *, body: Mapping[str, Any], timeout: Timeout) -> Call[Machine]:
@@ -1494,10 +1526,17 @@ def keys_list(
     cursor: str | None,
     include_revoked: bool | None,
     include_expired: bool | None,
+    project_id: str | None,
     timeout: Timeout,
 ) -> Call[KeyList]:
     kwargs = list_keys._get_kwargs(
-        **_not_none(limit=limit, cursor=cursor, include_revoked=include_revoked, include_expired=include_expired)
+        **_not_none(
+            limit=limit,
+            cursor=cursor,
+            include_revoked=include_revoked,
+            include_expired=include_expired,
+            project_id=project_id,
+        )
     )
     return _call(kwargs, _parser(list_keys, KeyList), timeout=timeout)
 
@@ -1672,10 +1711,133 @@ def agent_credentials_put(agent: str, name: str | None, *, credential: str, time
     return _call(kwargs, _parser(put_named_agent_credential, AgentCredential), timeout=timeout)
 
 
+def agent_credentials_rename(
+    agent: str,
+    name: str,
+    *,
+    new_name: str,
+    expected_updated_at: datetime.datetime | str | None,
+    timeout: Timeout,
+) -> Call[AgentCredential]:
+    updated_at = (
+        expected_updated_at.isoformat() if isinstance(expected_updated_at, datetime.datetime) else expected_updated_at
+    )
+    body = _body(AgentCredentialPatch, {"name": new_name, "expected_updated_at": updated_at})
+    kwargs = rename_agent_credential._get_kwargs(Agent(agent), name, body=body)
+    return _call(kwargs, _parser(rename_agent_credential, AgentCredential), timeout=timeout)
+
+
 def agent_credentials_delete(agent: str, name: str | None, *, timeout: Timeout) -> Call[None]:
     if name is None:
         return _call(delete_agent_credential._get_kwargs(Agent(agent)), _none, timeout=timeout)
     return _call(delete_named_agent_credential._get_kwargs(Agent(agent), name), _none, timeout=timeout)
+
+
+# Agent profiles
+
+
+def _normalize_harnesses(harnesses: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    return {slug: (cfg.to_dict() if hasattr(cfg, "to_dict") else dict(cfg)) for slug, cfg in harnesses.items()}
+
+
+def agent_profiles_create(
+    *,
+    name: str,
+    harnesses: Mapping[str, Any],
+    is_default: bool | None,
+    timeout: Timeout,
+) -> Call[AgentProfile]:
+    body = _body(
+        AgentProfileCreate,
+        {"name": name, "harnesses": _normalize_harnesses(harnesses), "is_default": is_default},
+    )
+    kwargs = create_agent_profile._get_kwargs(body=body)
+    return _call(kwargs, _parser(create_agent_profile, AgentProfile), timeout=timeout)
+
+
+def agent_profiles_list(*, timeout: Timeout) -> Call[AgentProfileList]:
+    kwargs = list_agent_profiles._get_kwargs()
+    return _call(kwargs, _parser(list_agent_profiles, AgentProfileList), timeout=timeout)
+
+
+def agent_profiles_get(profile: str, *, timeout: Timeout) -> Call[AgentProfile]:
+    kwargs = get_agent_profile._get_kwargs(profile)
+    return _call(kwargs, _parser(get_agent_profile, AgentProfile), timeout=timeout)
+
+
+def agent_profiles_update(
+    profile: str,
+    *,
+    name: str | None,
+    is_default: bool | None,
+    harnesses: Mapping[str, Any] | None,
+    expected_updated_at: datetime.datetime | str | None,
+    timeout: Timeout,
+) -> Call[AgentProfile]:
+    updated_at = (
+        expected_updated_at.isoformat() if isinstance(expected_updated_at, datetime.datetime) else expected_updated_at
+    )
+    body = _body(
+        AgentProfilePatch,
+        {
+            "name": name,
+            "is_default": is_default,
+            "harnesses": _normalize_harnesses(harnesses) if harnesses is not None else None,
+            "expected_updated_at": updated_at,
+        },
+    )
+    kwargs = update_agent_profile._get_kwargs(profile, body=body)
+    return _call(kwargs, _parser(update_agent_profile, AgentProfile), timeout=timeout)
+
+
+def agent_profiles_delete(profile: str, *, timeout: Timeout) -> Call[None]:
+    return _call(delete_agent_profile._get_kwargs(profile), _none, timeout=timeout)
+
+
+# User API keys
+
+
+def _personal_api_key_provider(provider: str) -> PersonalAPIKeyProvider:
+    if provider not in {slug.value for slug in PersonalAPIKeyProvider}:
+        raise MeadowError("invalid id in the request path: not a known personal API key provider")
+    return PersonalAPIKeyProvider(provider)
+
+
+def user_api_keys_list(*, timeout: Timeout) -> Call[UserAPIKeyList]:
+    kwargs = list_user_api_keys._get_kwargs()
+    return _call(kwargs, _parser(list_user_api_keys, UserAPIKeyList), timeout=timeout)
+
+
+def user_api_keys_put(
+    provider: str,
+    name: str | None,
+    *,
+    credentials: str | Mapping[str, Any],
+    create_only: bool | None,
+    expected_updated_at: datetime.datetime | str | None,
+    timeout: Timeout,
+) -> Call[UserAPIKey]:
+    updated_at = (
+        expected_updated_at.isoformat() if isinstance(expected_updated_at, datetime.datetime) else expected_updated_at
+    )
+    creds: str | dict[str, Any] = dict(credentials) if isinstance(credentials, Mapping) else credentials
+    body = _body(
+        UserAPIKeyPut,
+        {"credentials": creds, "create_only": create_only, "expected_updated_at": updated_at},
+    )
+    slug = _personal_api_key_provider(provider)
+    if name is None:
+        kwargs = put_user_api_key._get_kwargs(slug, body=body)
+        return _call(kwargs, _parser(put_user_api_key, UserAPIKey), timeout=timeout)
+    kwargs = put_named_user_api_key._get_kwargs(slug, name, body=body)
+    return _call(kwargs, _parser(put_named_user_api_key, UserAPIKey), timeout=timeout)
+
+
+def user_api_keys_delete(provider: str, name: str | None, *, timeout: Timeout) -> Call[None]:
+    slug = _personal_api_key_provider(provider)
+    if name is None:
+        return _call(delete_user_api_key._get_kwargs(slug), _none, timeout=timeout)
+    return _call(delete_named_user_api_key._get_kwargs(slug, name), _none, timeout=timeout)
 
 
 # Usage

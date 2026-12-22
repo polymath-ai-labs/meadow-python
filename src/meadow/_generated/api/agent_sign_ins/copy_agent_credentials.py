@@ -101,13 +101,15 @@ def sync_detailed(
     client: AuthenticatedClient,
     body: CopyAgentCredentialsRequest,
 ) -> Response[AgentCredentialCopy | Error]:
-    """Preview or copy your own sign-ins to this project
+    """Legacy no-op copy of agent sign-ins between projects
 
-     Set preview to true first. Send the revision with preview false to copy that set. Occupied slots
-    stay unchanged. A change to the set returns 409. Copies do not sync.
+     User-level coding agent sign-ins are now automatically available across every
+    project you belong to in the account, so copying between projects is no longer
+    needed. This route remains for backwards compatibility and returns a 200 result
+    with `copied: 0` and an empty `sign_ins` list.
 
-    Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys
-    cannot call this route.
+    Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins`
+    flag. API keys cannot call this route.
 
     Args:
         project_id (str):
@@ -139,13 +141,15 @@ def sync(
     client: AuthenticatedClient,
     body: CopyAgentCredentialsRequest,
 ) -> AgentCredentialCopy | Error | None:
-    """Preview or copy your own sign-ins to this project
+    """Legacy no-op copy of agent sign-ins between projects
 
-     Set preview to true first. Send the revision with preview false to copy that set. Occupied slots
-    stay unchanged. A change to the set returns 409. Copies do not sync.
+     User-level coding agent sign-ins are now automatically available across every
+    project you belong to in the account, so copying between projects is no longer
+    needed. This route remains for backwards compatibility and returns a 200 result
+    with `copied: 0` and an empty `sign_ins` list.
 
-    Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys
-    cannot call this route.
+    Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins`
+    flag. API keys cannot call this route.
 
     Args:
         project_id (str):
@@ -172,13 +176,15 @@ async def asyncio_detailed(
     client: AuthenticatedClient,
     body: CopyAgentCredentialsRequest,
 ) -> Response[AgentCredentialCopy | Error]:
-    """Preview or copy your own sign-ins to this project
+    """Legacy no-op copy of agent sign-ins between projects
 
-     Set preview to true first. Send the revision with preview false to copy that set. Occupied slots
-    stay unchanged. A change to the set returns 409. Copies do not sync.
+     User-level coding agent sign-ins are now automatically available across every
+    project you belong to in the account, so copying between projects is no longer
+    needed. This route remains for backwards compatibility and returns a 200 result
+    with `copied: 0` and an empty `sign_ins` list.
 
-    Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys
-    cannot call this route.
+    Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins`
+    flag. API keys cannot call this route.
 
     Args:
         project_id (str):
@@ -208,13 +214,15 @@ async def asyncio(
     client: AuthenticatedClient,
     body: CopyAgentCredentialsRequest,
 ) -> AgentCredentialCopy | Error | None:
-    """Preview or copy your own sign-ins to this project
+    """Legacy no-op copy of agent sign-ins between projects
 
-     Set preview to true first. Send the revision with preview false to copy that set. Occupied slots
-    stay unchanged. A change to the set returns 409. Copies do not sync.
+     User-level coding agent sign-ins are now automatically available across every
+    project you belong to in the account, so copying between projects is no longer
+    needed. This route remains for backwards compatibility and returns a 200 result
+    with `copied: 0` and an empty `sign_ins` list.
 
-    Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys
-    cannot call this route.
+    Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins`
+    flag. API keys cannot call this route.
 
     Args:
         project_id (str):

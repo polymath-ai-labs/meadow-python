@@ -21,8 +21,11 @@ class MachineModelAccess:
     non-conflicting SDK alias, omits default SDK aliases that conflict with the
     requested agents (`ANTHROPIC_API_KEY` and `ANTHROPIC_BASE_URL` for `claude-code`;
     `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL` for `antigravity`), and writes each
-    agent's mode 0600 sign-in file separately. Pass `{}` to inherit the calling key's
-    bounds without extra limits. The caller needs both `machines` and `models` scopes.
+    agent's mode 0600 sign-in file separately. When combined with `profile`, Meadow
+    injects `MEADOW_API_KEY` and `MEADOW_BASE_URL`, suppresses implicit default SDK
+    aliases, and configures each `project_relay` harness directly. Pass `{}` to inherit
+    the calling key's bounds without extra limits. The caller needs both `machines` and
+    `models` scopes.
     Raw provider keys never enter the machine, the minted key is revoked when the
     machine ends, and snapshots, forks and persistent copies of the machine are refused.
 

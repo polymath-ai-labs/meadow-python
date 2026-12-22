@@ -43,6 +43,7 @@ from ._generated.models import (
     Agent,
     AgentCredential,
     AgentCredentialVerification,
+    AgentProfile,
     Attempt,
     AuditLog,
     BucketMount,
@@ -114,6 +115,7 @@ from ._generated.models import (
     SshAccess,
     UsageReport,
     UsageRequest,
+    UserAPIKey,
     UserPreferences,
     Volume,
     VolumeMount,
@@ -400,7 +402,10 @@ class AsyncMeadow:
         machine_secrets: Project secrets written into machines as env vars or files.
         providers: The machine providers and what each can run.
         provider_keys: Your stored provider keys.
-        agent_credentials: Stored agent sign-ins (Codex, Claude Code).
+        agent_credentials: Stored personal coding agent sign-ins.
+        agent_profiles: Personal multi-harness agent profiles.
+        user_api_keys: Personal model provider API keys.
+        bus: Project message channels.
         usage: Usage records, totals, prices and retention.
         budgets: The account's and each project's budget.
         audit_logs: Changes made through the API.
@@ -450,6 +455,8 @@ class AsyncMeadow:
         self.machine_secrets = AsyncMachineSecrets(self)
         self.providers = AsyncProviders(self)
         self.agent_credentials = AsyncAgentCredentials(self)
+        self.agent_profiles = AsyncAgentProfiles(self)
+        self.user_api_keys = AsyncUserAPIKeys(self)
         self.images = AsyncImages(self)
         self.bus = AsyncBus(self)
         self.projects = AsyncProjects(self)
@@ -2820,6 +2827,7 @@ def _machine_body(
     agent: str | None,
     agent_sign_in: str | None,
     agents: Sequence[Mapping[str, Any]] | None,
+    profile: str | None,
     private_network_id: str | None,
     egress_secrets: Sequence[str] | None,
     machine_secrets: Sequence[str] | None,
@@ -2872,6 +2880,7 @@ def _machine_body(
         "agent": agent,
         "agent_sign_in": agent_sign_in,
         "agents": [dict(a) for a in agents] if agents else None,
+        "profile": profile,
         "private_network_id": private_network_id,
         "egress_secrets": list(egress_secrets) if egress_secrets else None,
         "machine_secrets": list(machine_secrets) if machine_secrets else None,
@@ -3004,6 +3013,7 @@ class AsyncMachines(_AsyncResource):
         agent: str | None = None,
         agent_sign_in: str | None = None,
         agents: Sequence[Mapping[str, Any]] | None = None,
+        profile: str | None = None,
         private_network_id: str | None = None,
         egress_secrets: Sequence[str] | None = None,
         machine_secrets: Sequence[str] | None = None,
@@ -3112,6 +3122,9 @@ class AsyncMachines(_AsyncResource):
             agents: One to three agents to sign in side by side, each
                 ``{"agent": "codex"}`` with an optional ``"sign_in"`` name. Use it
                 in place of ``agent`` and ``agent_sign_in``: the API refuses both.
+            profile: Name of one of your personal agent profiles stored with
+                ``agent_profiles.create``. Mutually exclusive with ``agent``,
+                ``agent_sign_in`` and ``agents``.
             private_network_id: A network made with ``networks.create`` for the
                 machine to join. Only the network's provider is tried.
             egress_secrets: Names of egress secrets stored with
@@ -3205,6 +3218,7 @@ class AsyncMachines(_AsyncResource):
             agent=agent,
             agent_sign_in=agent_sign_in,
             agents=agents,
+            profile=profile,
             private_network_id=private_network_id,
             egress_secrets=egress_secrets,
             machine_secrets=machine_secrets,
@@ -3264,6 +3278,7 @@ class AsyncMachines(_AsyncResource):
         agent: str | None = None,
         agent_sign_in: str | None = None,
         agents: Sequence[Mapping[str, Any]] | None = None,
+        profile: str | None = None,
         private_network_id: str | None = None,
         egress_secrets: Sequence[str] | None = None,
         machine_secrets: Sequence[str] | None = None,
@@ -3373,6 +3388,9 @@ class AsyncMachines(_AsyncResource):
             agents: One to three agents to sign in side by side, each
                 ``{"agent": "codex"}`` with an optional ``"sign_in"`` name. Use it
                 in place of ``agent`` and ``agent_sign_in``: the API refuses both.
+            profile: Name of one of your personal agent profiles stored with
+                ``agent_profiles.create``. Mutually exclusive with ``agent``,
+                ``agent_sign_in`` and ``agents``.
             private_network_id: A network made with ``networks.create`` for the
                 machine to join. Only the network's provider is tried.
             egress_secrets: Names of egress secrets stored with
@@ -3464,6 +3482,7 @@ class AsyncMachines(_AsyncResource):
             agent=agent,
             agent_sign_in=agent_sign_in,
             agents=agents,
+            profile=profile,
             private_network_id=private_network_id,
             egress_secrets=egress_secrets,
             machine_secrets=machine_secrets,
@@ -3520,6 +3539,7 @@ class AsyncMachines(_AsyncResource):
         agent: str | None = None,
         agent_sign_in: str | None = None,
         agents: Sequence[Mapping[str, Any]] | None = None,
+        profile: str | None = None,
         private_network_id: str | None = None,
         egress_secrets: Sequence[str] | None = None,
         machine_secrets: Sequence[str] | None = None,
@@ -3622,6 +3642,9 @@ class AsyncMachines(_AsyncResource):
             agents: One to three agents to sign in side by side, each
                 ``{"agent": "codex"}`` with an optional ``"sign_in"`` name. Use it
                 in place of ``agent`` and ``agent_sign_in``: the API refuses both.
+            profile: Name of one of your personal agent profiles stored with
+                ``agent_profiles.create``. Mutually exclusive with ``agent``,
+                ``agent_sign_in`` and ``agents``.
             private_network_id: A network made with ``networks.create`` for the
                 machine to join. Only the network's provider is tried.
             egress_secrets: Names of egress secrets stored with
@@ -3690,6 +3713,7 @@ class AsyncMachines(_AsyncResource):
             agent=agent,
             agent_sign_in=agent_sign_in,
             agents=agents,
+            profile=profile,
             private_network_id=private_network_id,
             egress_secrets=egress_secrets,
             machine_secrets=machine_secrets,
@@ -3780,6 +3804,7 @@ class AsyncMachines(_AsyncResource):
         self,
         *,
         status: str | None = None,
+        active_only: bool | None = None,
         label: Sequence[str] | None = None,
         limit: int | None = None,
         cursor: str | None = None,
@@ -3790,8 +3815,12 @@ class AsyncMachines(_AsyncResource):
         """List machines, newest first.
 
         Args:
-            status: Only machines with this status: ``creating``, ``running``,
-                ``terminating``, ``terminated`` or ``failed``.
+            status: Only machines with this status: ``queued``, ``creating``,
+                ``running``, ``paused``, ``terminating``, ``terminated`` or
+                ``failed``.
+            active_only: Set to True to return only active (non-terminal)
+                machines: ``queued``, ``creating``, ``running``, ``paused`` or
+                ``terminating``.
             label: Only machines with every one of these labels, each written
                 ``key=value``.
             limit: The page size, from 1 to 200.
@@ -3816,6 +3845,7 @@ class AsyncMachines(_AsyncResource):
         async def fetch(next_cursor: str) -> AsyncCursorPage[AsyncMachine]:
             return await self.list(
                 status=status,
+                active_only=active_only,
                 label=label,
                 limit=limit,
                 cursor=next_cursor,
@@ -3824,7 +3854,9 @@ class AsyncMachines(_AsyncResource):
                 extra_headers=extra_headers,
             )
 
-        call = ops.machines_list(status=status, label=label, limit=limit, cursor=cursor, timeout=timeout)
+        call = ops.machines_list(
+            status=status, active_only=active_only, label=label, limit=limit, cursor=cursor, timeout=timeout
+        )
         return _page(
             await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers),
             fetch,
@@ -6192,6 +6224,28 @@ class AsyncBus(_AsyncResource):
         result = await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
         return _page(result, None, _unchanged)
 
+    async def delete_channel(
+        self,
+        channel: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Delete a project bus channel and its messages.
+
+        Args:
+            channel: The channel name.
+            timeout: Seconds to wait for this call. None removes the limit.
+            max_retries: Retries for this call.
+            extra_headers: Headers to send with this call.
+        """
+        await self._client._run(
+            ops.bus_delete_channel(channel, timeout=timeout),
+            max_retries=max_retries,
+            extra_headers=extra_headers,
+        )
+
 
 class AsyncNetworks(_AsyncResource):
     """Private networks that let a project's machines reach each other: ``client.networks``.
@@ -7012,6 +7066,308 @@ class AsyncAgentCredentials(_AsyncResource):
             extra_headers=extra_headers,
         )
 
+    async def rename(
+        self,
+        agent: str,
+        name: str,
+        *,
+        new_name: str,
+        expected_updated_at: datetime.datetime | str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> AgentCredential:
+        """Rename one of your stored coding agent sign-ins in place.
+
+        Args:
+            agent: ``codex``, ``claude-code`` or ``antigravity``.
+            name: The current sign-in name.
+            new_name: The new sign-in name, 1 to 64 of ``a-z``, ``0-9``, ``_``
+                and ``-``.
+            expected_updated_at: Optional ``updated_at`` timestamp for
+                optimistic concurrency. Returns 409 if the sign-in changed.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The renamed sign-in, without its credential.
+        """
+        call = ops.agent_credentials_rename(
+            agent,
+            name,
+            new_name=new_name,
+            expected_updated_at=expected_updated_at,
+            timeout=timeout,
+        )
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+
+class AsyncAgentProfiles(_AsyncResource):
+    """Personal multi-harness agent profiles: ``client.agent_profiles``.
+
+    Profiles belong strictly to the calling user across every project they can
+    access in the account. Pass a profile name to ``machines.create(profile=...)``.
+    """
+
+    async def create(
+        self,
+        *,
+        name: str,
+        harnesses: Mapping[str, Any],
+        is_default: bool | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> AgentProfile:
+        """Create a personal agent harness profile.
+
+        It is sent once after a 5xx, a timeout or a lost connection: a retry
+        after a lost answer would return 409 conflict.
+
+        Args:
+            name: The profile name, 1 to 64 of ``a-z``, ``0-9``, ``_`` and ``-``.
+            harnesses: Map of harness slug (``claude-code``, ``codex``,
+                ``antigravity``, ``opencode``) to its configuration.
+            is_default: When True, marks this profile as your default profile
+                and clears any previous default.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The created profile.
+        """
+        call = ops.agent_profiles_create(name=name, harnesses=harnesses, is_default=is_default, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def list(
+        self,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> AsyncCursorPage[AgentProfile]:
+        """List your personal agent harness profiles, default first.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            Every profile you own, in one page.
+        """
+        result = await self._client._run(
+            ops.agent_profiles_list(timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
+        )
+        return _page(result, None, _unchanged)
+
+    async def get(
+        self,
+        profile: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> AgentProfile:
+        """Read one of your personal agent harness profiles by name.
+
+        Args:
+            profile: The profile name.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The profile.
+        """
+        call = ops.agent_profiles_get(profile, timeout=timeout)
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def update(
+        self,
+        profile: str,
+        *,
+        name: str | None = None,
+        is_default: bool | None = None,
+        harnesses: Mapping[str, Any] | None = None,
+        expected_updated_at: datetime.datetime | str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> AgentProfile:
+        """Update one of your personal agent harness profiles.
+
+        Args:
+            profile: The current profile name.
+            name: Optional new profile name.
+            is_default: Optional flag to set or clear whether this profile is
+                your default.
+            harnesses: Optional replacement map of harness slug to
+                configuration.
+            expected_updated_at: Optional ``updated_at`` timestamp for
+                optimistic concurrency. Returns 409 if the profile changed.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The updated profile.
+        """
+        call = ops.agent_profiles_update(
+            profile,
+            name=name,
+            is_default=is_default,
+            harnesses=harnesses,
+            expected_updated_at=expected_updated_at,
+            timeout=timeout,
+        )
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def delete(
+        self,
+        profile: str,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Delete one of your personal agent harness profiles by name.
+
+        Args:
+            profile: The profile name.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
+        await self._client._run(
+            ops.agent_profiles_delete(profile, timeout=timeout),
+            max_retries=max_retries,
+            extra_headers=extra_headers,
+        )
+
+
+class AsyncUserAPIKeys(_AsyncResource):
+    """Personal model provider API keys: ``client.user_api_keys``.
+
+    Personal API keys belong strictly to the calling user across every project
+    they can access in the account. Meadow encrypts each key and never returns
+    the secret.
+    """
+
+    async def list(
+        self,
+        *,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> AsyncCursorPage[UserAPIKey]:
+        """List your stored personal model provider API keys, without secrets.
+
+        Args:
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            Every personal API key you store, in one page.
+        """
+        result = await self._client._run(
+            ops.user_api_keys_list(timeout=timeout), max_retries=max_retries, extra_headers=extra_headers
+        )
+        return _page(result, None, _unchanged)
+
+    async def put(
+        self,
+        provider: str,
+        credentials: str | Mapping[str, Any],
+        *,
+        name: str | None = None,
+        create_only: bool | None = None,
+        expected_updated_at: datetime.datetime | str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> UserAPIKey:
+        """Store or replace a personal model provider API key.
+
+        Args:
+            provider: Provider slug: ``anthropic``, ``openai``, ``google``,
+                ``openrouter``, ``xai``, ``deepseek``, ``vertex``, ``bedrock``
+                or ``azure``.
+            credentials: Plain API key string for single-key providers, or a
+                credentials mapping for ``vertex``, ``bedrock`` or ``azure``.
+            name: Optional key name, 1 to 64 of ``a-z``, ``0-9``, ``_`` and
+                ``-``. Left out, stores under ``default``.
+            create_only: When True, return 409 if a key already exists under
+                this provider and name. Cannot be combined with
+                ``expected_updated_at``.
+            expected_updated_at: Optional ``updated_at`` timestamp for
+                optimistic concurrency. Cannot be combined with
+                ``create_only``.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+
+        Returns:
+            The stored personal API key metadata, without the secret.
+        """
+        call = ops.user_api_keys_put(
+            provider,
+            name,
+            credentials=credentials,
+            create_only=create_only,
+            expected_updated_at=expected_updated_at,
+            timeout=timeout,
+        )
+        return await self._client._run(call, max_retries=max_retries, extra_headers=extra_headers)
+
+    async def delete(
+        self,
+        provider: str,
+        *,
+        name: str | None = None,
+        timeout: Timeout = NOT_GIVEN,
+        max_retries: int | None = None,
+        extra_headers: Mapping[str, str] | None = None,
+    ) -> None:
+        """Delete a stored personal model provider API key.
+
+        Args:
+            provider: Provider slug: ``anthropic``, ``openai``, ``google``,
+                ``openrouter``, ``xai``, ``deepseek``, ``vertex``, ``bedrock``
+                or ``azure``.
+            name: Optional key name. Left out, deletes the key named
+                ``default``.
+            timeout: Seconds for this call, in place of the client's ``timeout``.
+                None for no limit.
+            max_retries: Retries for this call, in place of the client's ``max_retries``.
+            extra_headers: Headers for this call. They replace headers of the same
+                name, and cannot set ``Authorization``.
+        """
+        await self._client._run(
+            ops.user_api_keys_delete(provider, name, timeout=timeout),
+            max_retries=max_retries,
+            extra_headers=extra_headers,
+        )
+
 
 class AsyncImages(_AsyncResource):
     """Images to start machines from: built from a Dockerfile, or registered
@@ -7742,6 +8098,7 @@ class AsyncKeys(_AsyncResource):
         cursor: str | None = None,
         include_revoked: bool | None = None,
         include_expired: bool | None = None,
+        project_id: str | None = None,
         timeout: Timeout = NOT_GIVEN,
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
@@ -7754,6 +8111,7 @@ class AsyncKeys(_AsyncResource):
             cursor: The ``next_cursor`` of the previous page.
             include_revoked: Include revoked keys.
             include_expired: Include expired keys.
+            project_id: Return only keys belonging to this project.
             timeout: Seconds for this call, in place of the client's ``timeout``.
                 None for no limit.
             max_retries: Retries for this call, in place of the client's ``max_retries``.
@@ -7770,6 +8128,7 @@ class AsyncKeys(_AsyncResource):
                 cursor=next_cursor,
                 include_revoked=include_revoked,
                 include_expired=include_expired,
+                project_id=project_id,
                 timeout=timeout,
                 max_retries=max_retries,
                 extra_headers=extra_headers,
@@ -7780,6 +8139,7 @@ class AsyncKeys(_AsyncResource):
             cursor=cursor,
             include_revoked=include_revoked,
             include_expired=include_expired,
+            project_id=project_id,
             timeout=timeout,
         )
         return _page(
@@ -9438,7 +9798,7 @@ class AsyncAccessRequests(_AsyncResource):
         max_retries: int | None = None,
         extra_headers: Mapping[str, str] | None = None,
     ) -> AccessRequestReceived:
-        """Ask for access to the private beta.
+        """Request account access.
 
         It needs no credential, and the client sends none on this call. It is
         sent once after a 5xx, a timeout or a lost connection. Every valid

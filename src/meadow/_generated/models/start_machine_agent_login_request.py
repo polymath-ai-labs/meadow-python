@@ -17,8 +17,8 @@ class StartMachineAgentLoginRequest:
     """Request body for `POST /v1/machines/{machine_id}/agent-logins`.
 
     Attributes:
-        agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI Codex CLI. `claude-code`
-            is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
+        agent (Agent): A coding agent whose sign-in you can store in your account. `codex` is the OpenAI Codex CLI.
+            `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
         alias (str): Explicit private alias for this account (lowercase letters, digits, `_`, or `-`, 1 to 64
             characters). Never falls back silently to `default`.
         mode (MachineAgentLoginMode | Unset): Official client authentication flow used inside the private machine.

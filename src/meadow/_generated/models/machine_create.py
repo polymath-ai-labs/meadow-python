@@ -98,8 +98,9 @@ class MachineCreate:
             resources (Resources | Unset): The size of the machine. Unknown fields return 400.
             env (MachineCreateEnv | Unset): Environment variables for every command in the machine. Keys must not be empty.
                 Values are never returned by the API.
-                Unless `model_access` is sent, Meadow does not set `MEADOW_BASE_URL` or `MEADOW_API_KEY` in a machine. When
-                `model_access` is sent, setting any of its injected variables in `env` returns 400.
+                Unless `model_access` or a `profile` with a `project_relay` harness is sent, Meadow does not set
+                `MEADOW_BASE_URL` or `MEADOW_API_KEY` in a machine. Setting any variable injected by `model_access` or `profile`
+                in `env` returns 400.
             model_access (MachineModelAccess | Unset): Mint a machine-bound Meadow API key scoped strictly to `models` and
                 inject standard
                 SDK environment variables into the machine (`MEADOW_API_KEY`, `MEADOW_BASE_URL`,
@@ -109,8 +110,11 @@ class MachineCreate:
                 non-conflicting SDK alias, omits default SDK aliases that conflict with the
                 requested agents (`ANTHROPIC_API_KEY` and `ANTHROPIC_BASE_URL` for `claude-code`;
                 `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL` for `antigravity`), and writes each
-                agent's mode 0600 sign-in file separately. Pass `{}` to inherit the calling key's
-                bounds without extra limits. The caller needs both `machines` and `models` scopes.
+                agent's mode 0600 sign-in file separately. When combined with `profile`, Meadow
+                injects `MEADOW_API_KEY` and `MEADOW_BASE_URL`, suppresses implicit default SDK
+                aliases, and configures each `project_relay` harness directly. Pass `{}` to inherit
+                the calling key's bounds without extra limits. The caller needs both `machines` and
+                `models` scopes.
                 Raw provider keys never enter the machine, the minted key is revoked when the
                 machine ends, and snapshots, forks and persistent copies of the machine are refused.
 
@@ -192,8 +196,9 @@ class MachineCreate:
                 provider-specific wait options such as `provider.options.daytona.queue_timeout_minutes`,
                 and is rejected on BYOC requests (including `owned_first` cloud overflow).
                 While queued, the machine holds zero spend and zero active machine slots.
-                Behind the feature flag `sandbox-capacity-queue`, off by default: while it is off,
-                sending a positive value returns 403 `feature_disabled`.
+                Guarded by the `sandbox-capacity-queue` feature flag (on by default as an
+                operator kill switch). When turned off for an account, sending a positive value
+                returns 403 `feature_disabled`.
             ports (list[int] | Unset): Ports inside the machine to make reachable from outside. They must be listed here:
                 a port cannot be opened after create. Get the address with
                 `GET /v1/machines/{machine_id}/ports/{port}`.
@@ -203,25 +208,51 @@ class MachineCreate:
                 `capabilities: ["ssh"]`, excluding providers without SSH before any machine is
                 created.
                  Default: False.
-            agent (Agent | Unset): Start the machine with this coding agent signed in, using a sign-in the
-                project stores (`PUT /v1/agent-credentials/{agent}`). The machine's
-                `agent_sign_in` says which one. For `codex`, Meadow writes the stored
-                `auth.json` to `$HOME/.codex/auth.json` of the machine's default user, mode
-                0600. For `claude-code`, Meadow sets `CLAUDE_CODE_OAUTH_TOKEN` in the `env`
-                of `$HOME/.claude/settings.json` (mode 0600), keeping any other settings the
-                image has there, so `claude -p` in any `exec` runs on that Claude account.
-                For `antigravity`, Meadow writes the stored `antigravity-oauth-token` JSON
-                file to `$HOME/.gemini/antigravity-cli/antigravity-oauth-token` (mode 0600)
-                and sets `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1` in the machine environment so
+            profile (str | Unset): Start the machine configured from one of your personal agent harness profiles
+                (`POST /v1/agent-profiles`). Applies each configured harness's authentication
+                mode (`subscription`, `project_relay`, or `personal_api_key`), config files,
+                and optional `default_model` before the machine becomes `running`.
+
+                When any harness uses `project_relay`, Meadow implicitly injects `MEADOW_API_KEY`
+                and `MEADOW_BASE_URL` plus only that harness's relay aliases (`ANTHROPIC_API_KEY`
+                and `ANTHROPIC_BASE_URL` for `claude-code`, `OPENAI_API_KEY` and `OPENAI_BASE_URL`
+                for `codex`, `GEMINI_API_KEY` and `GOOGLE_GEMINI_BASE_URL` for `antigravity`;
+                `opencode` writes `~/.config/opencode/opencode.json`). Combining `profile` with
+                `model_access` suppresses implicit default SDK aliases and configures each
+                `project_relay` harness directly. `project_relay` requires the
+                `machine-model-access` feature flag and the `models` scope on the calling API key.
+
+                When any harness uses `personal_api_key`, Meadow automatically enforces
+                `private_owner_only: true`, rejects explicit `private_owner_only: false` with 400
+                `parameter_invalid`, and rejects `queue_timeout_seconds` with 400 `parameter_invalid`.
+
+                Mutually exclusive with `agent`, `agent_sign_in`, and `agents`. Refused with 400
+                when `no_env` is true, when a `safe_for_third_parties` environment forces `no_env`,
+                when `sidecars` are set, or on dashboard browser runs
+                (`POST /v1/dashboard/machines/run` and `POST /v1/dashboard/machines/route`).
+                `POST /v1/machines` and `POST /v1/machines/route` require a human-created Meadow
+                API key (never a machine-minted key). Dashboard sessions manage profiles and
+                personal keys via `/v1/agent-profiles*` and `/v1/user-api-keys*`.
+            agent (Agent | Unset): Start the machine with this coding agent signed in, using one of your
+                stored sign-ins in this account (`PUT /v1/agent-credentials/{agent}`).
+                The machine's `agent_sign_in` says which one. For `codex`, Meadow writes
+                the stored `auth.json` to `$HOME/.codex/auth.json` of the machine's default
+                user, mode 0600. For `claude-code`, Meadow sets `CLAUDE_CODE_OAUTH_TOKEN`
+                in the `env` of `$HOME/.claude/settings.json` (mode 0600), keeping any
+                other settings the image has there, so `claude -p` in any `exec` runs on
+                that Claude account. For `antigravity`, Meadow writes the stored
+                `antigravity-oauth-token` JSON file to
+                `$HOME/.gemini/antigravity-cli/antigravity-oauth-token` (mode 0600) and
+                sets `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1` in the machine environment so
                 `agy -p` loads that file directly without a system keyring.
-                All three happen before the machine becomes `running`. A `claude-code` or
-                `antigravity` sign-in belongs to the person who stored it: only that person,
-                or a key they created, can start a machine with it, and the pick without
+                All three happen before the machine becomes `running`. Every coding agent
+                sign-in belongs to the person who stored it: only that person, or a key
+                they created, can start a machine with it, and the pick without
                 `agent_sign_in` takes only that person's sign-ins. Another key, or a key
-                no person created, gets 403 `agent_sign_in_not_yours`. Commands run as another
-                `user` do not see the sign-in. Meadow does not install the agent: use an
-                image that has it, or install it with `exec`. Returns 400
-                `parameter_invalid` when the project stores no sign-in for the agent. With
+                no person created, gets 403 `agent_sign_in_not_yours`. Commands run as
+                another `user` do not see the sign-in. Meadow does not install the agent:
+                use an image that has it, or install it with `exec`. Returns 400
+                `parameter_invalid` when you store no sign-in for the agent. With
                 `codex`, also when `env` sets `CODEX_API_KEY` or `CODEX_HOME`. With
                 `claude-code`, also when `env` or `model_access.env_aliases` sets
                 `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL`,
@@ -233,11 +264,12 @@ class MachineCreate:
                 `GOOGLE_APPLICATION_CREDENTIALS` or `AGY_CLI_FORCE_FILE_TOKEN_STORAGE`. If
                 Meadow cannot write the file, the attempt fails and the create moves on to
                 the next provider.
-            agent_sign_in (str | Unset): With `agent`, the name of the stored sign-in to use. Left out, Meadow picks
-                the caller's own sign-in for the agent that no create has used for
-                longest, so creates spread across that person's sign-ins. A `codex` sign-in is always named
-                `default`. Returns 400 `parameter_invalid` when the project has no sign-in
-                with this name, when `agent` is left out, or when `agents` is also sent.
+            agent_sign_in (str | Unset): With `agent`, the name of your stored sign-in to use (`codex`, `claude-code`,
+                or `antigravity`). Left out, Meadow picks your own sign-in for the agent that
+                no create has used for longest, except when you have more than one migrated
+                `antigravity` sign-in, which requires an explicit name. Returns 400
+                `parameter_invalid` when you store no sign-in with this name, when `agent` is
+                left out, or when `agents` is also sent.
             agents (list[MachineAgentSpec] | Unset): Start the machine with one to three coding agents signed in side by
                 side
                 (`codex`, `claude-code`, `antigravity`). Each `agent` may appear at most
@@ -291,6 +323,9 @@ class MachineCreate:
                 machine
                 API keys. Other project members, unrelated API keys, machine keys, snapshots,
                 and forks are blocked permanently. Requires a caller backed by a person.
+                Profiles containing any `personal_api_key` harness enforce `private_owner_only: true`
+                automatically and reject explicit `private_owner_only: false` with 400
+                `parameter_invalid`.
                  Default: False.
             workload_identity (WorkloadIdentityRequest | Unset): Ask the provider for an identity token that code in the
                 machine can exchange for
@@ -535,12 +570,14 @@ class MachineCreate:
 
                 `docker` with no `image`, `image_id`, or `snapshot_id` uses a Docker-ready
                 default image with `dockerd` running before `status` reaches `running`.
-                Daytona starts `docker:28.3.3-dind` and boots `dockerd` automatically. Blaxel
-                starts `blaxel/docker-in-sandbox:latest`. Boat and InstaBox Firecracker run
-                `dockerd` in their default images. Other providers are skipped on no-image
-                `docker` creates unless you pass `image`, `image_id`, or `snapshot_id`.
-                Combining `docker` and `desktop` with no image keeps only providers whose
-                default image has both, such as InstaBox Firecracker.
+                Daytona, Modal (`vm` runtime), and Prime Intellect start `docker:28.3.3-dind`
+                and boot `dockerd` automatically. Blaxel starts
+                `blaxel/docker-in-sandbox:latest`. Munito, Boat, and InstaBox Firecracker
+                run `dockerd` in their default images. Other providers (including E2B and
+                Vercel) are skipped on no-image `docker` creates unless you pass `image`,
+                `image_id`, or `snapshot_id`. Combining `docker` and `desktop` with no image
+                keeps only providers whose single default image has both, such as InstaBox
+                Firecracker and Munito (`munito.ai/template:desktop`).
 
                 `ssh` also turns SSH on, as `ssh: true` does. `ports` only filters: list the
                 ports in `ports` as before. `volumes` filters providers now, and the routes that use it are not
@@ -612,6 +649,7 @@ class MachineCreate:
     queue_timeout_seconds: int | Unset = UNSET
     ports: list[int] | Unset = UNSET
     ssh: bool | Unset = False
+    profile: str | Unset = UNSET
     agent: Agent | Unset = UNSET
     agent_sign_in: str | Unset = UNSET
     agents: list[MachineAgentSpec] | Unset = UNSET
@@ -700,6 +738,8 @@ class MachineCreate:
             ports = self.ports
 
         ssh = self.ssh
+
+        profile = self.profile
 
         agent: str | Unset = UNSET
         if not isinstance(self.agent, Unset):
@@ -873,6 +913,8 @@ class MachineCreate:
             field_dict["ports"] = ports
         if ssh is not UNSET:
             field_dict["ssh"] = ssh
+        if profile is not UNSET:
+            field_dict["profile"] = profile
         if agent is not UNSET:
             field_dict["agent"] = agent
         if agent_sign_in is not UNSET:
@@ -1023,6 +1065,8 @@ class MachineCreate:
         ports = cast(list[int], d.pop("ports", UNSET))
 
         ssh = d.pop("ssh", UNSET)
+
+        profile = d.pop("profile", UNSET)
 
         _agent = d.pop("agent", UNSET)
         agent: Agent | Unset
@@ -1212,6 +1256,7 @@ class MachineCreate:
             queue_timeout_seconds=queue_timeout_seconds,
             ports=ports,
             ssh=ssh,
+            profile=profile,
             agent=agent,
             agent_sign_in=agent_sign_in,
             agents=agents,

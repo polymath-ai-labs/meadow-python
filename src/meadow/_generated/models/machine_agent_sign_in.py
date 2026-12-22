@@ -16,8 +16,8 @@ class MachineAgentSignIn:
     """One coding agent sign-in attached to a machine, without its secret.
 
     Attributes:
-        agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI Codex CLI. `claude-code`
-            is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
+        agent (Agent): A coding agent whose sign-in you can store in your account. `codex` is the OpenAI Codex CLI.
+            `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
         sign_in (str): The name of the stored sign-in written to the machine. Never the credential itself.
     """
 

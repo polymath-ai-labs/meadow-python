@@ -109,8 +109,8 @@ def sync_detailed(
      Submit the code once in the request body. Include the state suffix when supplied. If the reply is
     lost, check the sign-in status before taking another action.
 
-    Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys
-    cannot call this route.
+    Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins`
+    flag. API keys cannot call this route.
 
     Args:
         project_id (str):
@@ -150,8 +150,8 @@ def sync(
      Submit the code once in the request body. Include the state suffix when supplied. If the reply is
     lost, check the sign-in status before taking another action.
 
-    Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys
-    cannot call this route.
+    Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins`
+    flag. API keys cannot call this route.
 
     Args:
         project_id (str):
@@ -186,8 +186,8 @@ async def asyncio_detailed(
      Submit the code once in the request body. Include the state suffix when supplied. If the reply is
     lost, check the sign-in status before taking another action.
 
-    Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys
-    cannot call this route.
+    Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins`
+    flag. API keys cannot call this route.
 
     Args:
         project_id (str):
@@ -225,8 +225,8 @@ async def asyncio(
      Submit the code once in the request body. Include the state suffix when supplied. If the reply is
     lost, check the sign-in status before taking another action.
 
-    Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys
-    cannot call this route.
+    Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins`
+    flag. API keys cannot call this route.
 
     Args:
         project_id (str):

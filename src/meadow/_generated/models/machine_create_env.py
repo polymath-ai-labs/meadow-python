@@ -13,8 +13,8 @@ T = TypeVar("T", bound="MachineCreateEnv")
 class MachineCreateEnv:
     """Environment variables for every command in the machine. Keys must not be empty. Values are never returned by the
     API.
-    Unless `model_access` is sent, Meadow does not set `MEADOW_BASE_URL` or `MEADOW_API_KEY` in a machine. When
-    `model_access` is sent, setting any of its injected variables in `env` returns 400.
+    Unless `model_access` or a `profile` with a `project_relay` harness is sent, Meadow does not set `MEADOW_BASE_URL`
+    or `MEADOW_API_KEY` in a machine. Setting any variable injected by `model_access` or `profile` in `env` returns 400.
 
     """
 

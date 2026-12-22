@@ -98,8 +98,8 @@ def sync_detailed(
 
      Clear a pending attempt. A previous sign-in stays in place.
 
-    Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys
-    cannot call this route.
+    Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins`
+    flag. API keys cannot call this route.
 
     Args:
         project_id (str):
@@ -135,8 +135,8 @@ def sync(
 
      Clear a pending attempt. A previous sign-in stays in place.
 
-    Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys
-    cannot call this route.
+    Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins`
+    flag. API keys cannot call this route.
 
     Args:
         project_id (str):
@@ -167,8 +167,8 @@ async def asyncio_detailed(
 
      Clear a pending attempt. A previous sign-in stays in place.
 
-    Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys
-    cannot call this route.
+    Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins`
+    flag. API keys cannot call this route.
 
     Args:
         project_id (str):
@@ -202,8 +202,8 @@ async def asyncio(
 
      Clear a pending attempt. A previous sign-in stays in place.
 
-    Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys
-    cannot call this route.
+    Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins`
+    flag. API keys cannot call this route.
 
     Args:
         project_id (str):

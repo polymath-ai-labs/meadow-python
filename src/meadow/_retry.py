@@ -43,6 +43,7 @@ _UNSAFE = (
     ("POST", re.compile(r"^/v1/machines/[^/]+/files/(move|replace)$")),
     ("POST", re.compile(r"^/v1/machines/[^/]+/machine-secrets$")),
     ("POST", re.compile(r"^/v1/networks$")),
+    ("POST", re.compile(r"^/v1/agent-profiles$")),
     ("POST", re.compile(r"^/v1/invites$")),
     ("POST", re.compile(r"^/v1/invites/[^/]+/accept$")),
     ("POST", re.compile(r"^/v1/invites/[^/]+/resend$")),
@@ -74,6 +75,7 @@ def replay_safe(method: str, path: str, body: Any = None, *, idempotency_key: bo
     - attaching a machine secret (a retry after a lost answer would return 409
       conflict);
     - creating a private network;
+    - creating a personal agent profile;
     - creating, accepting or emailing again an invite;
     - an access request;
     - a machine create, a fork, a snapshot or a volume create without an

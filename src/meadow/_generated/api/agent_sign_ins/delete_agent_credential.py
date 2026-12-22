@@ -78,23 +78,24 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
 ) -> Response[Any | Error]:
-    """Delete the project's sign-in for an agent
+    """Delete your default user-level sign-in for an agent
 
-     Deletes the stored sign-in. For `claude-code` and `antigravity` this acts on
-    the sign-in named `default`; use `DELETE /v1/agent-credentials/{agent}/{name}`
-    for other names. New machines with this `agent` are refused once the project
-    stores none. A machine still starting fails its attempt with a detail
-    that says the sign-in is gone. Machines that already started keep their copy
-    until they end. To end that login everywhere, sign out of it at the provider
-    too.
+     Deletes your stored sign-in named `default`. No `x-meadow-project` header is
+    required. Use `DELETE /v1/agent-credentials/{agent}/{name}` for other names.
+    Only the owning person (or a human-created API key they created with the `admin`
+    scope) can delete it. Even an account admin or owner cannot delete another
+    person's sign-in. New machines with this `agent` are refused once you store none.
+    A machine still starting fails its attempt with a detail that says the sign-in
+    is gone. Machines that already started keep their copy until they end. To end
+    that login everywhere, sign out of it at the provider too.
 
-    Returns 404 when the project stores no sign-in for the agent.
+    Returns 404 when you store no sign-in named `default` for the agent.
 
-    Scope: `admin`.
+    Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 
     Args:
-        agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+        agent (Agent): A coding agent whose sign-in you can store in your account. `codex` is the
+            OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
             Antigravity CLI (`agy`).
 
     Raises:
@@ -121,23 +122,24 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
 ) -> Any | Error | None:
-    """Delete the project's sign-in for an agent
+    """Delete your default user-level sign-in for an agent
 
-     Deletes the stored sign-in. For `claude-code` and `antigravity` this acts on
-    the sign-in named `default`; use `DELETE /v1/agent-credentials/{agent}/{name}`
-    for other names. New machines with this `agent` are refused once the project
-    stores none. A machine still starting fails its attempt with a detail
-    that says the sign-in is gone. Machines that already started keep their copy
-    until they end. To end that login everywhere, sign out of it at the provider
-    too.
+     Deletes your stored sign-in named `default`. No `x-meadow-project` header is
+    required. Use `DELETE /v1/agent-credentials/{agent}/{name}` for other names.
+    Only the owning person (or a human-created API key they created with the `admin`
+    scope) can delete it. Even an account admin or owner cannot delete another
+    person's sign-in. New machines with this `agent` are refused once you store none.
+    A machine still starting fails its attempt with a detail that says the sign-in
+    is gone. Machines that already started keep their copy until they end. To end
+    that login everywhere, sign out of it at the provider too.
 
-    Returns 404 when the project stores no sign-in for the agent.
+    Returns 404 when you store no sign-in named `default` for the agent.
 
-    Scope: `admin`.
+    Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 
     Args:
-        agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+        agent (Agent): A coding agent whose sign-in you can store in your account. `codex` is the
+            OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
             Antigravity CLI (`agy`).
 
     Raises:
@@ -159,23 +161,24 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
 ) -> Response[Any | Error]:
-    """Delete the project's sign-in for an agent
+    """Delete your default user-level sign-in for an agent
 
-     Deletes the stored sign-in. For `claude-code` and `antigravity` this acts on
-    the sign-in named `default`; use `DELETE /v1/agent-credentials/{agent}/{name}`
-    for other names. New machines with this `agent` are refused once the project
-    stores none. A machine still starting fails its attempt with a detail
-    that says the sign-in is gone. Machines that already started keep their copy
-    until they end. To end that login everywhere, sign out of it at the provider
-    too.
+     Deletes your stored sign-in named `default`. No `x-meadow-project` header is
+    required. Use `DELETE /v1/agent-credentials/{agent}/{name}` for other names.
+    Only the owning person (or a human-created API key they created with the `admin`
+    scope) can delete it. Even an account admin or owner cannot delete another
+    person's sign-in. New machines with this `agent` are refused once you store none.
+    A machine still starting fails its attempt with a detail that says the sign-in
+    is gone. Machines that already started keep their copy until they end. To end
+    that login everywhere, sign out of it at the provider too.
 
-    Returns 404 when the project stores no sign-in for the agent.
+    Returns 404 when you store no sign-in named `default` for the agent.
 
-    Scope: `admin`.
+    Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 
     Args:
-        agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+        agent (Agent): A coding agent whose sign-in you can store in your account. `codex` is the
+            OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
             Antigravity CLI (`agy`).
 
     Raises:
@@ -200,23 +203,24 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
 ) -> Any | Error | None:
-    """Delete the project's sign-in for an agent
+    """Delete your default user-level sign-in for an agent
 
-     Deletes the stored sign-in. For `claude-code` and `antigravity` this acts on
-    the sign-in named `default`; use `DELETE /v1/agent-credentials/{agent}/{name}`
-    for other names. New machines with this `agent` are refused once the project
-    stores none. A machine still starting fails its attempt with a detail
-    that says the sign-in is gone. Machines that already started keep their copy
-    until they end. To end that login everywhere, sign out of it at the provider
-    too.
+     Deletes your stored sign-in named `default`. No `x-meadow-project` header is
+    required. Use `DELETE /v1/agent-credentials/{agent}/{name}` for other names.
+    Only the owning person (or a human-created API key they created with the `admin`
+    scope) can delete it. Even an account admin or owner cannot delete another
+    person's sign-in. New machines with this `agent` are refused once you store none.
+    A machine still starting fails its attempt with a detail that says the sign-in
+    is gone. Machines that already started keep their copy until they end. To end
+    that login everywhere, sign out of it at the provider too.
 
-    Returns 404 when the project stores no sign-in for the agent.
+    Returns 404 when you store no sign-in named `default` for the agent.
 
-    Scope: `admin`.
+    Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 
     Args:
-        agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+        agent (Agent): A coding agent whose sign-in you can store in your account. `codex` is the
+            OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
             Antigravity CLI (`agy`).
 
     Raises:

@@ -165,8 +165,11 @@ def sync_detailed(
     that is `running` or `failed`. Read `status` in the body.
 
     **Provider choice and fallback.** Meadow tries providers in the order given by
-    `provider.order`, else the project's `routing.machines.order`, else `daytona`
-    then `modal`. It skips providers the account has no key for. If a provider cannot
+    `provider.order`, else the project's `routing.machines.order`, else the
+    automatic route (`daytona` then `modal`, followed by remaining enabled,
+    verified managed machine providers in slug order unless `all_enabled: false`
+    limits the pool to `daytona` and `modal`). It skips providers the account has
+    no key for. If a provider cannot
     meet the request, refuses, has no capacity, or misses
     `provider.create_timeout_seconds`, Meadow tries the next one. Each try is
     recorded in `attempts`. If every provider fails, the machine ends as `failed` with
@@ -282,8 +285,11 @@ def sync(
     that is `running` or `failed`. Read `status` in the body.
 
     **Provider choice and fallback.** Meadow tries providers in the order given by
-    `provider.order`, else the project's `routing.machines.order`, else `daytona`
-    then `modal`. It skips providers the account has no key for. If a provider cannot
+    `provider.order`, else the project's `routing.machines.order`, else the
+    automatic route (`daytona` then `modal`, followed by remaining enabled,
+    verified managed machine providers in slug order unless `all_enabled: false`
+    limits the pool to `daytona` and `modal`). It skips providers the account has
+    no key for. If a provider cannot
     meet the request, refuses, has no capacity, or misses
     `provider.create_timeout_seconds`, Meadow tries the next one. Each try is
     recorded in `attempts`. If every provider fails, the machine ends as `failed` with
@@ -394,8 +400,11 @@ async def asyncio_detailed(
     that is `running` or `failed`. Read `status` in the body.
 
     **Provider choice and fallback.** Meadow tries providers in the order given by
-    `provider.order`, else the project's `routing.machines.order`, else `daytona`
-    then `modal`. It skips providers the account has no key for. If a provider cannot
+    `provider.order`, else the project's `routing.machines.order`, else the
+    automatic route (`daytona` then `modal`, followed by remaining enabled,
+    verified managed machine providers in slug order unless `all_enabled: false`
+    limits the pool to `daytona` and `modal`). It skips providers the account has
+    no key for. If a provider cannot
     meet the request, refuses, has no capacity, or misses
     `provider.create_timeout_seconds`, Meadow tries the next one. Each try is
     recorded in `attempts`. If every provider fails, the machine ends as `failed` with
@@ -509,8 +518,11 @@ async def asyncio(
     that is `running` or `failed`. Read `status` in the body.
 
     **Provider choice and fallback.** Meadow tries providers in the order given by
-    `provider.order`, else the project's `routing.machines.order`, else `daytona`
-    then `modal`. It skips providers the account has no key for. If a provider cannot
+    `provider.order`, else the project's `routing.machines.order`, else the
+    automatic route (`daytona` then `modal`, followed by remaining enabled,
+    verified managed machine providers in slug order unless `all_enabled: false`
+    limits the pool to `daytona` and `modal`). It skips providers the account has
+    no key for. If a provider cannot
     meet the request, refuses, has no capacity, or misses
     `provider.create_timeout_seconds`, Meadow tries the next one. Each try is
     recorded in `attempts`. If every provider fails, the machine ends as `failed` with

@@ -20,8 +20,8 @@ class AgentCredentialVerification:
 
         Attributes:
             id (str): The stored sign-in id (`ac_...`).
-            agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI Codex CLI. `claude-code`
-                is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
+            agent (Agent): A coding agent whose sign-in you can store in your account. `codex` is the OpenAI Codex CLI.
+                `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
             name (str): The sign-in's name.
             status (AgentCredentialVerificationStatus): Structured health status returned by `POST /v1/agent-
                 credentials/{id}/verify`.
