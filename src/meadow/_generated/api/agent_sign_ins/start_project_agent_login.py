@@ -101,13 +101,14 @@ def sync_detailed(
     client: AuthenticatedClient,
     body: StartProjectAgentLoginRequest,
 ) -> Response[Error | ProjectAgentLogin]:
-    """Start a project sign-in without a running machine
+    """Start a user-level coding agent sign-in (legacy project path)
 
-     Start one short-lived sign-in. Open the link in a new tab. Never share a sign-in code. The provider
-    must have enabled this integration.
+     Delegates to the user-level direct sign-in flow (`POST /v1/agent-logins`). Start one short-lived
+    sign-in. Open the link in a new tab. Never share a sign-in code. The provider must have enabled this
+    integration.
 
-    Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys
-    cannot call this route.
+    Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins`
+    flag. API keys cannot call this route.
 
     Args:
         project_id (str):
@@ -139,13 +140,14 @@ def sync(
     client: AuthenticatedClient,
     body: StartProjectAgentLoginRequest,
 ) -> Error | ProjectAgentLogin | None:
-    """Start a project sign-in without a running machine
+    """Start a user-level coding agent sign-in (legacy project path)
 
-     Start one short-lived sign-in. Open the link in a new tab. Never share a sign-in code. The provider
-    must have enabled this integration.
+     Delegates to the user-level direct sign-in flow (`POST /v1/agent-logins`). Start one short-lived
+    sign-in. Open the link in a new tab. Never share a sign-in code. The provider must have enabled this
+    integration.
 
-    Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys
-    cannot call this route.
+    Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins`
+    flag. API keys cannot call this route.
 
     Args:
         project_id (str):
@@ -172,13 +174,14 @@ async def asyncio_detailed(
     client: AuthenticatedClient,
     body: StartProjectAgentLoginRequest,
 ) -> Response[Error | ProjectAgentLogin]:
-    """Start a project sign-in without a running machine
+    """Start a user-level coding agent sign-in (legacy project path)
 
-     Start one short-lived sign-in. Open the link in a new tab. Never share a sign-in code. The provider
-    must have enabled this integration.
+     Delegates to the user-level direct sign-in flow (`POST /v1/agent-logins`). Start one short-lived
+    sign-in. Open the link in a new tab. Never share a sign-in code. The provider must have enabled this
+    integration.
 
-    Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys
-    cannot call this route.
+    Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins`
+    flag. API keys cannot call this route.
 
     Args:
         project_id (str):
@@ -208,13 +211,14 @@ async def asyncio(
     client: AuthenticatedClient,
     body: StartProjectAgentLoginRequest,
 ) -> Error | ProjectAgentLogin | None:
-    """Start a project sign-in without a running machine
+    """Start a user-level coding agent sign-in (legacy project path)
 
-     Start one short-lived sign-in. Open the link in a new tab. Never share a sign-in code. The provider
-    must have enabled this integration.
+     Delegates to the user-level direct sign-in flow (`POST /v1/agent-logins`). Start one short-lived
+    sign-in. Open the link in a new tab. Never share a sign-in code. The provider must have enabled this
+    integration.
 
-    Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys
-    cannot call this route.
+    Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins`
+    flag. API keys cannot call this route.
 
     Args:
         project_id (str):

@@ -89,7 +89,7 @@ def sync_detailed(
     """Read recent messages from a project bus channel
 
      Returns non-expired messages posted to the named channel in the caller's
-    project, newest first.
+    project, newest first. A missing channel returns `404` `bus_channel_not_found`.
 
     When zero data retention (ZDR) is enabled on the project or key, this
     route answers `403` `zdr_disallowed`.
@@ -130,7 +130,7 @@ def sync(
     """Read recent messages from a project bus channel
 
      Returns non-expired messages posted to the named channel in the caller's
-    project, newest first.
+    project, newest first. A missing channel returns `404` `bus_channel_not_found`.
 
     When zero data retention (ZDR) is enabled on the project or key, this
     route answers `403` `zdr_disallowed`.
@@ -166,7 +166,7 @@ async def asyncio_detailed(
     """Read recent messages from a project bus channel
 
      Returns non-expired messages posted to the named channel in the caller's
-    project, newest first.
+    project, newest first. A missing channel returns `404` `bus_channel_not_found`.
 
     When zero data retention (ZDR) is enabled on the project or key, this
     route answers `403` `zdr_disallowed`.
@@ -205,7 +205,7 @@ async def asyncio(
     """Read recent messages from a project bus channel
 
      Returns non-expired messages posted to the named channel in the caller's
-    project, newest first.
+    project, newest first. A missing channel returns `404` `bus_channel_not_found`.
 
     When zero data retention (ZDR) is enabled on the project or key, this
     route answers `403` `zdr_disallowed`.

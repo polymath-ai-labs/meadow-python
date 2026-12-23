@@ -1038,3 +1038,200 @@ async def test_machine_sign_in_pool(make: Callable[..., Any]) -> None:
     assert json.loads(rotate.content)["expected_generation"] == 1
     assert detach.method == "DELETE"
     assert detach.url.path == f"/v1/machines/{MACHINE}/agent-sign-ins/{agent}"
+
+
+@pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
+async def test_delete_bus_channel(make: Callable[..., Any]) -> None:
+    recorder = Recorder(reply(204, b""))
+    client = make(recorder)
+    assert await _run(client.bus.delete_channel("build")) is None
+    req = recorder.requests[0]
+    assert req.method == "DELETE"
+    assert req.url.path == "/v1/bus/channels/build"
+
+
+@pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
+async def test_rename_agent_credential(make: Callable[..., Any]) -> None:
+    renamed = dict(
+        id="cred_0001",
+        agent="claude-code",
+        name="work-claude",
+        last4="1234",
+        last_used_at=None,
+        created_by_user_id="usr_0001",
+        created_at=T0,
+        updated_at=T0,
+    )
+    recorder = Recorder(reply(200, renamed))
+    client = make(recorder)
+    out = await _run(
+        client.agent_credentials.rename(
+            "claude-code",
+            "old-claude",
+            new_name="work-claude",
+            expected_updated_at=T0,
+        )
+    )
+    assert out.name == "work-claude"
+    req = recorder.requests[0]
+    assert req.method == "PATCH"
+    assert req.url.path == "/v1/agent-credentials/claude-code/old-claude"
+    body = json.loads(req.content)
+    assert body["name"] == "work-claude"
+    assert body["expected_updated_at"].startswith("2026-01-01T00:00:00")
+
+
+@pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
+async def test_agent_profiles_crud(make: Callable[..., Any]) -> None:
+    profile = dict(
+        id="apf_0001",
+        name="dev",
+        is_default=True,
+        harnesses={
+            "claude-code": {"auth_mode": "subscription", "sign_in": "work"},
+            "codex": {"auth_mode": "project_relay", "default_model": "gpt-5.4"},
+        },
+        created_by_user_id="usr_0001",
+        created_at=T0,
+        updated_at=T0,
+    )
+    updated = {**profile, "name": "dev-main", "is_default": False}
+    recorder = Recorder(
+        reply(201, profile),
+        reply(200, listed(profile, has_more=False)),
+        reply(200, profile),
+        reply(200, updated),
+        reply(204, b""),
+    )
+    profiles = make(recorder).agent_profiles
+    created = await _run(
+        profiles.create(
+            name="dev",
+            is_default=True,
+            harnesses={
+                "claude-code": {"auth_mode": "subscription", "sign_in": "work"},
+                "codex": {"auth_mode": "project_relay", "default_model": "gpt-5.4"},
+            },
+        )
+    )
+    assert created.id == "apf_0001"
+    assert (await _run(profiles.list())).data == [created]
+    assert (await _run(profiles.get("dev"))).name == "dev"
+    patched = await _run(profiles.update("dev", name="dev-main", is_default=False, expected_updated_at=T0))
+    assert patched.name == "dev-main"
+    assert await _run(profiles.delete("dev-main")) is None
+
+    r_create, r_list, r_get, r_patch, r_delete = recorder.requests
+    assert (r_create.method, r_create.url.path) == ("POST", "/v1/agent-profiles")
+    assert json.loads(r_create.content)["is_default"] is True
+    assert (r_list.method, r_list.url.path) == ("GET", "/v1/agent-profiles")
+    assert (r_get.method, r_get.url.path) == ("GET", "/v1/agent-profiles/dev")
+    assert (r_patch.method, r_patch.url.path) == ("PATCH", "/v1/agent-profiles/dev")
+    assert json.loads(r_patch.content)["name"] == "dev-main"
+    assert (r_delete.method, r_delete.url.path) == ("DELETE", "/v1/agent-profiles/dev-main")
+
+
+def test_agent_profile_create_is_not_retried_after_5xx(no_sleep: list[float]) -> None:
+    recorder = Recorder(reply(502, {"error": {"type": "internal", "code": "x", "message": "x"}}))
+    with pytest.raises(meadow.InternalServerError):
+        client_for(recorder).agent_profiles.create(
+            name="dev",
+            harnesses={"claude-code": {"auth_mode": "project_relay"}},
+        )
+    assert len(recorder.requests) == 1
+
+
+@pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
+async def test_user_api_keys_lifecycle(make: Callable[..., Any]) -> None:
+    default_key = dict(
+        id="uak_0001",
+        provider="anthropic",
+        name="default",
+        last4="9999",
+        created_by_user_id="usr_0001",
+        created_at=T0,
+        updated_at=T0,
+    )
+    named_key = {**default_key, "id": "uak_0002", "provider": "vertex", "name": "prod", "last4": ""}
+    recorder = Recorder(
+        reply(200, default_key),
+        reply(200, named_key),
+        reply(200, listed(default_key, named_key, has_more=False)),
+        reply(204, b""),
+        reply(204, b""),
+    )
+    keys = make(recorder).user_api_keys
+    saved = await _run(keys.put("anthropic", "mdw_test_00000000000000000000000000000000", create_only=True))
+    assert saved.name == "default"
+    named = await _run(
+        keys.put(
+            "vertex",
+            {"project_id": "demo", "region": "us-central1"},
+            name="prod",
+            expected_updated_at=T0,
+        )
+    )
+    assert named.name == "prod"
+    assert len((await _run(keys.list())).data) == 2
+    assert await _run(keys.delete("anthropic")) is None
+    assert await _run(keys.delete("vertex", name="prod")) is None
+
+    r_put, r_put_named, r_list, r_del, r_del_named = recorder.requests
+    assert (r_put.method, r_put.url.path) == ("PUT", "/v1/user-api-keys/anthropic")
+    assert json.loads(r_put.content)["create_only"] is True
+    assert (r_put_named.method, r_put_named.url.path) == ("PUT", "/v1/user-api-keys/vertex/prod")
+    assert json.loads(r_put_named.content)["credentials"] == {"project_id": "demo", "region": "us-central1"}
+    assert (r_list.method, r_list.url.path) == ("GET", "/v1/user-api-keys")
+    assert (r_del.method, r_del.url.path) == ("DELETE", "/v1/user-api-keys/anthropic")
+    assert (r_del_named.method, r_del_named.url.path) == ("DELETE", "/v1/user-api-keys/vertex/prod")
+
+
+def test_user_api_keys_rejects_unknown_provider_before_network() -> None:
+    recorder = Recorder()
+    with pytest.raises(meadow.MeadowError):
+        client_for(recorder).user_api_keys.put("not-a-provider", "mdw_test_0000000000000000")
+    assert recorder.requests == []
+
+
+@pytest.mark.parametrize("make", [client_for, async_client_for], ids=["sync", "async"])
+async def test_machines_list_active_only_and_profile_create_and_keys_project_id(make: Callable[..., Any]) -> None:
+    page1 = {"object": "list", "has_more": True, "next_cursor": "cur_1", "data": [MACHINE_BODY]}
+    page2 = {"object": "list", "has_more": False, "data": []}
+    key_item = {
+        "id": "key_0000000000000000000000k1",
+        "project_id": PROJECT,
+        "name": "ci",
+        "prefix": "mdw_test",
+        "scopes": ["machines"],
+        "created_at": T0,
+    }
+    key_page1 = {"object": "list", "has_more": True, "next_cursor": "kcur_1", "data": [key_item]}
+    key_page2 = {"object": "list", "has_more": False, "data": []}
+    batch_body = {"object": "list", "data": [{"index": 0, "machine": MACHINE_BODY}]}
+    route_body = example("/v1/machines/route", "post", "200")
+    recorder = Recorder(
+        reply(200, page1),
+        reply(200, page2),
+        reply(200, key_page1),
+        reply(200, key_page2),
+        reply(202, MACHINE_BODY),
+        reply(202, batch_body),
+        reply(200, route_body),
+    )
+    client = make(recorder)
+    m_page = await _run(client.machines.list(active_only=True))
+    await _run(m_page.get_next_page())
+    k_page = await _run(client.keys.list(project_id=PROJECT))
+    await _run(k_page.get_next_page())
+    await _run(client.machines.create(image="alpine", profile="dev"))
+    await _run(client.machines.create_batch(count=1, image="alpine", profile="dev"))
+    await _run(client.machines.preview_route(image="alpine", profile="dev"))
+
+    m1, m2, k1, k2, r_create, r_batch, r_route = recorder.requests
+    assert m1.url.params["active_only"] == "true"
+    assert m2.url.params["active_only"] == "true" and m2.url.params["cursor"] == "cur_1"
+    assert k1.url.params["project_id"] == PROJECT
+    assert k2.url.params["project_id"] == PROJECT and k2.url.params["cursor"] == "kcur_1"
+    assert json.loads(r_create.content)["profile"] == "dev"
+    assert json.loads(r_batch.content)["profile"] == "dev"
+    assert json.loads(r_route.content)["profile"] == "dev"

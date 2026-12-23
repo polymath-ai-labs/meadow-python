@@ -28,7 +28,7 @@ class MachineInboxMessageMetadata:
         expires_at (datetime.datetime): When the message expires.
         created_at (datetime.datetime): When the message was created.
         channel (None | str | Unset): Source bus channel name when fanned out from a bus post, or null.
-        delivered_at (datetime.datetime | None | Unset): When the file was written into `/run/meadow/inbox`, or null.
+        delivered_at (datetime.datetime | None | Unset): When the file was written to the machine inbox, or null.
         acked_at (datetime.datetime | None | Unset): When the message was acknowledged, or null.
         replayed (bool | Unset): True when returned via idempotency deduplication.
     """

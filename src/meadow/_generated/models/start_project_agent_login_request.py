@@ -15,7 +15,7 @@ class StartProjectAgentLoginRequest:
     """
     Attributes:
         agent (str): Either `codex` or `claude-code`.
-        name (str): Use `default` for Codex.
+        name (str): Sign-in name (1 to 64 of a-z, 0-9, `_` and `-`).
         replace (bool | Unset): Replace your existing sign-in only after approval.
     """
 

@@ -81,22 +81,23 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
 ) -> Response[Any | Error]:
-    """Delete one named sign-in for an agent
+    """Delete one of your named user-level sign-ins for an agent
 
-     Deletes the stored sign-in with this name. The `admin` scope or role is
-    required, so the person who stored it or any admin can delete it. A machine
-    still starting with it
-    fails its attempt with a detail that says the sign-in is gone. Machines that
-    already started keep their copy until they end. To end that login everywhere,
-    sign out of it at the provider too.
+     Deletes your stored sign-in with this name. No `x-meadow-project` header is
+    required. Only the owning person (or a human-created API key they created with
+    the `admin` scope) can delete it. Even an account admin or owner cannot delete
+    another person's sign-in. A machine still starting with it fails its attempt
+    with a detail that says the sign-in is gone. Machines that already started keep
+    their copy until they end. To end that login everywhere, sign out of it at the
+    provider too.
 
-    Returns 404 when the project stores no sign-in with this name for the agent.
+    Returns 404 when you store no sign-in with this name for the agent.
 
-    Scope: `admin`.
+    Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 
     Args:
-        agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+        agent (Agent): A coding agent whose sign-in you can store in your account. `codex` is the
+            OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
             Antigravity CLI (`agy`).
         name (str):
 
@@ -126,22 +127,23 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
 ) -> Any | Error | None:
-    """Delete one named sign-in for an agent
+    """Delete one of your named user-level sign-ins for an agent
 
-     Deletes the stored sign-in with this name. The `admin` scope or role is
-    required, so the person who stored it or any admin can delete it. A machine
-    still starting with it
-    fails its attempt with a detail that says the sign-in is gone. Machines that
-    already started keep their copy until they end. To end that login everywhere,
-    sign out of it at the provider too.
+     Deletes your stored sign-in with this name. No `x-meadow-project` header is
+    required. Only the owning person (or a human-created API key they created with
+    the `admin` scope) can delete it. Even an account admin or owner cannot delete
+    another person's sign-in. A machine still starting with it fails its attempt
+    with a detail that says the sign-in is gone. Machines that already started keep
+    their copy until they end. To end that login everywhere, sign out of it at the
+    provider too.
 
-    Returns 404 when the project stores no sign-in with this name for the agent.
+    Returns 404 when you store no sign-in with this name for the agent.
 
-    Scope: `admin`.
+    Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 
     Args:
-        agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+        agent (Agent): A coding agent whose sign-in you can store in your account. `codex` is the
+            OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
             Antigravity CLI (`agy`).
         name (str):
 
@@ -166,22 +168,23 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
 ) -> Response[Any | Error]:
-    """Delete one named sign-in for an agent
+    """Delete one of your named user-level sign-ins for an agent
 
-     Deletes the stored sign-in with this name. The `admin` scope or role is
-    required, so the person who stored it or any admin can delete it. A machine
-    still starting with it
-    fails its attempt with a detail that says the sign-in is gone. Machines that
-    already started keep their copy until they end. To end that login everywhere,
-    sign out of it at the provider too.
+     Deletes your stored sign-in with this name. No `x-meadow-project` header is
+    required. Only the owning person (or a human-created API key they created with
+    the `admin` scope) can delete it. Even an account admin or owner cannot delete
+    another person's sign-in. A machine still starting with it fails its attempt
+    with a detail that says the sign-in is gone. Machines that already started keep
+    their copy until they end. To end that login everywhere, sign out of it at the
+    provider too.
 
-    Returns 404 when the project stores no sign-in with this name for the agent.
+    Returns 404 when you store no sign-in with this name for the agent.
 
-    Scope: `admin`.
+    Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 
     Args:
-        agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+        agent (Agent): A coding agent whose sign-in you can store in your account. `codex` is the
+            OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
             Antigravity CLI (`agy`).
         name (str):
 
@@ -209,22 +212,23 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
 ) -> Any | Error | None:
-    """Delete one named sign-in for an agent
+    """Delete one of your named user-level sign-ins for an agent
 
-     Deletes the stored sign-in with this name. The `admin` scope or role is
-    required, so the person who stored it or any admin can delete it. A machine
-    still starting with it
-    fails its attempt with a detail that says the sign-in is gone. Machines that
-    already started keep their copy until they end. To end that login everywhere,
-    sign out of it at the provider too.
+     Deletes your stored sign-in with this name. No `x-meadow-project` header is
+    required. Only the owning person (or a human-created API key they created with
+    the `admin` scope) can delete it. Even an account admin or owner cannot delete
+    another person's sign-in. A machine still starting with it fails its attempt
+    with a detail that says the sign-in is gone. Machines that already started keep
+    their copy until they end. To end that login everywhere, sign out of it at the
+    provider too.
 
-    Returns 404 when the project stores no sign-in with this name for the agent.
+    Returns 404 when you store no sign-in with this name for the agent.
 
-    Scope: `admin`.
+    Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 
     Args:
-        agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+        agent (Agent): A coding agent whose sign-in you can store in your account. `codex` is the
+            OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
             Antigravity CLI (`agy`).
         name (str):
 

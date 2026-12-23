@@ -29,38 +29,46 @@ class MachineRouting:
         Attributes:
             order (list[str] | Unset): Providers to try, in this order. When neither `order`, `only`, nor
                 `all_enabled: true` is set, Meadow uses the project's order; otherwise
-                plain Linux CPU creates use `daytona` then `modal`, GPU creates also
-                consider configured managed GPU providers (`instabox`, `munito`,
-                `primeintellect`)
-                while excluding opt-in cloud VM and GPU providers (`aws`, `beam`, `boxd`,
-                `digitalocean`, `gcp`, `lambda`, `runpod`), and `os: "macos"` prefers
-                per-second macOS providers (`hyperbrowser` and `offstage`) ahead of 24-hour
-                lease providers (`daytona`, `instabox`), which require
+                plain Linux CPU creates start with `daytona` then `modal` and append
+                remaining enabled, verified managed Linux machine providers in slug order
+                (unless `all_enabled: false` restricts the pool to `daytona` and `modal`),
+                GPU creates also consider configured managed GPU providers (`instabox`,
+                `munito`, `primeintellect`), and `os: "macos"` prefers per-second macOS
+                providers (`hyperbrowser` and `offstage`) ahead of 24-hour lease providers
+                (`daytona`, `instabox`), which require
                 `reservation.accept_minimum_charge: true` or
-                `allow_reserved_lease: true`. Setting `sort` alone does not opt into
-                explicit-only providers; use `only`, `order`, project
-                `routing.machines`, or `all_enabled: true`. When `order` is set,
-                providers not named are never tried, with or without `allow_fallbacks`.
-                A named provider with no usable key is skipped. When no named provider
-                has one, the create returns 422 `no_provider_key`.
+                `allow_reserved_lease: true`. Opt-in cloud VM, browser, and hybrid
+                providers (`aws`, `beam`, `digitalocean`, `gcp`, `kernel`, `lambda`,
+                `openrelay`) never join unpinned routes; opt in through `only`, `order`,
+                project `routing.machines`, or `all_enabled: true` (setting `sort` alone
+                does not opt in). Placement-suspended providers (`boxd`, `runpod`) are
+                excluded from every route with reason `unsupported` and requirement
+                `provider`; naming them or passing `all_enabled: true` cannot reopen
+                placement. BYOC (`byoc`) never joins unpinned routes and requires explicit
+                selection (`only` or `order`), `isolation: "host"`, and owner-only person
+                or personal-key credentials. When `order` is set, providers not named are
+                never tried, with or without `allow_fallbacks`. A named provider with no
+                usable key is skipped. When no named provider has one, the create returns
+                422 `no_provider_key`.
             only (list[str] | Unset): Hard provider boundary: use only these providers. Newly saved keys and
                 `all_enabled: true` never widen an explicit `only` set.
-            all_enabled (bool | Unset): When true and neither `order` nor `only` restricts the route, Meadow
-                considers every enabled, checked machine provider key in the project
-                (including opt-in cloud VM and GPU providers `aws`, `beam`, `boxd`,
-                `digitalocean`, `gcp`, `lambda`, and `runpod`) that meets the request's
-                capabilities, OS, isolation, GPU, region and resource requirements.
-                A provider that takes no new machines (`boxd` and `runpod` for now) is
-                left out with reason `unsupported` and requirement `provider`. A route
-                left with no provider returns 400 `no_eligible_provider`.
-                When no `order` or `sort` is set, candidates sort by `price`. Leaving
-                this out or setting it to `false` keeps the automatic route (`daytona`
-                then `modal` for Linux CPU, plus configured managed GPU providers for
-                GPU creates and per-second macOS providers first for `os: "macos"`),
-                even when `sort` is set. An explicit `only` set is never widened by
-                newly saved keys, and a locked project rejects a request override with
-                403.
-                 Default: False.
+            all_enabled (bool | Unset): Controls automatic pool expansion when neither `order` nor `only` restricts
+                the route. When `true`, Meadow considers every enabled, checked machine
+                provider key in the project (including opt-in cloud VM, browser, and hybrid
+                providers `aws`, `beam`, `digitalocean`, `gcp`, `kernel`, `lambda`, and
+                `openrelay`) that meets the request's capabilities, OS, isolation, GPU,
+                region and resource requirements, and sorts candidates by `price` when no
+                `order` or `sort` is set. Placement-suspended providers (`boxd` and
+                `runpod`) stay excluded with reason `unsupported` and requirement
+                `provider`, and `byoc` still requires explicit selection, owner-only
+                credentials, and `isolation: "host"`. A route left with no provider
+                returns 400 `no_eligible_provider`. When omitted, unpinned routes start
+                with `daytona` then `modal` and append enabled, verified managed machine
+                providers (excluding opt-in providers, suspended providers, and `byoc`).
+                Setting `all_enabled` to `false` restricts the automatic pool strictly to
+                `daytona` then `modal`. An explicit `only` set is never widened by newly
+                saved keys, and a locked
+                project rejects a request override with 403.
             allow_fallbacks (bool | Unset): When false, only the first provider in the route that has a usable key is tried.
                 Default: True.
             ignore (list[MachineRoutingIgnoreItem] | Unset): Providers never to try, even when `order` or `only` names them.
@@ -453,7 +461,7 @@ class MachineRouting:
 
     order: list[str] | Unset = UNSET
     only: list[str] | Unset = UNSET
-    all_enabled: bool | Unset = False
+    all_enabled: bool | Unset = UNSET
     allow_fallbacks: bool | Unset = True
     ignore: list[MachineRoutingIgnoreItem] | Unset = UNSET
     sort: MachineRoutingSort | Unset = UNSET

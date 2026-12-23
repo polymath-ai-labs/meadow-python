@@ -26,8 +26,8 @@ class MachineAgentLogin:
             id (str): Opaque login operation ID (`mal_...`).
             machine_id (str): Private machine ID running the official client login.
             owner_user_id (str): User ID of the person who owns this private login.
-            agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI Codex CLI. `claude-code`
-                is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
+            agent (Agent): A coding agent whose sign-in you can store in your account. `codex` is the OpenAI Codex CLI.
+                `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
             alias (str): Validated account alias.
             mode (MachineAgentLoginMode): Official client authentication flow used inside the private machine.
             generation (int): Monotonic generation number for `(owner_user_id, machine_id, agent)`.

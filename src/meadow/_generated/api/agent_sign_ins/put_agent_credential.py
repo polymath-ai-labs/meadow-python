@@ -55,11 +55,6 @@ def _parse_response(*, client: AuthenticatedClient | Client, response: httpx2.Re
 
         return response_403
 
-    if response.status_code == 404:
-        response_404 = Error.from_dict(response.json())
-
-        return response_404
-
     if response.status_code == 409:
         response_409 = Error.from_dict(response.json())
 
@@ -97,12 +92,14 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     body: AgentCredentialPut,
 ) -> Response[AgentCredential | Error]:
-    """Store or replace the project's sign-in for an agent
+    """Store or replace your default user-level sign-in for an agent
 
-     Stores the sign-in, encrypted, in place of any earlier one. Meadow never
-    returns it. Machines that already started keep the copy they were given.
-    For `claude-code` and `antigravity` this acts on the sign-in named `default`;
-    use `PUT /v1/agent-credentials/{agent}/{name}` to store under another name.
+     Stores your personal sign-in under the name `default`, encrypted, in place of
+    any earlier one with that name. No `x-meadow-project` header is required. Once
+    stored, you can use it across every project you belong to in this account.
+    Meadow never returns the secret. Machines that already started keep the copy
+    they were given. Use `PUT /v1/agent-credentials/{agent}/{name}` to store under
+    another name.
 
     For `claude-code`, run `claude setup-token` on your own machine, sign in
     with the Claude account the machines should use, and send the token it
@@ -121,7 +118,7 @@ def sync_detailed(
     `$HOME/.agy-meadow/.gemini/antigravity-cli/antigravity-oauth-token` as
     `credential`. Meadow checks that the file is JSON with a `token.refresh_token`
     and does not call Google to check it. Each person can store at most one
-    `antigravity` sign-in per project.
+    `antigravity` sign-in per account.
 
     For `codex`, sign in on your own machine with a fresh Codex home, so the login
     Meadow holds is separate from the one on your laptop:
@@ -137,11 +134,11 @@ def sync_detailed(
     again. Meadow checks that the file is JSON with a ChatGPT refresh token. It does
     not call OpenAI to check it.
 
-    Scope: `admin`.
+    Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 
     Args:
-        agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+        agent (Agent): A coding agent whose sign-in you can store in your account. `codex` is the
+            OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
             Antigravity CLI (`agy`).
         body (AgentCredentialPut): Unknown fields return 400.
 
@@ -171,12 +168,14 @@ def sync(
     client: AuthenticatedClient | Client,
     body: AgentCredentialPut,
 ) -> AgentCredential | Error | None:
-    """Store or replace the project's sign-in for an agent
+    """Store or replace your default user-level sign-in for an agent
 
-     Stores the sign-in, encrypted, in place of any earlier one. Meadow never
-    returns it. Machines that already started keep the copy they were given.
-    For `claude-code` and `antigravity` this acts on the sign-in named `default`;
-    use `PUT /v1/agent-credentials/{agent}/{name}` to store under another name.
+     Stores your personal sign-in under the name `default`, encrypted, in place of
+    any earlier one with that name. No `x-meadow-project` header is required. Once
+    stored, you can use it across every project you belong to in this account.
+    Meadow never returns the secret. Machines that already started keep the copy
+    they were given. Use `PUT /v1/agent-credentials/{agent}/{name}` to store under
+    another name.
 
     For `claude-code`, run `claude setup-token` on your own machine, sign in
     with the Claude account the machines should use, and send the token it
@@ -195,7 +194,7 @@ def sync(
     `$HOME/.agy-meadow/.gemini/antigravity-cli/antigravity-oauth-token` as
     `credential`. Meadow checks that the file is JSON with a `token.refresh_token`
     and does not call Google to check it. Each person can store at most one
-    `antigravity` sign-in per project.
+    `antigravity` sign-in per account.
 
     For `codex`, sign in on your own machine with a fresh Codex home, so the login
     Meadow holds is separate from the one on your laptop:
@@ -211,11 +210,11 @@ def sync(
     again. Meadow checks that the file is JSON with a ChatGPT refresh token. It does
     not call OpenAI to check it.
 
-    Scope: `admin`.
+    Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 
     Args:
-        agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+        agent (Agent): A coding agent whose sign-in you can store in your account. `codex` is the
+            OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
             Antigravity CLI (`agy`).
         body (AgentCredentialPut): Unknown fields return 400.
 
@@ -240,12 +239,14 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     body: AgentCredentialPut,
 ) -> Response[AgentCredential | Error]:
-    """Store or replace the project's sign-in for an agent
+    """Store or replace your default user-level sign-in for an agent
 
-     Stores the sign-in, encrypted, in place of any earlier one. Meadow never
-    returns it. Machines that already started keep the copy they were given.
-    For `claude-code` and `antigravity` this acts on the sign-in named `default`;
-    use `PUT /v1/agent-credentials/{agent}/{name}` to store under another name.
+     Stores your personal sign-in under the name `default`, encrypted, in place of
+    any earlier one with that name. No `x-meadow-project` header is required. Once
+    stored, you can use it across every project you belong to in this account.
+    Meadow never returns the secret. Machines that already started keep the copy
+    they were given. Use `PUT /v1/agent-credentials/{agent}/{name}` to store under
+    another name.
 
     For `claude-code`, run `claude setup-token` on your own machine, sign in
     with the Claude account the machines should use, and send the token it
@@ -264,7 +265,7 @@ async def asyncio_detailed(
     `$HOME/.agy-meadow/.gemini/antigravity-cli/antigravity-oauth-token` as
     `credential`. Meadow checks that the file is JSON with a `token.refresh_token`
     and does not call Google to check it. Each person can store at most one
-    `antigravity` sign-in per project.
+    `antigravity` sign-in per account.
 
     For `codex`, sign in on your own machine with a fresh Codex home, so the login
     Meadow holds is separate from the one on your laptop:
@@ -280,11 +281,11 @@ async def asyncio_detailed(
     again. Meadow checks that the file is JSON with a ChatGPT refresh token. It does
     not call OpenAI to check it.
 
-    Scope: `admin`.
+    Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 
     Args:
-        agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+        agent (Agent): A coding agent whose sign-in you can store in your account. `codex` is the
+            OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
             Antigravity CLI (`agy`).
         body (AgentCredentialPut): Unknown fields return 400.
 
@@ -312,12 +313,14 @@ async def asyncio(
     client: AuthenticatedClient | Client,
     body: AgentCredentialPut,
 ) -> AgentCredential | Error | None:
-    """Store or replace the project's sign-in for an agent
+    """Store or replace your default user-level sign-in for an agent
 
-     Stores the sign-in, encrypted, in place of any earlier one. Meadow never
-    returns it. Machines that already started keep the copy they were given.
-    For `claude-code` and `antigravity` this acts on the sign-in named `default`;
-    use `PUT /v1/agent-credentials/{agent}/{name}` to store under another name.
+     Stores your personal sign-in under the name `default`, encrypted, in place of
+    any earlier one with that name. No `x-meadow-project` header is required. Once
+    stored, you can use it across every project you belong to in this account.
+    Meadow never returns the secret. Machines that already started keep the copy
+    they were given. Use `PUT /v1/agent-credentials/{agent}/{name}` to store under
+    another name.
 
     For `claude-code`, run `claude setup-token` on your own machine, sign in
     with the Claude account the machines should use, and send the token it
@@ -336,7 +339,7 @@ async def asyncio(
     `$HOME/.agy-meadow/.gemini/antigravity-cli/antigravity-oauth-token` as
     `credential`. Meadow checks that the file is JSON with a `token.refresh_token`
     and does not call Google to check it. Each person can store at most one
-    `antigravity` sign-in per project.
+    `antigravity` sign-in per account.
 
     For `codex`, sign in on your own machine with a fresh Codex home, so the login
     Meadow holds is separate from the one on your laptop:
@@ -352,11 +355,11 @@ async def asyncio(
     again. Meadow checks that the file is JSON with a ChatGPT refresh token. It does
     not call OpenAI to check it.
 
-    Scope: `admin`.
+    Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 
     Args:
-        agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+        agent (Agent): A coding agent whose sign-in you can store in your account. `codex` is the
+            OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
             Antigravity CLI (`agy`).
         body (AgentCredentialPut): Unknown fields return 400.
 

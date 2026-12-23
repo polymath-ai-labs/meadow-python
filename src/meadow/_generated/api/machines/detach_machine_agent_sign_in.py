@@ -109,7 +109,7 @@ def sync_detailed(
     turns and replacement for that agent. Meadow records the attachment change
     and the `machine.agent_sign_in_detached` audit entry together.
 
-    Restart running agents. Removal keeps the project sign-in and cannot
+    Restart running agents. Removal keeps your stored sign-in and cannot
     invalidate copies or revoke access at the provider. Snapshots, forks
     and persistent Mac copies stay blocked.
 
@@ -118,8 +118,8 @@ def sync_detailed(
 
     Args:
         machine_id (str):
-        agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+        agent (Agent): A coding agent whose sign-in you can store in your account. `codex` is the
+            OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
             Antigravity CLI (`agy`).
 
     Raises:
@@ -164,7 +164,7 @@ def sync(
     turns and replacement for that agent. Meadow records the attachment change
     and the `machine.agent_sign_in_detached` audit entry together.
 
-    Restart running agents. Removal keeps the project sign-in and cannot
+    Restart running agents. Removal keeps your stored sign-in and cannot
     invalidate copies or revoke access at the provider. Snapshots, forks
     and persistent Mac copies stay blocked.
 
@@ -173,8 +173,8 @@ def sync(
 
     Args:
         machine_id (str):
-        agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+        agent (Agent): A coding agent whose sign-in you can store in your account. `codex` is the
+            OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
             Antigravity CLI (`agy`).
 
     Raises:
@@ -214,7 +214,7 @@ async def asyncio_detailed(
     turns and replacement for that agent. Meadow records the attachment change
     and the `machine.agent_sign_in_detached` audit entry together.
 
-    Restart running agents. Removal keeps the project sign-in and cannot
+    Restart running agents. Removal keeps your stored sign-in and cannot
     invalidate copies or revoke access at the provider. Snapshots, forks
     and persistent Mac copies stay blocked.
 
@@ -223,8 +223,8 @@ async def asyncio_detailed(
 
     Args:
         machine_id (str):
-        agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+        agent (Agent): A coding agent whose sign-in you can store in your account. `codex` is the
+            OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
             Antigravity CLI (`agy`).
 
     Raises:
@@ -267,7 +267,7 @@ async def asyncio(
     turns and replacement for that agent. Meadow records the attachment change
     and the `machine.agent_sign_in_detached` audit entry together.
 
-    Restart running agents. Removal keeps the project sign-in and cannot
+    Restart running agents. Removal keeps your stored sign-in and cannot
     invalidate copies or revoke access at the provider. Snapshots, forks
     and persistent Mac copies stay blocked.
 
@@ -276,8 +276,8 @@ async def asyncio(
 
     Args:
         machine_id (str):
-        agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI
-            Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
+        agent (Agent): A coding agent whose sign-in you can store in your account. `codex` is the
+            OpenAI Codex CLI. `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's
             Antigravity CLI (`agy`).
 
     Raises:

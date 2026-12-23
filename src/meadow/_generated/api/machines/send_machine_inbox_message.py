@@ -103,8 +103,10 @@ def sync_detailed(
     """Send a message to a machine's push inbox
 
      Stores a JSON message for a machine and, when the machine is running, writes
-    `/run/meadow/inbox/<message_id>.json` atomically with mode `0600`. Meadow
-    never executes inbox message content as a command.
+    `<message_id>.json` atomically with mode `0600`. Meadow uses `MEADOW_INBOX_DIR`
+    when set. Otherwise it tries `/run/meadow/inbox` and falls back to
+    `${XDG_RUNTIME_DIR:-/tmp}/meadow-inbox-$(id -u)` when needed.
+    Meadow never executes inbox message content as a command.
 
     Payload size is capped at 64 KiB serialized. Retrying with the same
     `idempotency_key` (body field or `Idempotency-Key` header) and the same
@@ -153,8 +155,10 @@ def sync(
     """Send a message to a machine's push inbox
 
      Stores a JSON message for a machine and, when the machine is running, writes
-    `/run/meadow/inbox/<message_id>.json` atomically with mode `0600`. Meadow
-    never executes inbox message content as a command.
+    `<message_id>.json` atomically with mode `0600`. Meadow uses `MEADOW_INBOX_DIR`
+    when set. Otherwise it tries `/run/meadow/inbox` and falls back to
+    `${XDG_RUNTIME_DIR:-/tmp}/meadow-inbox-$(id -u)` when needed.
+    Meadow never executes inbox message content as a command.
 
     Payload size is capped at 64 KiB serialized. Retrying with the same
     `idempotency_key` (body field or `Idempotency-Key` header) and the same
@@ -198,8 +202,10 @@ async def asyncio_detailed(
     """Send a message to a machine's push inbox
 
      Stores a JSON message for a machine and, when the machine is running, writes
-    `/run/meadow/inbox/<message_id>.json` atomically with mode `0600`. Meadow
-    never executes inbox message content as a command.
+    `<message_id>.json` atomically with mode `0600`. Meadow uses `MEADOW_INBOX_DIR`
+    when set. Otherwise it tries `/run/meadow/inbox` and falls back to
+    `${XDG_RUNTIME_DIR:-/tmp}/meadow-inbox-$(id -u)` when needed.
+    Meadow never executes inbox message content as a command.
 
     Payload size is capped at 64 KiB serialized. Retrying with the same
     `idempotency_key` (body field or `Idempotency-Key` header) and the same
@@ -246,8 +252,10 @@ async def asyncio(
     """Send a message to a machine's push inbox
 
      Stores a JSON message for a machine and, when the machine is running, writes
-    `/run/meadow/inbox/<message_id>.json` atomically with mode `0600`. Meadow
-    never executes inbox message content as a command.
+    `<message_id>.json` atomically with mode `0600`. Meadow uses `MEADOW_INBOX_DIR`
+    when set. Otherwise it tries `/run/meadow/inbox` and falls back to
+    `${XDG_RUNTIME_DIR:-/tmp}/meadow-inbox-$(id -u)` when needed.
+    Meadow never executes inbox message content as a command.
 
     Payload size is capped at 64 KiB serialized. Retrying with the same
     `idempotency_key` (body field or `Idempotency-Key` header) and the same

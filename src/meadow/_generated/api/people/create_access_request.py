@@ -78,7 +78,7 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     body: AccessRequestCreate,
 ) -> Response[AccessRequestReceived | Error]:
-    """ Ask for access to the private beta
+    """ Request account access
 
      It needs no key and no session, and it is the only public write.
     The Meadow website calls it from its server when someone fills in the access
@@ -131,7 +131,7 @@ def sync(
     client: AuthenticatedClient | Client,
     body: AccessRequestCreate,
 ) -> AccessRequestReceived | Error | None:
-    """ Ask for access to the private beta
+    """ Request account access
 
      It needs no key and no session, and it is the only public write.
     The Meadow website calls it from its server when someone fills in the access
@@ -179,7 +179,7 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     body: AccessRequestCreate,
 ) -> Response[AccessRequestReceived | Error]:
-    """ Ask for access to the private beta
+    """ Request account access
 
      It needs no key and no session, and it is the only public write.
     The Meadow website calls it from its server when someone fills in the access
@@ -230,7 +230,7 @@ async def asyncio(
     client: AuthenticatedClient | Client,
     body: AccessRequestCreate,
 ) -> AccessRequestReceived | Error | None:
-    """ Ask for access to the private beta
+    """ Request account access
 
      It needs no key and no session, and it is the only public write.
     The Meadow website calls it from its server when someone fills in the access

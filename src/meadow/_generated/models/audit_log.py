@@ -86,12 +86,25 @@ class AuditLog:
                 | `provider_template.tags_deleted` | A key with the `admin` scope, or an owner or admin, removed tags from a
                 provider template. `resource_id` is the template name Meadow sent to the provider, and `details.values` holds
                 `provider` and `tags`. |
-                | `agent_credential.created` | An agent sign-in was stored in the project in `project_id`. `resource_id` is the
-                agent for `codex`, and agent:name for a named sign-in, such as `claude-code:experts`. Never the sign-in. |
-                | `agent_credential.replaced` | A project's agent sign-in was replaced. |
-                | `agent_credential.deleted` | A project's agent sign-in was deleted. |
+                | `agent_credential.created` | A user-level coding agent sign-in was stored. `resource_id` is `agent:name`, such
+                as `claude-code:experts`. Never the sign-in. |
+                | `agent_credential.replaced` | A user-level coding agent sign-in was replaced. |
+                | `agent_credential.renamed` | A user-level coding agent sign-in was renamed with `PATCH /v1/agent-
+                credentials/{agent}/{name}`. `details.values` holds `id`, `previous_name` and `name`, never the sign-in. |
+                | `agent_credential.deleted` | A user-level coding agent sign-in was deleted. |
                 | `agent_credential.verified` | A stored agent sign-in was verified with `POST /v1/agent-
                 credentials/{id}/verify`. `details.values` holds `status` and `id`, never the sign-in. |
+                | `user_api_key.created` | A personal model provider API key was stored with `PUT /v1/user-api-keys/{provider}`
+                or `PUT /v1/user-api-keys/{provider}/{name}`. `resource_id` is `provider:name`, never the secret. |
+                | `user_api_key.replaced` | A personal model provider API key was replaced. Never the secret. |
+                | `user_api_key.deleted` | A personal model provider API key was deleted (directly or on member removal or
+                viewer demotion). |
+                | `agent_profile.created` | A personal agent harness profile was created with `POST /v1/agent-profiles`.
+                `resource_id` is the profile name. |
+                | `agent_profile.updated` | A personal agent harness profile was updated with `PATCH /v1/agent-
+                profiles/{profile}`. |
+                | `agent_profile.deleted` | A personal agent harness profile was deleted (directly or on member removal or
+                viewer demotion). |
                 | `budget.updated` | A budget was set or replaced. |
                 | `budget.deleted` | A budget was removed. |
                 | `invite.created` | An owner invited an address. `details` holds `role`. Invite events use the same SHA-256
@@ -100,10 +113,10 @@ class AuditLog:
                 | `invite.resent` | An owner asked Meadow to email an open invite again. |
                 | `member.updated` | A person's role changed. `details` holds the new `role` and the `previous_role`. |
                 | `member.removed` | A person was removed, or left. |
-                | `access.approved` | Meadow's operators approved beta access for the account's first owner: the account was
+                | `access.approved` | Meadow's operators approved account access for the account's first owner: the account was
                 created, or its expired owner invite was renewed. `actor.type` is `system`. `details` holds `email`, `invite_id`
                 (the invite digest), `invite_expires_at` and `renewed`. |
-                | `access.revoked` | Meadow's operators revoked a person's beta access: their open invite to this account was
+                | `access.revoked` | Meadow's operators revoked a person's access: their open invite to this account was
                 revoked, their membership removed, or both. `actor.type` is `system`. `details` holds `email`, `invite_revoked`
                 and `membership_removed`. |
                 | `member.joined` | A person accepted an invite. The resource is the invite digest, the actor is the person's

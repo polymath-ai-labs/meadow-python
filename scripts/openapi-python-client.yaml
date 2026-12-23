@@ -407,3 +407,18 @@ class_overrides:
   CustomEndpointCredentialsType1:
     class_name: CustomRelayCredentials
     module_name: custom_relay_credentials
+  ListAgentProfilesResponse200:
+    class_name: AgentProfileList
+    module_name: agent_profile_list
+  AgentProfileListObject:
+    class_name: ListObject
+    module_name: list_object
+  ListUserApiKeysResponse200:
+    class_name: UserAPIKeyList
+    module_name: user_api_key_list
+  UserAPIKeyListObject:
+    class_name: ListObject
+    module_name: list_object
+  UserAPIKeyPutCredentialsType1:
+    class_name: UserAPIKeyPutCredentials
+    module_name: user_api_key_put_credentials

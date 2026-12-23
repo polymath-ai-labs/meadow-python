@@ -21,7 +21,7 @@ class AgentCredentialList:
     Attributes:
         object_ (ListObject): Always `list`.
         has_more (bool): Always false. This list is not paged.
-        data (list[AgentCredential]): One entry per stored sign-in.
+        data (list[AgentCredential]): One entry per stored sign-in belonging to the caller.
     """
 
     object_: ListObject

@@ -2,7 +2,7 @@
 
 The official Python SDK for [Meadow](https://docs.usemeadow.ai)'s own API: machines, snapshots, volumes, private networks, egress secrets, machine secrets, images, projects, keys, provider keys, agent sign-ins, usage, budgets, the audit log, and the people of an account. It has a sync client, `Meadow`, and an async one, `AsyncMeadow`. Every method returns a typed model, and the client retries, times out and pages for you.
 
-Version 0.4.6, a preview. What changed in each release is in [`CHANGELOG.md`](CHANGELOG.md).
+Version 0.4.7. What changed in each release is in [`CHANGELOG.md`](CHANGELOG.md).
 
 For model calls, keep the official OpenAI or Anthropic SDK and point it at Meadow:
 
@@ -25,7 +25,7 @@ pip install meadow-python
 That installs the latest release. To pin this one:
 
 ```bash
-pip install meadow-python==0.4.6
+pip install meadow-python==0.4.7
 ```
 
 The distribution is [`meadow-python` on PyPI](https://pypi.org/project/meadow-python/), and the import name is `meadow`. It needs Python 3.11 or later.
@@ -445,7 +445,7 @@ A machine id starts with `mch_`. Each call below is on `client.machines` with th
 
 | Group | Methods |
 | --- | --- |
-| `client.machines` | `create`, `create_batch`, `preview_route`, `get`, `list`, `update`, `delete`, `wait_running`, `pause`, `resume`, `recover`, `fork`, `snapshot`, `attach_agent_sign_in`, `attach_machine_secret`, `logs`, `metrics`, `reload_volumes`, `exec`, `exec_background`, `exec_stream`, `get_exec`, `wait_exec`, `kill_exec`, `write_stdin`, `run_code`, `get_port_access`, `publish_port`, `unpublish_port`, `create_ssh_access`, `revoke_ssh_access`, `get_desktop_screen`, `get_desktop_stream`, `send_desktop_input`, `desktop_actions` |
+| `client.machines` | `create`, `create_batch`, `preview_route`, `get`, `list`, `update`, `delete`, `wait_running`, `pause`, `resume`, `recover`, `fork`, `snapshot`, `attach_agent_sign_in`, `detach_agent_sign_in`, `rotate_agent_sign_in`, `send_inbox_message`, `list_inbox_messages`, `ack_inbox_message`, `attach_machine_secret`, `logs`, `metrics`, `reload_volumes`, `exec`, `exec_background`, `exec_stream`, `get_exec`, `wait_exec`, `kill_exec`, `write_stdin`, `run_code`, `get_port_access`, `publish_port`, `unpublish_port`, `create_ssh_access`, `revoke_ssh_access`, `get_desktop_screen`, `get_desktop_stream`, `send_desktop_input`, `desktop_actions` |
 | `client.machines` (files) | `upload_file`, `download_file`, `download_file_to`, `delete_file`, `list_files`, `stat_file`, `move_file`, `copy_file`, `make_directory`, `chmod_file`, `set_file_permissions`, `create_symlink`, `search_file_contents`, `search_files`, `find_in_files`, `replace_in_files`, `write_files`, `read_files`, `sign_file_link`, `revoke_file_links` |
 | `client.snapshots` | `list`, `get`, `delete`, `wait_ready` |
 | `client.volumes` | `create`, `list`, `get`, `delete` |
@@ -457,7 +457,10 @@ A machine id starts with `mch_`. Each call below is on `client.machines` with th
 | `client.projects` | `create`, `list`, `get`, `update`, `delete`, `list_members`, `add_member`, `remove_member` |
 | `client.keys` | `create`, `list`, `get`, `get_current`, `update`, `revoke`, `rotate` |
 | `client.provider_keys` | `list`, `set`, `delete`, `verify`, `set_key`, `update_key`, `delete_key`, `verify_key`, `reorder`, `list_modal_environments` |
-| `client.agent_credentials` | `list`, `put`, `delete` |
+| `client.bus` | `create_channel`, `list_channels`, `post_message`, `list_messages`, `delete_channel` |
+| `client.agent_credentials` | `list`, `verify`, `put`, `rename`, `delete` |
+| `client.agent_profiles` | `create`, `list`, `get`, `update`, `delete` |
+| `client.user_api_keys` | `list`, `put`, `delete` |
 | `client.usage` | `get`, `list_requests`, `get_generation`, `get_pricing`, `get_retention` |
 | `client.budgets` | `get`, `set`, `delete` for the account; `get_project`, `set_project`, `delete_project` for a project |
 | `client.audit_logs` | `list` |

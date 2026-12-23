@@ -94,23 +94,22 @@ def sync_detailed(
     client: AuthenticatedClient | Client,
     body: AgentCredentialVerifyRequest | Unset = UNSET,
 ) -> Response[AgentCredentialVerification | Error]:
-    """Verify a stored coding agent sign-in against its provider
+    """Verify one of your stored coding agent sign-ins against its provider
 
-     Runs a non-destructive health check for one stored coding agent sign-in in
-    the project in context. If Meadow already tracks an active cooldown or review
-    hold for that sign-in, Meadow returns `rate_limited` immediately without
-    calling the provider. Otherwise Meadow probes the upstream provider with a
-    short timeout and classifies the response as `valid`, `revoked`,
-    `org_disabled`, `rate_limited`, or `unverified`.
+     Runs a non-destructive health check for one of your stored user-level coding
+    agent sign-ins. No `x-meadow-project` header is required. If Meadow already
+    tracks an active cooldown or review hold for that sign-in, Meadow returns
+    `rate_limited` immediately without calling the provider. Otherwise Meadow probes
+    the upstream provider with a short timeout and classifies the response as
+    `valid`, `revoked`, `org_disabled`, `rate_limited`, or `unverified`.
 
-    Only the person who stored the sign-in (or an API key they created with the
-    `admin` scope) may verify it. Raw tokens and upstream error bodies are never
-    returned or logged. Records an `agent_credential.verified` audit log entry
-    with the credential ID and status. Only Claude Code uses `model`.
-    Expired sessions, missing model permissions and incomplete responses
-    return `unverified`.
+    Only the owning person (or a human-created API key they created with the `admin`
+    scope, never a machine-minted key) may verify it. Another person's credential id
+    returns 404. Raw tokens and upstream error bodies are never returned or logged.
+    Records an `agent_credential.verified` audit log entry with the credential ID
+    and status. Only Claude Code uses `model`.
 
-    Scope: `admin`.
+    Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 
     Args:
         id (str):
@@ -143,23 +142,22 @@ def sync(
     client: AuthenticatedClient | Client,
     body: AgentCredentialVerifyRequest | Unset = UNSET,
 ) -> AgentCredentialVerification | Error | None:
-    """Verify a stored coding agent sign-in against its provider
+    """Verify one of your stored coding agent sign-ins against its provider
 
-     Runs a non-destructive health check for one stored coding agent sign-in in
-    the project in context. If Meadow already tracks an active cooldown or review
-    hold for that sign-in, Meadow returns `rate_limited` immediately without
-    calling the provider. Otherwise Meadow probes the upstream provider with a
-    short timeout and classifies the response as `valid`, `revoked`,
-    `org_disabled`, `rate_limited`, or `unverified`.
+     Runs a non-destructive health check for one of your stored user-level coding
+    agent sign-ins. No `x-meadow-project` header is required. If Meadow already
+    tracks an active cooldown or review hold for that sign-in, Meadow returns
+    `rate_limited` immediately without calling the provider. Otherwise Meadow probes
+    the upstream provider with a short timeout and classifies the response as
+    `valid`, `revoked`, `org_disabled`, `rate_limited`, or `unverified`.
 
-    Only the person who stored the sign-in (or an API key they created with the
-    `admin` scope) may verify it. Raw tokens and upstream error bodies are never
-    returned or logged. Records an `agent_credential.verified` audit log entry
-    with the credential ID and status. Only Claude Code uses `model`.
-    Expired sessions, missing model permissions and incomplete responses
-    return `unverified`.
+    Only the owning person (or a human-created API key they created with the `admin`
+    scope, never a machine-minted key) may verify it. Another person's credential id
+    returns 404. Raw tokens and upstream error bodies are never returned or logged.
+    Records an `agent_credential.verified` audit log entry with the credential ID
+    and status. Only Claude Code uses `model`.
 
-    Scope: `admin`.
+    Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 
     Args:
         id (str):
@@ -187,23 +185,22 @@ async def asyncio_detailed(
     client: AuthenticatedClient | Client,
     body: AgentCredentialVerifyRequest | Unset = UNSET,
 ) -> Response[AgentCredentialVerification | Error]:
-    """Verify a stored coding agent sign-in against its provider
+    """Verify one of your stored coding agent sign-ins against its provider
 
-     Runs a non-destructive health check for one stored coding agent sign-in in
-    the project in context. If Meadow already tracks an active cooldown or review
-    hold for that sign-in, Meadow returns `rate_limited` immediately without
-    calling the provider. Otherwise Meadow probes the upstream provider with a
-    short timeout and classifies the response as `valid`, `revoked`,
-    `org_disabled`, `rate_limited`, or `unverified`.
+     Runs a non-destructive health check for one of your stored user-level coding
+    agent sign-ins. No `x-meadow-project` header is required. If Meadow already
+    tracks an active cooldown or review hold for that sign-in, Meadow returns
+    `rate_limited` immediately without calling the provider. Otherwise Meadow probes
+    the upstream provider with a short timeout and classifies the response as
+    `valid`, `revoked`, `org_disabled`, `rate_limited`, or `unverified`.
 
-    Only the person who stored the sign-in (or an API key they created with the
-    `admin` scope) may verify it. Raw tokens and upstream error bodies are never
-    returned or logged. Records an `agent_credential.verified` audit log entry
-    with the credential ID and status. Only Claude Code uses `model`.
-    Expired sessions, missing model permissions and incomplete responses
-    return `unverified`.
+    Only the owning person (or a human-created API key they created with the `admin`
+    scope, never a machine-minted key) may verify it. Another person's credential id
+    returns 404. Raw tokens and upstream error bodies are never returned or logged.
+    Records an `agent_credential.verified` audit log entry with the credential ID
+    and status. Only Claude Code uses `model`.
 
-    Scope: `admin`.
+    Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 
     Args:
         id (str):
@@ -234,23 +231,22 @@ async def asyncio(
     client: AuthenticatedClient | Client,
     body: AgentCredentialVerifyRequest | Unset = UNSET,
 ) -> AgentCredentialVerification | Error | None:
-    """Verify a stored coding agent sign-in against its provider
+    """Verify one of your stored coding agent sign-ins against its provider
 
-     Runs a non-destructive health check for one stored coding agent sign-in in
-    the project in context. If Meadow already tracks an active cooldown or review
-    hold for that sign-in, Meadow returns `rate_limited` immediately without
-    calling the provider. Otherwise Meadow probes the upstream provider with a
-    short timeout and classifies the response as `valid`, `revoked`,
-    `org_disabled`, `rate_limited`, or `unverified`.
+     Runs a non-destructive health check for one of your stored user-level coding
+    agent sign-ins. No `x-meadow-project` header is required. If Meadow already
+    tracks an active cooldown or review hold for that sign-in, Meadow returns
+    `rate_limited` immediately without calling the provider. Otherwise Meadow probes
+    the upstream provider with a short timeout and classifies the response as
+    `valid`, `revoked`, `org_disabled`, `rate_limited`, or `unverified`.
 
-    Only the person who stored the sign-in (or an API key they created with the
-    `admin` scope) may verify it. Raw tokens and upstream error bodies are never
-    returned or logged. Records an `agent_credential.verified` audit log entry
-    with the credential ID and status. Only Claude Code uses `model`.
-    Expired sessions, missing model permissions and incomplete responses
-    return `unverified`.
+    Only the owning person (or a human-created API key they created with the `admin`
+    scope, never a machine-minted key) may verify it. Another person's credential id
+    returns 404. Raw tokens and upstream error bodies are never returned or logged.
+    Records an `agent_credential.verified` audit log entry with the credential ID
+    and status. Only Claude Code uses `model`.
 
-    Scope: `admin`.
+    Scope: `admin` (for API keys), or a signed-in account member, admin or owner.
 
     Args:
         id (str):

@@ -70,14 +70,16 @@ def sync_detailed(
     *,
     client: AuthenticatedClient | Client,
 ) -> Response[AgentCredentialList | Error]:
-    """List the project's stored agent sign-ins
+    """List your stored coding agent sign-ins
 
-     Returns one entry per stored sign-in in the project in context, sorted by agent
-    and then name. The sign-in itself is never returned: `last4` shows the last
-    four characters of the Codex or Antigravity refresh token or of the Claude
-    Code token, so you can tell which login is stored.
+     Returns only the caller's own user-level coding agent sign-ins in this account,
+    sorted by agent and then name. No `x-meadow-project` header is required. Even an
+    account admin or owner cannot list another person's personal sign-ins. The
+    sign-in itself is never returned: `last4` shows the last four characters of the
+    Codex or Antigravity refresh token or of the Claude Code token, so you can tell
+    which login is stored.
 
-    Scope: `admin`.
+    Scope: `admin` (for API keys), or any signed-in account member.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -100,14 +102,16 @@ def sync(
     *,
     client: AuthenticatedClient | Client,
 ) -> AgentCredentialList | Error | None:
-    """List the project's stored agent sign-ins
+    """List your stored coding agent sign-ins
 
-     Returns one entry per stored sign-in in the project in context, sorted by agent
-    and then name. The sign-in itself is never returned: `last4` shows the last
-    four characters of the Codex or Antigravity refresh token or of the Claude
-    Code token, so you can tell which login is stored.
+     Returns only the caller's own user-level coding agent sign-ins in this account,
+    sorted by agent and then name. No `x-meadow-project` header is required. Even an
+    account admin or owner cannot list another person's personal sign-ins. The
+    sign-in itself is never returned: `last4` shows the last four characters of the
+    Codex or Antigravity refresh token or of the Claude Code token, so you can tell
+    which login is stored.
 
-    Scope: `admin`.
+    Scope: `admin` (for API keys), or any signed-in account member.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -126,14 +130,16 @@ async def asyncio_detailed(
     *,
     client: AuthenticatedClient | Client,
 ) -> Response[AgentCredentialList | Error]:
-    """List the project's stored agent sign-ins
+    """List your stored coding agent sign-ins
 
-     Returns one entry per stored sign-in in the project in context, sorted by agent
-    and then name. The sign-in itself is never returned: `last4` shows the last
-    four characters of the Codex or Antigravity refresh token or of the Claude
-    Code token, so you can tell which login is stored.
+     Returns only the caller's own user-level coding agent sign-ins in this account,
+    sorted by agent and then name. No `x-meadow-project` header is required. Even an
+    account admin or owner cannot list another person's personal sign-ins. The
+    sign-in itself is never returned: `last4` shows the last four characters of the
+    Codex or Antigravity refresh token or of the Claude Code token, so you can tell
+    which login is stored.
 
-    Scope: `admin`.
+    Scope: `admin` (for API keys), or any signed-in account member.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
@@ -154,14 +160,16 @@ async def asyncio(
     *,
     client: AuthenticatedClient | Client,
 ) -> AgentCredentialList | Error | None:
-    """List the project's stored agent sign-ins
+    """List your stored coding agent sign-ins
 
-     Returns one entry per stored sign-in in the project in context, sorted by agent
-    and then name. The sign-in itself is never returned: `last4` shows the last
-    four characters of the Codex or Antigravity refresh token or of the Claude
-    Code token, so you can tell which login is stored.
+     Returns only the caller's own user-level coding agent sign-ins in this account,
+    sorted by agent and then name. No `x-meadow-project` header is required. Even an
+    account admin or owner cannot list another person's personal sign-ins. The
+    sign-in itself is never returned: `last4` shows the last four characters of the
+    Codex or Antigravity refresh token or of the Claude Code token, so you can tell
+    which login is stored.
 
-    Scope: `admin`.
+    Scope: `admin` (for API keys), or any signed-in account member.
 
     Raises:
         errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.

@@ -23,6 +23,7 @@ from meadow.types import (
     ProviderKeyWrite,
     RegistryAuth,
     SshAccess,
+    UserAPIKeyPut,
 )
 from tests.conftest import API_KEY, Recorder, client_for, reply
 
@@ -206,6 +207,15 @@ def test_other_credential_models_redact_secrets_in_repr_and_str() -> None:
     assert fake_secret not in repr(named) and fake_secret not in str(named)
     assert fake_secret not in repr(named.credentials) and fake_secret not in str(named.credentials)
     assert named.to_dict()["credentials"] == {"api_key": fake_secret}
+
+    user_str = UserAPIKeyPut.from_dict({"credentials": fake_secret})
+    assert fake_secret not in repr(user_str) and fake_secret not in str(user_str)
+    assert user_str.to_dict()["credentials"] == fake_secret
+
+    user_obj = UserAPIKeyPut.from_dict({"credentials": {"api_key": fake_secret}})
+    assert fake_secret not in repr(user_obj) and fake_secret not in str(user_obj)
+    assert fake_secret not in repr(user_obj.credentials) and fake_secret not in str(user_obj.credentials)
+    assert user_obj.to_dict()["credentials"] == {"api_key": fake_secret}
 
 
 def test_error_text_is_bounded_and_redacted() -> None:

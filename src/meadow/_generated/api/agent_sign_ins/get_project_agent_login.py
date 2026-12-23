@@ -101,8 +101,8 @@ def sync_detailed(
     A Claude sign-in with status `saving` is processing the code. Keep checking without submitting it
     again. Only `connected` confirms a save. Start a new sign-in after `failed` or `expired`.
 
-    Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys
-    cannot call this route.
+    Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins`
+    flag. API keys cannot call this route.
 
     Args:
         project_id (str):
@@ -141,8 +141,8 @@ def sync(
     A Claude sign-in with status `saving` is processing the code. Keep checking without submitting it
     again. Only `connected` confirms a save. Start a new sign-in after `failed` or `expired`.
 
-    Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys
-    cannot call this route.
+    Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins`
+    flag. API keys cannot call this route.
 
     Args:
         project_id (str):
@@ -176,8 +176,8 @@ async def asyncio_detailed(
     A Claude sign-in with status `saving` is processing the code. Keep checking without submitting it
     again. Only `connected` confirms a save. Start a new sign-in after `failed` or `expired`.
 
-    Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys
-    cannot call this route.
+    Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins`
+    flag. API keys cannot call this route.
 
     Args:
         project_id (str):
@@ -214,8 +214,8 @@ async def asyncio(
     A Claude sign-in with status `saving` is processing the code. Keep checking without submitting it
     again. Only `connected` confirms a save. Start a new sign-in after `failed` or `expired`.
 
-    Requires a signed-in owner or admin, `x-meadow-project` and the `agent-sign-ins` flag. API keys
-    cannot call this route.
+    Requires a signed-in account member, admin or owner, `x-meadow-project` and the `agent-sign-ins`
+    flag. API keys cannot call this route.
 
     Args:
         project_id (str):

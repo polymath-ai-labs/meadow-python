@@ -4,6 +4,22 @@ All notable changes to this project are written here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [0.4.7] - 2026-12-22
+
+Made from the Meadow API spec at commit c3b23efa8256efbdd86995144e0160d041d6d4fb.
+
+### Added
+
+- Manage personal multi-harness agent profiles with `client.agent_profiles` (`create`, `list`, `get`, `update`, `delete`), and pass `profile=` to `machines.create`, `machines.create_batch` and `machines.preview_route`.
+- Manage personal model provider API keys with `client.user_api_keys` (`list`, `put`, `delete`).
+- Rename stored coding agent sign-ins in place with `client.agent_credentials.rename`.
+- Delete project bus channels with `client.bus.delete_channel`.
+- Filter `client.machines.list` with `active_only=True`, and filter `client.keys.list` with `project_id=`.
+
+### Changed
+
+- Removed remaining beta and preview wording from the README and `access_requests.create` docstring for GA.
+
 ## [0.4.6] - 2026-12-17
 
 Made from the Meadow API spec at commit 0b15cadd83706fa7c3180b0ec4ccd5837bc94761.

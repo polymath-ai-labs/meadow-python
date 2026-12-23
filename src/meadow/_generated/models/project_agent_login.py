@@ -16,9 +16,9 @@ T = TypeVar("T", bound="ProjectAgentLogin")
 class ProjectAgentLogin:
     """
     Attributes:
-        id (str): Project sign-in attempt ID.
+        id (str): Coding agent sign-in attempt ID.
         agent (str): Coding agent.
-        name (str): Project sign-in name.
+        name (str): Coding agent sign-in name.
         status (str): One of pending, saving, connected, cancelled, expired or failed.
         expires_at (datetime.datetime): Expiry time in UTC.
         interval_seconds (int): Minimum delay between status requests.

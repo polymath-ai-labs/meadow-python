@@ -20,19 +20,22 @@ class AttachMachineAgentSignInRequest:
     """Request body for `POST /v1/machines/{machine_id}/agent-sign-ins`.
 
     Attributes:
-        agent (Agent): A coding agent whose sign-in a project can store. `codex` is the OpenAI Codex CLI. `claude-code`
-            is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
-        sign_in (str | Unset): Name of the stored sign-in to attach. Left out, Meadow picks the caller's least-recently-
-            used sign-in for that agent (or `default` for `codex`).
+        agent (Agent): A coding agent whose sign-in you can store in your account. `codex` is the OpenAI Codex CLI.
+            `claude-code` is Anthropic's Claude Code CLI. `antigravity` is Google's Antigravity CLI (`agy`).
+        sign_in (str | Unset): Name of your stored sign-in to attach. Left out, Meadow picks your least recently used
+            sign-in for that agent (for `antigravity`, an explicit name is required if you have more than one migrated sign-
+            in).
         replace (bool | Unset): When true, replace an already-attached sign-in for `agent` on this machine instead of
             returning 409 conflict. Default: False.
         pool (AgentSignInPoolSelector | Unset): A pool of the caller's own `claude-code` sign-ins for a
             `private_owner_only`
             machine. Send exactly one of `names` and `all_owned`. `all_owned` takes every
-            sign-in you store in the project now; one stored later needs a new attachment.
-            An empty list never means all. Every name must be one you stored: another
-            person's name refuses the whole pool with 403 `agent_sign_in_not_yours`. Behind
-            the `agent-sign-in-pools` feature flag.
+            `claude-code` sign-in you store in your account now (up to 20); one stored
+            later needs a new attachment. An empty list never means all. Because
+            sign-ins are strictly personal, any unknown name or name belonging to another
+            person returns 400 `parameter_invalid`, and `all_owned` with more than 20
+            migrated sign-ins returns 400 `parameter_invalid`. Behind the
+            `agent-sign-in-pools` feature flag.
         expected_generation (int | Unset): With `replace`, the current `generation` of the machine's owner-only
             assignment. Required when one exists.
     """
